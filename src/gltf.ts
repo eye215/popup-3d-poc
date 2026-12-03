@@ -85,6 +85,14 @@ export async function loadGltfTemplate(source: string | ArrayBuffer, name: strin
       });
       return makeInstanceBase(root, meshes, idle, walk, outfit.top, () => materials.forEach(m => m.dispose()));
     },
+    bakeSource() {
+      const root = cloneSkinned(holder) as THREE.Group;
+      let mesh: THREE.SkinnedMesh | null = null;
+      root.traverse(o => { if (!mesh && (o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh; });
+      if (!mesh) throw new Error('VAT 모드는 스켈레톤이 있는 모델(SkinnedMesh)이 필요해요');
+      const m = mesh as THREE.SkinnedMesh;
+      return { root, mesh: m, idle, walk, material: Array.isArray(m.material) ? m.material[0] : m.material };
+    },
     dispose() {
       holder.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); ([] as THREE.Material[]).concat(m.material).forEach(x => x.dispose()); } });
       for (const t of new Set([...maps.keys(), ...maps.values()])) t.dispose();

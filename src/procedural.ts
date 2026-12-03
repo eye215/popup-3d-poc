@@ -106,6 +106,17 @@ export function createProceduralTemplate(quality: Quality): CharacterTemplate {
       skinned.geometry = g;
       return makeInstanceBase(root, [skinned], clips.idle, clips.walk, outfit.top, () => g.dispose());
     },
+    bakeSource() {
+      // Neutral colours for the baked mesh: white clothes take each instance's tint.
+      const root = cloneSkinned(template) as THREE.Group, skinned = root.children[0] as THREE.SkinnedMesh;
+      const slotColor: Record<string, THREE.Color> = { skin: new THREE.Color('#f2cdb4'), top: new THREE.Color('#f4f4f4'), bottom: new THREE.Color('#d9d9d9'), hair: new THREE.Color('#4a3428'), shoes: new THREE.Color('#ececec') };
+      const colors = new Float32Array(geometry.attributes.position.count * 3); let v = 0;
+      slots.forEach((slot, i) => { for (let k = 0; k < counts[i]; k++, v++) slotColor[slot].toArray(colors, v * 3); });
+      const g = new THREE.BufferGeometry();
+      for (const [name, attr] of Object.entries(geometry.attributes)) g.setAttribute(name, attr);
+      g.setAttribute('color', new THREE.BufferAttribute(colors, 3)); skinned.geometry = g;
+      return { root, mesh: skinned, idle: clips.idle, walk: clips.walk, material };
+    },
     dispose() { geometry.dispose(); material.dispose(); }
   };
 }

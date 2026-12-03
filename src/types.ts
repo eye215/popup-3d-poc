@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 
 export type AnimRate = 'every' | '30' | '15' | 'distance';
 export type Quality = 'high' | 'low';
+export type RenderMode = 'skinned' | 'vat';
 
 /** Every switch the comparison panel can flip. Stored with each test result. */
 export interface Settings {
@@ -16,6 +17,7 @@ export interface Settings {
   textureSize: number;      // GLB texture cap in pixels (0 = original)
   renderScale: number;      // multiplier on the device pixel ratio
   maxPixelRatio: number;    // cap on the final pixel ratio
+  renderMode: RenderMode;   // skinned (skeleton per character) or vat (baked animation, instanced)
 }
 
 export interface ModelInfo {
@@ -44,8 +46,12 @@ export interface CharacterInstance {
   dispose(): void;
 }
 
+/** A posable copy of the model for baking animation textures. */
+export interface BakeSource { root: THREE.Object3D; mesh: THREE.SkinnedMesh; idle: THREE.AnimationClip | null; walk: THREE.AnimationClip | null; material: THREE.Material; }
+
 export interface CharacterTemplate {
   info: ModelInfo;
   create(rnd: () => number): CharacterInstance;
+  bakeSource(): BakeSource;
   dispose(): void;
 }

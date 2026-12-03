@@ -47,7 +47,7 @@ const read = (): Settings => ({
   lod: $<HTMLInputElement>('#lod').checked, lodDistance: +$<HTMLSelectElement>('#lodDistance').value,
   shadows: $<HTMLInputElement>('#shadows').checked, cull: $<HTMLInputElement>('#cull').checked,
   animRate: $<HTMLSelectElement>('#animRate').value as Settings['animRate'], quality: $<HTMLSelectElement>('#quality').value as Settings['quality'],
-  textureSize: +$<HTMLSelectElement>('#textureSize').value, renderScale: +$<HTMLSelectElement>('#renderScale').value, maxPixelRatio: +$<HTMLSelectElement>('#maxPixelRatio').value
+  textureSize: +$<HTMLSelectElement>('#textureSize').value, renderMode: $<HTMLSelectElement>('#renderMode').value as Settings['renderMode'], renderScale: +$<HTMLSelectElement>('#renderScale').value, maxPixelRatio: +$<HTMLSelectElement>('#maxPixelRatio').value
 });
 // Query parameters set the controls (for scripted runs): ?count=100&gather=1&lod=0&model=meshy...
 for (const [k, v] of params) {
@@ -92,19 +92,25 @@ async function buildTemplate() {
 }
 async function respawn() {
   if (!template) await buildTemplate();
-  const t0 = performance.now(); crowd.populate(template!, settings); crowd.apply(settings); spawnMs = performance.now() - t0;
+  const t0 = performance.now();
+  try { crowd.populate(template!, settings); }
+  catch (error) { status(`VAT로 굽지 못했어요: ${(error as Error).message}. 일반 렌더링으로 돌아가요.`); $<HTMLSelectElement>('#renderMode').value = 'skinned'; settings = read(); crowd.populate(template!, settings); }
+  crowd.apply(settings); spawnMs = performance.now() - t0;
+  renderModelInfo();
   $('#h-load').textContent = `${Math.round(loadMs + spawnMs)}ms`;
   meter.resetSession(); status('');
 }
 function renderModelInfo() {
   const i = template!.info, dl = $('#model-info');
   const rows: [string, string][] = [['모델', i.name], ['종류', i.kind === 'gltf' ? 'GLB/GLTF' : '코드 생성'], ['캐릭터당 삼각형', i.trianglesPerCharacter.toLocaleString()], ['정점', i.vertices.toLocaleString()], ['뼈', String(i.bones)], ['애니메이션', i.clips.join(', ') || '없음 (기본 자세)'], ['텍스처', i.textureSize], ['파일', i.fileBytes ? `${(i.fileBytes / 1048576).toFixed(1)}MB` : '-'], ['로딩', `${Math.round(i.loadMs)}ms`]];
+  const v = crowd.vatInfo;
+  if (v) rows.push(['VAT 텍스처', `${v.textureSize} · ${v.textureMb}MB · ${v.frames}프레임`], ['VAT 굽기', `${v.bakeMs}ms`]);
   dl.replaceChildren(...rows.flatMap(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; return [dt, dd]; }));
 }
 const status = (text: string) => { const el = $('#h-run-text'); if (!meter.running) { $('#h-run').hidden = !text; el.textContent = text; } };
 
 // ---------- Controls ----------
-const needsRespawn = new Set(['count', 'quality', 'textureSize', 'model']);
+const needsRespawn = new Set(['count', 'quality', 'textureSize', 'model', 'renderMode']);
 document.querySelectorAll('#panel select, #panel input[type=checkbox]').forEach(el => el.addEventListener('change', async () => {
   const id = (el as HTMLElement).id, before = settings; settings = read();
   if (id === 'quality' || id === 'textureSize' || id === 'model') template?.dispose(), template = null;
