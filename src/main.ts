@@ -90,15 +90,23 @@ async function buildTemplate() {
   loadMs = performance.now() - t0;
   renderModelInfo();
 }
+let loadNote = '';
 async function respawn() {
-  if (!template) await buildTemplate();
+  if (!template) {
+    try { await buildTemplate(); }
+    catch (error) {
+      // Never stay on "loading": say what failed and fall back to the built-in character.
+      console.error(error); template = null; $<HTMLSelectElement>('#model').value = 'procedural'; settings = read(); await buildTemplate();
+      loadNote = `모델을 불러오지 못해 기본 캐릭터로 바꿨어요: ${(error as Error).message || error}`;
+    }
+  }
   const t0 = performance.now();
   try { crowd.populate(template!, settings); }
   catch (error) { status(`VAT로 굽지 못했어요: ${(error as Error).message}. 일반 렌더링으로 돌아가요.`); $<HTMLSelectElement>('#renderMode').value = 'skinned'; settings = read(); crowd.populate(template!, settings); }
   crowd.apply(settings); spawnMs = performance.now() - t0;
   renderModelInfo();
   $('#h-load').textContent = `${Math.round(loadMs + spawnMs)}ms`;
-  meter.resetSession(); status('');
+  meter.resetSession(); status(loadNote); loadNote = '';
 }
 function renderModelInfo() {
   const i = template!.info, dl = $('#model-info');

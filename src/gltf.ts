@@ -23,6 +23,15 @@ function downscale(texture: THREE.Texture, max: number): THREE.Texture {
 export async function loadGltfTemplate(source: string | ArrayBuffer, name: string, textureSize: number): Promise<CharacterTemplate> {
   const t0 = performance.now();
   const loader = new GLTFLoader();
+  // Embedded textures load through <img> (blob: URLs), not fetch(): sandboxed hosts such as an
+  // artifact viewer refuse fetch() of blob:/data: addresses, which left the model loading forever.
+  loader.register(parser => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager); return { name: 'popup_img_textures' }; });
+  // A data: URI (bundled sample) is decoded here and parsed directly, again without fetch().
+  if (typeof source === 'string' && source.startsWith('data:')) {
+    const raw = atob(source.slice(source.indexOf(',') + 1)), buffer = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) buffer[i] = raw.charCodeAt(i);
+    source = buffer.buffer;
+  }
   let bytes = 0;
   const gltf = typeof source === 'string'
     ? await new Promise<Awaited<ReturnType<GLTFLoader['loadAsync']>>>((resolve, reject) => loader.load(source, resolve, e => { bytes = e.loaded || bytes; }, reject))
