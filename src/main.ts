@@ -141,7 +141,7 @@ const preset = (values: Partial<Record<string, string | boolean>>) => {
   settings = read(); crowd.apply(settings); applyRenderer();
 };
 $('#preset-mobile').addEventListener('click', () => preset({ lod: true, lodDistance: '18', shadows: false, cull: true, animRate: 'distance', renderScale: '0.75', maxPixelRatio: '2' }));
-$('#preset-60').addEventListener('click', async () => { preset({ renderMode: 'vat', lod: true, lodDistance: '18', nearMax: '30', shadows: false, cull: true, renderScale: '0.75', maxPixelRatio: '2' }); template = null; await respawn(); });
+$('#preset-60').addEventListener('click', async () => { preset({ renderMode: 'vat', lod: true, lodDistance: '18', nearMax: '30', animRate: 'distance', shadows: false, cull: true, renderScale: '0.75', maxPixelRatio: '2' }); template = null; await respawn(); });
 $('#preset-off').addEventListener('click', () => preset({ lod: false, shadows: true, cull: false, animRate: 'every', renderScale: '1', maxPixelRatio: '3' }));
 document.querySelectorAll<HTMLButtonElement>('.tabs button').forEach(tab => tab.addEventListener('click', () => {
   document.querySelectorAll<HTMLButtonElement>('.tabs button').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
