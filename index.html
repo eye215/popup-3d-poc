@@ -29,6 +29,7 @@
       <div class="tab" data-pane="test">
         <label class="field"><span>캐릭터 수</span><select id="count"><option>1</option><option>10</option><option>30</option><option>50</option><option selected>100</option><option>150</option><option>200</option></select></label>
         <label class="switch"><input type="checkbox" id="gather"><span>밀집 모드 (모두 한 곳으로)</span></label>
+        <label class="field"><span>모이는 공간 지름</span><select id="gatherSize"><option value="7">7m (빽빽)</option><option value="15">15m</option><option value="20" selected>20m</option></select></label>
         <label class="field"><span>측정 시간</span><select id="duration"><option value="20">20초 (빠른 확인)</option><option value="60" selected>1분</option><option value="300">5분</option><option value="600">10분</option></select></label>
         <label class="field"><span>목표 FPS</span><select id="target"><option value="30" selected>30 (모바일)</option><option value="60">60 (PC)</option></select></label>
         <div class="row"><button id="run" class="primary">측정 시작</button><button id="stop">멈춤</button></div>
@@ -36,6 +37,7 @@
       </div>
       <div class="tab" data-pane="opt" hidden>
         <label class="field"><span>렌더링 방식</span><select id="renderMode"><option value="skinned" selected>스켈레톤 (캐릭터마다 뼈·믹서)</option><option value="vat">VAT 인스턴싱 (애니메이션 굽기, 1 draw call)</option></select></label>
+        <label class="field"><span>원본으로 그리는 최대 인원 (가까운 순)</span><select id="nearMax"><option value="0">제한 없음</option><option value="30">30명</option><option value="50">50명</option></select></label>
         <label class="switch"><input type="checkbox" id="lod" checked><span>LOD (먼 캐릭터를 단순 모형으로)</span></label>
         <label class="field"><span>LOD 거리</span><select id="lodDistance"><option value="12">12m</option><option value="15">15m</option><option value="18" selected>18m</option><option value="25">25m</option></select></label>
         <label class="switch"><input type="checkbox" id="shadows"><span>그림자</span></label>
@@ -45,7 +47,7 @@
         <label class="field"><span>텍스처 최대 크기 (GLB)</span><select id="textureSize"><option value="0">원본</option><option value="1024" selected>1024</option><option value="512">512</option><option value="256">256</option></select></label>
         <label class="field"><span>렌더 해상도</span><select id="renderScale"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select></label>
         <label class="field"><span>최대 픽셀 비율</span><select id="maxPixelRatio"><option value="1">1</option><option value="1.5">1.5</option><option value="2" selected>2</option><option value="3">3</option></select></label>
-        <div class="row"><button id="preset-mobile">모바일 권장</button><button id="preset-off">최적화 끄기</button></div>
+        <div class="row"><button id="preset-mobile">모바일 권장</button><button id="preset-60" class="primary">60fps 구성</button><button id="preset-off">최적화 끄기</button></div>
       </div>
       <div class="tab" data-pane="model" hidden>
         <label class="field"><span>캐릭터 모델</span><select id="model"><option value="procedural">기본 저폴리곤 (코드 생성)</option><option value="meshy">Meshy 치비 · 맨머리 (GLB)</option><option value="meshycap">Meshy 치비 · 양머리 (GLB)</option><option value="upload" disabled>업로드한 모델</option></select></label>

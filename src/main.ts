@@ -47,7 +47,7 @@ const read = (): Settings => ({
   lod: $<HTMLInputElement>('#lod').checked, lodDistance: +$<HTMLSelectElement>('#lodDistance').value,
   shadows: $<HTMLInputElement>('#shadows').checked, cull: $<HTMLInputElement>('#cull').checked,
   animRate: $<HTMLSelectElement>('#animRate').value as Settings['animRate'], quality: $<HTMLSelectElement>('#quality').value as Settings['quality'],
-  textureSize: +$<HTMLSelectElement>('#textureSize').value, renderMode: $<HTMLSelectElement>('#renderMode').value as Settings['renderMode'], renderScale: +$<HTMLSelectElement>('#renderScale').value, maxPixelRatio: +$<HTMLSelectElement>('#maxPixelRatio').value
+  textureSize: +$<HTMLSelectElement>('#textureSize').value, renderMode: $<HTMLSelectElement>('#renderMode').value as Settings['renderMode'], nearMax: +$<HTMLSelectElement>('#nearMax').value, gatherSize: +$<HTMLSelectElement>('#gatherSize').value, renderScale: +$<HTMLSelectElement>('#renderScale').value, maxPixelRatio: +$<HTMLSelectElement>('#maxPixelRatio').value
 });
 // Query parameters set the controls (for scripted runs): ?count=100&gather=1&lod=0&model=meshy...
 for (const [k, v] of params) {
@@ -56,7 +56,7 @@ for (const [k, v] of params) {
   if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = v === '1' || v === 'true'; else el.value = v;
 }
 let settings = read();
-const crowd = createCrowd(scene);
+const crowd = createCrowd(scene, renderer);
 const meter = createMeter();
 let template: CharacterTemplate | null = null, uploaded: { buffer: ArrayBuffer; name: string } | null = null;
 let loadMs = 0, spawnMs = 0;
@@ -104,13 +104,13 @@ function renderModelInfo() {
   const i = template!.info, dl = $('#model-info');
   const rows: [string, string][] = [['모델', i.name], ['종류', i.kind === 'gltf' ? 'GLB/GLTF' : '코드 생성'], ['캐릭터당 삼각형', i.trianglesPerCharacter.toLocaleString()], ['정점', i.vertices.toLocaleString()], ['뼈', String(i.bones)], ['애니메이션', i.clips.join(', ') || '없음 (기본 자세)'], ['텍스처', i.textureSize], ['파일', i.fileBytes ? `${(i.fileBytes / 1048576).toFixed(1)}MB` : '-'], ['로딩', `${Math.round(i.loadMs)}ms`]];
   const v = crowd.vatInfo;
-  if (v) rows.push(['VAT 텍스처', `${v.textureSize} · ${v.textureMb}MB · ${v.frames}프레임`], ['VAT 굽기', `${v.bakeMs}ms`]);
+  if (v) rows.push(['VAT 텍스처', `${v.textureSize} · ${v.textureMb}MB · ${v.frames}프레임`], ['VAT 굽기', `${v.bakeMs}ms`], ['먼 캐릭터', '8방향 사진(임포스터), 1명당 삼각형 2개']);
   dl.replaceChildren(...rows.flatMap(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; return [dt, dd]; }));
 }
 const status = (text: string) => { const el = $('#h-run-text'); if (!meter.running) { $('#h-run').hidden = !text; el.textContent = text; } };
 
 // ---------- Controls ----------
-const needsRespawn = new Set(['count', 'quality', 'textureSize', 'model', 'renderMode']);
+const needsRespawn = new Set(['count', 'quality', 'textureSize', 'model', 'renderMode', 'gatherSize']);
 document.querySelectorAll('#panel select, #panel input[type=checkbox]').forEach(el => el.addEventListener('change', async () => {
   const id = (el as HTMLElement).id, before = settings; settings = read();
   if (id === 'quality' || id === 'textureSize' || id === 'model') template?.dispose(), template = null;
@@ -129,6 +129,7 @@ const preset = (values: Partial<Record<string, string | boolean>>) => {
   settings = read(); crowd.apply(settings); applyRenderer();
 };
 $('#preset-mobile').addEventListener('click', () => preset({ lod: true, lodDistance: '18', shadows: false, cull: true, animRate: 'distance', renderScale: '0.75', maxPixelRatio: '2' }));
+$('#preset-60').addEventListener('click', async () => { preset({ renderMode: 'vat', lod: true, lodDistance: '18', nearMax: '30', shadows: false, cull: true, renderScale: '0.75', maxPixelRatio: '2' }); template = null; await respawn(); });
 $('#preset-off').addEventListener('click', () => preset({ lod: false, shadows: true, cull: false, animRate: 'every', renderScale: '1', maxPixelRatio: '3' }));
 document.querySelectorAll<HTMLButtonElement>('.tabs button').forEach(tab => tab.addEventListener('click', () => {
   document.querySelectorAll<HTMLButtonElement>('.tabs button').forEach(t => t.setAttribute('aria-selected', String(t === tab)));

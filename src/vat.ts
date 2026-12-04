@@ -8,7 +8,6 @@ import type { BakeSource } from './types';
 export interface VatInfo { vertices: number; triangles: number; frames: number; textureSize: string; textureMb: number; bakeMs: number; }
 
 const FRAMES = 16;                       // per clip; poses in between are blended in the shader
-
 export function bakeVat(src: BakeSource) {
   const t0 = performance.now();
   const { root, mesh } = src;
@@ -83,23 +82,25 @@ export function createVatCrowd(scene: THREE.Scene, baked: ReturnType<typeof bake
         diffuseColor.rgb = mix(c, vTint * clamp(hi * 1.1, .4, 1.1), cloth); }`);
   };
   material.customProgramCacheKey = () => 'popup-vat';
-  const geometry = baked.geometry.clone();
-  const anim = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3), tint = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
-  anim.setUsage(THREE.DynamicDrawUsage); geometry.setAttribute('aAnim', anim); geometry.setAttribute('aTint', tint);
-  const mesh = new THREE.InstancedMesh(geometry, material, capacity);
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.castShadow = false; mesh.receiveShadow = true;
-  scene.add(mesh);
+  const layer = () => {
+    const geometry = baked.geometry.clone();
+    const anim = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3), tint = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
+    anim.setUsage(THREE.DynamicDrawUsage); geometry.setAttribute('aAnim', anim); geometry.setAttribute('aTint', tint);
+    const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.castShadow = false; mesh.receiveShadow = true;
+    scene.add(mesh); return { mesh, geometry, anim, tint };
+  };
+  const near = layer();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
   return {
-    mesh,
-    begin(time: number) { uniforms.uTime.value = time; mesh.count = 0; },
+    begin(time: number) { uniforms.uTime.value = time; near.mesh.count = 0; },
     /** Add one visible character this frame. */
     push(pos: THREE.Vector3, heading: number, walking: boolean, phase: number, color: THREE.Color) {
-      const i = mesh.count++;
-      m4.compose(pos, q.setFromAxisAngle(up, heading), s); mesh.setMatrixAt(i, m4);
-      anim.setXYZ(i, walking ? 1 : 0, phase, 1); tint.setXYZ(i, color.r, color.g, color.b);
+      const L = near, i = L.mesh.count++;
+      m4.compose(pos, q.setFromAxisAngle(up, heading), s); L.mesh.setMatrixAt(i, m4);
+      L.anim.setXYZ(i, walking ? 1 : 0, phase, 1); L.tint.setXYZ(i, color.r, color.g, color.b);
     },
-    end() { mesh.instanceMatrix.needsUpdate = true; anim.needsUpdate = true; tint.needsUpdate = true; },
-    dispose() { scene.remove(mesh); geometry.dispose(); material.dispose(); baked.posTex.dispose(); baked.nrmTex.dispose(); }
+    end() { for (const L of [near]) { L.mesh.instanceMatrix.needsUpdate = true; L.anim.needsUpdate = true; L.tint.needsUpdate = true; } },
+    dispose() { for (const L of [near]) { scene.remove(L.mesh); L.geometry.dispose(); } material.dispose(); baked.posTex.dispose(); baked.nrmTex.dispose(); }
   };
 }

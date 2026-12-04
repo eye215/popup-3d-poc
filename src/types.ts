@@ -18,6 +18,8 @@ export interface Settings {
   renderScale: number;      // multiplier on the device pixel ratio
   maxPixelRatio: number;    // cap on the final pixel ratio
   renderMode: RenderMode;   // skinned (skeleton per character) or vat (baked animation, instanced)
+  nearMax: number;          // at most this many (closest first) at full detail; 0 = no limit
+  gatherSize: number;       // diameter of the gathering area (m)
 }
 
 export interface ModelInfo {
