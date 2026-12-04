@@ -6,6 +6,7 @@ import { createProceduralTemplate } from './procedural';
 import { loadGltfTemplate } from './gltf';
 import { createCrowd, PLAZA } from './crowd';
 import { createMeter, deviceInfo, toCsv, heapMb, type TestResult } from './metrics';
+import { createPlayer } from './player';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 const params = new URLSearchParams(location.search);
@@ -47,7 +48,7 @@ const read = (): Settings => ({
   lod: $<HTMLInputElement>('#lod').checked, lodDistance: +$<HTMLSelectElement>('#lodDistance').value,
   shadows: $<HTMLInputElement>('#shadows').checked, cull: $<HTMLInputElement>('#cull').checked,
   animRate: $<HTMLSelectElement>('#animRate').value as Settings['animRate'], quality: $<HTMLSelectElement>('#quality').value as Settings['quality'],
-  textureSize: +$<HTMLSelectElement>('#textureSize').value, renderMode: $<HTMLSelectElement>('#renderMode').value as Settings['renderMode'], nearMax: +$<HTMLSelectElement>('#nearMax').value, gatherSize: +$<HTMLSelectElement>('#gatherSize').value, renderScale: +$<HTMLSelectElement>('#renderScale').value, maxPixelRatio: +$<HTMLSelectElement>('#maxPixelRatio').value
+  textureSize: +$<HTMLSelectElement>('#textureSize').value, renderMode: $<HTMLSelectElement>('#renderMode').value as Settings['renderMode'], nearMax: +$<HTMLSelectElement>('#nearMax').value, gatherSize: +$<HTMLSelectElement>('#gatherSize').value, player: $<HTMLInputElement>('#player').checked, renderScale: +$<HTMLSelectElement>('#renderScale').value, maxPixelRatio: +$<HTMLSelectElement>('#maxPixelRatio').value
 });
 // Query parameters set the controls (for scripted runs): ?count=100&gather=1&lod=0&model=meshy...
 for (const [k, v] of params) {
@@ -57,6 +58,7 @@ for (const [k, v] of params) {
 }
 let settings = read();
 const crowd = createCrowd(scene, renderer);
+const player = createPlayer(scene, camera, controls, $('#joystick'));
 const meter = createMeter();
 let template: CharacterTemplate | null = null, uploaded: { buffer: ArrayBuffer; name: string } | null = null;
 let loadMs = 0, spawnMs = 0;
@@ -104,6 +106,7 @@ async function respawn() {
   try { crowd.populate(template!, settings); }
   catch (error) { status(`VAT로 굽지 못했어요: ${(error as Error).message}. 일반 렌더링으로 돌아가요.`); $<HTMLSelectElement>('#renderMode').value = 'skinned'; settings = read(); crowd.populate(template!, settings); }
   crowd.apply(settings); spawnMs = performance.now() - t0;
+  player.attach(template!); player.setEnabled(settings.player);
   renderModelInfo();
   $('#h-load').textContent = `${Math.round(loadMs + spawnMs)}ms`;
   meter.resetSession(); status(loadNote); loadNote = '';
@@ -122,6 +125,7 @@ const needsRespawn = new Set(['count', 'quality', 'textureSize', 'model', 'rende
 document.querySelectorAll('#panel select, #panel input[type=checkbox]').forEach(el => el.addEventListener('change', async () => {
   const id = (el as HTMLElement).id, before = settings; settings = read();
   if (id === 'quality' || id === 'textureSize' || id === 'model') template?.dispose(), template = null;
+  if (id === 'player') { player.setEnabled(settings.player); if (settings.player) player.focus(); }
   if (needsRespawn.has(id)) await respawn(); else { crowd.apply(settings); if (id === 'gather' && !before.gather) controls.target.set(0, .8, 0); }
   applyRenderer();
 }));
@@ -210,15 +214,15 @@ function frame(now: number) {
   requestAnimationFrame(frame);
   const frameMs = now - last; last = now; const dt = Math.min(.05, frameMs / 1000); clock.elapsed += dt;
   const c0 = performance.now();
-  controls.update(); crowd.update(dt, clock.elapsed, camera, settings);
+  player.update(dt); controls.update(); crowd.update(dt, clock.elapsed, camera, settings, player.enabled ? player.pos : null);
   renderer.render(scene, camera);
   const cpuMs = performance.now() - c0, info = renderer.info.render;
-  meter.frame(now, frameMs, cpuMs, info.calls, info.triangles, crowd.stats);
+  meter.frame(now, frameMs, cpuMs, info.calls, info.triangles, crowd.stats, player.moving);
   if (now - hudTick > 250) {
     hudTick = now; const h = meter.hud(), target = +$<HTMLSelectElement>('#target').value;
     $('#h-fps').textContent = h.fps.toFixed(0); $('#h-avg').textContent = h.avg.toFixed(1); $('#h-low').textContent = h.low1.toFixed(1); $('#h-ms').textContent = h.frameMs.toFixed(1);
     $('#h-calls').textContent = String(info.calls); $('#h-tris').textContent = info.triangles.toLocaleString(); const mem = heapMb(); $('#h-heap').textContent = mem == null ? '미지원' : `${mem.toFixed(0)}MB`;
-    $('#h-count').textContent = String(crowd.count); $('#h-vis').textContent = `${crowd.stats.visible} / ${crowd.stats.far}`;
+    $('#h-count').textContent = String(crowd.count); $('#h-move').textContent = h.moveFps ? `${h.moveFps.toFixed(0)} · ${h.moveStutters}회` : '—'; $('#h-vis').textContent = `${crowd.stats.visible} / ${crowd.stats.far}`;
     const pill = $('#h-target'), state = h.fps >= target ? 'good' : h.fps >= target * .75 ? 'warn' : 'bad';
     pill.className = `pill ${state}`; pill.textContent = `목표 ${target}fps ${state === 'good' ? '충족' : '미달'}`;
     if (meter.running) { $('#h-bar').style.width = `${meter.progress * 100}%`; $('#h-run-text').textContent = `측정 중 ${Math.round(meter.progress * 100)}%`; }
@@ -230,6 +234,7 @@ $('#device').textContent = (() => { const d = deviceInfo(renderer.getContext(), 
 applyRenderer(); renderHistory();
 if (innerWidth <= 760) { $('#panel').classList.add('collapsed'); $('#panel-toggle').textContent = '설정 열기'; }
 await respawn();
+if (settings.player) player.focus();
 requestAnimationFrame(frame);
 document.body.dataset.ready = 'true';
 // Scripted runs: ?auto=1&duration=60 starts a timed test right away.

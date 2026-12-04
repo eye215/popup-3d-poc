@@ -1,7 +1,7 @@
 // Frame statistics, timed test runs and result records (JSON / CSV).
 import type { ModelInfo, Settings } from './types';
 
-export interface Sample { t: number; fps: number; frameMsAvg: number; frameMsMax: number; cpuMs: number; drawCalls: number; triangles: number; heapMb: number | null; visible: number; far: number; animated: number; }
+export interface Sample { t: number; moving: number; fps: number; frameMsAvg: number; frameMsMax: number; cpuMs: number; drawCalls: number; triangles: number; heapMb: number | null; visible: number; far: number; animated: number; }
 export interface DeviceInfo { userAgent: string; browser: string; os: string; gpu: string; devicePixelRatio: number; renderPixelRatio: number; screen: string; viewport: string; cores: number | null; deviceMemoryGb: number | null; }
 export interface TestResult {
   id: string; startedAt: string; durationSec: number; label: string;
@@ -11,6 +11,8 @@ export interface TestResult {
     drawCallsAvg: number; trianglesAvg: number; loadMs: number; spawnMs: number;
     heapStartMb: number | null; heapEndMb: number | null; firstMinFps: number; lastMinFps: number; fpsDropPct: number | null;
     targetFps: number; meetsTarget: boolean;
+    /** While the tester steered their own character: time, FPS, 1% low and stutters (frames over 33 ms). */
+    moveSec: number; moveAvgFps: number | null; moveLow1Fps: number | null; moveStutters: number;
   };
   timeline: Sample[];
 }
@@ -38,14 +40,16 @@ export function deviceInfo(gl: WebGLRenderingContext | WebGL2RenderingContext, r
 /** Rolling stats for the HUD plus an optional timed run. */
 export function createMeter() {
   const recent: number[] = [];          // last ~2 s of frame times for the HUD
-  let all: number[] = [], cpu: number[] = [], calls: number[] = [], tris: number[] = [];
+  let all: number[] = [], cpu: number[] = [], calls: number[] = [], tris: number[] = [], moveFrames: number[] = [];
+  let winMoving = 0;
   let run: null | { label: string; seconds: number; start: number; lastTick: number; window: number[]; windowCpu: number[]; timeline: Sample[]; heap0: number | null; onDone: (r: Omit<TestResult, 'device' | 'model' | 'settings' | 'characters' | 'id'> & { label: string }) => void; loadMs: number; spawnMs: number; targetFps: number } = null;
-  let total = 0, frames = 0;
+  let total = 0, frames = 0, liveStutters = 0;
+  const liveMove: number[] = [];
   return {
     get running() { return !!run; },
     get progress() { return run ? Math.min(1, (performance.now() - run.start) / 1000 / run.seconds) : 0; },
     start(label: string, seconds: number, info: { loadMs: number; spawnMs: number; targetFps: number }, onDone: NonNullable<typeof run>['onDone']) {
-      all = []; cpu = []; calls = []; tris = [];
+      all = []; cpu = []; calls = []; tris = []; moveFrames = [];
       // 3 s warm-up (shader compile, first skinning) is not measured.
       const start = performance.now() + 3000;
       run = { label, seconds, start, lastTick: start, window: [], windowCpu: [], timeline: [], heap0: heapMb(), onDone, ...info };
@@ -66,21 +70,26 @@ export function createMeter() {
           cpuMsAvg: +avg(cpu).toFixed(2), drawCallsAvg: Math.round(avg(calls)), trianglesAvg: Math.round(avg(tris)), loadMs: Math.round(r.loadMs), spawnMs: Math.round(r.spawnMs),
           heapStartMb: r.heap0, heapEndMb: heapMb(), firstMinFps: +firstMinFps.toFixed(1), lastMinFps: +lastMinFps.toFixed(1),
           fpsDropPct: elapsed >= 120 && firstMinFps ? +((1 - lastMinFps / firstMinFps) * 100).toFixed(1) : null,
-          targetFps: r.targetFps, meetsTarget: avgFps >= r.targetFps && lowFps(all) >= r.targetFps * .5
+          targetFps: r.targetFps, meetsTarget: avgFps >= r.targetFps && lowFps(all) >= r.targetFps * .5,
+          moveSec: +(moveFrames.reduce((s, v) => s + v, 0) / 1000).toFixed(1),
+          moveAvgFps: moveFrames.length ? +(moveFrames.length / (moveFrames.reduce((s, v) => s + v, 0) / 1000)).toFixed(1) : null,
+          moveLow1Fps: moveFrames.length ? +lowFps(moveFrames).toFixed(1) : null,
+          moveStutters: moveFrames.filter(v => v > 33.4).length
         }
       });
     },
     /** Call once per frame after rendering. */
-    frame(now: number, frameMs: number, cpuMs: number, drawCalls: number, triangles: number, extra: { visible: number; far: number; animated: number }) {
+    frame(now: number, frameMs: number, cpuMs: number, drawCalls: number, triangles: number, extra: { visible: number; far: number; animated: number }, moving = false) {
+      if (moving) { liveMove.push(frameMs); if (liveMove.length > 240) liveMove.shift(); if (frameMs > 33.4) liveStutters++; }
       recent.push(frameMs); if (recent.length > 120) recent.shift();
       total += frameMs; frames++;
       if (!run || now < run.start) return;
-      all.push(frameMs); cpu.push(cpuMs); calls.push(drawCalls); tris.push(triangles);
+      all.push(frameMs); cpu.push(cpuMs); calls.push(drawCalls); tris.push(triangles); if (moving) { moveFrames.push(frameMs); winMoving++; }
       run.window.push(frameMs); run.windowCpu.push(cpuMs);
       if (now - run.lastTick >= 1000) {
         const w = run.window;
-        run.timeline.push({ t: +((now - run.start) / 1000).toFixed(1), fps: +(w.length / ((now - run.lastTick) / 1000)).toFixed(1), frameMsAvg: +(w.reduce((s, v) => s + v, 0) / w.length).toFixed(2), frameMsMax: +Math.max(...w).toFixed(1), cpuMs: +(run.windowCpu.reduce((s, v) => s + v, 0) / w.length).toFixed(2), drawCalls, triangles, heapMb: heapMb(), ...extra });
-        run.window = []; run.windowCpu = []; run.lastTick = now;
+        run.timeline.push({ t: +((now - run.start) / 1000).toFixed(1), moving: +(winMoving / w.length).toFixed(2), fps: +(w.length / ((now - run.lastTick) / 1000)).toFixed(1), frameMsAvg: +(w.reduce((s, v) => s + v, 0) / w.length).toFixed(2), frameMsMax: +Math.max(...w).toFixed(1), cpuMs: +(run.windowCpu.reduce((s, v) => s + v, 0) / w.length).toFixed(2), drawCalls, triangles, heapMb: heapMb(), ...extra });
+        run.window = []; run.windowCpu = []; run.lastTick = now; winMoving = 0;
         if ((now - run.start) / 1000 >= run.seconds) this.finish(now);
       }
     },
@@ -91,10 +100,11 @@ export function createMeter() {
         fps: last1s.length ? last1s.length / (acc / 1000) : 0,
         avg: run && all.length ? all.length / (all.reduce((s, v) => s + v, 0) / 1000) : frames ? frames / (total / 1000) : 0,
         low1: lowFps(run && all.length ? all : recent),
-        frameMs: last1s.length ? acc / last1s.length : 0
+        frameMs: last1s.length ? acc / last1s.length : 0,
+        moveFps: liveMove.length ? liveMove.length / (liveMove.reduce((s, v) => s + v, 0) / 1000) : 0, moveStutters: liveStutters
       };
     },
-    resetSession() { total = 0; frames = 0; recent.length = 0; }
+    resetSession() { total = 0; frames = 0; recent.length = 0; liveMove.length = 0; liveStutters = 0; }
   };
 }
 

@@ -10,12 +10,14 @@
 <body>
 <div id="app">
   <canvas id="stage" aria-label="3D 캐릭터 군중 테스트 화면"></canvas>
+  <div id="joystick" aria-label="내 캐릭터 이동 조이스틱" role="application"><i></i></div>
   <section id="hud" aria-live="polite">
     <div class="hud-main"><span class="hud-fps"><b id="h-fps">—</b><small>FPS</small></span><span id="h-target" class="pill">목표 —</span></div>
     <dl class="hud-grid">
       <div><dt>평균</dt><dd id="h-avg">—</dd></div><div><dt>1% Low</dt><dd id="h-low">—</dd></div><div><dt>프레임 ms</dt><dd id="h-ms">—</dd></div>
       <div><dt>Draw Calls</dt><dd id="h-calls">—</dd></div><div><dt>Triangles</dt><dd id="h-tris">—</dd></div><div><dt>메모리</dt><dd id="h-heap">—</dd></div>
       <div><dt>캐릭터</dt><dd id="h-count">—</dd></div><div><dt>보임 / LOD</dt><dd id="h-vis">—</dd></div><div><dt>로딩</dt><dd id="h-load">—</dd></div>
+      <div><dt>조작 FPS · 끊김</dt><dd id="h-move">—</dd></div>
     </dl>
     <div id="h-run" class="run" hidden><i id="h-bar"></i><span id="h-run-text"></span></div>
   </section>
@@ -28,6 +30,7 @@
       </nav>
       <div class="tab" data-pane="test">
         <label class="field"><span>캐릭터 수</span><select id="count"><option>1</option><option>10</option><option>30</option><option>50</option><option selected>100</option><option>150</option><option>200</option></select></label>
+        <label class="switch"><input type="checkbox" id="player" checked><span>내 캐릭터 조작 (조이스틱 · WASD)</span></label>
         <label class="switch"><input type="checkbox" id="gather"><span>밀집 모드 (모두 한 곳으로)</span></label>
         <label class="field"><span>모이는 공간 지름</span><select id="gatherSize"><option value="7">7m (빽빽)</option><option value="15">15m</option><option value="20" selected>20m</option></select></label>
         <label class="field"><span>측정 시간</span><select id="duration"><option value="20">20초 (빠른 확인)</option><option value="60" selected>1분</option><option value="300">5분</option><option value="600">10분</option></select></label>

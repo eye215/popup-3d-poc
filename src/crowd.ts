@@ -81,7 +81,7 @@ export function createCrowd(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3();
   const stats = { visible: 0, far: 0, animated: 0 };
 
-  function update(dt: number, elapsed: number, camera: THREE.Camera, settings: Settings) {
+  function update(dt: number, elapsed: number, camera: THREE.Camera, settings: Settings, obstacle: THREE.Vector3 | null = null) {
     grid.clear();
     for (const a of agents) { const k = key(a.pos.x, a.pos.z); let cell = grid.get(k); if (!cell) grid.set(k, cell = []); cell.push(a); }
     projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(projView);
@@ -105,6 +105,8 @@ export function createCrowd(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
               if (od < RADIUS * 2 && od > 1e-4) { const push = (RADIUS * 2 - od) / (RADIUS * 2) * 1.6; vx += ox / od * push; vz += oz / od * push; }
             }
           }
+          // Make way for the tester's own character.
+          if (obstacle) { const ox = a.pos.x - obstacle.x, oz = a.pos.z - obstacle.z, od = Math.hypot(ox, oz); if (od < 1.2 && od > 1e-4) { const push = (1.2 - od) / 1.2 * 2.5; vx += ox / od * push; vz += oz / od * push; } }
           const len = Math.hypot(vx, vz) || 1;
           a.pos.x = THREE.MathUtils.clamp(a.pos.x + vx / len * SPEED * dt, -PLAZA, PLAZA);
           a.pos.z = THREE.MathUtils.clamp(a.pos.z + vz / len * SPEED * dt, -PLAZA, PLAZA);

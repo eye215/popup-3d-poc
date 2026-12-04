@@ -20,6 +20,7 @@ export interface Settings {
   renderMode: RenderMode;   // skinned (skeleton per character) or vat (baked animation, instanced)
   nearMax: number;          // at most this many (closest first) at full detail; 0 = no limit
   gatherSize: number;       // diameter of the gathering area (m)
+  player: boolean;          // a character the tester drives with the joystick / WASD
 }
 
 export interface ModelInfo {
