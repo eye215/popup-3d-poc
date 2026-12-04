@@ -60,7 +60,7 @@ export function createMeter() {
       const avg = (l: number[]) => (l.length ? l.reduce((s, v) => s + v, 0) / l.length : 0);
       const firstMinFps = mean(head), lastMinFps = mean(tail);
       r.onDone({
-        label: r.label, startedAt: new Date(r.start).toISOString(), durationSec: +elapsed.toFixed(1), timeline: r.timeline,
+        label: r.label, startedAt: new Date(Date.now() - (performance.now() - r.start)).toISOString(), durationSec: +elapsed.toFixed(1), timeline: r.timeline,
         results: {
           avgFps: +avgFps.toFixed(1), low1Fps: +lowFps(all).toFixed(1), frameMsP50: +pct(sorted, .5).toFixed(2), frameMsP95: +pct(sorted, .95).toFixed(2), frameMsP99: +pct(sorted, .99).toFixed(2),
           cpuMsAvg: +avg(cpu).toFixed(2), drawCallsAvg: Math.round(avg(calls)), trianglesAvg: Math.round(avg(tris)), loadMs: Math.round(r.loadMs), spawnMs: Math.round(r.spawnMs),
