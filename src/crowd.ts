@@ -54,7 +54,8 @@ export function createCrowd(scene: THREE.Scene) {
     }
     for (let i = 0; i < settings.count; i++) {
       const c = vat ? null : template.create(rnd);
-      const pos = randomSpot(false);
+      // In gather mode the crowd starts already packed around the spot (the worst case).
+      const pos = randomSpot(settings.gather);
       if (c) { c.root.position.copy(pos); scene.add(c.root); c.setShadow(settings.shadows); c.setCulling(settings.cull); }
       const color = c ? c.proxyColor : randomOutfit(rnd).top;
       agents.push({ c, color, phase: rnd() * 10, pos, heading: rnd() * Math.PI * 2, target: randomSpot(settings.gather), walking: rnd() < .6, wait: rnd() * 3, animAcc: rnd() / 15, far: false, slot: i });
