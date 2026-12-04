@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { BakeSource } from './types';
 
-const VIEWS = 8, CELL = 256, W = 1.2, H = 1.8;
+const VIEWS = 8, CELL = 256, GUTTER = 4;   // px between views so they never bleed into each other
 
 export function createImpostors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, src: BakeSource, capacity: number) {
   // ---------- Photograph the model ----------
@@ -15,19 +15,34 @@ export function createImpostors(renderer: THREE.WebGLRenderer, scene: THREE.Scen
   const model = src.root; studio.add(model); model.position.set(0, 0, 0);
   if (src.idle) { const mixer = new THREE.AnimationMixer(model); mixer.clipAction(src.idle).play(); mixer.update(0); }
   model.updateMatrixWorld(true);
-  const camera = new THREE.OrthographicCamera(-W / 2, W / 2, H, 0, .1, 10);
-  const target = new THREE.WebGLRenderTarget(CELL * VIEWS, Math.round(CELL * H / W), { colorSpace: THREE.SRGBColorSpace });
-  const before = { viewport: renderer.getViewport(new THREE.Vector4()), scissorBox: renderer.getScissor(new THREE.Vector4()), target: renderer.getRenderTarget(), clear: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), scissor: renderer.getScissorTest() };
+  // Frame size from the model itself: as it turns, its width is the widest point around the
+  // vertical axis (a big chibi head or a sheep-cap towel is much wider than the body).
+  const box = new THREE.Box3().setFromObject(model, true);
+  const radius = Math.hypot(Math.max(-box.min.x, box.max.x), Math.max(-box.min.z, box.max.z));
+  const W = radius * 2 * 1.08, H = box.max.y * 1.04, inner = CELL - GUTTER * 2;
+  const camera = new THREE.OrthographicCamera(-W / 2, W / 2, H, 0, .1, radius * 4 + 10);
+  const target = new THREE.WebGLRenderTarget(CELL * VIEWS, Math.round(inner * H / W), { colorSpace: THREE.SRGBColorSpace });
+  const before = { target: renderer.getRenderTarget(), clear: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha() };
   renderer.setRenderTarget(target); renderer.setClearColor(0x000000, 0); renderer.clear();
-  renderer.setScissorTest(true);
+  // The cells are set on the render target itself (in its own pixels): renderer.setViewport
+  // would scale them by the screen's pixel ratio and photograph the wrong part of the atlas.
+  target.scissorTest = true;
   for (let v = 0; v < VIEWS; v++) {
     const a = v / VIEWS * Math.PI * 2;           // the camera goes round the model
-    camera.position.set(Math.sin(a) * 4, 0, Math.cos(a) * 4); camera.lookAt(0, 0, 0);
-    const x = v * CELL; renderer.setViewport(x, 0, CELL, target.height); renderer.setScissor(x, 0, CELL, target.height);
-    renderer.render(studio, camera);
+    camera.position.set(Math.sin(a) * (radius * 2 + 2), 0, Math.cos(a) * (radius * 2 + 2)); camera.lookAt(0, 0, 0);
+    const x = v * CELL + GUTTER; target.viewport.set(x, 0, inner, target.height); target.scissor.set(x, 0, inner, target.height);
+    renderer.setRenderTarget(target); renderer.render(studio, camera);
   }
-  renderer.setScissorTest(before.scissor); renderer.setRenderTarget(before.target); renderer.setViewport(before.viewport); renderer.setScissor(before.scissorBox); renderer.setClearColor(before.clear, before.alpha);
+  target.scissorTest = false; target.viewport.set(0, 0, target.width, target.height);
+  renderer.setRenderTarget(before.target); renderer.setClearColor(before.clear, before.alpha);
   studio.remove(model);
+  // Debug/inspection: the atlas can be read back from the page (window.__impostorAtlas()).
+  (window as unknown as { __impostorAtlas: () => string }).__impostorAtlas = () => {
+    const px = new Uint8Array(target.width * target.height * 4); renderer.readRenderTargetPixels(target, 0, 0, target.width, target.height, px);
+    const c = document.createElement('canvas'); c.width = target.width; c.height = target.height; const ctx = c.getContext('2d')!, img = ctx.createImageData(c.width, c.height);
+    for (let y = 0; y < c.height; y++) img.data.set(px.subarray((c.height - 1 - y) * c.width * 4, (c.height - y) * c.width * 4), y * c.width * 4);
+    ctx.putImageData(img, 0, 0); return c.toDataURL('image/png');
+  };
 
   // ---------- Draw ----------
   const geometry = new THREE.PlaneGeometry(W, H); geometry.translate(0, H / 2, 0);
@@ -39,7 +54,7 @@ export function createImpostors(renderer: THREE.WebGLRenderer, scene: THREE.Scen
   const material = new THREE.MeshBasicMaterial({ map: target.texture, alphaTest: .5, transparent: false });
   material.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float aFrame; attribute vec3 aTint; varying vec3 vTint;')
-      .replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = vec2((aFrame + uv.x) / ${VIEWS}.0, uv.y);\nvTint = aTint;`);
+      .replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = vec2((aFrame + ${(GUTTER / CELL).toFixed(5)} + uv.x * ${(inner / CELL).toFixed(5)}) / ${VIEWS}.0, uv.y);\nvTint = aTint;`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTint;').replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 c = diffuseColor.rgb; float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b));
         float cloth = (1. - smoothstep(.08, .18, (hi - lo) / max(hi, .001))) * smoothstep(.35, .55, hi);
@@ -48,10 +63,12 @@ export function createImpostors(renderer: THREE.WebGLRenderer, scene: THREE.Scen
   material.customProgramCacheKey = () => 'popup-impostor';
   const mesh = new THREE.InstancedMesh(geometry, material, capacity);
   mesh.frustumCulled = false; mesh.count = 0; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(mesh);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3();
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), dir = new THREE.Vector3();
+  let facing = 0; const pushBack = radius * .9;
   return {
     info: { views: VIEWS, textureSize: `${target.width}x${target.height}` },
-    begin() { mesh.count = 0; },
+    /** All quads stand parallel to the screen, so neighbouring ones never cut through each other. */
+    begin(camera: THREE.Camera) { mesh.count = 0; camera.getWorldDirection(dir); dir.y = 0; dir.normalize(); facing = Math.atan2(-dir.x, -dir.z); },
     /** One far character: a quad turned to the camera, showing the matching side of the model. */
     push(pos: THREE.Vector3, heading: number, walking: boolean, phase: number, color: THREE.Color, cameraPos: THREE.Vector3, time: number) {
       const i = mesh.count++;
@@ -59,7 +76,9 @@ export function createImpostors(renderer: THREE.WebGLRenderer, scene: THREE.Scen
       const view = Math.round(((toCamera - heading) / (Math.PI * 2)) * VIEWS);
       frame.setX(i, ((view % VIEWS) + VIEWS) % VIEWS);
       const bob = walking ? Math.abs(Math.sin(time * 9 + phase)) * .05 : 0;
-      m4.compose(p.set(pos.x, bob, pos.z), q.setFromAxisAngle(up, toCamera), s); mesh.setMatrixAt(i, m4);
+      // Stand the quad half a body behind its spot (away from the camera), so it never slices
+      // through a full-detail neighbour standing next to it.
+      m4.compose(p.set(pos.x + dir.x * pushBack, bob, pos.z + dir.z * pushBack), q.setFromAxisAngle(up, facing), s); mesh.setMatrixAt(i, m4);
       tint.setXYZ(i, color.r, color.g, color.b);
     },
     end() { mesh.instanceMatrix.needsUpdate = true; frame.needsUpdate = true; tint.needsUpdate = true; },

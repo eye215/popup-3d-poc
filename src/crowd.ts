@@ -87,7 +87,7 @@ export function createCrowd(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
     projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(projView);
     const interval = settings.animRate === '30' ? 1 / 30 : settings.animRate === '15' ? 1 / 15 : 0;
     stats.visible = stats.far = stats.animated = 0; let proxies = 0;
-    vat?.begin(elapsed); impostors?.begin();
+    vat?.begin(elapsed); impostors?.begin(camera);
     for (const a of agents) {
       // Behaviour: walk to the target, then wait a moment and pick another one.
       if (a.walking) {
