@@ -20,6 +20,8 @@ export interface Settings {
   renderMode: RenderMode;   // skinned (skeleton per character) or vat (baked animation, instanced)
   nearMax: number;          // at most this many (closest first) at full detail; 0 = no limit
   gatherSize: number;       // diameter of the gathering area (m)
+  /** Recorded with results: walkable half-size and gathering diameter actually used (grow with the head count). */
+  areaHalfM?: number; gatherUsedM?: number;
   player: boolean;          // a character the tester drives with the joystick / WASD
 }
 

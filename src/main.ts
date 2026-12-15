@@ -4,7 +4,7 @@ import './style.css';
 import type { CharacterTemplate, Settings } from './types';
 import { createProceduralTemplate } from './procedural';
 import { loadGltfTemplate } from './gltf';
-import { createCrowd, PLAZA } from './crowd';
+import { createCrowd, PLAZA, area } from './crowd';
 import { createMeter, deviceInfo, toCsv, heapMb, type TestResult } from './metrics';
 import { createPlayer } from './player';
 
@@ -21,7 +21,7 @@ const sky = new THREE.Color('#dfe6ec'); scene.background = sky; scene.fog = new 
 const camera = new THREE.PerspectiveCamera(45, 1, .1, 200);
 camera.position.set(0, 7.5, 14);
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(0, .8, 0); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * .47; controls.minDistance = 3; controls.maxDistance = 80;
+controls.target.set(0, .8, 0); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * .47; controls.minDistance = 3; controls.maxDistance = 140;
 scene.add(new THREE.HemisphereLight('#ffffff', '#b7a48f', 1.4));
 const sun = new THREE.DirectionalLight('#fff3e0', 2.2);
 sun.position.set(18, 30, 12); sun.shadow.mapSize.set(2048, 2048);
@@ -40,6 +40,13 @@ scene.add(sun);
   for (let i = 0; i < 6; i++) add(new THREE.BoxGeometry(4, 3, 2.5), ['#7fb7e6', '#f7c873', '#9ad7b5'][i % 3], -PLAZA + 4 + i * 9, 1.5, PLAZA - 3);
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; add(new THREE.CylinderGeometry(.5, .5, 6, 16), '#ffffff', Math.cos(a) * 18, 3, Math.sin(a) * 18); }
   scene.add(props);
+}
+
+/** Grow the floor (and the shadow box) with the crowd's walkable area. */
+function fitVenue() {
+  const floor = scene.getObjectByName('floor') as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>, k = (area.half * 2 + 8) / (PLAZA * 2 + 8);
+  floor.scale.set(k, k, 1); floor.material.map!.repeat.set(26 * k, 26 * k);
+  Object.assign(sun.shadow.camera, { left: -area.half, right: area.half, top: area.half, bottom: -area.half }); sun.shadow.camera.updateProjectionMatrix();
 }
 
 // ---------- State ----------
@@ -103,8 +110,8 @@ async function respawn() {
     }
   }
   const t0 = performance.now();
-  try { crowd.populate(template!, settings); }
-  catch (error) { status(`VAT로 굽지 못했어요: ${(error as Error).message}. 일반 렌더링으로 돌아가요.`); $<HTMLSelectElement>('#renderMode').value = 'skinned'; settings = read(); crowd.populate(template!, settings); }
+  try { crowd.populate(template!, settings); fitVenue(); }
+  catch (error) { status(`VAT로 굽지 못했어요: ${(error as Error).message}. 일반 렌더링으로 돌아가요.`); $<HTMLSelectElement>('#renderMode').value = 'skinned'; settings = read(); crowd.populate(template!, settings); fitVenue(); }
   crowd.apply(settings); spawnMs = performance.now() - t0;
   player.attach(template!); player.setEnabled(settings.player);
   renderModelInfo();
@@ -155,7 +162,7 @@ $('#panel-toggle').addEventListener('click', () => {
 const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2(), floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
 canvas.addEventListener('dblclick', e => {
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); raycaster.setFromCamera(ndc, camera);
-  if (raycaster.ray.intersectPlane(floorPlane, hit)) { crowd.setGatherPoint(THREE.MathUtils.clamp(hit.x, -PLAZA + 4, PLAZA - 4), THREE.MathUtils.clamp(hit.z, -PLAZA + 4, PLAZA - 4)); if (settings.gather) crowd.apply(settings); }
+  if (raycaster.ray.intersectPlane(floorPlane, hit)) { crowd.setGatherPoint(THREE.MathUtils.clamp(hit.x, -area.half + 4, area.half - 4), THREE.MathUtils.clamp(hit.z, -area.half + 4, area.half - 4)); if (settings.gather) crowd.apply(settings); }
 });
 
 // ---------- Timed runs and results ----------
@@ -164,7 +171,7 @@ function startRun() {
   const seconds = +$<HTMLSelectElement>('#duration').value, targetFps = +$<HTMLSelectElement>('#target').value;
   $('#run').setAttribute('disabled', ''); $('#h-run').hidden = false;
   meter.start(`${crowd.count}명`, seconds, { loadMs, spawnMs, targetFps }, partial => {
-    const result: TestResult = { id: Math.random().toString(36).slice(2, 10), characters: crowd.count, device: deviceInfo(renderer.getContext(), renderer.getPixelRatio()), model: template!.info, settings: { ...settings }, ...partial };
+    const result: TestResult = { id: Math.random().toString(36).slice(2, 10), characters: crowd.count, device: deviceInfo(renderer.getContext(), renderer.getPixelRatio()), model: template!.info, settings: { ...settings, areaHalfM: area.half, gatherUsedM: area.gather }, ...partial };
     history.push(result); saveHistory(); renderHistory();
     $('#run').removeAttribute('disabled'); $('#h-run-text').textContent = `완료 · 평균 ${result.results.avgFps}fps · 1% Low ${result.results.low1Fps}fps`;
     (window as unknown as { __lastResult: TestResult }).__lastResult = result;

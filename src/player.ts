@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { CharacterInstance, CharacterTemplate } from './types';
 import { seeded } from './shared';
-import { PLAZA } from './crowd';
+import { area } from './crowd';
 
 const SPEED = 3.2, TURN = 10;
 
@@ -58,7 +58,7 @@ export function createPlayer(scene: THREE.Scene, camera: THREE.Camera, controls:
         camera.getWorldDirection(forward); forward.y = 0; forward.normalize(); right.crossVectors(forward, up);
         delta.copy(right).multiplyScalar(ix).addScaledVector(forward, -iz).multiplyScalar(SPEED * dt);
         const before = pos.clone();
-        pos.add(delta); pos.x = THREE.MathUtils.clamp(pos.x, -PLAZA, PLAZA); pos.z = THREE.MathUtils.clamp(pos.z, -PLAZA, PLAZA);
+        pos.add(delta); pos.x = THREE.MathUtils.clamp(pos.x, -area.half, area.half); pos.z = THREE.MathUtils.clamp(pos.z, -area.half, area.half);
         const want = Math.atan2(delta.x, delta.z); let turn = want - heading; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
         heading += turn * Math.min(1, dt * TURN);
         // The camera keeps its angle and distance and moves with the character.

@@ -29,10 +29,10 @@
         <button role="tab" aria-selected="false" data-tab="model">모델</button><button role="tab" aria-selected="false" data-tab="results">결과</button>
       </nav>
       <div class="tab" data-pane="test">
-        <label class="field"><span>캐릭터 수</span><select id="count"><option>1</option><option>10</option><option>30</option><option>50</option><option selected>100</option><option>150</option><option>200</option></select></label>
+        <label class="field"><span>캐릭터 수</span><select id="count"><option>1</option><option>10</option><option>30</option><option>50</option><option selected>100</option><option>150</option><option>200</option><option>500</option><option>1000</option><option>2000</option></select></label>
         <label class="switch"><input type="checkbox" id="player" checked><span>내 캐릭터 조작 (조이스틱 · WASD)</span></label>
         <label class="switch"><input type="checkbox" id="gather"><span>밀집 모드 (모두 한 곳으로)</span></label>
-        <label class="field"><span>모이는 공간 지름</span><select id="gatherSize"><option value="7">7m (빽빽)</option><option value="15">15m</option><option value="20" selected>20m</option></select></label>
+        <label class="field"><span>모이는 공간 지름 (500명 이상은 자동으로 넓어짐)</span><select id="gatherSize"><option value="7">7m (빽빽)</option><option value="15">15m</option><option value="20" selected>20m</option></select></label>
         <label class="field"><span>측정 시간</span><select id="duration"><option value="20">20초 (빠른 확인)</option><option value="60" selected>1분</option><option value="300">5분</option><option value="600">10분</option></select></label>
         <label class="field"><span>목표 FPS</span><select id="target"><option value="30" selected>30 (모바일)</option><option value="60">60 (PC)</option></select></label>
         <div class="row"><button id="run" class="primary">측정 시작</button><button id="stop">멈춤</button></div>

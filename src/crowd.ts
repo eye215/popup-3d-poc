@@ -7,7 +7,14 @@ import { seeded, randomOutfit } from './shared';
 import { bakeVat, createVatCrowd, type VatInfo } from './vat';
 import { createImpostors } from './impostor';
 
-export const PLAZA = 26;                       // half-size of the walkable square (m)
+export const PLAZA = 26;                       // half-size of the venue's base square (m)
+/** Walkable half-size and gathering diameter actually used; both grow with the head count so
+ *  500–2000 people still fit (about 7 m² each when spread, 0.8 m² each when gathered). */
+export const area = { half: PLAZA, gather: 20 };
+export const areaFor = (count: number, gatherSize: number) => ({
+  half: +Math.max(PLAZA, Math.sqrt(count * 7) / 2).toFixed(1),
+  gather: +Math.max(gatherSize, 2 * Math.sqrt(count * .8 / Math.PI)).toFixed(1)
+});
 const SPEED = 1.4, RADIUS = .45, CELL = 1.5;
 
 interface Agent {
@@ -39,14 +46,13 @@ export function createCrowd(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   const marker = new THREE.Mesh(new THREE.RingGeometry(3.6, 4, 48), new THREE.MeshBasicMaterial({ color: '#ff7a59', transparent: true, opacity: .55 }));
   marker.rotation.x = -Math.PI / 2; marker.position.y = .02; marker.visible = false; scene.add(marker);
 
-  let gatherSize = 7;
   // Inside the gathering circle, spread evenly over its area.
   const randomSpot = (gather: boolean) => gather
-    ? (() => { const r = Math.sqrt(rnd()) * gatherSize / 2, a = rnd() * Math.PI * 2; return gatherPoint.clone().add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); })()
-    : new THREE.Vector3((rnd() * 2 - 1) * PLAZA, 0, (rnd() * 2 - 1) * PLAZA);
+    ? (() => { const r = Math.sqrt(rnd()) * area.gather / 2, a = rnd() * Math.PI * 2; return gatherPoint.clone().add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); })()
+    : new THREE.Vector3((rnd() * 2 - 1) * area.half, 0, (rnd() * 2 - 1) * area.half);
 
   function populate(next: CharacterTemplate, settings: Settings) {
-    clear(); template = next; rnd = seeded(20261203); gatherSize = settings.gatherSize;
+    clear(); template = next; rnd = seeded(20261203); Object.assign(area, areaFor(settings.count, settings.gatherSize)); marker.scale.setScalar(area.gather / 8);
     if (proxy.instanceMatrix.count < settings.count) {
       scene.remove(proxy); proxy.dispose();
       proxy = new THREE.InstancedMesh(proxyGeometry, proxyMaterial, Math.max(1, settings.count)); proxy.count = 0; proxy.frustumCulled = false; scene.add(proxy);
@@ -69,7 +75,7 @@ export function createCrowd(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   }
   function clear() { for (const a of agents) a.c?.dispose(); agents.length = 0; proxy.count = 0; vat?.dispose(); vat = null; vatInfo = null; impostors?.dispose(); impostors = null; }
   function apply(settings: Settings) {
-    gatherSize = settings.gatherSize; marker.scale.setScalar(gatherSize / 8);
+    area.gather = areaFor(agents.length, settings.gatherSize).gather; marker.scale.setScalar(area.gather / 8);
     for (const a of agents) { a.c?.setShadow(settings.shadows); a.c?.setCulling(settings.cull); a.target = randomSpot(settings.gather); a.walking = true; }
     marker.visible = settings.gather;
   }
@@ -108,8 +114,8 @@ export function createCrowd(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
           // Make way for the tester's own character.
           if (obstacle) { const ox = a.pos.x - obstacle.x, oz = a.pos.z - obstacle.z, od = Math.hypot(ox, oz); if (od < 1.2 && od > 1e-4) { const push = (1.2 - od) / 1.2 * 2.5; vx += ox / od * push; vz += oz / od * push; } }
           const len = Math.hypot(vx, vz) || 1;
-          a.pos.x = THREE.MathUtils.clamp(a.pos.x + vx / len * SPEED * dt, -PLAZA, PLAZA);
-          a.pos.z = THREE.MathUtils.clamp(a.pos.z + vz / len * SPEED * dt, -PLAZA, PLAZA);
+          a.pos.x = THREE.MathUtils.clamp(a.pos.x + vx / len * SPEED * dt, -area.half, area.half);
+          a.pos.z = THREE.MathUtils.clamp(a.pos.z + vz / len * SPEED * dt, -area.half, area.half);
           const want = Math.atan2(vx, vz); let turn = want - a.heading; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
           a.heading += turn * Math.min(1, dt * 8);
         }
