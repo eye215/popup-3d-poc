@@ -2,7 +2,7 @@
 // Everything is built from Three.js primitives (no model files to download).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createLiquidMaterial, createGlassMaterial } from './liquid.js';
+import { createLiquidMaterial, createGlassMaterial } from './liquid.js?v=sm-3';
 
 export const COLORS = {
   lavender: '#D9CCF0', lavenderDeep: '#C3B1E6', pink: '#F6C1CF', pinkDeep: '#EEA3B8', butter: '#F8DDA1', butterDeep: '#F0C97E',

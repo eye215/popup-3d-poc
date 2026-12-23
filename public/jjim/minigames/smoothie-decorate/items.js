@@ -3,10 +3,8 @@
 // Colours follow the art direction: lavender, strawberry milk pink, butter yellow, milky cream.
 
 export const SMOOTHIES = [
-  { id: 'strawberry', name: '딸기', base: '#f6a0b6', deep: '#e46d8b', top: '#ffd9e3', fleck: '#b8344f', style: 'seed' },
-  { id: 'banana', name: '바나나', base: '#ffe5a0', deep: '#f2c867', top: '#fff6d8', fleck: '#7a5634', style: 'fleck' },
-  { id: 'blueberry', name: '블루베리', base: '#b4a6ea', deep: '#7f6fcf', top: '#e6dfff', fleck: '#43347f', style: 'skin' },
-  { id: 'mix', name: '딸기바나나', base: '#f8b3a6', deep: '#ffe09a', top: '#ffe4dc', fleck: '#b8344f', style: 'layer' }
+  // Marble of three ribbons: base (strawberry), deep (banana), top (milk).
+  { id: 'ttalba', name: '딸바', base: '#f27fa0', deep: '#ffd65c', top: '#fff6ee' }
 ];
 
 // Cups: the glass is shared, `pattern` picks a drawn sleeve. Add a pattern by adding a case in models.js drawCupPattern.
@@ -71,7 +69,6 @@ export const BACKDROPS = [
 ];
 
 export const STEPS = [
-  { id: 'smoothie', name: '스무디', hint: '스무디를 골라요' },
   { id: 'cup', name: '컵', hint: '컵을 골라요' },
   { id: 'cream', name: '크림', hint: '컵 위를 문지르거나 꾹 버튼을 눌러 크림을 짜요' },
   { id: 'topping', name: '토핑', hint: '토핑을 눌러 올리거나 컵 위로 끌어다 놓아요' },

@@ -92,3 +92,7 @@ html, body { margin: 0; height: 100%; background: var(--ivory); color: var(--ink
   .mg-card { max-width: 380px; }
 }
 @media (prefers-reduced-motion: reduce) { .mg-card, .mg-float, .mg-countdown.pop { animation-duration: .01s !important; } }
+
+/* Order of the smoothie experience on the harvest intro (added by smoothie-experience/flow.js). */
+.mg-steps { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 0; margin: 0 0 16px; padding: 0; list-style: none; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.mg-steps li + li::before { content: '›'; margin: 0 6px; color: var(--lavender); font-weight: 900; }

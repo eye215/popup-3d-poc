@@ -8,7 +8,7 @@
 //   sprinkles: [{ id, pts: [x,z,yaw,colour, ...] }]  one batch per drag
 //   syrups:    [{ id, type, pts: [x,z,w, ...] }]      w = line thickness
 //   name, backdrop, logo                               photo settings
-import { SMOOTHIES, CUPS, CREAMS, TOPPINGS, STRAWS, ACCESSORIES, SYRUPS, BACKDROPS, LIMITS, byId } from './items.js?v=sm-1';
+import { SMOOTHIES, CUPS, CREAMS, TOPPINGS, STRAWS, ACCESSORIES, SYRUPS, BACKDROPS, LIMITS, byId } from './items.js?v=sm-3';
 
 export const DESIGN_VERSION = 1;
 export const STORAGE_KEY = 'jjimjiljung-smoothie-deco-v1';
@@ -19,7 +19,7 @@ let seq = 0;
 export const uid = prefix => prefix + Date.now().toString(36).slice(-5) + (seq++).toString(36);
 
 export function createDesign(extra = {}) {
-  return { v: DESIGN_VERSION, smoothie: 'strawberry', blend: null, cup: 'clear', straw: null, accessories: [], creams: [], toppings: [], sprinkles: [], syrups: [], name: '', backdrop: 'pink', logo: true, ...extra };
+  return { v: DESIGN_VERSION, smoothie: 'ttalba', blend: null, cup: 'clear', straw: null, accessories: [], creams: [], toppings: [], sprinkles: [], syrups: [], name: '', backdrop: 'pink', logo: true, ...extra };
 }
 
 const without = (list, id) => list.filter(item => item.id !== id);
@@ -160,13 +160,13 @@ export function sanitize(raw) {
 
 export const cleanName = s => String(s).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20);
 
-// Result handed from the smoothie-making content: { base: 'strawberry'|..., colors?: ['#hex', ...], name? }.
+// Result handed from the smoothie-making content: { base: 'ttalba', colors?: ['#strawberry', '#banana', '#milk'], name? }.
 export function sanitizeBlend(b) {
   if (!b || typeof b !== 'object') return null;
   const base = byId(SMOOTHIES, b.base) ? b.base : null;
   const colors = Array.isArray(b.colors) ? b.colors.filter(isHex).slice(0, 3) : [];
   if (!base && !colors.length) return null;
-  return { base: base || 'strawberry', colors, name: typeof b.name === 'string' ? cleanName(b.name) : '' };
+  return { base: base || 'ttalba', colors, name: typeof b.name === 'string' ? cleanName(b.name) : '' };
 }
 
 // Short description other contents can use without knowing the 3D details.

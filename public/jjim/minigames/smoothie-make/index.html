@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#F7EAF0">
-  <title>말랑 스무디 공방</title>
-  <meta name="claude:search" content="A 3D clay-toy smoothie making mini game in pastel lavender, strawberry-milk pink and butter yellow. Drag strawberries, bananas, blueberries, milk and ice into a chubby pink blender, close the lid, hold to blend with a timing gauge for Perfect or Good, then drag and tilt the jar to pour into a cup. Ends with a rotating product shot of the finished smoothie. Cooking game, blender ASMR toy.">
-  <link rel="stylesheet" href="smoothie.css?v=sm-2">
+  <title>딸바 스무디 만들기</title>
+  <meta name="claude:search" content="A 3D clay-toy smoothie making mini game in pastel lavender, strawberry-milk pink and butter yellow. Drag strawberries, bananas and milk into a chubby pink blender, close the lid, hold to blend with a timing gauge for Perfect or Good, then drag and tilt the jar to pour into a cup. Ends with a rotating product shot of the finished smoothie. Cooking game, blender ASMR toy.">
+  <link rel="stylesheet" href="smoothie.css?v=sm-3">
   <script type="importmap">{"imports":{"three":"../../vendor/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"../../vendor/three-addons/BufferGeometryUtils.js"}}</script>
 </head>
 <body>
-  <main id="app" data-step="select">
+  <main id="app" data-step="add">
     <canvas id="view" aria-label="스무디 만들기 3D 화면"></canvas>
 
     <header id="hud" class="hud">
@@ -28,10 +28,6 @@
 
     <div id="toast" class="toast" role="status" hidden></div>
     <div id="judge" class="judge" aria-live="polite" hidden></div>
-
-    <section id="select-sheet" class="sheet" data-dock>
-      <div id="recipes" class="recipes"></div>
-    </section>
 
     <button id="next" class="primary" type="button" data-dock hidden>다 넣었어요 · 뚜껑 닫기</button>
 
@@ -68,7 +64,7 @@
     <div id="fade" class="fade" aria-hidden="true"></div>
     <noscript>이 미니게임은 JavaScript와 WebGL이 필요해요.</noscript>
   </main>
-  <script defer src="../smoothie-experience/flow.js?v=flow-3" data-game="smoothie-make"></script>
-  <script type="module" src="game.js?v=sm-2"></script>
+  <script defer src="../smoothie-experience/flow.js?v=flow-4" data-game="smoothie-make"></script>
+  <script type="module" src="game.js?v=sm-3"></script>
 </body>
 </html>

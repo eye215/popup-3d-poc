@@ -1,9 +1,8 @@
 // Smoothie experience: chains the existing mini-games
-// 과일 고르기 → 과일 수확 → 스무디 제조 → 스무디 꾸미기 → 캐릭터가 들고 있기.
+// 딸바 스무디 만들기: 딸기·바나나 수확 → 스무디 제조 → 스무디 꾸미기 → 캐릭터가 들고 있기.
 // Each game page loads this file with data-game="…". It does nothing unless the page was opened
 // with ?flow=smoothie, so every game still runs and replays on its own exactly as before.
-// What carries over: the chosen fruit (?fruits= / ?recipe=), how many were harvested (?have=),
-// the made smoothie (?blend=) and the
+// What carries over: how many were harvested (?have=strawberries,bananas), the made smoothie (?blend=) and the
 // decorated design (localStorage, read by the character page).
 (function () {
   var FLOW = 'smoothie';
@@ -13,7 +12,6 @@
 
   var game = script.dataset.game;
   var root = new URL('../', script.src); // …/minigames/
-  var FRUIT_NAMES = { strawberry: '딸기', banana: '바나나', blueberry: '블루베리' };
   var KEYS = {
     decoWork: 'jjimjiljung-smoothie-deco-v1',          // 스무디 꾸미기's saved work-in-progress
     made: 'jjimjiljung-smoothie-result',                // 스무디 제조's last result
@@ -40,35 +38,29 @@
   var restartExperience = function () { location.assign(new URL('smoothie-experience/', root).href); };
 
   if (game === 'harvest') {
-    var fruit = params.get('fruits');
-    // No fruit chosen yet (or more than one): pick one first.
-    if (!FRUIT_NAMES[fruit]) { location.replace(new URL('smoothie-experience/', root).href); return; }
+    // Old links could ask for a single fruit; the smoothie always needs both.
+    if (params.has('fruits')) { location.replace(url('harvest')); return; }
     // A pass through the harvest starts a new experience: forget the last decoration.
     store.remove(KEYS.decoWork); store.remove(KEYS.design);
-    $('#intro-title').textContent = FRUIT_NAMES[fruit] + ' 수확';
+    $('#intro-title').textContent = '딸바 스무디 만들기';
+    var steps = document.createElement('ol'); steps.className = 'mg-steps'; steps.setAttribute('aria-label', '체험 순서');
+    ['수확', '만들기', '꾸미기', '친구에게 주기'].forEach(function (s) { var li = document.createElement('li'); li.textContent = s; steps.append(li); });
+    $('#start').before(steps);
     var next = button('flow-next', 'mg-btn', '다음', function () {
       // The harvested fruit goes along: the smoothie is made from this basket.
-      var have = window.__harvest ? window.__harvest.score : 0;
-      go('smoothie-make', { recipe: fruit, have: have });
+      var c = window.__harvest ? window.__harvest.counts : {};
+      go('smoothie-make', { have: (c.strawberry || 0) + ',' + (c.banana || 0) });
     });
     next.style.marginTop = '10px';
     $('#again').after(next);
   }
 
   if (game === 'smoothie-make') {
-    var recipe = params.get('recipe');
-    // The game opens straight on this recipe (?recipe=); after 다시 만들기 it is picked again.
-    if (FRUIT_NAMES[recipe]) {
-      new MutationObserver(function () {
-        if ($('#app').dataset.step !== 'select') return;
-        var pick = $('.recipe[data-recipe="' + recipe + '"]'); if (pick) pick.click();
-      }).observe($('#app'), { attributes: true, attributeFilter: ['data-step'] });
-    }
     // '다음' takes the place of the '꾸미러 가기' placeholder (it only showed a toast).
     var decorate = $('#decorate');
     decorate.after(button('flow-next', 'primary inline', '다음', function () {
       var r = store.get(KEYS.made) || {};
-      var blend = { base: r.recipeId || recipe || 'strawberry', colors: r.color ? [r.color] : [], name: r.name || '' };
+      var blend = { base: 'ttalba', colors: r.marble || [], name: r.name || '' };
       go('smoothie-decorate', { blend: JSON.stringify(blend) });
     }));
     decorate.style.display = 'none';

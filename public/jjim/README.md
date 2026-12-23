@@ -5,13 +5,15 @@
 주소: https://eye215.github.io/popup-3d-poc/jjim/photobooth/
 MediaPipe(Apache-2.0)·Three.js(MIT) 라이선스는 vendor/ 안에 있습니다.
 
-## 스무디 체험 PoC (미니게임 3종 순차 연결)
+## 딸바 스무디 만들기 (미니게임 3종 순차 연결)
 
 원본: eye215/jjimjiljung 브랜치 `feature/smoothie-experience-poc` (`minigames/`). 위와 같이 원본에서 고친 뒤 다시 복사하세요.
 - 체험 시작 주소: https://eye215.github.io/popup-3d-poc/jjim/minigames/smoothie-experience/
-- 순서: 과일 고르기(`smoothie-experience/`) → 과일 수확(`harvest/`) → 스무디 제조(`smoothie-make/`) → 스무디 꾸미기(`smoothie-decorate/`) → 캐릭터가 들고 있기(`smoothie-character/`)
+- 스무디는 딸바 하나라 고르는 화면이 없습니다. 시작 주소는 바로 수확으로 넘어갑니다. 재료는 딸기 3, 바나나 2, 우유 1이고, 갈아도 세 가지 색 결이 남습니다(`smoothie-make/liquid.js`의 `uMarble`).
+- 딸바 버전은 이 저장소에서 고친 것이라 원본에는 아직 없습니다. 원본을 다시 복사하면 사라집니다.
+- 순서: 딸기·바나나 수확(`harvest/`) → 스무디 제조(`smoothie-make/`) → 스무디 꾸미기(`smoothie-decorate/`) → 캐릭터가 들고 있기(`smoothie-character/`)
 - 캐릭터 화면은 `jjim/character.js`(원본과 동일), `props.js`, `outfit.js`, `assets/`를 씁니다.
-- `?flow=smoothie`가 붙었을 때만 `smoothie-experience/flow.js`가 다음·캐릭터에게 주기·체험 완료·처음부터 버튼을 붙이고 고른 과일과 만든 스무디를 다음 게임에 넘깁니다. 각 게임 주소를 그대로 열면 예전처럼 단독으로 실행됩니다.
+- `?flow=smoothie`가 붙었을 때만 `smoothie-experience/flow.js`가 다음·캐릭터에게 주기·체험 완료·처음부터 버튼을 붙이고 수확한 개수와 만든 스무디를 다음 게임에 넘깁니다. 각 게임 주소를 그대로 열면 예전처럼 단독으로 실행됩니다.
 
 ## 표정 9종 (`expression/`)
 

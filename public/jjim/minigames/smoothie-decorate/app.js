@@ -1,16 +1,16 @@
 // Smoothie decoration: screen flow, gestures, steps, undo/redo, saving and the photo screen.
 import * as THREE from '../../vendor/three.module.min.js';
-import { SMOOTHIES, CUPS, CREAMS, TOPPINGS, STRAWS, ACCESSORIES, SYRUPS, BACKDROPS, STEPS, LIMITS, byId } from './items.js?v=sm-1';
-import { History, createDesign, sanitize, sanitizeBlend, serialize, summarize, resolveSpot, cleanName, uid, STORAGE_KEY, RESULT_KEY, BLEND_KEY } from './design.js?v=sm-1';
-import { Stage } from './stage.js?v=sm-1';
-import { CUP, buildCup, buildLiquid, liquidTexture, buildTopping, buildStraw, buildAccessory, sprinkleGeometry, clay } from './models.js?v=sm-1';
-import * as sfx from './sound.js?v=sm-1';
+import { SMOOTHIES, CUPS, CREAMS, TOPPINGS, STRAWS, ACCESSORIES, SYRUPS, BACKDROPS, STEPS, LIMITS, byId } from './items.js?v=sm-3';
+import { History, createDesign, sanitize, sanitizeBlend, serialize, summarize, resolveSpot, cleanName, uid, STORAGE_KEY, RESULT_KEY, BLEND_KEY } from './design.js?v=sm-3';
+import { Stage } from './stage.js?v=sm-3';
+import { CUP, buildCup, buildLiquid, paintLiquid, buildTopping, buildStraw, buildAccessory, sprinkleGeometry, clay } from './models.js?v=sm-3';
+import * as sfx from './sound.js?v=sm-3';
 
 const $ = s => document.querySelector(s);
 const app = $('#app'), canvas = $('#stage');
 
 // ---- state --------------------------------------------------------------------------
-const ui = { step: 'smoothie', cream: 'vanilla', topping: null, syrup: 'strawberry', visited: new Set(['smoothie']) };
+const ui = { step: 'cup', cream: 'vanilla', topping: null, syrup: 'strawberry', visited: new Set(['cup']) };
 const blend = readBlend();
 let saved = null;
 try { saved = localStorage.getItem(STORAGE_KEY); } catch {}
@@ -61,7 +61,7 @@ function renderTop() {
 }
 function stepDone(id) {
   const d = history.now;
-  return { smoothie: ui.visited.has('smoothie'), cup: d.cup !== 'clear' || ui.visited.has('cup'), cream: d.creams.length > 0, topping: d.toppings.length + d.sprinkles.length > 0, straw: !!d.straw, syrup: d.syrups.length > 0, deco: d.accessories.length > 0 }[id] && id !== ui.step;
+  return { cup: d.cup !== 'clear' || ui.visited.has('cup'), cream: d.creams.length > 0, topping: d.toppings.length + d.sprinkles.length > 0, straw: !!d.straw, syrup: d.syrups.length > 0, deco: d.accessories.length > 0 }[id] && id !== ui.step;
 }
 
 // ---- steps & item cards -----------------------------------------------------------------
@@ -106,10 +106,6 @@ function renderItems() {
   const d = history.now, list = [];
   const left = itemsEl.scrollLeft;
   switch (ui.step) {
-    case 'smoothie':
-      if (blend) list.push(card({ key: 'smoothie:blend', label: blend.name || '내가 만든 스무디', isNew: true, selected: !!d.blend, thumb: swatch(blend.colors[0] || byId(SMOOTHIES, blend.base).base), onTap: () => dispatch({ type: 'smoothie', id: blend.base, blend }) }));
-      for (const s of SMOOTHIES) list.push(card({ key: 'smoothie:' + s.id, label: s.name, selected: !d.blend && d.smoothie === s.id, onTap: () => dispatch({ type: 'smoothie', id: s.id }) }));
-      break;
     case 'cup':
       for (const c of CUPS) list.push(card({ key: 'cup:' + c.id, label: c.name, selected: d.cup === c.id, onTap: () => dispatch({ type: 'cup', id: c.id }) }));
       break;
@@ -360,10 +356,9 @@ function publish(kind) {
 function makeThumbs(step) {
   if (makeThumbs.done?.has(step)) return; (makeThumbs.done ||= new Set()).add(step);
   const cupWith = (cupItem, sm, blendColors) => {
-    const g = new THREE.Group(), liq = buildLiquid(); liq.material.map = liquidTexture(sm, blendColors); g.add(liq, buildCup(cupItem)); return g;
+    const g = new THREE.Group(), liq = buildLiquid(); paintLiquid(liq, sm, blendColors); g.add(liq, buildCup(cupItem)); return g;
   };
   const jobs = {};
-  if (step === 'smoothie') for (const s of SMOOTHIES) jobs['smoothie:' + s.id] = () => ({ object: cupWith(CUPS[0], s), height: 1.32, center: 0.76, pitch: 0.28 });
   if (step === 'cup') for (const c of CUPS) jobs['cup:' + c.id] = () => ({ object: cupWith(c, byId(SMOOTHIES, history.now.smoothie), history.now.blend), height: 1.32, center: 0.76, pitch: 0.28 });
   if (step === 'cream') for (const c of CREAMS) jobs['cream:' + c.id] = () => ({ object: stage.creamThumb(c.id), height: 0.5, center: 0.2, pitch: 0.5 });
   if (step === 'topping') for (const t of TOPPINGS) jobs['topping:' + t.id] = () => {
@@ -419,7 +414,7 @@ window.__smoothie = { stage, history, ui, dispatch, setStep, placeTopping, thumb
 // ---- start ----------------------------------------------------------------------------------------
 stage.apply(history.now, { animate: false });
 if (blend && !saved) toast('만들어 둔 스무디를 불러왔어요');
-setStep('smoothie');
+setStep('cup');
 layout();
 requestAnimationFrame(() => { layout(); requestAnimationFrame(() => $('#loading').classList.add('hide')); });
 trackPieceTools();

@@ -315,6 +315,7 @@ export function createHarvestGame({ container, config = {} }) {
     icon,
     get state() { return state; },
     get score() { return score; },
+    get counts() { return { ...counts }; },
     start() {
       sounds.unlock(); if (state !== 'intro' && !state.startsWith('done')) return;
       reset();

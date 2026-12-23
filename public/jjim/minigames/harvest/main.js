@@ -1,6 +1,6 @@
 // Page glue: wires the harvest game to its HUD and cards. Config comes from the URL,
 // e.g. ?time=45&goal=20&fruits=strawberry (see README.md).
-import { createHarvestGame, DEFAULTS } from './game.js?v=mg-2';
+import { createHarvestGame, DEFAULTS } from './game.js?v=mg-3';
 import { readConfig } from '../common/minigame.js?v=mg-2';
 
 const $ = s => document.querySelector(s);
