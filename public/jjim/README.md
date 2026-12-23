@@ -12,3 +12,12 @@ MediaPipe(Apache-2.0)·Three.js(MIT) 라이선스는 vendor/ 안에 있습니다
 - 순서: 과일 고르기(`smoothie-experience/`) → 과일 수확(`harvest/`) → 스무디 제조(`smoothie-make/`) → 스무디 꾸미기(`smoothie-decorate/`) → 캐릭터가 들고 있기(`smoothie-character/`)
 - 캐릭터 화면은 `jjim/character.js`(원본과 동일), `props.js`, `outfit.js`, `assets/`를 씁니다.
 - `?flow=smoothie`가 붙었을 때만 `smoothie-experience/flow.js`가 다음·캐릭터에게 주기·체험 완료·처음부터 버튼을 붙이고 고른 과일과 만든 스무디를 다음 게임에 넘깁니다. 각 게임 주소를 그대로 열면 예전처럼 단독으로 실행됩니다.
+
+## 표정 9종 (`expression/`)
+
+이 저장소에서 만든 것입니다(복사본 아님).
+- 미리보기: https://eye215.github.io/popup-3d-poc/jjim/expression/ (`#joy`처럼 표정 이름을 붙이면 그 표정으로 시작)
+- 모델: `assets/basic-body-expressions.glb`. 얼굴만 `Face` 메시로 나누고 표정별 텍스처(`KHR_materials_variants`)와 모프 타깃을 넣었습니다. 표정 하나는 **같은 이름의 variant + 모프**를 함께 켜야 완성됩니다.
+- 표정 이름: `neutral happy joy surprised sad angry wink smug bored`, 눈 깜빡임용 `blink`
+- 코드: `expression/expressions.js`의 `createExpressions(THREE, gltf)` → `face.set('joy')`, 매 프레임 `face.update(dt)`
+- 다시 만들기: `node scripts/expressions/run.mjs <basic_body.glb>` (Python의 numpy·scipy·pillow, playwright 필요). 눈썹·눈·입 모양은 `scripts/expressions/art.js`의 좌표를 고칩니다.
