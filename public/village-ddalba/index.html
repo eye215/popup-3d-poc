@@ -11,32 +11,35 @@ body{margin:0;overflow:hidden;background:#e9def2;color:var(--ink);font:15px/1.4 
 canvas{display:block}#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 button{font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:0;border-radius:14px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
 button[aria-pressed=true]{background:var(--berry);color:#fff}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.top{position:fixed;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
 .card{background:var(--card);border-radius:16px;padding:9px 14px}h1{font:400 20px/1.1 Jua,sans-serif;margin:0 0 3px}.card p{margin:0;font-size:13px}
-#stat{text-align:right;font-variant-numeric:tabular-nums}#fps{font:400 20px/1.1 Jua,sans-serif;display:block;margin-bottom:3px}
-.bar{position:fixed;left:12px;right:12px;top:82px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;pointer-events:none}.bar button{pointer-events:auto}
-.side{position:fixed;left:14px;bottom:22px;display:grid;gap:8px}
-.side.acts{left:auto;right:20px;bottom:172px}
+.ib{width:56px;height:56px;padding:0;border-radius:18px;display:grid;place-items:center;align-content:center;gap:1px;font-size:11px;line-height:1.1}.ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button[aria-expanded=true]{background:var(--berry);color:#fff}
+.bar{position:fixed;right:14px;top:14px;display:flex;gap:8px}.side{position:fixed;left:14px;bottom:30px;display:grid;gap:8px}
+#moves{position:absolute;left:0;bottom:calc(100% + 8px);display:grid;gap:8px;width:max-content}
+#set{left:auto;right:14px;top:78px;bottom:auto;display:block;width:min(340px,calc(100vw - 28px));max-height:calc(100vh - 92px);overflow:auto;touch-action:pan-y;background:#fffafc;border-radius:22px;padding:16px;z-index:3}#set h2{font:400 18px/1.2 Jua,sans-serif;margin:0 0 8px}#set .r{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}#set p{margin:0 0 12px;font-size:13px;font-variant-numeric:tabular-nums}
+#set button:not([aria-pressed=true]){background:var(--soft)}#sx{width:100%}
+#back{left:14px;top:14px;bottom:auto;display:block;min-height:56px}
+#moves[hidden],#set[hidden],#back[hidden]{display:none}#quest{top:84px!important}
 #joy{position:fixed;right:20px;bottom:26px;width:132px;height:132px;border-radius:50%;background:#fffafc99;border:2px solid #fffc;touch-action:none}
 #nub{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--berry);pointer-events:none}
 #me{position:fixed;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--berry);border:3px solid #fff;pointer-events:none}
-#map{position:fixed;inset:0;display:grid;place-items:center;background:#5b2b4566}#map[hidden],#me[hidden]{display:none}
-#map div{background:#fffafc;border-radius:22px;padding:14px;width:min(88vw,420px);text-align:center}#map canvas{width:100%;border-radius:12px;margin-bottom:10px}#map button{background:var(--soft)}
+#map{z-index:4;position:fixed;inset:0;display:grid;place-items:center;background:#5b2b4566}#map[hidden],#me[hidden]{display:none}
+#map div{background:#fffafc;border-radius:22px;padding:14px;width:min(88vw,420px);text-align:center}#map canvas{width:100%;border-radius:12px;margin-bottom:10px}#map button:not([aria-pressed=true]){background:var(--soft)}#map .go2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}#map .go2 button{padding:0 6px}#mx{width:100%}
 #msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#f3e2ee;font:400 22px/1.4 Jua,sans-serif}#msg[hidden]{display:none}
-@media(max-height:480px){.bar{top:12px;left:260px;right:150px}.side{grid-auto-flow:column}#joy{width:112px;height:112px}}
+@media(max-height:480px){#map div{width:auto;display:grid;grid-template-columns:auto 200px;gap:10px;align-items:end}#map canvas{width:auto;height:calc(100vh - 60px);margin:0;grid-row:1/3}#map .go2{grid-template-columns:1fr;margin:0}#joy{width:112px;height:112px}}
 </style></head><body>
 <canvas id="gl" aria-label="3D 겨울 마을"></canvas>
-<div class="top"><div class="card"><h1>딸바 만들기</h1><p>온실 맵 복사본</p></div><div class="card" id="stat"><span id="fps">– FPS</span><span id="tri" style="font-size:13px"></span></div></div>
-<div class="bar"><button data-n="0" aria-pressed="true">혼자</button><button data-n="50" aria-pressed="false">50명</button><button data-n="150" aria-pressed="false">150명</button><button id="q" aria-pressed="false">고화질</button><button id="cu" aria-pressed="true">손님</button><button id="hr">꾸미기</button><button id="tt">렌더링 테스트</button></div>
-<div class="side"><button id="vt" aria-pressed="false">위에서 보기</button><button id="vf" aria-pressed="false">분수 보기</button><button id="vs" aria-pressed="false">스무디샵</button><button id="run" aria-pressed="false">달리기</button><button id="mp">지도</button><button id="home">처음 위치</button></div>
-<div class="side acts"><button id="hi">손인사</button><button id="bow">꾸벅</button><button id="yay">만세</button></div>
+<div class="bar"><button class="ib" id="mp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13M15 6.5v13"/></svg>지도</button><button class="ib" id="hr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 7l1.6 4L8 10v10h8V10l2.4 1L20 7l-5-3a3 3 0 0 1-6 0z"/></svg>꾸미기</button><button class="ib" id="st" aria-expanded="false" aria-controls="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>설정</button></div>
+<div class="side"><div id="moves" hidden><button id="hi">손인사</button><button id="bow">꾸벅</button><button id="yay">만세</button></div><button class="ib" id="mv" aria-expanded="false" aria-controls="moves"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><path d="M4.500 6.500 9 10.500h6l4.500-4M9 10.500V15l-2 5M15 10.500V15l2 5M9 15h6"/></svg>모션</button><button class="ib" id="run" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 6 6-6 6M13 6l6 6-6 6"/></svg>달리기</button></div>
+<div id="set" class="side" role="dialog" aria-label="설정" hidden><h2>화면</h2><div class="r"><button id="q" aria-pressed="false">고화질</button><button id="cu" aria-pressed="true">손님 보이기</button></div><h2>테스트용</h2><div class="r"><button data-n="0" aria-pressed="true">혼자</button><button data-n="50" aria-pressed="false">50명</button><button data-n="150" aria-pressed="false">150명</button><button id="tt">렌더링 테스트</button></div><p><span id="fps">– FPS</span> · <span id="tri"></span></p><button id="sx">닫기</button></div>
+<button id="back" class="side" hidden>돌아가기</button>
 <div id="joy" aria-label="이동 조이스틱"><div id="nub"></div></div><div id="me" hidden></div>
-<div id="map" hidden><div><canvas id="mc" width="640" height="640"></canvas><button id="mx">닫기</button></div></div>
+<div id="map" hidden><div><canvas id="mc" width="640" height="640"></canvas><p class="go2"><button id="vf" aria-pressed="false">분수 보기</button><button id="vs" aria-pressed="false">스무디샵 보기</button><button id="vt" aria-pressed="false">위에서 보기</button><button id="home">처음 위치로</button></p><button id="mx">닫기</button></div></div>
 <div id="msg">겨울 마을 준비 중…</div>
 <script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-2.js"></script><script src="../village/test.js"></script><script src="mission-5.js"></script><script src="dress-6.js"></script><script src="../village/steps-2.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-3.js"></script>
 <script>{
 const $=i=>document.getElementById(i),cv=$('gl'),gl=cv.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
-const fail=t=>{$('msg').hidden=false;$('msg').textContent=t};
+const fail=t=>{$('msg').style.zIndex=5;$('msg').hidden=false;$('msg').textContent=t};
 if(!gl||!window.MODELS)fail(gl?'모델을 불러오지 못했어요. 새로고침해 주세요.':'이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저로 열어 주세요.');else{
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches,TAU=Math.PI*2,{sin,cos,hypot,min,max,abs,PI}=Math;
 const clamp=(v,a,b)=>min(b,max(a,v)),wrap=a=>((a+PI)%TAU+TAU)%TAU-PI;
@@ -236,8 +239,12 @@ function view(v){S.view=S.view===v?'walk':v;S.orb=S.view==='shop'?shop.yaw+.3:.5
 document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>crowd(max(0,b.dataset.n-1)));
 $('vt').onclick=()=>view('top');$('vf').onclick=()=>view('fountain');$('vs').onclick=()=>view('shop');
 $('run').onclick=()=>press($('run'),S.run=!S.run);$('q').onclick=()=>{press($('q'),S.hi=!S.hi);size()};
-$('cu').onclick=()=>press($('cu'),showGuests=!showGuests);$('hr').onclick=()=>DR.open();const greet=g=>()=>{if(S.view!=='walk')view(S.view);act(S,g)};$('hi').onclick=greet(1);$('yay').onclick=greet(2);$('bow').onclick=greet(3);$('home').onclick=()=>{Object.assign(S,{x:0,z:17.5,face:PI,yaw:PI,pitch:.2,view:'fountain'});view('fountain')};
-$('mp').onclick=()=>{drawMap();$('map').hidden=false};$('mx').onclick=()=>$('map').hidden=true;$('map').onclick=e=>{if(e.target===$('map'))$('map').hidden=true};
+$('cu').onclick=()=>press($('cu'),showGuests=!showGuests);$('hr').onclick=()=>{fold();DR.open()};
+const flip=(b,p,on=$(p).hidden)=>{$(p).hidden=!on;$(b).setAttribute('aria-expanded',on)},fold=()=>{flip('mv','moves',false);flip('st','set',false)};
+$('mv').onclick=()=>{const on=$('moves').hidden;fold();flip('mv','moves',on)};$('st').onclick=()=>{const on=$('set').hidden;fold();flip('st','set',on)};$('sx').onclick=fold;
+$('moves').addEventListener('click',fold);$('tt').addEventListener('click',fold);cv.addEventListener('pointerdown',fold);$('joy').addEventListener('pointerdown',fold);addEventListener('keydown',e=>{if(e.key==='Escape'){fold();$('map').hidden=true}});
+document.querySelector('.go2').addEventListener('click',()=>$('map').hidden=true);$('back').onclick=()=>view(S.view);const greet=g=>()=>{if(S.view!=='walk')view(S.view);act(S,g)};$('hi').onclick=greet(1);$('yay').onclick=greet(2);$('bow').onclick=greet(3);$('home').onclick=()=>{Object.assign(S,{x:0,z:17.5,face:PI,yaw:PI,pitch:.2,view:'fountain'});view('fountain')};
+$('mp').onclick=()=>{fold();drawMap();$('map').hidden=false};$('mx').onclick=()=>$('map').hidden=true;$('map').onclick=e=>{if(e.target===$('map'))$('map').hidden=true};
 
 /* ---- input ---- */
 const joy=$('joy'),nub=$('nub'),keys=new Set,st={x:0,y:0,on:false,id:null};let basis=null,lastDrag=-9;
@@ -323,7 +330,7 @@ function drawMap(){const c=$('mc'),g=c.getContext('2d'),im=g.createImageData(640
   const dotAt=(x,z,r,f)=>{g.beginPath();g.arc(X(x),X(z),r,0,TAU);g.fillStyle=f;g.fill()};trees.forEach(t=>dotAt(t.x,t.z,12,'#6f9a72'));g.save();g.translate(X(shop.x),X(shop.z));g.rotate(-shop.yaw);g.fillStyle='#de3674';g.fillRect(-60,-40,120,76);g.restore();dotAt(0,0,60,'#fff');dotAt(0,0,48,'#ffe0a0');dotAt(0,0,24,'#f58fae');
   g.fillStyle='#5b2b45';g.font='400 24px Jua,sans-serif';g.textAlign='center';g.fillText('크림 분수',X(0),X(9.6));g.fillStyle='#fff';g.fillText('스무디샵',X(shop.x),X(shop.z)+8);g.fillStyle='#5b2b45';g.fillText('입구',X(0),X(31));
   for(const o of WE.list){dotAt(o.x,o.z,11,'#fff');dotAt(o.x,o.z,7,'#8a6cc8')}dotAt(S.x,S.z,13,'#fff');dotAt(S.x,S.z,9,'#a83f6c')}
-let last=0,fc=0,ft=0;function loop(t){const raw=t-last,dt=min(.05,raw/1000||0),c0=performance.now();last=t;step(dt);render();if(M.frame)M.frame(t,raw,performance.now()-c0,M.calls,tris,S.m>.1);fc++;if(t-ft>500){$('fps').textContent=Math.round(fc*1000/(t-ft))+' FPS';$('tri').textContent=(tris/1000).toFixed(0)+'k 삼각형 · '+(WE.count?'접속 '+(WE.count+1):S.n+1)+'명';fc=0;ft=t}if(!window.villageStop)requestAnimationFrame(loop)}
+let last=0,fc=0,ft=0;function loop(t){const raw=t-last,dt=min(.05,raw/1000||0),c0=performance.now();last=t;step(dt);render();const away=S.view==='walk'||DR.on||SM.on;if($('back').hidden!==away)$('back').hidden=away;if(M.frame)M.frame(t,raw,performance.now()-c0,M.calls,tris,S.m>.1);fc++;if(t-ft>500){$('fps').textContent=Math.round(fc*1000/(t-ft))+' FPS';$('tri').textContent=(tris/1000).toFixed(0)+'k 삼각형 · '+(WE.count?'접속 '+(WE.count+1):S.n+1)+'명';fc=0;ft=t}if(!window.villageStop)requestAnimationFrame(loop)}
 const SM=window.setupSmoothie({gl,S,PL,shop,toWorld,toShop,inShop,inGlass,model,put,upload,draw,mul,nrm,crs,mesh,still,station:STATION,hands,side:1,segs,view,hand:[-.215,.735,.36,.62],putHand:(f,s)=>put(handM,f.x,f.y,f.z,f.yaw,f.k*s),folk0:()=>chMe.d.subarray(0,20),act});
 const DR=window.setupDress({S,view,still});
 const FP=window.setupSteps({gl,prog,level,still}); // glass fruit footprints, on once a smoothie is finished
