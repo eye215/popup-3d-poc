@@ -31,6 +31,7 @@ def light(o,T,name,keep=.12):
 def raw(o,name): # full-detail copy, for bags.py to smooth
     me=o.data;me.transform(o.matrix_world);C=col(o);me.calc_loop_triangles();V=np.array([v.co[:] for v in me.vertices]);np.savez('dr/%s_raw.npz'%name,p=np.c_[V[:,0],V[:,2],-V[:,1]],c=C,i=np.array([t.vertices[:] for t in me.loop_triangles]));print('PART raw',name,len(V),V.min(0).round(3),V.max(0).round(3))
 w=sys.argv[1]
+if w=='bootsraw':raw(imp('characters/purple-character.glb')['Boots'],'boots');sys.exit() # then boots.py 1, pajama_small.py boots, boots.py 2
 if w=='bags':
     D=imp('characters/purple-character.glb');raw(D['BagHeart'],'heart');D=imp('characters/pink-character.glb');print('PART',sorted(D));lip=min((o for o in D.values() if o.type=='MESH' and len(o.data.vertices)<900 and o.matrix_world.to_translation is not None),key=lambda o:abs(len(o.data.polygons)-918));print('PART lip is',lip.name);raw(lip,'lips');D=imp('parts/moon-bag.glb');raw(next(iter(D.values())),'moon');sys.exit()
 if w=='purple':
