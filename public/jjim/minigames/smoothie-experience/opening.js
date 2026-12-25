@@ -6,11 +6,11 @@ import { createSounds } from '../common/audio.js?v=mg-2';
 import { createCharacterKit, loadPlushModel } from '../../character.js?v=rpg-60';
 import { loadTowelProps } from '../../props.js?v=rpg-60';
 import { outfitColors } from '../../outfit.js?v=rpg-60';
-import { createSky, HOLD } from './sky.js?v=op-8';
-import { loadArt, OPENED, LEAVE } from './papers.js?v=op-8';
-import { loadBrand } from './brand.js?v=op-8';
-import { createRoom } from './room.js?v=op-8';
-import { CHOICES, DEFAULT_LOOK, loadLook, saveLook, randomLook } from './look.js?v=op-8';
+import { createSky, HOLD } from './sky.js?v=op-9';
+import { loadArt, OPENED, LEAVE } from './papers.js?v=op-9';
+import { loadBrand } from './brand.js?v=op-9';
+import { createRoom } from './room.js?v=op-9';
+import { CHOICES, DEFAULT_LOOK, loadLook, saveLook, randomLook } from './look.js?v=op-9';
 
 const NEXT = '../harvest/?flow=smoothie';
 const $ = s => document.querySelector(s), app = $('#app'), stageEl = $('#stage'), mist = $('#mist');
@@ -23,10 +23,11 @@ function fail(error) { console.error(error); if (map) return map.openingDone(); 
 
 // The papers are printed with these fonts, the artwork and the logo, so wait for them (but not for long on a bad line).
 const fonts = Promise.all([document.fonts.load('500 40px "Noto Serif KR"', '초대'), document.fonts.load('400 40px "Jost"', 'L'), loadBrand(), ...['600', 'italic 500'].map(f => document.fonts.load(f + ' 40px "Newsreader"', 'V')), loadArt()]).catch(() => {});
-const waitForMap = () => new Promise(r => { if (!map) return r(); $('#wait').hidden = false; const id = setInterval(() => { if (map.openingReady) { clearInterval(id); $('#wait').hidden = true; r(); } }, 60); });
+const waitForMap = () => new Promise(r => { if (!map) return r(); const id = setInterval(() => { if (map.openingReady) { clearInterval(id); r(); } }, 60); });
 Promise.all([Promise.race([fonts, new Promise(r => setTimeout(r, 6000))]), waitForMap()]).then(start).catch(fail);
 
-function start() {
+async function start() {
+  if (map) map.openingStarted = true;
   const { renderer } = createWorld(stageEl), canvas = renderer.domElement;
   const sounds = createSounds(), room = map ? null : createRoom(renderer);
   const skipFilm = new URLSearchParams(location.search).get('intro') === '0';
@@ -92,10 +93,20 @@ function start() {
   const CUES = [[LEAVE.tear, () => sounds.tear(LEAVE.torn - LEAVE.tear)], [LEAVE.close, () => sounds.paper()], [LEAVE.shut + .1, () => sounds.plop()], [LEAVE.melt + .3, () => { sounds.sparkle(2); quiet = sounds.flyBy(LEAVE.gone - LEAVE.melt); }]];
   let skipped = false, opened = 0, beat = 0, quiet = () => {};
 
+  // ---- sharpness ----
+  // The cloud sea fills the screen many times over, so it is drawn at 1.5 pixels per point; the change to full
+  // sharpness hides in the haze. A phone that still cannot keep up stays at 1.5.
+  const full = renderer.getPixelRatio(), low = Math.min(full, 1.5); let best = full, frames = 0, spent = 0;
+  function sharpness(ms) {
+    if (still) return;
+    if (ms < 250) { frames++; spent += ms; } if (frames === 45) { if (spent / frames > 24) best = low; frames = spent = 0; }
+    const want = sky && filmAt < sky.clouds ? low : best; if (want !== renderer.getPixelRatio()) renderer.setPixelRatio(want);
+  }
+
   // ---- loop ----
   let frozen = null, last = performance.now(), filmAt = 0;
-  renderer.setAnimationLoop(now => {
-    const dt = Math.min(.1, (now - last) / 1000); last = now; clock = frozen ?? clock + dt;
+  const loop = now => {
+    const dt = Math.min(.1, Math.max(0, now - last) / 1000); sharpness(now - last); last = now; clock = frozen ?? clock + dt;
     let cover = 0;
     if (phase === 'film' || phase === 'invite' || phase === 'open') {
       filmAt = still ? HOLD : filmAt + dt; if (phase === 'open') opened = still ? OPENED : opened + dt; sky.update(filmAt, { still, open: opened }); cover = still ? 0 : Math.max(sky.haze(filmAt), 1 - clamp(filmAt / .5, 0, 1));
@@ -119,9 +130,11 @@ function start() {
       renderer.render(room.scene, room.camera);
     } else if (sky) renderer.render(sky.scene, sky.camera);
     if (!leaving) mist.style.opacity = cover.toFixed(3);
-  });
+  };
   let roomAt = 0, leaveAt = 0;
-  if (map) map.openingStarted = true;
-  resize(); go(sky ? 'film' : 'depart');
+  resize(); mist.style.opacity = 1;
+  if (sky) for (const draw of sky.rehearsal(still)) { await new Promise(r => setTimeout(r, 0)); draw(); }
+  $('#wait').hidden = true; last = performance.now(); renderer.setAnimationLoop(loop);
+  go(sky ? 'film' : 'depart');
   window.__opening = { get phase() { return phase; }, get look() { return look; }, get ready() { return !!character; }, get t() { return filmAt; }, get opened() { return opened; }, get leave() { return leaveAt; }, seek(t) { filmAt = t; }, freeze(t) { frozen = t; }, renderer };
 }
