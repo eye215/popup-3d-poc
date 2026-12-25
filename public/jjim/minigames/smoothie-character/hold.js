@@ -6,6 +6,7 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { createCharacterKit, loadPlushModel } from '../../character.js?v=rpg-60';
 import { loadTowelProps } from '../../props.js?v=rpg-60';
 import { loadOutfit, outfitColors } from '../../outfit.js?v=rpg-60';
+import { loadLook } from '../smoothie-experience/look.js?v=op-7';
 import { Stage } from '../smoothie-decorate/stage.js?v=sm-3';
 import { sanitize, createDesign, STORAGE_KEY } from '../smoothie-decorate/design.js?v=sm-3';
 
@@ -67,9 +68,10 @@ const ACTOR_SCALE = .62;
 async function loadCharacter() {
   const [plush, towels] = await Promise.all([loadPlushModel(), loadTowelProps(['cap'])]);
   const kit = createCharacterKit(renderer, plush, towels);
-  let outfit = null; try { outfit = loadOutfit(); } catch { /* defaults */ }
+  const look = loadLook(); // chosen in the opening; without it, the visitor's 찜질중 outfit
+  let outfit = look; if (!look) try { outfit = loadOutfit(); } catch { /* defaults */ }
   const c = kit.createCharacter(outfit ? outfitColors(outfit) : undefined);
-  c.setTowel(true);
+  c.setTowel(look ? look.cap : true);
   c.root.scale.setScalar(ACTOR_SCALE); scene.add(c.root);
   // Hold the snack cup pose forever (no sips) and swap the 식혜 cup for the decorated smoothie.
   c.startSnack('drink', { style: 'oneshot' });

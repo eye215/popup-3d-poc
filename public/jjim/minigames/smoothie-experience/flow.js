@@ -1,5 +1,5 @@
 // Smoothie experience: chains the existing mini-games
-// 딸바 스무디 만들기: 딸기·바나나 수확 → 스무디 제조 → 스무디 꾸미기 → 캐릭터가 들고 있기.
+// 인트로·캐릭터 꾸미기(index.html) → 딸바 스무디 만들기: 딸기·바나나 수확 → 스무디 제조 → 스무디 꾸미기 → 캐릭터가 들고 있기.
 // Each game page loads this file with data-game="…". It does nothing unless the page was opened
 // with ?flow=smoothie, so every game still runs and replays on its own exactly as before.
 // What carries over: how many were harvested (?have=strawberries,bananas), the made smoothie (?blend=) and the
@@ -35,7 +35,7 @@
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
     remove: function (k) { try { localStorage.removeItem(k); } catch (e) { /* private mode */ } }
   };
-  var restartExperience = function () { location.assign(new URL('smoothie-experience/', root).href); };
+  var restartExperience = function () { location.assign(new URL('smoothie-experience/?intro=0', root).href); }; // back to the dressing room, without the film
 
   if (game === 'harvest') {
     // Old links could ask for a single fruit; the smoothie always needs both.

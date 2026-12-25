@@ -1,0 +1,53 @@
+/* Opening of the 딸바 popup: intro film, invitation, dressing room. */
+@font-face { font-family: "Noto Serif KR"; src: url(fonts/noto-serif-kr.woff2) format("woff2"); font-style: normal; font-weight: 500; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url(fonts/newsreader.woff2) format("woff2"); font-style: normal; font-weight: 600; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url(fonts/newsreader-italic.woff2) format("woff2"); font-style: italic; font-weight: 500; font-display: swap; }
+@font-face { font-family: "Jost"; src: url(fonts/jost.woff2) format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Pretendard Variable"; src: url(fonts/pretendard.woff2) format("woff2"); font-weight: 45 920; font-display: swap; }
+:root { --red: #43242D; --red-deep: #2B151C; --rose: #A65A69; --cream: #FAF3EF; --wine: #43242D; --fat: "Noto Serif KR", serif; }
+.op { background: linear-gradient(180deg, #A5B5DB, #D8CBE1 45%, #F6DBD8 70%, #FCE9DC); font-family: "Pretendard Variable", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: var(--wine); }
+.op-mist { position: absolute; inset: 0; background: linear-gradient(180deg, #FFF4F1, #FFE3DC); opacity: 0; pointer-events: none; }
+.op .mg-stage { touch-action: none; }
+.op[data-phase="look"] .mg-stage { cursor: grab; }
+.op button { font-family: inherit; }
+.op button:focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
+
+.op-skip { position: absolute; right: 10px; top: calc(8px + env(safe-area-inset-top)); min-height: 44px; padding: 0 14px; border: 0; background: none; font-size: 15px; font-weight: 700; color: var(--wine); cursor: pointer; z-index: 5; }
+.op-title { position: absolute; left: 16px; right: 16px; top: calc(56px + env(safe-area-inset-top)); text-align: center; pointer-events: none; animation: op-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+.op-title h1 { margin: 0; font: 500 clamp(26px, 7.2vw, 38px)/1.25 var(--fat); letter-spacing: -.02em; color: var(--wine); text-wrap: balance; }
+/* Invisible button over the 3D seal, with one soft ring that spreads from it. */
+.op-seal { position: absolute; transform: translate(-50%, -50%); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; z-index: 4; }
+.op-seal::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--ring); height: var(--ring); margin: calc(var(--ring) / -2) 0 0 calc(var(--ring) / -2); border-radius: 50%; border: 2px solid #fff; animation: op-ring 1.8s ease-out infinite; }
+@keyframes op-ring { from { transform: scale(1); opacity: .95; } 70%, to { transform: scale(1.75); opacity: 0; } }
+.op-hint { position: absolute; left: 20px; right: 20px; bottom: calc(44px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 18px; font-weight: 600; color: var(--wine); pointer-events: none; animation: op-in .5s .12s cubic-bezier(.2, .8, .2, 1) both; }
+.op-depart { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 20px calc(24px + env(safe-area-inset-bottom)); display: flex; justify-content: center; animation: op-in .5s .12s cubic-bezier(.2, .8, .2, 1) both; }
+.op-btn { display: grid; place-items: center; width: 100%; max-width: 420px; height: 58px; border: 0; border-radius: 6px; background: var(--red); color: #fff; font-size: 17px; font-weight: 600; text-decoration: none; cursor: pointer; transition: background .15s, transform .1s; }
+.op-btn:hover { background: #5A3340; } .op-btn:active { transform: scale(.98); background: var(--red-deep); }
+.op-depart .op-btn { box-shadow: 0 10px 30px rgba(90, 50, 70, .22); }
+@keyframes op-in { from { opacity: 0; transform: translateY(18px); } }
+
+.op-look { position: absolute; left: 0; right: 0; bottom: 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; background: #FFFDFB; animation: op-in .45s cubic-bezier(.2, .8, .2, 1) both; }
+.op-look-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.op-look h2 { margin: 0; font: 500 23px/1.25 var(--fat); letter-spacing: -.02em; color: var(--wine); }
+.op-ghost { flex: none; white-space: nowrap; min-height: 44px; padding: 0 16px; border: 1.5px solid #E9D9D2; border-radius: 6px; background: none; font-size: 15px; font-weight: 500; color: var(--wine); cursor: pointer; }
+.op-ghost:active { background: var(--cream); }
+.op-tabs { display: flex; gap: 24px; margin: 6px 0 12px; border-bottom: 1.5px solid #F0E3DD; }
+.op-tabs button { min-height: 46px; margin-bottom: -1.5px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; background: none; font-size: 16px; font-weight: 500; color: #85696F; cursor: pointer; }
+.op-tabs button[aria-pressed="true"] { color: var(--wine); border-color: var(--wine); font-weight: 700; }
+.op-swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.op-sw { display: grid; justify-items: center; gap: 5px; padding: 7px 0 6px; border: 0; border-radius: 6px; background: none; font-size: 13px; font-weight: 500; color: #7A5F65; cursor: pointer; }
+.op-sw i { position: relative; width: 40px; height: 40px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(74, 21, 36, .14); }
+.op-sw.none i { background: linear-gradient(to top right, transparent 48.5%, var(--rose) 48.5% 51.5%, transparent 51.5%) #fff; }
+.op-sw[aria-pressed="true"] { color: var(--wine); font-weight: 700; }
+.op-sw[aria-pressed="true"] i { box-shadow: inset 0 0 0 1px rgba(74, 21, 36, .14), 0 0 0 3px #FFFDFB, 0 0 0 4.5px var(--wine); }
+.op-look .op-btn { margin-top: 14px; max-width: none; }
+.op-fallback { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; font-weight: 700; }
+.op-fallback a { padding: 0 32px; }
+
+@media (min-width: 760px) and (min-aspect-ratio: 1/1) {
+  .op-look { left: auto; top: 0; width: 400px; border-radius: 14px 0 0 14px; padding: 40px 32px; display: flex; flex-direction: column; justify-content: center; }
+  .op-look h2 { font-size: 26px; } .op-swatches { gap: 8px; } .op-sw i { width: 48px; height: 48px; } .op-look .op-btn { margin-top: 28px; }
+  .op-title { top: 4vh; }
+}
+@media (max-height: 640px) { .op-title { top: calc(44px + env(safe-area-inset-top)); } .op-title h1 { font-size: 27px; } .op-look { padding-top: 12px; } .op-look h2 { font-size: 21px; } .op-sw i { width: 32px; height: 32px; } .op-sw { padding: 4px 0; } .op-tabs { margin: 0 0 6px; } .op-look .op-btn { height: 52px; margin-top: 8px; } }
+@media (prefers-reduced-motion: reduce) { .op-title, .op-depart, .op-hint, .op-look { animation-duration: .01s; animation-delay: 0s; } .op-seal::after { animation: none; transform: scale(1.2); } }

@@ -2,12 +2,41 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FAF6F2">
-<title>딸바 스무디 만들기</title>
-<!-- There is only one smoothie, so nothing to choose: the experience opens on the harvest. -->
-<script>location.replace(new URL('../harvest/?flow=smoothie', location.href).href);</script>
+<meta name="theme-color" content="#A5B5DB">
+<title>LANEIGE 딸바 팝업스토어</title>
+<link rel="stylesheet" href="../common/ui.css?v=mg-2">
+<link rel="preload" href="fonts/noto-serif-kr.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="art/cover.webp?v=op-7" as="image">
+<link rel="stylesheet" href="opening.css?v=op-7">
 </head>
-<body><a href="../harvest/?flow=smoothie">딸바 스무디 만들기 시작</a></body>
+<body>
+<!-- Opening: plane drops the sealed invitation → pressing the seal unfolds it → arrival → dress up → harvest.
+     ?intro=0 starts at the dressing room. -->
+<main id="app" class="mg op" data-phase="loading">
+  <div id="stage" class="mg-stage" aria-label="팝업스토어 인트로 화면"></div>
+  <div id="mist" class="op-mist" aria-hidden="true"></div>
+
+  <button id="skip" class="op-skip" type="button">건너뛰기</button>
+
+  <header class="op-title" id="invite-title" hidden aria-live="polite"><h1>초대장이 도착했어요</h1></header>
+  <p class="op-hint" id="hint" hidden>실링을 눌러 펼쳐 보세요</p>
+  <button class="op-seal" id="seal" type="button" aria-label="실링을 눌러 초대장 펼치기" hidden></button>
+  <div class="op-depart" id="depart-box" hidden><button class="op-btn" id="depart" type="button">탑승하기</button></div>
+
+  <section id="look" class="op-look" hidden aria-labelledby="look-title">
+    <div class="op-look-head"><h2 id="look-title">어떤 모습으로 갈까요?</h2><button id="shuffle" class="op-ghost" type="button">랜덤</button></div>
+    <div class="op-tabs" id="tabs" role="group" aria-label="꾸밀 곳"><button type="button" data-part="top" aria-pressed="true">상의</button><button type="button" data-part="bottom" aria-pressed="false">하의</button><button type="button" data-part="towel" aria-pressed="false">양머리</button></div>
+    <div class="op-swatches" id="top" role="group" aria-label="상의 색"></div>
+    <div class="op-swatches" id="bottom" role="group" aria-label="하의 색" hidden></div>
+    <div class="op-swatches" id="towel" role="group" aria-label="양머리 색" hidden></div>
+    <button class="op-btn" id="enter" type="button">이대로 입장하기</button>
+  </section>
+
+  <div id="fallback" class="op-fallback" hidden><p>3D 화면을 열지 못했어요.</p><a class="op-btn" href="../harvest/?flow=smoothie">바로 시작하기</a></div>
+</main>
+<noscript><a href="../harvest/?flow=smoothie">딸바 스무디 만들기 시작</a></noscript>
+<script type="module" src="./opening.js?v=op-7"></script>
+</body>
 </html>
