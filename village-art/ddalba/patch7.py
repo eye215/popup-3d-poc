@@ -55,9 +55,15 @@ r("limbs=(m,o,wk)=>{","limbs=(m,o,wk,dn=0)=>{");r("o.gk?o.g*2+o.gk:0;d[i+19]","o
 r("put(a,o.x,y,o.z,yaw,1,t);limbs(a,o,wk)}if(l.top===6)","put(a,o.x,y,o.z,yaw,1,t);limbs(a,o,wk,1)}if(l.top===6)")
 r("DR.tint(k==='arm'?'top':k,l));limbs(m,o,wk)}}","DR.tint(k==='arm'?'top':k,l));limbs(m,o,wk,n.endsWith('Down'))}}")
 r("DR.tint(k==='arm'?'top':k,l));limbs(m,o,o.walk)}}","DR.tint(k==='arm'?'top':k,l));limbs(m,o,o.walk,n.endsWith('Down'))}}")
+r("vec3(-.06,.46+.03*sin(gt*9.),.10)*cheer","vec3(-.04,.24+.03*sin(gt*9.),.05)*cheer")
+# the arm is a bent tube: its middle line follows an arc from the shoulder and every ring stays square to it, so it keeps its thickness
+r("void main(){T=uv;","""vec3 tube(vec3 q,inout vec3 n,vec3 o,vec3 U,vec3 K,float an,vec3 lift,float e){float t=dot(q-o,U);vec3 v=q-o-U*t;t=min(t,.05)+clamp(t-.05,0.,.21)*e+max(t-.26,0.);float L=.11,s=clamp(t-.05,0.,L),h=an*s/L,r=L/max(an,1e-4),c=cos(h),d=sin(h);vec3 W=cross(K,U);
+v=v*c+cross(K,v)*d+K*dot(K,v)*(1.-c);n=n*c+cross(K,n)*d+K*dot(K,n)*(1.-c);return o+U*min(t,.05)+(U*d+W*(1.-c))*r+(U*c+W*d)*max(t-.05-L,0.)+v+lift*smoothstep(0.,1.,s/L);}
+void main(){T=uv;""")
 r("gv=m[2].w,gt=t.w;","gv=m[2].w,gt=t.w;bool dn=gv>=20.;if(dn)gv-=20.;")
 r("if(arm>0.&&sd>0.){vec3 sh=","if(arm>0.&&(sd>0.||dn)){vec3 pp=p;if(dn){pp.x=-pp.x;q.x=-q.x;nn.x=-nn.x;sw=-sw;wave=0.;}vec3 sh=")
-r("bend(q,nn,sh,arm*ax,arm*az);q+=arm*up*of;","vec3 d1=U,o1=sh;bend(o1,d1,sh,ax,az);vec3 K=cross(U,d1),v=q-sh;float sl=length(K),an=atan(sl,dot(U,d1));if(sl>.002){K/=sl;float c=cos(an*arm),s=sin(an*arm);q=sh+v*c+cross(K,v)*s+K*dot(K,v)*(1.-c);nn=nn*c+cross(K,nn)*s+K*dot(K,nn)*(1.-c);}q+=arm*up*of;")
+r("vec3 rd=q-sh;float tt=dot(rd,U);rd-=U*tt;q=sh+U*tt*k+rd*mix(1.,mix(.66,1.08,smoothstep(.13,.24,tt)),arm*up);bend(q,nn,sh,arm*ax,arm*az);q+=arm*up*of;","U=normalize(U);vec3 d1=U,o1=sh;bend(o1,d1,sh,ax,az);vec3 K=cross(U,d1);float sl=length(K),an=atan(sl,dot(U,d1)),ww=smoothstep(0.,.3,arm);if(sl>.002)K/=sl;else{K=normalize(cross(U,vec3(0,0,1)));}an=max(an,2e-3);vec3 n2=nn,n3=nn,cq=tube(cu,n3,sh,U,K,an,up*of,1.+.75*up);q=mix(q,tube(q,n2,sh,U,K,an,up*of,1.+.75*up),ww);nn=normalize(mix(nn,n2,ww));")
+r("cu=sh+(cu-sh)*k;bend(cu,U,sh,ax,az);cu+=up*of;","bend(cu,U,sh,ax,az);cu=cq;")
 r("q=cu+(U*(p.y-.010)+X*p.x+Z*p.z)*(.75+.35*up);nn=U*n.y+X*n.x+Z*n.z;}}}","q=cu+(U*(pp.y-.010)+X*pp.x+Z*pp.z)*(.75+.35*up);nn=U*n.y+X*(dn?-n.x:n.x)+Z*n.z;}}if(dn){q.x=-q.x;nn.x=-nn.x;sw=-sw;}}")
 r("if(arm>0.&&sd<0.)q+=arm","if(arm>0.&&sd<0.&&!dn)q+=arm")
 open(d+'/index.html','w').write(s)
