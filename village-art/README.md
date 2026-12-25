@@ -13,7 +13,13 @@
 - 캐릭터 파일은 옷, 머리, 신발, 가방이 따로 나뉘어 있어서 하나씩 바꿔 끼울 수 있습니다.
 - `source/`는 블렌더 원본과 색 그림, `scripts/`는 만들 때 쓴 블렌더 파이썬, `tests/`는 맵을 브라우저로 확인한 코드, `pictures/`는 사진입니다.
 - `scripts/`와 `tests/`는 작업하던 폴더 구조 그대로라 경로를 고쳐야 돌아갑니다.
-- Meshy에서 받은 큰 원본(개당 12~75MB)은 넣지 않았습니다.
+- `originals/`는 받은 GLB 원본 중 실제로 적용된 것만 모아 둔 곳입니다. 손대지 않은 파일 그대로입니다.
+
+## 받은 원본 (`originals/`)
+| 파일 | 내용 | 적용된 곳 |
+| --- | --- | --- |
+| `basic_body.glb` | 기본 몸체 | 표정 9종 `public/jjim/assets/basic-body-expressions.glb` |
+| `braid-hair.glb` | 땋은 머리 (Meshy, 색 없음) | 딸바 맵 꾸미기의 땋은 머리 `public/village-ddalba/hair3-2.js` |
 
 ## 남은 일
 - 보라 캐릭터: 부츠 위쪽 하트, 소매 끝, 치마 밑 틈 다듬기, 투명 컵, 그다음 맵용으로 줄이기
