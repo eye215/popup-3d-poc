@@ -2,8 +2,8 @@
 // swing up; the boarding pass sits in the pocket below. The watercolour is `art/*.webp` (the supplied design
 // without lettering); every word is drawn on top from brand.js, so it can be changed without new artwork.
 import { ease } from '../common/style.js?v=mg-1';
-import { THREE, canvasTexture, random, clamp, lerp } from './kit.js?v=op-5';
-import { BRAND, INVITE, drawBrand } from './brand.js?v=op-5';
+import { THREE, canvasTexture, random, clamp, lerp } from './kit.js?v=op-6';
+import { BRAND, INVITE, drawBrand } from './brand.js?v=op-6';
 
 const BROWN = '#64291A', SERIF = '"Newsreader", "Noto Serif KR", serif', KO = '"Noto Serif KR", serif';
 const PX = 1014, FH = 324, U = 2.4 / PX;                       // the artwork's pixels → world units
@@ -13,7 +13,7 @@ const TICKET = big => ({ w: 922, h: big ? 299 : 245 });
 const EDGE = [50, 45, 41, 36, 32, 29, 26, 23, 21, 19, 17, 15, 14, 13, 12, 11, 11, 11, 10, 10, 11, 11, 12, 13, 14, 15, 16, 18, 20, 23, 25, 28, 31, 34, 38, 52, 66, 73, 76, 77, 76, 71, 63, 48, 37, 34, 30, 28, 25, 22, 20, 18, 16, 15, 14, 12, 12, 11, 11, 11, 11, 11, 12, 13, 14, 15, 16, 18, 19, 22, 23, 26, 28, 31, 34, 38, 42, 46, 50];
 
 const art = {};
-export const loadArt = () => Promise.all(['cover', 'inner', 'pocket'].map(async n => { const i = new Image(); i.src = new URL(`art/${n}.webp?v=op-5`, import.meta.url).href; try { await i.decode(); art[n] = i; } catch (e) { console.warn(`Invitation artwork ${n} unavailable`, e); } }));
+export const loadArt = () => Promise.all(['cover', 'inner', 'pocket'].map(async n => { const i = new Image(); i.src = new URL(`art/${n}.webp?v=op-6`, import.meta.url).href; try { await i.decode(); art[n] = i; } catch (e) { console.warn(`Invitation artwork ${n} unavailable`, e); } }));
 const paint = (g, name, w, h) => { g.fillStyle = '#FBE3E0'; g.fillRect(0, 0, w, h); if (art[name]) g.drawImage(art[name], 0, 0, w, h); };
 
 function words(g, s, x, y, size, { font = SERIF, weight = 600, italic = false, align = 'center', gap = 0, color = BROWN, max = 0 } = {}) {
@@ -52,8 +52,7 @@ function drawTicket(g, big) {
   const { w, h } = TICKET(big), f = INVITE, small = big ? 20 : 14, head = big ? 58 : 52; g.fillStyle = '#FEEEE9'; g.fillRect(0, 0, w, h); g.fillStyle = '#FBC3CE'; g.fillRect(0, 0, w, head);
   const field = (label, value, x, y, size, max) => { words(g, label, x, y, small, { gap: small * .12, align: 'left' }); return x + words(g, value, x, y + size * 1.12 + (big ? 3 : 6), size, { align: 'left', gap: .5, max }); };
   const arrow = (x, y, s) => { line(g, x, y, x + s, y, 3); g.beginPath(); g.moveTo(x + s * .66, y - s * .3); g.lineTo(x + s, y); g.lineTo(x + s * .66, y + s * .3); g.stroke(); };
-  drawBrand(g, big ? 140 : 132, head / 2, big ? 176 : 150, BROWN, 3);
-  words(g, f.pass, big ? 330 : 417, head / 2 + (big ? 9 : 6), big ? 25 : 18, { gap: big ? 3 : 3, align: 'left', max: 420 }); if (!big) line(g, 688, 27, 806, 27); plane2d(g, big ? 830 : 838, head / 2, big ? 30 : 25);
+  const passEnd = (big ? 52 : 57) + words(g, f.pass, big ? 52 : 57, head / 2 + (big ? 9 : 7), big ? 27 : 20, { gap: big ? 3.4 : 3, align: 'left', max: 520 }); line(g, passEnd + 26, head / 2, big ? 786 : 802, head / 2, 1.4); plane2d(g, big ? 830 : 838, head / 2, big ? 30 : 25);
   if (big) { const end = field(f.fromLabel, f.from, 52, 84, 43, 230); arrow(Math.max(end + 28, 190), 120, 40); field(f.toLabel, f.to, Math.max(end + 96, 268), 84, 43, 300); line(g, 52, 150, 770, 150, 1); [[f.flightLabel, f.flight, 52, 190], [f.dateLabel, f.date, 268], [f.seatLabel, f.seat, 600]].forEach(([a, b, x, max = 300]) => field(a, b, x, 180, 36, max)); }
   else {
     const end = field(f.fromLabel, f.from, 57, 91, 27, 140); arrow((end + 300) / 2 - 16, 116, 32); field(f.toLabel, f.to, 300, 91, 27, 76);

@@ -2,9 +2,9 @@
 // invitation falls through the clouds and turns to the viewer. It then waits for its seal to be pressed.
 // Everything is a function of the time `t` (and of `open`, the seconds since the seal was pressed).
 import { ease } from '../common/style.js?v=mg-1';
-import { THREE, clamp, lerp, smooth, random, cloudAtlas, createClouds, environment, gradientTexture, strawberry, banana, GOLD, IVORY } from './kit.js?v=op-5';
-import { createPlane } from './plane.js?v=op-5';
-import { createFolder, FOLDER, OPENED } from './papers.js?v=op-5';
+import { THREE, clamp, lerp, smooth, random, cloudAtlas, createClouds, environment, gradientTexture, strawberry, banana, GOLD, IVORY } from './kit.js?v=op-6';
+import { createPlane } from './plane.js?v=op-6';
+import { createFolder, FOLDER, OPENED } from './papers.js?v=op-6';
 
 const DROP = 3.1, LAND = 6.3; // the hatch lets go; the invitation faces the viewer
 export const HOLD = 6.7;      // everything is at rest
