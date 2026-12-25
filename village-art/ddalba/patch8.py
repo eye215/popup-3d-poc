@@ -1,0 +1,15 @@
+# slippers are worn on bare feet: the socks go and the legs of the original body (legs-1.js) take their place
+d='w/make';s=open(d+'/index.html').read()
+def r(a,b):
+    global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
+r('<script src="dress-8.js">','<script src="legs-1.js"></script><script src="dress-8.js">')
+r("part==2.&&mHide.y>0.&&p.y<mHide.y+.12*smoothstep(.10,.26,p.z)||","part==2.&&mHide.y>0.||part==6.&&T.x>=0.&&p.y<.42&&mHide.y>0.&&mHide.y<8.||")
+r("armLook=[];","armLook=[],myLeg=load('LegBare',1),palLeg=load('LegBare',60),legLook=[],putLegs=(o,l,mine,y,yaw,t,wk)=>{if(l.shoe!==1)return;const m=mine?myLeg:palLeg;if(!mine)legLook[m.k]=l;put(m,o.x,y,o.z,yaw,1,t);limbs(m,o,wk)};")
+r("limbs(a,o,wk)}for(const k of","limbs(a,o,wk)}putLegs(o,l,b===chMe,y,yaw,t,wk);for(const k of")
+r("if(!far)wear(o,l,b,h,y,o.face,t,o.walk,false);else{","if(!far)wear(o,l,b,h,y,o.face,t,o.walk,false);else{putLegs(o,l,false,y,o.face,t,o.walk);if(l.shoe===1){const m=WEAR.ShoeCloud;put(m,o.x,y,o.z,o.face,1,t,DR.tint('shoe',l));limbs(m,o,o.walk)}")
+r("...wears,myArm,palArm])m.k=0;","...wears,myArm,palArm,myLeg,palLeg])m.k=0;")
+r("...wears,myArm,palArm,bench","...wears,myArm,palArm,myLeg,palLeg,bench")
+r("const drawArms=()=>{const m=palArm;if(!m.k)return;","const drawArms=(m=palArm,looks=armLook,legs)=>{if(!m.k)return;")
+r("wearIt(DR.paint(armLook[i]));","wearIt(DR.paint(looks[i]));if(legs)gl.uniform4f(mesh.u.mHide,0,0,0,0);")
+r("draw(myArm);drawPals();drawArms();","draw(myArm);if(myLeg.k){gl.uniform4f(mesh.u.mHide,0,0,0,0);draw(myLeg)}drawPals();drawArms();drawArms(palLeg,legLook,true);")
+open(d+'/index.html','w').write(s)
