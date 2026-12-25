@@ -12,6 +12,8 @@
 .op button { font-family: inherit; }
 .op button:focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
 
+.op-wait { position: absolute; left: 0; right: 0; top: 50%; margin: 0; text-align: center; font-size: 16px; font-weight: 600; } .op-wait[hidden] { display: none; }
+.op[data-phase="loading"] .op-skip { display: none; }
 .op-skip { position: absolute; right: 10px; top: calc(8px + env(safe-area-inset-top)); min-height: 44px; padding: 0 14px; border: 0; background: none; font-size: 15px; font-weight: 700; color: var(--wine); cursor: pointer; z-index: 5; }
 .op-title { position: absolute; left: 16px; right: 16px; top: calc(56px + env(safe-area-inset-top)); text-align: center; pointer-events: none; animation: op-in .5s cubic-bezier(.2, .8, .2, 1) both; }
 .op-title h1 { margin: 0; font: 500 clamp(26px, 7.2vw, 38px)/1.25 var(--fat); letter-spacing: -.02em; color: var(--wine); text-wrap: balance; }

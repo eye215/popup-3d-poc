@@ -2,8 +2,8 @@
 // swing up; the boarding pass sits in the pocket below. The watercolour is `art/*.webp` (the supplied design
 // without lettering); every word is drawn on top from brand.js, so it can be changed without new artwork.
 import { ease } from '../common/style.js?v=mg-1';
-import { THREE, canvasTexture, random, clamp, lerp } from './kit.js?v=op-7';
-import { BRAND, INVITE, drawBrand } from './brand.js?v=op-7';
+import { THREE, canvasTexture, random, clamp, lerp } from './kit.js?v=op-8';
+import { BRAND, INVITE, drawBrand } from './brand.js?v=op-8';
 
 const BROWN = '#64291A', SERIF = '"Newsreader", "Noto Serif KR", serif', KO = '"Noto Serif KR", serif';
 const PX = 1014, FH = 324, U = 2.4 / PX;                       // the artwork's pixels → world units
@@ -16,7 +16,7 @@ const TICKET = big => ({ w: 922, h: big ? 299 : 245, cut: big ? 794 : 814 }); //
 const EDGE = [50, 45, 41, 36, 32, 29, 26, 23, 21, 19, 17, 15, 14, 13, 12, 11, 11, 11, 10, 10, 11, 11, 12, 13, 14, 15, 16, 18, 20, 23, 25, 28, 31, 34, 38, 52, 66, 73, 76, 77, 76, 71, 63, 48, 37, 34, 30, 28, 25, 22, 20, 18, 16, 15, 14, 12, 12, 11, 11, 11, 11, 11, 12, 13, 14, 15, 16, 18, 19, 22, 23, 26, 28, 31, 34, 38, 42, 46, 50];
 
 const art = {};
-export const loadArt = () => Promise.all(['cover', 'inner', 'pocket'].map(async n => { const i = new Image(); i.src = new URL(`art/${n}.webp?v=op-7`, import.meta.url).href; try { await i.decode(); art[n] = i; } catch (e) { console.warn(`Invitation artwork ${n} unavailable`, e); } }));
+export const loadArt = () => Promise.all(['cover', 'inner', 'pocket'].map(async n => { const i = new Image(); i.src = new URL(`art/${n}.webp?v=op-8`, import.meta.url).href; try { await i.decode(); art[n] = i; } catch (e) { console.warn(`Invitation artwork ${n} unavailable`, e); } }));
 const paint = (g, name, w, h) => { g.fillStyle = '#FBE3E0'; g.fillRect(0, 0, w, h); if (art[name]) g.drawImage(art[name], 0, 0, w, h); };
 
 function words(g, s, x, y, size, { font = SERIF, weight = 600, italic = false, align = 'center', gap = 0, color = BROWN, max = 0 } = {}) {

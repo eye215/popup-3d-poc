@@ -8,6 +8,7 @@
 | `patch3.py` | 작은 광장, 색, 마블 분수, 딸바 컵 |
 | `patch4.py` | 과일 발자국, 다른 사람과 같이 보기 |
 | `patch5.py` | 버튼 정리: 지도, 꾸미기, 설정, 모션, 달리기 |
+| `patch6.py` | LANEIGE 인트로 연결. 인트로 화면은 `public/jjim/minigames/smoothie-experience/`에 있음 |
 | `make.py`, `kit.py` | 컵, 바나나, 눈더미 모델 만들기 |
 | `build.sh` | 전부 합쳐 `public/village-ddalba/`에 넣기 |
-| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs` (Playwright 필요) |
+| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/opening.cjs full` (또는 `skip`, `reduced`) (Playwright 필요) |

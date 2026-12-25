@@ -1,35 +1,40 @@
+// `?for=map`: shown by ../../../village-ddalba/ in a frame; it plays up to the departure and then uncovers the map,
+// which has its own dressing screen.
 // Opening of the 딸바 popup. Phases: film → invite (waits for the seal) → open → depart → arrive → look → harvest.
 import { createWorld, THREE } from '../common/style.js?v=mg-1';
 import { createSounds } from '../common/audio.js?v=mg-2';
 import { createCharacterKit, loadPlushModel } from '../../character.js?v=rpg-60';
 import { loadTowelProps } from '../../props.js?v=rpg-60';
 import { outfitColors } from '../../outfit.js?v=rpg-60';
-import { createSky, HOLD } from './sky.js?v=op-7';
-import { loadArt, OPENED, LEAVE } from './papers.js?v=op-7';
-import { loadBrand } from './brand.js?v=op-7';
-import { createRoom } from './room.js?v=op-7';
-import { CHOICES, DEFAULT_LOOK, loadLook, saveLook, randomLook } from './look.js?v=op-7';
+import { createSky, HOLD } from './sky.js?v=op-8';
+import { loadArt, OPENED, LEAVE } from './papers.js?v=op-8';
+import { loadBrand } from './brand.js?v=op-8';
+import { createRoom } from './room.js?v=op-8';
+import { CHOICES, DEFAULT_LOOK, loadLook, saveLook, randomLook } from './look.js?v=op-8';
 
 const NEXT = '../harvest/?flow=smoothie';
 const $ = s => document.querySelector(s), app = $('#app'), stageEl = $('#stage'), mist = $('#mist');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = THREE.MathUtils.clamp;
 
-function fail(error) { console.error(error); $('#skip').hidden = true; $('#look').hidden = true; mist.style.opacity = 0; $('#fallback').hidden = false; }
+const map = new URLSearchParams(location.search).get('for') === 'map' && parent !== window ? parent : null;
+
+function fail(error) { console.error(error); if (map) return map.openingDone(); $('#skip').hidden = true; $('#look').hidden = true; mist.style.opacity = 0; $('#fallback').hidden = false; }
 
 // The papers are printed with these fonts, the artwork and the logo, so wait for them (but not for long on a bad line).
 const fonts = Promise.all([document.fonts.load('500 40px "Noto Serif KR"', '초대'), document.fonts.load('400 40px "Jost"', 'L'), loadBrand(), ...['600', 'italic 500'].map(f => document.fonts.load(f + ' 40px "Newsreader"', 'V')), loadArt()]).catch(() => {});
-Promise.race([fonts, new Promise(r => setTimeout(r, 6000))]).then(start).catch(fail);
+const waitForMap = () => new Promise(r => { if (!map) return r(); $('#wait').hidden = false; const id = setInterval(() => { if (map.openingReady) { clearInterval(id); $('#wait').hidden = true; r(); } }, 60); });
+Promise.all([Promise.race([fonts, new Promise(r => setTimeout(r, 6000))]), waitForMap()]).then(start).catch(fail);
 
 function start() {
   const { renderer } = createWorld(stageEl), canvas = renderer.domElement;
-  const sounds = createSounds(), room = createRoom(renderer);
+  const sounds = createSounds(), room = map ? null : createRoom(renderer);
   const skipFilm = new URLSearchParams(location.search).get('intro') === '0';
   const sky = skipFilm ? null : createSky(renderer, stageEl.clientWidth < stageEl.clientHeight, renderer.getPixelRatio() * Math.min(stageEl.clientWidth * .95, (stageEl.clientHeight - 220) * 1.5) / 1014);
   let look = loadLook() || { ...DEFAULT_LOOK }, character = null, phase = '', clock = 0, landed = false, yaw = 0, yawGoal = 0, drag = null, leaving = false;
 
   // The character loads while the film plays.
-  const actor = Promise.all([loadPlushModel(), loadTowelProps(['cap'])]).then(([plush, towels]) => {
+  const actor = map ? Promise.resolve() : Promise.all([loadPlushModel(), loadTowelProps(['cap'])]).then(([plush, towels]) => {
     character = createCharacterKit(renderer, plush, towels).createCharacter(outfitColors(look));
     character.root.scale.setScalar(.62); character.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
     room.character = character; wear();
@@ -41,7 +46,7 @@ function start() {
     film() {}, invite() { $('#invite-title').hidden = $('#hint').hidden = seal.hidden = false; },
     open() { $('#invite-title').hidden = $('#hint').hidden = seal.hidden = true; sounds.pop(1); setTimeout(() => sounds.sparkle(2), still ? 0 : 900); },
     depart() { $('#depart-box').hidden = $('#invite-title').hidden = $('#hint').hidden = seal.hidden = true; $('#skip').hidden = !sky || skipped || still; beat = 0; if (sky && !skipped) sounds.paper(); },
-    arrive() { landed = false; $('#skip').hidden = true; },
+    arrive() { if (map) return map.openingDone(); landed = false; $('#skip').hidden = true; },
     look() { $('#look').hidden = false; resize(); room.cheer(); }
   };
   const go = next => { if (phase === next) return; phase = app.dataset.phase = next; clock = 0; phases[next](); };
@@ -51,7 +56,7 @@ function start() {
     renderer.setSize(w, h, false);
     sky?.resize(w, h, { top: h < 640 ? 84 : 116, bottom: h - (h < 640 ? 96 : 104) });
     const panel = $('#look'), r = panel.hidden ? null : panel.getBoundingClientRect(), side = r && r.width < w * .7;
-    room.resize(w, h, { left: 0, right: side ? r.left : w, top: 20, bottom: side ? h - 20 : h - (r ? r.height : 356) });
+    room?.resize(w, h, { left: 0, right: side ? r.left : w, top: 20, bottom: side ? h - 20 : h - (r ? r.height : 356) });
   }
   addEventListener('resize', resize);
 
@@ -102,9 +107,10 @@ function start() {
       const quick = skipped || still; if (sky) { filmAt += skipped ? 0 : dt; if (!skipped) leaveAt = still ? 0 : clock; sky.update(filmAt, { still, open: opened, leave: leaveAt }); }
       while (sky && !quick && beat < CUES.length && clock >= CUES[beat][0]) CUES[beat++][1]();
       cover = !sky ? 1 : clamp(quick ? clock / .3 : (clock - LEAVE.gone + .35) / .4, 0, 1);
-      if (character && (!sky || clock > (quick ? .35 : LEAVE.gone + .1))) go('arrive');
+      if ((character || map) && (!sky || clock > (quick ? .35 : LEAVE.gone + .1))) go('arrive');
     }
-    if (phase === 'arrive' || phase === 'look') {
+    if (map && phase === 'arrive') cover = 1;
+    else if (phase === 'arrive' || phase === 'look') {
       if (phase === 'arrive') cover = 1 - clamp(clock / .55, 0, 1);
       yaw += (yawGoal - yaw) * Math.min(1, dt * 9); roomAt = phase === 'arrive' && clock === 0 ? 0 : roomAt + dt;
       const state = room.update(roomAt, dt, yaw, still);
@@ -115,6 +121,7 @@ function start() {
     if (!leaving) mist.style.opacity = cover.toFixed(3);
   });
   let roomAt = 0, leaveAt = 0;
+  if (map) map.openingStarted = true;
   resize(); go(sky ? 'film' : 'depart');
   window.__opening = { get phase() { return phase; }, get look() { return look; }, get ready() { return !!character; }, get t() { return filmAt; }, get opened() { return opened; }, get leave() { return leaveAt; }, seek(t) { filmAt = t; }, freeze(t) { frozen = t; }, renderer };
 }
