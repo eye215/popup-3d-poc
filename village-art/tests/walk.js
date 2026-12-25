@@ -1,0 +1,6 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:200,height:200}});const er=[];p.on('pageerror',e=>er.push(e.message));await p.route(/googleapis|gstatic/,r=>r.abort());await p.goto('http://localhost:8131/index.html');await p.waitForFunction(()=>window.village&&document.getElementById('msg').hidden);
+console.log(await p.evaluate(()=>{window.villageStop=1;const V=village,S=V.S,Y=Math.PI*1.75,X=Math.sin(Math.PI*.75)*59.9,Z=Math.cos(Math.PI*.75)*59.9,c=Math.cos(Y),n=Math.sin(Y);
+const loc=()=>{const a=S.x-X,b=S.z-Z;return[+(a*c-b*n).toFixed(2),+(a*n+b*c).toFixed(2)]},put=(u,v)=>{S.x=X+u*c+v*n;S.z=Z-u*n+v*c};
+const go=(u,v,du,dv,sec)=>{put(u,v);const ang=Y+Math.atan2(du,dv);S.yaw=ang;V.st.on=true;V.st.x=0;V.st.y=-1;for(let i=0;i<sec*60;i++)V.step(1/60);V.st.on=false;V.st.x=V.st.y=0;V.step(1/60);return loc()};
+return JSON.stringify({start:loc(),straightIn:go(0,17,0,-1,3.4),offDoorCentre:go(.5,8,0,-1,2),frontWall:go(3,6,0,-1,3),counter:go(5.9,10.2,0,-1,2),sideWallFromInside:go(0,0,1,0,3),back:go(0,0,0,-1,3),exit:go(0,0,0,1,3),ringRoad:go(-13,2.9,1,0,1.5)})}));
+await p.evaluate(()=>{village.crowd(150);for(let i=0;i<600;i++)village.step(1/60)});console.log('errors',er);await b.close()})()
