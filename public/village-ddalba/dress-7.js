@@ -1,0 +1,66 @@
+/* Character creation: face, hair, clothes, and accessories (the only tab with a second row). Shown on entry and from the 꾸미기 button. */
+window.setupDress=c=>{
+const{S,still,chrome}=c,{min,max,tan,atan,sin,cos,PI,exp}=Math,h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)/255),KEEP=[-1,0,0];
+const SKIN=[['밝은','#fdd8cd'],['복숭아','#f8c9b2'],['베이지','#e9b592'],['구릿빛','#c98d68'],['초콜릿','#94603f']];
+const EYE=[['분홍',''],['보라','#8b5cc4'],['파랑','#4f8fd6'],['초록','#4fa57a'],['갈색','#96603f']];
+const HAIR=['긴 웨이브','짧은 곱슬','땋은 머리'];
+const HUE=[['딸기 핑크',[1,.515,.62],'#f58aa2'],['솜사탕',[.97,.74,.83],'#f7bdd3'],['라벤더',[.86,.70,.93],'#dbb3ec'],['하늘',[.66,.80,.96],'#a9ccf4'],['바나나',[.99,.87,.56],'#fbdd8c'],['밀크',[.98,.93,.86],'#f8ecdb'],['초코',[.62,.43,.37],'#9c6c5d'],['블랙',[.40,.34,.38],'#5b4d56']];
+/* top colour, top pattern, its ink, skirt colour, pattern, ink, ribbon + bag, shoes. '' keeps the original paint */
+const FIT=[['딸기 니트','','0','','','0','','',''],['딸바 마블','#fff0e2','0','','#f79cb0','4','#ffd96f','#f0708e','#ffd96f'],['바나나 줄무늬','#ffd96f','1','#fff6dc','#fff0e2','2','#ffc94a','#e79a3c','#ffc94a'],['밀크 하트','#fff6ee','3','#f79cb0','#a6cdf0','0','','#6fa4dc','#a6cdf0'],['블루베리 체크','#c9aee8','2','#ffffff','#a98add','5','#ffffff','#7d5bc0','#c9aee8'],['초코 체크','#a87460','0','','#f79cb0','5','#fff0e2','#fff0e2','#8a5a48']];
+/* accessories. free: takes a colour. tint: the colour it has by itself ('' follows the outfit) */
+const HEAD=[['없음'],['딸기 핀'],['별 핀',[.83,.24,.42]],['리본',[1,.96,.92]],['수면 안대',[1,.816,.784]]],BAG=[['없음'],['입술 가방',''],['하트 가방',[1,.84,.97]],['달 가방',[1,.86,.64]]],SHOE=[['통굽 구두',''],['구름 슬리퍼',[1,1,1]],['하트 부츠',[.788,.659,.941]]],HAND=[['없음'],['스무디 컵',''],['딸기'],['바나나']];
+const COL=HUE.map(h=>[h[0],h[2]]),LISTS={skin:SKIN,eye:EYE,hair:HAIR,hue:HUE,fit:FIT,fitc:COL,head:HEAD,headc:COL,bag:BAG,bagc:COL,shoe:SHOE,shoec:COL,hand:HAND,handc:COL};
+const DEF={skin:0,eye:0,hair:0,hue:0,fit:0,fitc:-1,head:1,headc:-1,bag:1,bagc:-1,shoe:0,shoec:-1,hand:1,handc:-1},ORDER=Object.keys(DEF);
+/* a look from this browser or from another visitor: anything out of range becomes the default */
+const good=(k,v)=>Number.isInteger(v)&&v>=(DEF[k]<0?-1:0)&&v<LISTS[k].length?v:DEF[k];
+let L={...DEF};const D={on:false,L};try{const v=JSON.parse(localStorage.getItem('village-look-4')||localStorage.getItem('village-look-3')||'null');if(v)for(const k of ORDER)L[k]=good(k,v[k])}catch(e){}
+const css=document.createElement('style');css.textContent=`
+body.dress .top,body.dress .bar,body.dress .side,body.dress #joy,body.dress #quest,body.dress #mi,body.dress #go,body.dress #tag,body.dress #stop,body.dress #tp{display:none!important}
+#dr{position:fixed;left:0;right:0;bottom:0;height:46%;min-height:344px;max-height:420px;background:#fffafc;border-radius:26px 26px 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;max-width:620px;margin:auto}
+#dr[hidden],#drh[hidden]{display:none}#drh{position:fixed;left:0;right:0;top:16px;text-align:center;pointer-events:none;font:400 24px/1.2 Jua,sans-serif}#drh span{display:inline-block;background:var(--card);border-radius:18px;padding:9px 20px}
+#dr .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--soft);border-radius:18px;padding:4px}#dr .tabs button,#dr .subs button{padding:0;background:none;border-radius:14px;font:400 18px/1 Jua,sans-serif;min-height:44px}#dr .tabs button[aria-selected=true]{background:#fff;color:var(--berry)}
+#dr .subs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#dr .subs[hidden]{display:none}#dr .subs button{font-size:16px;background:var(--soft)}#dr .subs button[aria-selected=true]{background:var(--berry);color:#fff}
+#dr .opts{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:8px}#dr h2{font-size:14px;font-weight:600;margin:0 4px -4px}
+#dr .car{flex:1;min-height:0;max-height:132px;display:grid;grid-template-columns:44px 1fr 44px;gap:4px;align-items:center}#dr .car>button{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:var(--soft);display:grid;place-items:center}#dr .car svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#dr .car>button:disabled{opacity:.35}
+#dr .strip{height:100%;display:flex;gap:10px;overflow-x:auto;touch-action:pan-x;overscroll-behavior:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:4px}#dr .strip::-webkit-scrollbar{display:none}
+#dr .card{background:#fdeff4;box-shadow:none;height:100%;min-height:0;aspect-ratio:1;flex:none;padding:0;border-radius:18px;scroll-snap-align:center;display:grid;place-items:center;overflow:hidden}#dr .card canvas{width:100%;height:100%;display:block}#dr .card svg{width:34px;height:34px;fill:none;stroke:#c9a3b4;stroke-width:2.5;stroke-linecap:round}
+#dr .card[aria-pressed=true]{outline:3px solid var(--berry);outline-offset:0;background:#fdeff4}
+#dr .row{display:grid;grid-template-columns:repeat(8,1fr);justify-items:center}#dr .row.five{grid-template-columns:repeat(5,1fr)}#dr .sw{width:100%;max-width:48px;height:44px;min-height:0;padding:0;background:none;display:grid;place-items:center}#dr .sw i{width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px #5b2b4526}#dr .sw[aria-pressed=true] i{box-shadow:inset 0 0 0 1px #5b2b4526,0 0 0 3px #fffafc,0 0 0 6px var(--berry)}
+#dr .end{display:grid;grid-template-columns:auto 1fr;gap:8px}#dr .end button{min-height:50px;font:400 19px/1 Jua,sans-serif;background:var(--soft)}#dr .end .ok{background:var(--berry);color:#fff}#dr button:focus-visible{outline:3px solid var(--ink)}
+@media(min-aspect-ratio:1/1){#dr{left:auto;right:14px;top:14px;bottom:14px;height:auto;max-height:560px;min-height:0;width:min(46vw,380px);border-radius:26px}#drh{right:min(46vw,380px)}}
+@media(max-height:480px){#dr{gap:6px;padding:10px 12px;max-height:none}#dr .end button{min-height:44px}#drh{font-size:18px;top:10px}}`;document.head.append(css);
+const box=document.createElement('div'),head=document.createElement('div');box.id='dr';head.id='drh';box.hidden=head.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-label','캐릭터 꾸미기');head.innerHTML='<span>내 캐릭터를 꾸며요</span>';
+const TABS=['얼굴','머리','옷','소품'],SUBS=[['머리장식','head'],['가방','bag'],['신발','shoe'],['손소품','hand']];let tab=0,subT=0,dirty=[];
+const tabs=(c,l,a)=>`<div class="${c}" role="tablist">${l.map((t,i)=>`<button role="tab" data-${a}="${i}">${t}</button>`).join('')}</div>`,arrow=(c,d,t)=>`<button class="${c}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`;
+box.innerHTML=tabs('tabs',TABS,'t')+tabs('subs',SUBS.map(x=>x[0]),'s')+`<div class="opts"></div><div class="end"><button class="rnd">랜덤</button><button class="ok">다 골랐어요</button></div>`;document.body.append(head,box);const Q=q=>box.querySelector(q);
+const sw=(k,list,col)=>`<div class="row${list.length<6?' five':''}" data-row="${k}">${list.map((x,i)=>`<button class="sw" data-k="${k}" data-v="${i}" aria-label="${x[0]}"><i style="background:${col(x)}"></i></button>`).join('')}</div>`;
+const cards=k=>`<div class="car">${arrow('pv','M15 5l-7 7 7 7','이전')}<div class="strip">${LISTS[k].map((x,i)=>`<button class="card" data-k="${k}" data-v="${i}" aria-label="${Array.isArray(x)?x[0]:x}">${x[0]==='없음'?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M6 18 18 6"/></svg>':'<canvas width="176" height="176"></canvas>'}</button>`).join('')}</div>${arrow('nx','M9 5l7 7-7 7','다음')}</div>`;
+const slot=()=>tab===3?SUBS[subT][1]:['','hair','fit'][tab],paletteOf=k=>k==='hair'?'hue':k+'c',colours=k=>k==='hair'||k==='fit'||LISTS[k][L[k]].length>1;
+const mark=()=>{for(const b of box.querySelectorAll('[data-k]'))b.setAttribute('aria-pressed',L[b.dataset.k]===+b.dataset.v);const k=slot(),p=k&&Q('[data-row]');if(p)p.style.visibility=colours(k)?'':'hidden'};
+const ends=()=>{const t=Q('.strip');if(t){Q('.pv').disabled=t.scrollLeft<4;Q('.nx').disabled=t.scrollLeft>t.scrollWidth-t.clientWidth-4}};
+const show=(i,j=subT)=>{tab=i;subT=j;box.querySelectorAll('[data-t]').forEach((b,n)=>b.setAttribute('aria-selected',n===i));box.querySelectorAll('[data-s]').forEach((b,n)=>b.setAttribute('aria-selected',n===j));Q('.subs').hidden=i!==3;const k=slot();
+  Q('.opts').innerHTML=k?cards(k)+sw(paletteOf(k),COL,x=>x[1]):`<h2>피부색</h2>${sw('skin',SKIN,x=>x[1])}<h2>눈 색</h2>${sw('eye',EYE,x=>x[1]||'#d63c62')}`;mark();
+  const t=Q('.strip');if(t){const on=t.children[L[k]];if(on)t.scrollLeft=on.offsetLeft-t.offsetLeft-(t.clientWidth-on.offsetWidth)/2;t.onscroll=ends;ends();dirty=[...t.children]}};
+const repaint=()=>{const t=Q('.strip');if(t)dirty=[...new Set([...dirty,...[...t.children].filter((b,i)=>slot()==='hair'||i===L[slot()]||b.dataset.c)])]};
+const set=(k,v)=>{if(k!=='hue'&&DEF[k]<0&&L[k]===v)v=-1;const same=L[k]===v;L[k]=v;if(!same&&k+'c' in DEF)L[k+'c']=-1;D.v++;mark();repaint();if(k==='fit'&&!same&&!still)spin=1};
+const rnd=()=>{const r=k=>Math.random()*LISTS[k].length|0;for(const k of slot()?[slot()]:['skin','eye']){let v=r(k);for(let i=0;v===L[k]&&i<9;i++)v=r(k);if(v!==L[k])set(k,v)}const t=Q('.strip');t?.children[L[slot()]]?.scrollIntoView({block:'nearest',inline:'center',behavior:still?'auto':'smooth'})};
+box.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.t)show(+d.t);else if(d.s)show(3,+d.s);else if(d.k){set(d.k,+d.v);if(b.className==='card')b.scrollIntoView({block:'nearest',inline:'center',behavior:still?'auto':'smooth'})}else if(b.className==='rnd')rnd();else if(b.className==='ok')close();else{const t=Q('.strip');t.scrollBy({left:(b.className==='pv'?-1:1)*t.clientWidth*.8,behavior:still?'auto':'smooth'})}};
+let was=null,spin=0,cam=null,ang=0;
+function open(first){if(D.on)return;was={x:S.x,z:S.z,face:S.face,yaw:S.yaw,view:S.view,g:S.g,gk:S.gk};if(S.view!=='walk')c.view('walk');Object.assign(S,{x:0,z:14.5,face:0,m:0,g:0,gk:0});D.on=true;cam=null;ang=.12;spin=0;box.hidden=head.hidden=false;document.body.classList.add('dress');show(0,0)}
+function close(){if(!D.on)return;D.on=false;box.hidden=head.hidden=true;document.body.classList.remove('dress');Object.assign(S,{x:was.x,z:was.z,face:was.face,yaw:was.yaw});if(was.view!=='walk')c.view(was.view);try{localStorage.setItem('village-look-4',JSON.stringify(L))}catch(e){}}
+D.v=0;D.open=open;D.close=close;D.set=set;
+D.step=dt=>{if(dirty.length&&D.shot){const b=dirty.shift(),c=b.querySelector('canvas');if(c&&b.isConnected){const k=b.dataset.k,v=+b.dataset.v,on=L[k]===v,l={...L,[k]:v};if(!on&&k!=='hair')l[k+'c']=-1;b.dataset.c=on&&L[k+'c']>=0?1:'';D.shot(c,k,l)}}
+  if(spin>0)spin=max(0,spin-dt*1.5);const k=1-spin;S.face=ang+(spin>0?k*k*(3-2*k)*2*PI:0)};
+D.turn=dx=>{ang+=dx*.012};
+/* stand in front; the panel covers part of the screen, so aim the camera to keep the character in the free part */
+D.camera=as=>{const r=box.getBoundingClientRect(),W=innerWidth,H=innerHeight,side=W>H,kv=tan((as<1?1.05:.85)/2),kh=kv*as,top=(side?20:74)/H,free=side?1:r.top/H,wide=side?r.left/W:1,face=tab===0,tall=face?1.42:side?2.4:2.12,mid=face?1.32:.98,g=max(.2,free-top-.02),d=max(tall/(2*kv*g),(L.hair===2?2.1:1.62)/(2*kh*wide)),cy=1-(top+free),cx=wide-1;
+  const goal=[d,mid,cy,cx];cam=cam?cam.map((v,i)=>v+(goal[i]-v)*(still?1:.16)):goal;const[D0,m,y,x]=cam,ey=1.15,p=atan((m-ey)/D0)-atan(y*kv),w=PI+atan(x*kh),e=[S.x,ey,S.z+D0];return[e,[e[0]+sin(w)*cos(p),ey+sin(p),e[2]+cos(w)*cos(p)]]};
+D.pack=()=>ORDER.map(k=>L[k]);D.clean=a=>Object.fromEntries(ORDER.map((k,i)=>[k,good(k,Array.isArray(a)?a[i]:null)]));
+const deep=(c,k=.80)=>c.map((v,i)=>v*[k,k*.92,k*.96][i]);
+D.paint=(L=D.L)=>{const f=FIT[L.fit],q=x=>x?h(x):KEEP,p={skin:h(SKIN[L.skin][1]),eye:q(EYE[L.eye][1]),top:q(f[1]),tink:q(f[3]),skirt:q(f[4]),sink:q(f[6]),acc:q(f[7]),shoe:q(f[8]),cup:KEEP,pat:[+f[2],+f[5]],hide:[L.bag===1?0:L.bag?1:2,[0,.165,9][L.shoe],0,0]};
+  if(L.fitc>=0){const c=h(COL[L.fitc][1]);p.acc=deep(c,.93);p.shoe=c;if(L.fit===2||L.fit===4||L.fit===5)p.top=c;if(L.fit===2)p.sink=c;if(L.fit===3)p.tink=c;if(L.fit===0||L.fit===1||L.fit===3)p.skirt=c;if(L.fit===4)p.skirt=deep(c,.9);if(L.fit===5)p.skirt=c.map(v=>v+(1-v)*.45)}
+  p.bag=L.bagc>=0?h(COL[L.bagc][1]):p.acc;if(L.shoec>=0)p.shoe=h(COL[L.shoec][1]);if(L.handc>=0)p.cup=h(COL[L.handc][1]);return p};
+/* the colour an accessory is multiplied with */
+D.tint=(k,l)=>l[k+'c']>=0&&LISTS[k][l[k]][1]?h(COL[l[k+'c']][1]):LISTS[k][l[k]][1]||[1,1,1];
+D.hue=(l=L)=>HUE[l.hue][1];D.SKIN=SKIN;D.FIT=FIT;D.HUE=HUE;D.LISTS=LISTS;D.show=show;
+return D};
