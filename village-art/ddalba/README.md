@@ -11,10 +11,11 @@
 | `patch6.py` | LANEIGE 인트로 연결. 인트로 화면은 `public/jjim/minigames/smoothie-experience/`에 있음 |
 | `patch7.py` | 소품 따로 입히기, 꾸미기 카드 그림 |
 | `patch8.py`, `wear/legs.py` | 구름 슬리퍼는 양말 없이 맨발로 신기. 다리는 `originals/basic_body.glb`에서 잘라 `legs-1.js`로 만듦 |
-| `wear/` | 소품 모델을 `wear-7.js`로 만드는 스크립트 기록. `build.sh`는 `wear-7.js`를 다시 만들지 않음 |
+| `wear/` | 소품 모델을 `wear-8.js`로 만드는 스크립트 기록. `build.sh`는 `wear-8.js`를 다시 만들지 않음 |
 | `wear/braidfix.py`, `wear/cut.py`, `wear/mask.py` | 땋은 머리의 리본 밑 구멍 메우기, 안대를 원본 프릴 그대로 만들어 앞머리에 얹기 (`gen.py` 다음에 돌림) |
 | `wear/hood.py` | 별 후드와 프릴 치마를 원본 주름, 이음선 그대로 만들기 (`mask.py` 다음에 돌림) |
 | `wear/pajama.py`, `wear/boots.py`, `wear/pajama_small.py` | 파자마 세트와 하트 부츠를 원본 모양대로 색을 나누고 가볍게 줄이기 (`gen.py` 전에 돌림) |
+| `wear/tuck.py` | 프릴 치마 허리를 후드 밑단 안으로 들어가게 조이기. 프릴 모양과 길이는 그대로 (`hood.py` 다음에 돌림) |
 | `wear/chains.py` | 옷 조합마다 가방 자리를 맞추고, 어깨와 등을 한 바퀴 도는 체인 만들기 (맨 마지막에 돌림) |
 | `wear/braidskin.py` | 땋은 머리에서 옆 리본을 뺐을 때 보이던 자국을 주변 머리와 이어지게 메우기 (`braidfix.py` 다음에 돌림) |
 | `wear/seat.py` | 딸기, 별, 리본이 머리에 붙게 자리와 각도 맞추기. 모양은 그대로 (`gen.py`로 머리장식을 다시 만들었을 때만 돌림) |

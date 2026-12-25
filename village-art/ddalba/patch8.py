@@ -12,4 +12,6 @@ r("...wears,myArm,palArm,myNeck,palNeck,bench","...wears,myArm,palArm,myNeck,pal
 r("[palNeck,neckLook]]){","[palNeck,neckLook],[palLeg,legLook]]){")
 r("wearIt(DR.paint(looks[i]));","wearIt(DR.paint(looks[i]));if(m===palLeg)gl.uniform4f(mesh.u.mHide,0,0,0,0);")
 r("drawPals();drawArms();","if(myLeg.k){gl.uniform4f(mesh.u.mHide,0,0,0,0);draw(myLeg)}drawPals();drawArms();")
+# the frilled skirt is close at the waist: the body inside it is not drawn
+r("part==1.&&mod(mHide.w,2.)>.5||","part==1.&&mod(mHide.w,2.)>.5||part==6.&&T.x>=0.&&mHide.w>1.5&&mHide.w<3.5&&p.y>.49&&p.y<.88&&abs(p.x)<.235||")
 open(d+'/index.html','w').write(s)
