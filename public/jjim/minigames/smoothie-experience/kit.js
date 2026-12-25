@@ -97,16 +97,3 @@ export function strawberry() {
   g.traverse(o => { o.castShadow = true; }); return g;
 }
 export function banana() { const k = fruit(), g = new THREE.Group(), m = new THREE.Mesh(k.banana, k.yellow); m.castShadow = true; g.add(m); return g; }
-
-// Renders the fruit pair to an image for the printed papers.
-export function fruitPicture(renderer, env, size = 720) {
-  const s = new THREE.Scene(); s.environment = env; s.environmentIntensity = .42; const d = new THREE.DirectionalLight('#fff', 1.25); d.position.set(-2, 3, 4); s.add(d, new THREE.AmbientLight('#fff', .22));
-  const b = strawberry(), n = banana(); b.position.set(-.27, .02, .35); b.rotation.set(.32, .4, .22); n.position.set(.3, .02, -.1); n.rotation.set(0, .1, .62); n.scale.setScalar(.98); s.add(n, b);
-  const cam = new THREE.PerspectiveCamera(20, 1, .1, 20); cam.position.set(0, 0, 5.3); cam.lookAt(0, -.03, 0);
-  const rt = new THREE.WebGLRenderTarget(size, size, { samples: 4, colorSpace: THREE.SRGBColorSpace }), old = renderer.getClearAlpha(); renderer.setClearAlpha(0); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(s, cam);
-  const px = new Uint8Array(size * size * 4); renderer.readRenderTargetPixels(rt, 0, 0, size, size, px); renderer.setRenderTarget(null); renderer.setClearAlpha(old); rt.dispose();
-  // Un-premultiply and flip for the canvas.
-  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), img = g.createImageData(size, size);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const i = ((size - 1 - y) * size + x) * 4, o = (y * size + x) * 4, a = px[i + 3]; for (let j = 0; j < 3; j++) img.data[o + j] = a ? Math.min(255, px[i + j] * 255 / a) : 0; img.data[o + 3] = a; }
-  g.putImageData(img, 0, 0); return c;
-}

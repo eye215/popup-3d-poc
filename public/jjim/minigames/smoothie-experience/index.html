@@ -8,10 +8,11 @@
 <title>LANEIGE 딸바 팝업스토어</title>
 <link rel="stylesheet" href="../common/ui.css?v=mg-2">
 <link rel="preload" href="fonts/gowun.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="opening.css?v=op-2">
+<link rel="preload" href="art/cover.webp?v=op-3" as="image">
+<link rel="stylesheet" href="opening.css?v=op-3">
 </head>
 <body>
-<!-- Opening: plane drops the invitation and the ticket → they fill the screen → arrival → dress up → harvest.
+<!-- Opening: plane drops the sealed invitation → pressing the seal unfolds it → arrival → dress up → harvest.
      ?intro=0 starts at the dressing room. -->
 <main id="app" class="mg op" data-phase="loading">
   <div id="stage" class="mg-stage" aria-label="팝업스토어 인트로 화면"></div>
@@ -20,7 +21,9 @@
   <button id="skip" class="op-skip" type="button">건너뛰기</button>
 
   <header class="op-title" id="invite-title" hidden aria-live="polite"><h1>초대장이 도착했어요</h1></header>
-  <div class="op-depart" id="depart-box" hidden><button class="op-btn" id="depart" type="button">한국으로 출발하기</button></div>
+  <p class="op-hint" id="hint" hidden>실링을 눌러 펼쳐 보세요</p>
+  <button class="op-seal" id="seal" type="button" aria-label="실링을 눌러 초대장 펼치기" hidden></button>
+  <div class="op-depart" id="depart-box" hidden><button class="op-btn" id="depart" type="button">탑승하기</button></div>
 
   <section id="look" class="op-look" hidden aria-labelledby="look-title">
     <div class="op-look-head"><h2 id="look-title">어떤 모습으로 갈까요?</h2><button id="shuffle" class="op-ghost" type="button">랜덤</button></div>
@@ -34,6 +37,6 @@
   <div id="fallback" class="op-fallback" hidden><p>3D 화면을 열지 못했어요.</p><a class="op-btn" href="../harvest/?flow=smoothie">바로 시작하기</a></div>
 </main>
 <noscript><a href="../harvest/?flow=smoothie">딸바 스무디 만들기 시작</a></noscript>
-<script type="module" src="./opening.js?v=op-2"></script>
+<script type="module" src="./opening.js?v=op-3"></script>
 </body>
 </html>

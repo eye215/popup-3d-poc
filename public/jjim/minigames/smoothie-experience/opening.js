@@ -1,14 +1,14 @@
-// Opening of the 딸바 popup. Phases: film → invite (waits for a tap) → depart → arrive → look → harvest.
+// Opening of the 딸바 popup. Phases: film → invite (waits for the seal) → open → depart → arrive → look → harvest.
 import { createWorld, THREE } from '../common/style.js?v=mg-1';
 import { createSounds } from '../common/audio.js?v=mg-1';
 import { createCharacterKit, loadPlushModel } from '../../character.js?v=rpg-60';
 import { loadTowelProps } from '../../props.js?v=rpg-60';
 import { outfitColors } from '../../outfit.js?v=rpg-60';
-import { createSky, HOLD } from './sky.js?v=op-2';
-import { fruitPicture } from './kit.js?v=op-2';
-import { loadBrand } from './brand.js?v=op-2';
-import { createRoom } from './room.js?v=op-2';
-import { CHOICES, DEFAULT_LOOK, loadLook, saveLook, randomLook } from './look.js?v=op-2';
+import { createSky, HOLD } from './sky.js?v=op-3';
+import { loadArt, OPENED } from './papers.js?v=op-3';
+import { loadBrand } from './brand.js?v=op-3';
+import { createRoom } from './room.js?v=op-3';
+import { CHOICES, DEFAULT_LOOK, loadLook, saveLook, randomLook } from './look.js?v=op-3';
 
 const NEXT = '../harvest/?flow=smoothie';
 const $ = s => document.querySelector(s), app = $('#app'), stageEl = $('#stage'), mist = $('#mist');
@@ -17,15 +17,15 @@ const clamp = THREE.MathUtils.clamp;
 
 function fail(error) { console.error(error); $('#skip').hidden = true; $('#look').hidden = true; mist.style.opacity = 0; $('#fallback').hidden = false; }
 
-// The papers are printed with these fonts and the logo, so wait for it (but not for long on a bad line).
-const fonts = Promise.all([document.fonts.load('40px "Gowun Batang"', '초대'), document.fonts.load('300 40px "Jost"', 'L'), loadBrand(), document.fonts.load('700 40px "Pretendard Variable"', '딸바')]).catch(() => {});
-Promise.race([fonts, new Promise(r => setTimeout(r, 4000))]).then(start).catch(fail);
+// The papers are printed with these fonts, the artwork and the logo, so wait for them (but not for long on a bad line).
+const fonts = Promise.all([document.fonts.load('40px "Gowun Batang"', '초대'), document.fonts.load('300 40px "Jost"', 'L'), loadBrand(), ...['400', 'italic 400', '700'].map(f => document.fonts.load(f + ' 40px "Libre Caslon Text"', 'V')), loadArt()]).catch(() => {});
+Promise.race([fonts, new Promise(r => setTimeout(r, 6000))]).then(start).catch(fail);
 
 function start() {
   const { renderer } = createWorld(stageEl), canvas = renderer.domElement;
   const sounds = createSounds(), room = createRoom(renderer);
   const skipFilm = new URLSearchParams(location.search).get('intro') === '0';
-  const sky = skipFilm ? null : createSky(renderer, fruitPicture(renderer, room.scene.environment));
+  const sky = skipFilm ? null : createSky(renderer, stageEl.clientWidth < stageEl.clientHeight);
   let look = loadLook() || { ...DEFAULT_LOOK }, character = null, phase = '', clock = 0, landed = false, yaw = 0, yawGoal = 0, drag = null, leaving = false;
 
   // The character loads while the film plays.
@@ -36,9 +36,11 @@ function start() {
   });
   actor.catch(fail);
 
+  const seal = $('#seal');
   const phases = {
-    film() {}, invite() { $('#invite-title').hidden = $('#depart-box').hidden = false; },
-    depart() { $('#depart-box').hidden = $('#invite-title').hidden = $('#skip').hidden = true; if (sky) { sounds.plop(); sounds.sparkle(2); } },
+    film() {}, invite() { $('#invite-title').hidden = $('#hint').hidden = seal.hidden = false; },
+    open() { $('#hint').hidden = seal.hidden = true; sounds.pop(1); setTimeout(() => sounds.sparkle(2), still ? 0 : 900); },
+    depart() { $('#depart-box').hidden = $('#invite-title').hidden = $('#hint').hidden = seal.hidden = $('#skip').hidden = true; if (sky) { sounds.plop(); sounds.sparkle(2); } },
     arrive() { landed = false; },
     look() { $('#look').hidden = false; resize(); room.cheer(); }
   };
@@ -78,20 +80,24 @@ function start() {
   canvas.addEventListener('pointermove', e => { if (drag) yawGoal = drag.yaw + (e.clientX - drag.x) * .012; });
   for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { drag = null; });
 
+  seal.addEventListener('click', () => { sounds.unlock(); if (phase === 'invite') go('open'); });
   $('#depart').addEventListener('click', () => go('depart'));
   $('#skip').addEventListener('click', () => { sounds.unlock(); skipped = true; go('depart'); });
-  let skipped = false;
+  let skipped = false, opened = 0;
 
   // ---- loop ----
   const STAMP = .75, LEAVE = 1.45; let last = performance.now(), filmAt = 0;
   renderer.setAnimationLoop(now => {
     const dt = Math.min(.1, (now - last) / 1000); last = now; clock += dt;
     let cover = 0;
-    if (phase === 'film' || phase === 'invite') {
-      filmAt = still ? HOLD : filmAt + dt; sky.update(filmAt, { still }); cover = still ? 0 : Math.max(sky.haze(filmAt), 1 - clamp(filmAt / .5, 0, 1));
+    if (phase === 'film' || phase === 'invite' || phase === 'open') {
+      filmAt = still ? HOLD : filmAt + dt; if (phase === 'open') opened = still ? OPENED : opened + dt; sky.update(filmAt, { still, open: opened }); cover = still ? 0 : Math.max(sky.haze(filmAt), 1 - clamp(filmAt / .5, 0, 1));
       if (phase === 'film' && filmAt >= HOLD) go('invite');
+      if (phase === 'open' && opened >= OPENED && $('#depart-box').hidden) $('#depart-box').hidden = false;
+      // The real button sits exactly over the drawn seal.
+      if (phase === 'invite') { const p = sky.sealAt(), d = Math.max(72, p.r * 2.5 * stageEl.clientHeight); seal.style.cssText = `left:${(p.x * 100).toFixed(2)}%;top:${(p.y * 100).toFixed(2)}%;width:${d.toFixed(0)}px;height:${d.toFixed(0)}px;--ring:${(p.r * 2 * stageEl.clientHeight).toFixed(0)}px`; }
     } else if (phase === 'depart') {
-      if (sky) { filmAt += skipped ? 0 : dt; sky.update(filmAt, { still, stamp: skipped ? 0 : clock, out: skipped || still ? 0 : clamp((clock - STAMP) / .7, 0, 1) }); }
+      if (sky) { filmAt += skipped ? 0 : dt; sky.update(filmAt, { still, open: opened, stamp: skipped ? 0 : clock, out: skipped || still ? 0 : clamp((clock - STAMP) / .7, 0, 1) }); }
       cover = !sky ? 1 : clamp(skipped ? clock / .3 : (clock - STAMP - .15) / .5, 0, 1);
       if (character && (!sky || clock > (skipped ? .35 : LEAVE))) go('arrive');
     }
@@ -107,5 +113,5 @@ function start() {
   });
   let roomAt = 0;
   resize(); go(sky ? 'film' : 'depart');
-  window.__opening = { get phase() { return phase; }, get look() { return look; }, get ready() { return !!character; }, get t() { return filmAt; }, seek(t) { filmAt = t; }, renderer };
+  window.__opening = { get phase() { return phase; }, get look() { return look; }, get ready() { return !!character; }, get t() { return filmAt; }, get opened() { return opened; }, seek(t) { filmAt = t; }, renderer };
 }

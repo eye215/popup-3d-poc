@@ -1,17 +1,17 @@
-// The intro film, drawn live: the brand's plane crosses a sunset cloud sea and opens its belly; a sealed envelope
-// and the ticket to Korea fall through the clouds, turn to the viewer, the seal lifts and the invitation
-// slides out. Everything is a function of the time `t`, so it can be skipped, held or checked anywhere.
+// The intro film, drawn live: the brand's plane crosses a sunset cloud sea and opens its belly; the sealed
+// invitation falls through the clouds and turns to the viewer. It then waits for its seal to be pressed.
+// Everything is a function of the time `t` (and of `open`, the seconds since the seal was pressed).
 import { ease } from '../common/style.js?v=mg-1';
-import { THREE, clamp, lerp, smooth, random, cloudAtlas, createClouds, environment, gradientTexture, strawberry, banana, GOLD, IVORY } from './kit.js?v=op-2';
-import { createPlane } from './plane.js?v=op-2';
-import { createInvitation, createTicket, createEnvelope, CARD, TICKET } from './papers.js?v=op-2';
+import { THREE, clamp, lerp, smooth, random, cloudAtlas, createClouds, environment, gradientTexture, strawberry, banana, GOLD, IVORY } from './kit.js?v=op-3';
+import { createPlane } from './plane.js?v=op-3';
+import { createFolder, FOLDER, OPENED } from './papers.js?v=op-3';
 
-const DROP = 3.1, LAND = 6.3; // the hatch lets go; the envelope faces the viewer
-export const HOLD = 8.3;      // everything is at rest
+const DROP = 3.1, LAND = 6.3; // the hatch lets go; the invitation faces the viewer
+export const HOLD = 6.7;      // everything is at rest
 const DECK = -6, END = -34, DIST = 7;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-export function createSky(renderer, picture) {
+export function createSky(renderer, big) {
   const rnd = random(11), scene = new THREE.Scene();
   scene.environment = environment(renderer, ['#C3CDEB', '#FFE9DE', '#EBC9D2'], [[9, 6, 8, 9, 6, '#FFF3E2', 8], [-10, 7, 2, 6, 8, '#FFE3E6', 5], [2, 14, -4, 14, 5, '#EAF0FF', 4]]); scene.environmentIntensity = .85;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 40), new THREE.MeshBasicMaterial({ map: gradientTexture([[0, '#8FA6D4'], [.3, '#AEBBE0'], [.41, '#D2C6E0'], [.475, '#F2D3D6'], [.51, '#FCE7D8'], [.56, '#F6DAD8'], [.75, '#DCC6DC'], [1, '#B9B2D6']]), side: THREE.BackSide, depthWrite: false, toneMapped: false })); dome.renderOrder = -10; scene.add(dome);
@@ -30,18 +30,16 @@ export function createSky(renderer, picture) {
   const wisps = createClouds(atlas, Array.from({ length: 9 }, (_, i) => [(i % 2 ? 1 : -1) * (1.6 + rnd() * 1.6), lerp(DECK - 2, END + 9, i / 8), 2.2 + rnd() * 1.8, 3.6 + rnd() * 2, .1]), { near: 1.8 }); wisps.renderOrder = 8; scene.add(wisps);
 
   const plane = createPlane(); plane.root.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); scene.add(plane.root);
-  const envelope = createEnvelope(), ticket = createTicket(picture), invite = createInvitation(picture); scene.add(envelope, ticket, invite);
+  const folder = createFolder(big); scene.add(folder);
   const fruits = Array.from({ length: 7 }, (_, i) => { const g = i % 3 === 1 ? banana() : strawberry(), a = i / 7 * Math.PI * 2 + .3, c = Math.cos(a); scene.add(g); return { g, size: i % 3 === 1 ? .42 : .42, delay: .12 + rnd() * .7, x: Math.abs(c) < .55 ? Math.sign(c) * .8 : c, y: Math.sin(a), z: -1 - rnd() * 1.4, spin: V(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1), ph: rnd() * 6 }; });
   const o = new THREE.Object3D(), N = 44, flecks = new THREE.InstancedMesh(new THREE.PlaneGeometry(.05, .05), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .2, metalness: .9 }), N), fd = Array.from({ length: N }, (_, i) => { flecks.setColorAt(i, new THREE.Color([GOLD, IVORY, '#E7B9BF', GOLD][i % 4])); return { x: (rnd() - .5) * 8, y: (rnd() - .5) * 11, z: -3 + rnd() * 2.2, d: rnd(), ph: rnd() * 6 }; }); flecks.frustumCulled = false; scene.add(flecks);
 
   // Resting places. `free` is the part of the screen between the title and the button, in pixels.
-  const rest = { env: V(0, 0, 0), card: V(0, 0, 0), tick: V(0, 0, 0), s: 1, w: 2, h: 3, mid: 0, big: 1 };
+  const rest = { s: 1, w: 2, h: 3, mid: 0 };
   function resize(w, h, free) {
     camera.aspect = w / h; camera.fov = w / h < .8 ? 40 : 32; camera.updateProjectionMatrix();
     const H = 2 * DIST * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), W = H * camera.aspect, px = H / h, mid = (h / 2 - (free.top + free.bottom) / 2) * px, room = (free.bottom - free.top) * px;
-    Object.assign(rest, { w: W, h: H, mid, big: Math.min(1.15, W * .84 / 2.1) });
-    if (W / room > 1.25) { const s = rest.s = Math.min(room / 2.65, W * .88 / 4.5, 1.25), x = -1.2 * s; rest.env.set(x, mid - .6 * s, -.12); rest.card.set(x, mid + .3 * s, .16); rest.tick.set(1.08 * s, mid - .1 * s, .3); }
-    else { const s = rest.s = Math.min(room / 2.96, W * .87 / TICKET.w); rest.env.set(0, mid - .75 * s, -.12); rest.card.set(0, mid + .455 * s, .16); rest.tick.set(0, mid - .985 * s, .42); }
+    Object.assign(rest, { w: W, h: H, mid, s: Math.min(room * .94 / (FOLDER.h * 2), W * .93 / FOLDER.w, 1.75) });
   }
 
   const cam = V(0, 0, 0), look = V(0, 0, 0), a = V(0, 0, 0), b = V(0, 0, 0), c = V(0, 0, 0), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler();
@@ -55,7 +53,7 @@ export function createSky(renderer, picture) {
     g.scale.setScalar(lerp(.15, .58, ease.outCubic(pop)) * (1 - u) + size * u); return u;
   }
   // `out` 0..1 lifts the papers past the camera when the visitor departs; `stamp` = seconds since the stamp fell.
-  function update(t, { out = 0, stamp = 0, still = false } = {}) {
+  function update(t, { open = 0, out = 0, stamp = 0, still = false } = {}) {
     const live = still ? 0 : t, s = t - DROP, narrow = camera.aspect < .8;
     deck.uniforms.shift.value = (t < DROP ? t * 7 : DROP * 7 + 1.5 * (1 - Math.exp(-s * 2))); deck.visible = t < LAND; wisps.visible = t > DROP && t < LAND - .4;
     const enter = ease.outCubic(clamp(t / 2.4, 0, 1)), away = Math.max(0, s - .7);
@@ -63,26 +61,25 @@ export function createSky(renderer, picture) {
     plane.update(live, ease.inOutCubic(clamp((t - DROP + .75) / .6, 0, 1)));
 
     const baseY = fall(s);
-    envelope.visible = s > 0 && out < 1; ticket.visible = s > .18 && out < 1; invite.visible = t > LAND - .2 && out < 1;
-    const open = ease.inOutCubic(clamp((t - LAND - .1) / .6, 0, 1)), slide = ease.inOutCubic(clamp((t - LAND - .5) / .75, 0, 1)), come = ease.inOutCubic(clamp((t - LAND - 1.15) / .8, 0, 1));
-    if (envelope.visible) { c.set(0, rest.mid - .1, 0).lerp(rest.env, come); if (rest.env.x) c.x = lerp(rest.env.x * .5, rest.env.x, come); tumble(envelope, s, s, -1, c, lerp(rest.big, rest.s, come), lerp(-.03, 0, come), LAND - 1.05, t, still); envelope.userData.open(open); }
-    if (ticket.visible) { c.copy(rest.tick); const wait = 1 - ease.outCubic(clamp((t - LAND - .9) / .9, 0, 1)); c.y -= wait * rest.h * .62; tumble(ticket, s, s - .18, 1, c, rest.s, .045, LAND - .95, t, still); }
-    if (invite.visible) { // rides inside the envelope, then comes forward
-      const k = envelope.scale.x; a.set(0, lerp(-.03, 1.28, slide), 0).multiplyScalar(k).applyQuaternion(envelope.quaternion).add(envelope.position); b.copy(rest.card); b.y += END + Math.sin(live * 1.3) * .025; invite.position.lerpVectors(a, b, come); invite.position.z += Math.sin(come * Math.PI) * .5;
-      q2.setFromEuler(e.set(Math.sin(live) * .03 * come, Math.sin(live * .75 + 1) * .1 * come, -.025 * come)); invite.quaternion.slerpQuaternions(envelope.quaternion, q2, come); invite.scale.setScalar(lerp(.66 * k, rest.s, come));
+    folder.visible = s > 0 && out < 1;
+    if (folder.visible) {
+      const u = ease.inOutCubic(clamp((open - .35) / 1, 0, 1)); c.set(0, rest.mid - u * FOLDER.h / 2 * rest.s, 0); tumble(folder, s, s, -1, c, rest.s, lerp(-.035, 0, u), LAND - 1.05, t, still);
+      const w = (t - LAND) % 1.8; folder.userData.open(open, still || t < LAND || open ? 0 : Math.max(0, Math.sin(w * 7)) * Math.exp(-w * 2.2));
+      const mark = folder.userData.stamp; mark.visible = stamp > 0; if (stamp > 0) { mark.scale.setScalar(lerp(2.6, 1, clamp(stamp / .16, 0, 1) ** 2)); mark.material.opacity = clamp(stamp / .1, 0, .92); if (stamp > .16 && !still) { const kick = Math.exp(-(stamp - .16) * 11); folder.scale.multiplyScalar(1 - .03 * kick); folder.rotateX(-.05 * kick); } }
+      if (out) { const k = out * out; folder.position.y += k * rest.h * 1.25; folder.position.z += k * 2; folder.rotateX(-k); }
     }
-    if (out) for (const [g, d] of [[invite, 0], [ticket, .08], [envelope, .16]]) { const u = clamp((out - d) / .84, 0, 1) ** 2; g.position.y += u * rest.h * 1.25; g.position.z += u * 2; g.rotateX(-u * 1); }
-    const mark = ticket.userData.stamp; mark.visible = stamp > 0; if (stamp > 0) { mark.scale.setScalar(lerp(2.6, 1, clamp(stamp / .16, 0, 1) ** 2)); mark.material.opacity = clamp(stamp / .1, 0, .92); if (stamp > .16 && !still) { const kick = Math.exp(-(stamp - .16) * 11); ticket.scale.multiplyScalar(1 - .05 * kick); ticket.rotateX(-.09 * kick); } }
 
     for (const f of fruits) { const d = s - f.delay; f.g.visible = d > 0; if (d <= 0) continue; const u = ease.outCubic(clamp(d / 1.7, 0, 1)); f.g.scale.setScalar(f.size * lerp(.4, 1, u)); f.g.position.set(.1 + f.x * u * Math.min(rest.w * .46, 4), lerp(fall(d), baseY, clamp(d / 3, 0, 1)) + f.y * u * rest.h * .38 + Math.sin(live * 1.1 + f.ph) * .1, f.z * u); f.g.rotation.set(d * f.spin.x * 1.1 + f.ph, d * f.spin.y * 1.1, d * f.spin.z * 1.1); }
     flecks.visible = s > 0; if (s > 0) { fd.forEach((f, i) => { const u = ease.outCubic(clamp((s - f.d) / 1.5, 0, 1)); o.position.set(f.x * u, baseY + f.y * u + Math.sin(live + f.ph) * .2, f.z * u); o.rotation.set(live * 1.8 + f.ph, live * 1.3 + f.ph, 0); o.scale.setScalar(s > f.d ? 1 : 0); o.updateMatrix(); flecks.setMatrixAt(i, o.matrix); }); flecks.instanceMatrix.needsUpdate = true; }
 
-    // Camera: front quarter fly-past, round to the belly, then down with the envelope.
+    // Camera: front quarter fly-past, round to the belly, then down with the invitation.
     const turn = smooth(t, 1.3, 2.9), follow = smooth(t, DROP + .3, DROP + 1.4), far = narrow ? lerp(1.75, 2.05, turn) : 1.05;
     cam.set(lerp(9.2, 3.4, turn), lerp(1.7, -2.7, turn), lerp(8.2, 8.6, turn)).multiplyScalar(far); look.set(lerp(-.1, 0, turn), lerp(narrow ? -.3 : -.1, -.5, turn), 0);
     a.set(0, baseY, DIST); cam.lerp(a, follow); b.set(0, baseY, 0); look.lerp(b, follow); camera.position.copy(cam); camera.up.set(Math.sin(live * .7) * .03 * (1 - follow), 1, 0); camera.lookAt(look);
     dome.position.copy(camera.position); sun.target.position.copy(look); sun.position.copy(look).add(sunAt); rim.target.position.copy(look); rim.position.copy(look).add(a.set(-7, 3, -6));
   }
   const deckAt = (() => { for (let s = 0; s < 5; s += .02) if (fall(s) < DECK - 1) return DROP + s; return 5; })();
-  return { scene, camera, update, resize, haze: t => .8 * Math.exp(-(((t - deckAt) / .26) ** 2)) };
+  // Where the seal is on screen, 0..1 from the top left, and its radius as a share of the height.
+  const sealAt = () => { folder.updateWorldMatrix(true, true); folder.userData.seal.getWorldPosition(a).project(camera); return { x: a.x / 2 + .5, y: .5 - a.y / 2, r: .14 * rest.s / rest.h }; };
+  return { scene, camera, update, resize, sealAt, haze: t => .8 * Math.exp(-(((t - deckAt) / .26) ** 2)) };
 }

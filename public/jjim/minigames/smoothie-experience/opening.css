@@ -1,6 +1,9 @@
 /* Opening of the 딸바 popup: intro film, invitation, dressing room. */
 @font-face { font-family: "Gowun Batang"; src: url(fonts/gowun.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: "Jost"; src: url(fonts/jost.woff2) format("woff2"); font-weight: 300; font-display: swap; }
+@font-face { font-family: "Libre Caslon Text"; src: url(fonts/caslon.woff2) format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Libre Caslon Text"; src: url(fonts/caslon-italic.woff2) format("woff2"); font-style: italic; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Libre Caslon Text"; src: url(fonts/caslon-bold.woff2) format("woff2"); font-style: normal; font-weight: 700; font-display: swap; }
 @font-face { font-family: "Pretendard Variable"; src: url(fonts/pretendard.woff2) format("woff2"); font-weight: 45 920; font-display: swap; }
 :root { --red: #43242D; --red-deep: #2B151C; --rose: #A65A69; --cream: #FAF3EF; --wine: #43242D; --fat: "Gowun Batang", serif; }
 .op { background: linear-gradient(180deg, #A5B5DB, #D8CBE1 45%, #F6DBD8 70%, #FCE9DC); font-family: "Pretendard Variable", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: var(--wine); }
@@ -13,6 +16,11 @@
 .op-skip { position: absolute; right: 10px; top: calc(8px + env(safe-area-inset-top)); min-height: 44px; padding: 0 14px; border: 0; background: none; font-size: 15px; font-weight: 700; color: var(--wine); cursor: pointer; z-index: 5; }
 .op-title { position: absolute; left: 16px; right: 16px; top: calc(56px + env(safe-area-inset-top)); text-align: center; pointer-events: none; animation: op-in .5s cubic-bezier(.2, .8, .2, 1) both; }
 .op-title h1 { margin: 0; font: 400 clamp(28px, 8vw, 42px)/1.2 var(--fat); color: var(--wine); text-wrap: balance; }
+/* Invisible button over the 3D seal, with one soft ring that spreads from it. */
+.op-seal { position: absolute; transform: translate(-50%, -50%); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; z-index: 4; }
+.op-seal::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--ring); height: var(--ring); margin: calc(var(--ring) / -2) 0 0 calc(var(--ring) / -2); border-radius: 50%; border: 2px solid #fff; animation: op-ring 1.8s ease-out infinite; }
+@keyframes op-ring { from { transform: scale(1); opacity: .95; } 70%, to { transform: scale(1.75); opacity: 0; } }
+.op-hint { position: absolute; left: 20px; right: 20px; bottom: calc(44px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 18px; font-weight: 600; color: var(--wine); pointer-events: none; animation: op-in .5s .12s cubic-bezier(.2, .8, .2, 1) both; }
 .op-depart { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 20px calc(24px + env(safe-area-inset-bottom)); display: flex; justify-content: center; animation: op-in .5s .12s cubic-bezier(.2, .8, .2, 1) both; }
 .op-btn { display: grid; place-items: center; width: 100%; max-width: 420px; height: 58px; border: 0; border-radius: 6px; background: var(--red); color: #fff; font-size: 17px; font-weight: 600; text-decoration: none; cursor: pointer; transition: background .15s, transform .1s; }
 .op-btn:hover { background: #5A3340; } .op-btn:active { transform: scale(.98); background: var(--red-deep); }
@@ -43,4 +51,4 @@
   .op-title { top: 4vh; }
 }
 @media (max-height: 640px) { .op-title { top: calc(44px + env(safe-area-inset-top)); } .op-title h1 { font-size: 27px; } .op-look { padding-top: 12px; } .op-look h2 { font-size: 21px; } .op-sw i { width: 32px; height: 32px; } .op-sw { padding: 4px 0; } .op-tabs { margin: 0 0 6px; } .op-look .op-btn { height: 52px; margin-top: 8px; } }
-@media (prefers-reduced-motion: reduce) { .op-title, .op-depart, .op-look { animation-duration: .01s; animation-delay: 0s; } }
+@media (prefers-reduced-motion: reduce) { .op-title, .op-depart, .op-hint, .op-look { animation-duration: .01s; animation-delay: 0s; } .op-seal::after { animation: none; transform: scale(1.2); } }

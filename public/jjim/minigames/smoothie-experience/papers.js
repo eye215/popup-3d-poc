@@ -1,97 +1,117 @@
-// The printed things: blush envelope with a metal seal, the invitation inside it, and the ticket to Korea.
-// Drawn on canvases (no image files); each print has a second canvas marking where the gold foil is.
-import { THREE, canvasTexture, random, clamp, lerp, DEEP, IVORY, GOLD, INK } from './kit.js?v=op-2';
-import { BRAND, drawBrand } from './brand.js?v=op-2';
+// The VIP flight invitation: a folded card tied with cord and a wax seal. Pressing the seal lets the cover
+// swing up; the boarding pass sits in the pocket below. The watercolour is `art/*.webp` (the supplied design
+// without lettering); every word is drawn on top from brand.js, so it can be changed without new artwork.
+import { ease } from '../common/style.js?v=mg-1';
+import { THREE, canvasTexture, random, clamp, lerp } from './kit.js?v=op-3';
+import { BRAND, INVITE, drawBrand } from './brand.js?v=op-3';
 
-const SERIF = '"Gowun Batang", serif', TXT = '"Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+const BROWN = '#74392A', SERIF = '"Libre Caslon Text", "Gowun Batang", serif', KO = '"Gowun Batang", serif';
+const PX = 1014, FH = 324, U = 2.4 / PX;                       // the artwork's pixels → world units
+export const FOLDER = { w: PX * U, h: FH * U }, OPENED = 2.1; // seconds from pressing the seal to all at rest
+const TICKET = big => ({ w: 922, h: big ? 299 : 245 });
+// Upper edge of the pocket, sampled from the artwork every 13 px.
+const EDGE = [50, 45, 41, 36, 32, 29, 26, 23, 21, 19, 17, 15, 14, 13, 12, 11, 11, 11, 10, 10, 11, 11, 12, 13, 14, 15, 16, 18, 20, 23, 25, 28, 31, 34, 38, 52, 66, 73, 76, 77, 76, 71, 63, 48, 37, 34, 30, 28, 25, 22, 20, 18, 16, 15, 14, 12, 12, 11, 11, 11, 11, 11, 12, 13, 14, 15, 16, 18, 19, 22, 23, 26, 28, 31, 34, 38, 42, 46, 50];
+
+const art = {};
+export const loadArt = () => Promise.all(['cover', 'inner', 'pocket'].map(async n => { const i = new Image(); i.src = new URL(`art/${n}.webp?v=op-3`, import.meta.url).href; try { await i.decode(); art[n] = i; } catch (e) { console.warn(`Invitation artwork ${n} unavailable`, e); } }));
+const paint = (g, name, w, h) => { g.fillStyle = '#FBE3E0'; g.fillRect(0, 0, w, h); if (art[name]) g.drawImage(art[name], 0, 0, w, h); };
+
+function words(g, s, x, y, size, { font = SERIF, weight = 700, italic = false, align = 'center', gap = 0, color = BROWN, max = 0 } = {}) {
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = `${italic ? 'italic ' : ''}${weight} ${size}px ${font}`; g.letterSpacing = `${gap}px`; g.fillStyle = color;
+  const w = g.measureText(s).width - gap, k = max && w > max ? max / w : 1; g.save(); g.translate(x - (align === 'center' ? w * k / 2 : 0), y); g.scale(k, k); g.fillText(s, 0, 0); g.restore(); return w * k;
+}
+const star = (g, x, y, r) => { g.fillStyle = BROWN; g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r * .9, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r * .9, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); };
+const line = (g, x, y, x2, y2, w = 1.6) => { g.strokeStyle = BROWN; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); };
+// An airliner flying right, about 2 wide, y up. Used for the boarding pass and pressed into the wax.
+const PLANE = [[1, .02], [.9, .09], [.3, .12], [-.16, .62], [-.3, .62], [-.08, .12], [-.62, .1], [-.82, .34], [-.93, .34], [-.84, .03], [-.93, -.24], [-.82, -.24], [-.62, -.06], [-.08, -.09], [-.36, -.6], [-.22, -.6], [.26, -.1], [.9, -.05]];
+const plane2d = (g, x, y, s) => { g.fillStyle = BROWN; g.beginPath(); PLANE.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](x + a * s, y - b * s)); g.closePath(); g.fill(); };
+
 let grain = null;
-const paperBump = () => grain ||= (() => { const t = canvasTexture(256, 256, (g, w) => { const d = g.createImageData(w, w), r = random(9); for (let i = 0; i < d.data.length; i += 4) { const v = 120 + r() * 30; d.data.set([v, v, v, 255], i); } g.putImageData(d, 0, 0); g.globalAlpha = .5; g.strokeStyle = '#909090'; for (let i = 0; i < 160; i++) { const x = r() * w, y = r() * w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + r() * 26 - 13, y + r() * 12 - 6); g.stroke(); } }, false); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); return t; })();
+const bump = () => grain ||= (() => { const t = canvasTexture(256, 256, (g, w) => { const d = g.createImageData(w, w), r = random(9); for (let i = 0; i < d.data.length; i += 4) { const v = 120 + r() * 30; d.data.set([v, v, v, 255], i); } g.putImageData(d, 0, 0); }, false); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+// Paper shows the artwork's own colours: no tone mapping, and part of the print is emitted.
+const paper = map => new THREE.MeshStandardMaterial({ map, color: '#8F969C', toneMapped: false, roughness: .8, bumpMap: bump(), bumpScale: .2, emissive: '#fff', emissiveMap: map, emissiveIntensity: .5 });
+// `draw` works in artwork pixels, `w`×`h`; the canvas is twice as fine.
+const printed = (w, h, draw) => paper(canvasTexture(w * 2, h * 2, g => { g.scale(2, 2); draw(g); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3; g.strokeRect(0, 0, w, h); }));
 
-// `draw(g, w, h, foil)`: called for the colours, then again with foil = true to mark foil only.
-function print(w, h, draw) {
-  const map = canvasTexture(w, h, g => draw(g, w, h, false));
-  const mask = canvasTexture(w / 2, h / 2, g => { g.fillStyle = 'rgb(0,175,0)'; g.fillRect(0, 0, w, h); g.scale(.5, .5); draw(g, w, h, true); }, false);
-  // Paper keeps its printed colour in any light: part of it is emitted.
-  return new THREE.MeshStandardMaterial({ map, color: '#DEDBD9', metalnessMap: mask, roughnessMap: mask, metalness: 1, roughness: 1, bumpMap: paperBump(), bumpScale: .25, emissive: '#fff', emissiveMap: map, emissiveIntensity: .3 });
+function drawCover(g, big) {
+  g.save(); g.scale(PX / 931, FH / 297); paint(g, 'cover', 931, 297);
+  g.strokeStyle = BROWN; g.lineWidth = 1.7; g.beginPath(); g.moveTo(262, 178); g.bezierCurveTo(400, 226, 560, 222, 651, 153); g.stroke();
+  const x = 484, a = big ? 26 : 20, y = big ? 58 : 60, w = words(g, INVITE.top, x, y, a, { weight: 400, gap: a * .2, max: 330 }) / 2 + 20;
+  if (!big) { line(g, x - w - 28, y - 7, x - w, y - 7); line(g, x + w, y - 7, x + w + 28, y - 7); }
+  words(g, INVITE.title, x, big ? 135 : 134, big ? 86 : 80, { italic: true, weight: 400, gap: 7, max: 300 }); words(g, INVITE.kind, x - 10, big ? 176 : 170, big ? 24 : 20, { weight: 400, gap: big ? 2 : 4, max: 296 });
+  g.restore();
 }
-const FOIL = 'rgb(0,70,235)';
-const text = (g, s, x, y, size, { font = TXT, weight = 700, color = INK, align = 'center', gap = 0 } = {}) => { g.textAlign = align; g.textBaseline = 'middle'; g.font = `${font === SERIF ? 400 : weight} ${size}px ${font}`; g.letterSpacing = `${gap}px`; g.fillStyle = g.strokeStyle = color; g.lineJoin = 'round'; if (font === SERIF) { g.lineWidth = size * .018; g.strokeText(s, x + (align === 'center' ? gap / 2 : 0), y); } g.fillText(s, x + (align === 'center' ? gap / 2 : 0), y); };
+function drawInner(g, big) {
+  paint(g, 'inner', PX, FH); star(g, PX / 2, big ? 42 : 50, 17);
+  words(g, INVITE.greeting, PX / 2, big ? 132 : 128, big ? 76 : 62, { italic: true, weight: 400, max: 520 }); words(g, INVITE.message, PX / 2, big ? 194 : 180, big ? 42 : 33, { font: KO, weight: 400, max: 560 });
+  if (BRAND.product) words(g, BRAND.product, PX / 2, big ? 242 : 222, big ? 34 : 26, { font: KO, weight: 400, max: 480 });
+}
+function drawTicket(g, big) {
+  const { w, h } = TICKET(big), f = INVITE, small = big ? 21 : 14, head = big ? 58 : 52; g.fillStyle = '#FEEEE9'; g.fillRect(0, 0, w, h); g.fillStyle = '#FBC3CE'; g.fillRect(0, 0, w, head);
+  const field = (label, value, x, y, size, max) => { words(g, label, x, y, small, { weight: 400, gap: small * .1, align: 'left' }); words(g, value, x, y + size * 1.12 + (big ? 3 : 6), size, { align: 'left', gap: .5, max }); };
+  const arrow = (x, y, s) => { line(g, x, y, x + s, y, 3); g.beginPath(); g.moveTo(x + s * .66, y - s * .3); g.lineTo(x + s, y); g.lineTo(x + s * .66, y + s * .3); g.stroke(); };
+  drawBrand(g, big ? 152 : 132, head / 2, big ? 200 : 152, BROWN, 6);
+  words(g, f.pass, big ? 330 : 417, head / 2 + (big ? 9 : 6), big ? 27 : 17, { gap: big ? 2 : 3, align: 'left', weight: 400, max: 420 }); if (!big) line(g, 688, 27, 806, 27); plane2d(g, big ? 830 : 838, head / 2, big ? 30 : 25);
+  if (big) { field(f.fromLabel, f.from, 52, 84, 44, 150); arrow(196, 124, 42); field(f.toLabel, f.to, 268, 84, 44, 520); line(g, 52, 153, 770, 153, 1); [[f.flightLabel, f.flight, 52], [f.dateLabel, f.date, 268], [f.seatLabel, f.seat, 600]].forEach(([a, b, x]) => field(a, b, x, 178, 36, 300)); }
+  else {
+    field(f.fromLabel, f.from, 57, 91, 27, 80); arrow(156, 116, 32); words(g, f.toLabel, 225, 91, 14, { weight: 400, gap: 1.4, align: 'left' });
+    const cut = f.to.indexOf(' '), parts = cut > 0 ? [f.to.slice(0, cut), f.to.slice(cut + 1)] : [f.to]; parts.forEach((s, i) => words(g, s, 284, (parts.length > 1 ? 118 : 127) + i * 26, 25, { gap: 1, max: 140 }));
+    for (const x of [386, 530, 722]) line(g, x, 80, x, 142, 1); field(f.flightLabel, f.flight, 420, 91, 25, 100); field(f.dateLabel, f.date, 562, 91, 25, 150); field(f.seatLabel, f.seat, 755, 91, 25, 80);
+  }
+  g.fillStyle = BROWN; const r = random(31), x = big ? 826 : 842; for (let y = big ? 78 : 74; y < h - 12;) { const b = 1 + Math.floor(r() * 4); g.fillRect(x, y, 50, b); y += b + 1.5 + Math.floor(r() * 3); }
+}
 
-function shapeRect(w, h, r, notches = null) {
-  const s = new THREE.Shape(), x = w / 2, y = h / 2; s.moveTo(-x + r, -y);
-  if (notches) { s.lineTo(notches.x - notches.r, -y); s.absarc(notches.x, -y, notches.r, Math.PI, 0, true); }
-  s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y);
-  if (notches) { s.lineTo(notches.x + notches.r, y); s.absarc(notches.x, y, notches.r, 0, Math.PI, true); }
-  s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); return s;
-}
-function archShape(w, h) { const s = new THREE.Shape(), x = w / 2, y = h / 2, r = .07; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - x); s.absarc(0, y - x, x, 0, Math.PI, false); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); return s; }
-function card(shape, w, h, front, rear, edgeColor) {
-  const uvs = g => { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5); return g; };
-  const g = new THREE.Group(), face = uvs(new THREE.ShapeGeometry(shape, 28)), D = .026;
-  const a = new THREE.Mesh(face, front), b = new THREE.Mesh(face, rear); a.position.z = D / 2; b.position.z = -D / 2; b.rotation.y = Math.PI;
-  const edge = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: D * .8, bevelEnabled: false, curveSegments: 28 }), new THREE.MeshStandardMaterial({ color: edgeColor, roughness: .6 })); edge.position.z = -D * .4;
-  g.add(a, b, edge); g.traverse(o => { o.castShadow = o.receiveShadow = true; }); return g;
-}
-// Back of the papers and envelope lining: fine tone-on-tone lines with the name.
-const lining = (bg, line) => canvasTexture(1024, 1024, (g, w) => { g.fillStyle = bg; g.fillRect(0, 0, w, w); for (let y = 0; y < 9; y++) for (let x = -1; x < 4; x++) drawBrand(g, x * 340 + (y % 2) * 170 + 100, y * 116 + 50, 200, line); });
+// Flat piece of the artwork; `s` is its outline in pixels with y down, relative to (0, 0) at its top left.
+function piece(s, w, h, map) { const g = new THREE.ShapeGeometry(s, 16), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); uv.setXY(i, x / w, 1 - y / h); p.setXY(i, (x - w / 2) * U, (h / 2 - y) * U); }
+  const n = g.index; for (let i = 0; i < n.count; i += 3) { const a = n.getX(i); n.setX(i, n.getX(i + 1)); n.setX(i + 1, a); } g.computeVertexNormals(); const m = new THREE.Mesh(g, map); m.castShadow = m.receiveShadow = true; return m; }
+const box = (w, h) => new THREE.Shape([[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => new THREE.Vector2(x, y)));
 
-export const CARD = { w: 1.5, h: 2.05 }, TICKET = { w: 2.15, h: .98 };
-export function createInvitation(picture) {
-  const front = print(1080, 1476, (g, w, h, foil) => {
-    const gold = foil ? FOIL : GOLD;
-    if (!foil) { g.fillStyle = IVORY; g.fillRect(0, 0, w, h); const l = g.createRadialGradient(w / 2, 640, 40, w / 2, 640, 430); l.addColorStop(0, '#F8DEDD'); l.addColorStop(1, 'rgba(248,222,221,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); }
-    const d = 46; g.strokeStyle = gold; g.lineWidth = 4; g.beginPath(); g.moveTo(d, h - d); g.lineTo(d, w / 2); g.arc(w / 2, w / 2, w / 2 - d, Math.PI, 0); g.lineTo(w - d, h - d); g.closePath(); g.stroke();
-    drawBrand(g, w / 2, 262, 520, foil ? FOIL : INK);
-    if (!foil) { g.save(); g.shadowColor = 'rgba(110,50,60,.28)'; g.shadowBlur = 40; g.shadowOffsetY = 26; g.drawImage(picture, w / 2 - 245, 380, 490, 490); g.restore(); }
-    text(g, '초대합니다', w / 2, 985, 122, { font: SERIF, color: foil ? 'rgb(0,175,0)' : INK });
-    g.fillStyle = gold; g.fillRect(w / 2 - 34, 1086, 68, 4);
-    if (foil) return;
-    text(g, BRAND.event, w / 2, 1172, 66, { weight: 700, color: DEEP }); if (BRAND.product) text(g, BRAND.product, w / 2, 1246, 46, { weight: 500 });
-    text(g, '당신을 기다리고 있어요', w / 2, BRAND.product ? 1330 : 1286, 46, { weight: 500 });
-  });
-  const rear = new THREE.MeshStandardMaterial({ map: lining(IVORY, '#EBDCD6'), roughness: .7 });
-  return card(archShape(CARD.w, CARD.h), CARD.w, CARD.h, front, rear, GOLD);
+function createSeal() {
+  // One turned profile gives the flat middle, the thick rolled rim and the pressed ring line.
+  const wax = new THREE.MeshPhysicalMaterial({ roughness: .34, clearcoat: .45, clearcoatRoughness: .3, sheen: .4, sheenColor: '#FFE1E4', emissive: '#D98A9C', emissiveIntensity: .06, map: canvasTexture(256, 256, (g, w) => { g.fillStyle = '#E9B6BB'; g.fillRect(0, 0, w, w); const r = random(5); g.filter = 'blur(9px)'; for (let i = 0; i < 26; i++) { g.strokeStyle = ['#DD8FA2', '#F2CFC8', '#ECBDB6'][i % 3]; g.lineWidth = 5 + r() * 12; g.globalAlpha = .6; g.beginPath(); g.moveTo(r() * w, r() * w); g.bezierCurveTo(r() * w, r() * w, r() * w, r() * w, r() * w, r() * w); g.stroke(); } }) });
+  const g = new THREE.Group(), prof = [[0, .02], [.088, .02], [.089, .027], [.0925, .027], [.0935, .02], [.099, .019], [.104, .036], [.112, .052], [.122, .056], [.132, .048], [.139, .026], [.139, 0]].reverse().map(([x, y]) => new THREE.Vector2(x, y));
+  const body = new THREE.LatheGeometry(prof, 96), p = body.attributes.position, uv = body.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), k = 1 + .018 * Math.sin(Math.atan2(z, x) * 3 + 1) * clamp(Math.hypot(x, z) / .139, 0, 1); p.setX(i, x * k); p.setZ(i, z * k); uv.setXY(i, x * 3.4 + .5, z * 3.4 + .5); } body.rotateX(Math.PI / 2); body.computeVertexNormals();
+  g.add(new THREE.Mesh(body, wax)); const mark = new THREE.ExtrudeGeometry(new THREE.Shape(PLANE.map(([x, y]) => new THREE.Vector2(x * .074, y * .074))), { depth: .003, bevelEnabled: true, bevelSize: .003, bevelThickness: .007, bevelSegments: 4 }), light = wax.clone(); light.map = null; light.color.set('#F1BFC3');
+  const m = new THREE.Mesh(mark, light); m.position.z = .0195; m.rotation.z = .1; g.add(m); g.traverse(o => { o.castShadow = o.receiveShadow = true; }); return g;
 }
-export function createTicket(picture) {
-  const CUT = 1050;
-  const front = print(1440, 656, (g, w, h, foil) => {
-    const gold = foil ? FOIL : GOLD, c = (CUT + w) / 2;
-    if (!foil) {
-      g.fillStyle = '#FFFDFA'; g.fillRect(0, 0, w, h); const l = g.createLinearGradient(CUT, 0, w, h); l.addColorStop(0, '#F3D3D5'); l.addColorStop(1, '#E3AEB6'); g.fillStyle = l; g.fillRect(CUT, 0, w - CUT, h);
-      const r = g.createRadialGradient(850, 250, 20, 850, 250, 330); r.addColorStop(0, '#FBE6E2'); r.addColorStop(1, 'rgba(251,230,226,0)'); g.fillStyle = r; g.fillRect(500, 0, CUT - 500, h);
-      g.save(); g.shadowColor = 'rgba(110,50,60,.26)'; g.shadowBlur = 28; g.shadowOffsetY = 18; g.drawImage(picture, 690, 96, 310, 310); g.restore();
-      text(g, '한국행', 70, 262, 176, { font: SERIF, align: 'left' });
-      [['타는 사람', '초대 손님', 74], ['좌석', '1A', 392], ['도착', BRAND.event, 610]].forEach(([a, b, x]) => { text(g, a, x, 492, 34, { align: 'left', weight: 600, color: DEEP }); text(g, b, x, 552, 50, { align: 'left', weight: 700 }); });
-      if (BRAND.product) text(g, BRAND.product, 74, 396, 36, { align: 'left', weight: 500 });
-      text(g, '한국행', c, 250, 76, { font: SERIF }); text(g, '1A', c, 336, 46, { weight: 600 });
-      g.fillStyle = INK; const q = random(31); for (let x = CUT + 74; x < w - 78;) { const b = 2 + Math.floor(q() * 4) * 2; g.fillRect(x, 430, b, 130); x += b + 4 + Math.floor(q() * 3) * 4; }
-      g.fillStyle = '#C98F9A'; for (let y = 60; y < h - 44; y += 24) g.fillRect(CUT - 1, y, 3, 11);
-    }
-    drawBrand(g, 242, 104, 336, foil ? FOIL : INK); drawBrand(g, c, 104, 250, foil ? FOIL : INK);
-    g.fillStyle = gold; g.fillRect(74, 436, CUT - 148, 3);
-  });
-  const rear = new THREE.MeshStandardMaterial({ map: lining('#F1CFD2', '#E4B4BA'), roughness: .7 });
-  const g = card(shapeRect(TICKET.w, TICKET.h, .06, { x: (CUT / 1440 - .5) * TICKET.w, r: .055 }), TICKET.w, TICKET.h, front, rear, GOLD);
-  const ink = canvasTexture(512, 512, (c, w) => { c.translate(w / 2, w / 2); c.rotate(-.2); c.strokeStyle = DEEP; c.lineWidth = 9; c.beginPath(); c.arc(0, 0, 226, 0, 7); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 208, 0, 7); c.stroke(); drawBrand(c, 0, -52, 270, DEEP); text(c, '출발', 0, 56, 112, { font: SERIF, color: DEEP });
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-out'; const r = random(3); for (let i = 0; i < 420; i++) { c.globalAlpha = r() * .7; c.beginPath(); c.arc(r() * w, r() * w, r() * 3.6, 0, 7); c.fill(); } });
-  const stamp = new THREE.Mesh(new THREE.PlaneGeometry(.66, .66), new THREE.MeshBasicMaterial({ map: ink, transparent: true, toneMapped: false, depthWrite: false })); stamp.position.set(.2, -.1, .022); stamp.visible = false; stamp.renderOrder = 5; g.add(stamp); g.userData.stamp = stamp; return g;
-}
-// Envelope, W×H, flap side towards the viewer. The invitation sits between the back panel and the pocket.
-export const ENV = { w: 2.1, h: 1.45 };
-export function createEnvelope() {
-  const { w, h } = ENV, x = w / 2, y = h / 2, g = new THREE.Group();
-  const paper = new THREE.MeshPhysicalMaterial({ color: '#F0C9CC', roughness: .5, sheen: .5, sheenRoughness: .4, sheenColor: '#FFF1EC', bumpMap: paperBump(), bumpScale: .22, side: THREE.DoubleSide, emissive: '#E9B4BA', emissiveIntensity: .2 }), lighter = paper.clone(); lighter.color.set('#F6D8D8');
-  const inside = new THREE.MeshStandardMaterial({ map: lining('#FCF6EF', '#E9D3C2'), roughness: .7, side: THREE.DoubleSide });
-  const flat = (pts, m, z, parent = g) => { const s = new THREE.Shape(); pts.forEach(([a, b], i) => i ? s.lineTo(a, b) : s.moveTo(a, b)); const geo = new THREE.ShapeGeometry(s), p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / w + .5); const o = new THREE.Mesh(geo, m); o.position.z = z; o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
-  flat([[-x, -y], [x, -y], [x, y], [-x, y]], paper, -.03); flat([[-x + .02, -y], [x - .02, -y], [x - .02, y - .01], [-x + .02, y - .01]], inside, -.026);
-  flat([[-x, -y], [-x, y], [-.02, -.02]], paper, .024); flat([[x, -y], [x, y], [.02, -.02]], paper, .024); flat([[-x, -y], [x, -y], [.12, .07], [-.12, .07]], lighter, .03);
-  const flap = new THREE.Group(); flap.position.set(0, y, .036); g.add(flap);
-  const tri = [[-x, 0], [-.13, -h * .59], [-.05, -h * .625], [.05, -h * .625], [.13, -h * .59], [x, 0]]; flat(tri, lighter, 0, flap); flat(tri.map(([a, b]) => [a * .97, b * .97]), inside, -.004, flap);
-  // Champagne metal seal, pressed with the name.
-  const wax = new THREE.MeshStandardMaterial({ color: '#DDBB8C', metalness: 1, roughness: .27 }), seal = new THREE.Mesh(new THREE.CylinderGeometry(.185, .2, .04, 72).rotateX(Math.PI / 2), wax); seal.position.set(0, -h * .56, .02); flap.add(seal);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(.168, .007, 12, 72), wax); ring.position.set(0, -h * .56, .042); flap.add(ring);
-  const mark = new THREE.Mesh(new THREE.PlaneGeometry(.26, .13), new THREE.MeshStandardMaterial({ map: canvasTexture(512, 256, (c, k, l) => drawBrand(c, k / 2, l / 2, k * .94, '#7A5636')), transparent: true, roughness: .5 })); mark.position.set(0, -h * .56, .043); flap.add(mark);
-  // 0 closed … 1 folded back behind the envelope.
-  g.userData.open = k => { seal.visible = ring.visible = mark.visible = k < .5; flap.rotation.x = -k * Math.PI * .985; flap.position.z = lerp(.036, -.034, clamp(k * 1.4 - .2, 0, 1)); };
+function createCord(h) {
+  // Two strands of twisted twine round the card.
+  const twist = canvasTexture(64, 64, (g, w) => { g.fillStyle = '#F4E4D3'; g.fillRect(0, 0, w, w); g.strokeStyle = '#E2CBB6'; g.lineWidth = 7; for (let i = -1; i < 3; i++) { g.beginPath(); g.moveTo(-8, i * 32 + 36); g.lineTo(w + 8, i * 32 - 4); g.stroke(); } }); twist.wrapS = twist.wrapT = THREE.RepeatWrapping; twist.repeat.set(34, 1);
+  const m = new THREE.MeshStandardMaterial({ map: twist, bumpMap: twist, bumpScale: 1, roughness: .85 }), g = new THREE.Group();
+  for (const x of [-.023, .023]) { const y = h / 2 + .012, c = new THREE.CatmullRomCurve3([[x, y, -.02], [x, y, .012], [x * 1.02, y - .03, .024], [x * .9, 0, .026], [x * 1.02, -y + .03, .024], [x, -y, .012], [x, -y, -.02]].map(q => new THREE.Vector3(...q)), false, 'centripetal'); const o = new THREE.Mesh(new THREE.TubeGeometry(c, 90, .0115, 10), m); o.castShadow = o.receiveShadow = true; g.add(o); }
   return g;
+}
+
+// Origin = middle of the closed card. `big` uses larger lettering for narrow screens.
+export function createFolder(big) {
+  const { h } = FOLDER, g = new THREE.Group(), blush = new THREE.MeshStandardMaterial({ color: '#F7CBD0', roughness: .6 });
+  const slab = (z, parent, y = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(FOLDER.w, h, .012), blush); m.position.set(0, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); };
+  slab(-.007, g); const bed = piece(box(PX, FH), PX, FH, paper(canvasTexture(64, 64, (c, w) => { c.fillStyle = '#FCEAE5'; c.fillRect(0, 0, w, w); }))); g.add(bed);
+  const T = TICKET(big), r = 34, ts = new THREE.Shape(); ts.moveTo(r, 0); ts.lineTo(T.w - r, 0); ts.quadraticCurveTo(T.w, 0, T.w, r); ts.lineTo(T.w, T.h); ts.lineTo(0, T.h); ts.lineTo(0, r); ts.quadraticCurveTo(0, 0, r, 0);
+  const pass = piece(ts, T.w, T.h, printed(T.w, T.h, c => drawTicket(c, big))); g.add(pass);
+  const ps = new THREE.Shape(); EDGE.forEach((y, i) => ps[i ? 'lineTo' : 'moveTo'](i * 13, y)); ps.lineTo(PX, 137); ps.lineTo(0, 137); ps.closePath();
+  const pocket = piece(ps, PX, 137, paper(canvasTexture(PX * 2, 274, c => { c.scale(2, 2); paint(c, 'pocket', PX, 137); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3; c.beginPath(); EDGE.forEach((y, i) => c[i ? 'lineTo' : 'moveTo'](i * 13, y)); c.stroke(); }))); pocket.position.set(0, (-FH / 2 + 68.5) * U, .02); g.add(pocket);
+
+  const flap = new THREE.Group(); flap.position.set(0, h / 2, .034); g.add(flap); slab(0, flap, -h / 2);
+  const cover = piece(box(PX, FH), PX, FH, printed(PX, FH, c => drawCover(c, big))); cover.position.set(0, -h / 2, .0075); flap.add(cover);
+  const inner = piece(box(PX, FH), PX, FH, printed(PX, FH, c => drawInner(c, big))); inner.position.set(0, -h / 2, -.0075); inner.rotation.x = Math.PI; flap.add(inner);
+
+  const SX = (200 / 931 - .5) * FOLDER.w, SY = (.5 - 164 / 297) * h, tie = new THREE.Group(), seal = createSeal(), cord = createCord(h); seal.position.set(SX, SY, .068); cord.position.set(SX, 0, .042); tie.add(cord, seal); g.add(tie);
+
+  const ink = canvasTexture(512, 512, (c, w) => { const col = '#A8455C'; c.translate(w / 2, w / 2); c.rotate(-.2); c.strokeStyle = col; c.lineWidth = 9; c.beginPath(); c.arc(0, 0, 226, 0, 7); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 208, 0, 7); c.stroke(); drawBrand(c, 0, -62, 270, col, 5); words(c, '출발', 0, 92, 124, { font: KO, weight: 400, color: col });
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-out'; const q = random(3); for (let i = 0; i < 420; i++) { c.globalAlpha = q() * .7; c.beginPath(); c.arc(q() * w, q() * w, q() * 3.6, 0, 7); c.fill(); } });
+  const stamp = new THREE.Mesh(new THREE.PlaneGeometry(.42, .42), new THREE.MeshBasicMaterial({ map: ink, transparent: true, toneMapped: false, depthWrite: false })); stamp.position.set(big ? .58 : .47, big ? .04 : .06, .003); stamp.visible = false; stamp.renderOrder = 5; pass.add(stamp);
+
+  // k = seconds since the seal was pressed (0 = closed); `beat` 0..1 is the seal's idle nudge.
+  const y0 = (FH / 2 - 25 - T.h / 2) * U, lift = (big ? 60 : 0) * U;
+  g.userData.open = (k, beat = 0) => {
+    const press = Math.sin(clamp(k / .18, 0, 1) * Math.PI), off = clamp((k - .16) / .75, 0, 1);
+    seal.scale.setScalar(1 + beat * .07 - press * .12); tie.visible = off < 1;
+    seal.position.set(SX - off * .35, SY + Math.sin(off * Math.PI * .9) * .3 - off * off * 2.6, .068 + off * 1.3); seal.rotation.set(off * 2.4, off * 1.6, -off * 1.2);
+    cord.position.set(SX - off * .12, -(off ** 2) * 3, .042 + ease.outCubic(off) * .5); cord.rotation.set(off * .5, 0, off * .5); cord.scale.set(1 + off * 3, 1, 1);
+    const u = ease.inOutCubic(clamp((k - .4) / .95, 0, 1)); flap.rotation.x = -u * Math.PI; flap.position.z = lerp(.034, .001, u);
+    // Tucked low at first, the pass slides up as the cover clears it.
+    pass.position.set(0, y0 + lerp(big ? 0 : -50 * U, lift, clamp(ease.outBack(clamp((k - 1.15) / .7, 0, 1), 1.4), 0, 1.2)), .009);
+  };
+  g.userData.open(0); g.userData.stamp = stamp; g.userData.seal = seal; return g;
 }
