@@ -88,10 +88,12 @@ function plan(){const M=G.mi,here=toShop(S.x,S.z),kind=G.basket.strawberry<NEED.
   else{const by=new Map;for(const f of FRUITS)if(f.kind===kind){const[u,v]=toShop(...f.pot);if(hypot(u,v)>4)continue;const k=f.pot.join();const o=by.get(k)||{n:0,u,v,pot:f.pot};if(f.grow===1)o.n++;if(kind==='banana')o.f=(f.pot[0]-f.x)*(f.pot[0]-toWorld(0,0)[0])+(f.pot[1]-f.z)*(f.pot[1]-toWorld(0,0)[1]);by.set(k,o)} // bananas: a bunch on the near side of the trunk is the one to walk to
     const want=NEED[kind]-G.basket[kind],o=[...by.values()].sort((a,b)=>(min(b.n,want)-min(a.n,want))*50+((b.f||0)-(a.f||0))*20+hypot(a.u-here[0],a.v-here[1])-hypot(b.u-here[0],b.v-here[1]))[0],l=hypot(o.u,o.v);to=[o.u*(1-1.15/l),o.v*(1-1.15/l)];at=o.pot;M.pot=o.pot}
   M.kind=kind;M.at=at;M.way=route(here,to);M.t=0;M.there=false}
-function mission(){if(!area()){const[x,z]=toWorld(0,12.5);S.x=x;S.z=z;S.yaw=S.face=shop.yaw+PI}if(S.view!=='walk')c.view(S.view);S.g=0;S.gk=0;G.mi={run:true};noteT=0;plan()}
+function mission(){if(!area()){const[x,z]=toWorld(0,12.5);S.x=x;S.z=z;S.yaw=S.face=shop.yaw+PI}if(S.view!=='walk')c.view(S.view);S.g=0;S.gk=0;G.mi={run:true};noteT=0;G.back=null;plan()}
 mi.onclick=()=>{mission();mi.hidden=true};
 /* called while walking: the direction to take, or null to leave the joystick in charge */
-function auto(x,y){const M=G.mi;if(!M||G.on)return null;if(x||y){M.run=false;return null}if(!M.run||S.view!=='walk')return null;S.dist+=(5.6-S.dist)*.05;S.pitch+=(.36-S.pitch)*.05;
+/* the finished drink is shown close up; the first steps after it bring the camera back so the footprints fit in the picture. Zooming or tilting by hand keeps the player's own view */
+function camBack(){const b=G.back;if(S.dist!==b[0]||S.pitch!==b[1]){G.back=null;return}const k=still?1:1-Math.exp(-(G.dt||0)*2.5);S.dist+=(9.5-S.dist)*k;S.pitch+=(.2-S.pitch)*k;G.back=9.5-S.dist<.05?null:[S.dist,S.pitch]}
+function auto(x,y){if(G.back&&!G.on&&S.view==='walk'&&(x||y))camBack();const M=G.mi;if(!M||G.on)return null;if(x||y){M.run=false;return null}if(!M.run||S.view!=='walk')return null;S.dist+=(5.6-S.dist)*.05;S.pitch+=(.36-S.pitch)*.05;
   while(M.way.length){const[X,Z]=toWorld(...M.way[0]),dx=X-S.x,dz=Z-S.z;if(M.t>10){[S.x,S.z]=toWorld(...M.way.at(-1));M.way=[];break}if(hypot(dx,dz)>.32)return atan2(dx,dz);M.way.shift()}
   M.there=true;const a=atan2(M.at[0]-S.x,M.at[1]-S.z),w=q=>((q+PI)%TAU+TAU)%TAU-PI;S.face+=w(a-S.face)*.15;S.yaw+=w(a-S.yaw)*.12;return null}
 function missionStep(dt){const M=G.mi;if(!M)return;if(!M.run){if(!area())G.mi=null;return}M.t+=dt;if(!M.there)return;if(M.kind==='make'){enter();return}
@@ -113,7 +115,7 @@ function setStep(s){G.step=s;G.t=0;G.snap=false;G.drag=null;cid=null;G.lf=G.sf=n
 const foot=()=>{Q('.main').disabled=G.step==='cream'&&G.sw<1;Q('.again').disabled=!G.beads.length};
 function enter(){G.fp=0;chrome();Object.assign(G,{on:true,mix:0,fill:0,cup:0,lid:0,a:0,straw:0,snap:false,drag:null,poured:false,down:false,items:ITEMS.map(([kind,x,y,z,ry])=>({kind,x,y,z,ry,s:0,t:0}))});from=null;G.cam=still?1:0;clear();document.body.classList.add('making');mk.hidden=false;S.m=0;setStep('add')}
 function leave(done){G.mi=null;G.down=false;G.out=still?0:1;mk.hidden=true;document.body.classList.remove('making');G.on=false;
-  if(done){G.basket.strawberry-=NEED.strawberry;G.basket.banana-=NEED.banana;makeHeld();const[X,,Z]=world(0,0,1.2);S.x=X;S.z=Z;S.yaw=sy+PI/2*c.side;S.pitch=.12;S.dist=4.2;say('딸바 스무디 완성!',7);c.act(S,2,2.2)}setStep('walk')}
+  if(done){G.basket.strawberry-=NEED.strawberry;G.basket.banana-=NEED.banana;makeHeld();const[X,,Z]=world(0,0,1.2);S.x=X;S.z=Z;S.yaw=sy+PI/2*c.side;S.pitch=.12;S.dist=4.2;G.back=[4.2,.12];say('딸바 스무디 완성!',7);c.act(S,2,2.2)}setStep('walk')}
 Q('.x').onclick=()=>leave(false);
 Q('.again').onclick=()=>{clear();setStep('cream')};
 const main=Q('.main');main.onpointerdown=e=>{if(G.step==='blend'){try{main.setPointerCapture(e.pointerId)}catch{}G.down=true}};main.onpointerup=main.onpointercancel=main.onlostpointercapture=()=>{if(G.step==='blend')G.down=false};main.oncontextmenu=e=>e.preventDefault();main.onclick=()=>{if(G.step==='cream'&&!main.disabled){G.down=false;setStep('straw')}};
