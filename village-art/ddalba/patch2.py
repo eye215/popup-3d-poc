@@ -1,7 +1,7 @@
 # character creation on top of patch.py's output
 import shutil,re
-d='w/make';shutil.copy('sm/dress.js',d+'/dress.js');shutil.copy('braid/hair3.js',d+'/hair3-3.js');s=open(d+'/index.html').read()
-s=s.replace('<script src="hair2.js"></script>','<script src="hair2.js"></script><script src="hair3-3.js"></script>');assert 'hair3-3.js' in s
+d='w/make';shutil.copy('sm/dress.js',d+'/dress.js');shutil.copy('braid/hair3.js',d+'/hair3-4.js');s=open(d+'/index.html').read()
+s=s.replace('<script src="hair2.js"></script>','<script src="hair2.js"></script><script src="hair3-4.js"></script>');assert 'hair3-4.js' in s
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
 r('<script src="mission.js"></script>','<script src="mission.js"></script><script src="dress.js"></script>')
