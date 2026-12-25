@@ -9,7 +9,7 @@ def read(f,want):
     return s,r
 g=lambda o,k,t,w:np.frombuffer(base64.b64decode(o[k]),t).reshape(-1,w)
 hair=[]
-for f,k in(('hair2.js','ChHair2'),('hair2.js','ChHair'),('../village-ddalba/hair3-3.js','ChHair3')): # same order as the hair choices
+for f,k in(('hair2.js','ChHair2'),('hair2.js','ChHair'),('../village-ddalba/hair3-4.js','ChHair3')): # same order as the hair choices
     o=read('public/village/'+f,[k])[1]
     if not o:o=read('public/village/people.js',[k])[1]
     o=o[k][0];v,c,i=g(o,'p','f4',3),g(o,'c','u1',4),g(o,'i','u2',3).astype(int);i=i[(c[i][:,:,3]<90).all(1)];t=v[i];n=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]);hair.append((t,n))

@@ -20,7 +20,7 @@
 | 파일 | 내용 | 적용된 곳 |
 | --- | --- | --- |
 | `basic_body.glb` | 기본 몸체 | 표정 9종 `public/jjim/assets/basic-body-expressions.glb` |
-| `braid-hair.glb` | 땋은 머리 (Meshy, 색 없음) | 딸바 맵 꾸미기의 땋은 머리 `public/village-ddalba/hair3-3.js` |
+| `braid-hair.glb` | 땋은 머리 (Meshy, 색 없음) | 딸바 맵 꾸미기의 땋은 머리 `public/village-ddalba/hair3-4.js` |
 | `character-body.glb` | 캐릭터 몸과 얼굴 | 모든 캐릭터 |
 | `long-hair.glb` | 긴 웨이브 머리 | 꾸미기 > 머리 |
 | `short-curly-hair.glb` | 짧은 곱슬 머리 | 꾸미기 > 머리 |

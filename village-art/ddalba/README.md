@@ -16,6 +16,7 @@
 | `wear/hood.py` | 별 후드와 프릴 치마를 원본 주름, 이음선 그대로 만들기 (`mask.py` 다음에 돌림) |
 | `wear/pajama.py`, `wear/boots.py`, `wear/pajama_small.py` | 파자마 세트와 하트 부츠를 원본 모양대로 색을 나누고 가볍게 줄이기 (`gen.py` 전에 돌림) |
 | `wear/chains.py` | 옷 조합마다 가방 자리를 맞추고, 어깨와 등을 한 바퀴 도는 체인 만들기 (맨 마지막에 돌림) |
+| `wear/braidskin.py` | 땋은 머리에서 옆 리본을 뺐을 때 보이던 자국을 주변 머리와 이어지게 메우기 (`braidfix.py` 다음에 돌림) |
 | `wear/seat.py` | 딸기, 별, 리본이 머리에 붙게 자리와 각도 맞추기. 모양은 그대로 (`gen.py`로 머리장식을 다시 만들었을 때만 돌림) |
 | `make.py`, `kit.py` | 컵, 바나나, 눈더미 모델 만들기 |
 | `build.sh` | 전부 합쳐 `public/village-ddalba/`에 넣기 |
