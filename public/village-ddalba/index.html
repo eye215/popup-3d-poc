@@ -27,7 +27,19 @@ button[aria-expanded=true]{background:var(--berry);color:#fff}
 #map div{background:#fffafc;border-radius:22px;padding:14px;width:min(88vw,420px);text-align:center}#map canvas{width:100%;border-radius:12px;margin-bottom:10px}#map button:not([aria-pressed=true]){background:var(--soft)}#map .go2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}#map .go2 button{padding:0 6px}#mx{width:100%}
 #msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#f3e2ee;font:400 22px/1.4 Jua,sans-serif}#msg[hidden]{display:none}
 @media(max-height:480px){#map div{width:auto;display:grid;grid-template-columns:auto 200px;gap:10px;align-items:end}#map canvas{width:auto;height:calc(100vh - 60px);margin:0;grid-row:1/3}#map .go2{grid-template-columns:1fr;margin:0}#joy{width:112px;height:112px}}
+#opening{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:20;background:linear-gradient(#a5b5db,#d8cbe1 45%,#f6dbd8 70%,#fce9dc);transition:opacity .6s}
 </style></head><body>
+<script>
+/* The opening is its own page in a frame (../jjim/minigames/smoothie-experience/?for=map). The map draws a few frames,
+   sets openingReady so the film can start without stutter, then rests until the film calls openingDone. ?intro=0 skips it. */
+(()=>{if(/[?&]intro=0\b/.test(location.search)||window.claude)return;
+const f=document.createElement('iframe');f.id='opening';f.title='LANEIGE 초대장 인트로';f.src='../jjim/minigames/smoothie-experience/?for=map';f.allow='autoplay';
+window.openingOn=true;window.openingWarm=3;
+window.openingDone=()=>{if(!window.openingOn)return;window.openingOn=false;let n=0;const go=()=>{if(++n<4)return requestAnimationFrame(go);f.style.opacity=0;f.style.pointerEvents='none';setTimeout(()=>{f.remove();window.focus()},650)};go()};
+/* never leave a visitor behind a film that did not start */
+window.openingWatch=()=>setTimeout(()=>{if(!window.openingStarted)window.openingDone()},12000);
+document.body.append(f);f.onload=()=>f.contentWindow?.focus()})();
+</script>
 <canvas id="gl" aria-label="3D 겨울 마을"></canvas>
 <div class="bar"><button class="ib" id="mp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13M15 6.5v13"/></svg>지도</button><button class="ib" id="hr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 7l1.6 4L8 10v10h8V10l2.4 1L20 7l-5-3a3 3 0 0 1-6 0z"/></svg>꾸미기</button><button class="ib" id="st" aria-expanded="false" aria-controls="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>설정</button></div>
 <div class="side"><div id="moves" hidden><button id="hi">손인사</button><button id="bow">꾸벅</button><button id="yay">만세</button></div><button class="ib" id="mv" aria-expanded="false" aria-controls="moves"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><path d="M4.500 6.500 9 10.500h6l4.500-4M9 10.500V15l-2 5M15 10.500V15l2 5M9 15h6"/></svg>모션</button><button class="ib" id="run" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 6 6-6 6M13 6l6 6-6 6"/></svg>달리기</button></div>
@@ -330,7 +342,7 @@ function drawMap(){const c=$('mc'),g=c.getContext('2d'),im=g.createImageData(640
   const dotAt=(x,z,r,f)=>{g.beginPath();g.arc(X(x),X(z),r,0,TAU);g.fillStyle=f;g.fill()};trees.forEach(t=>dotAt(t.x,t.z,12,'#6f9a72'));g.save();g.translate(X(shop.x),X(shop.z));g.rotate(-shop.yaw);g.fillStyle='#de3674';g.fillRect(-60,-40,120,76);g.restore();dotAt(0,0,60,'#fff');dotAt(0,0,48,'#ffe0a0');dotAt(0,0,24,'#f58fae');
   g.fillStyle='#5b2b45';g.font='400 24px Jua,sans-serif';g.textAlign='center';g.fillText('크림 분수',X(0),X(9.6));g.fillStyle='#fff';g.fillText('스무디샵',X(shop.x),X(shop.z)+8);g.fillStyle='#5b2b45';g.fillText('입구',X(0),X(31));
   for(const o of WE.list){dotAt(o.x,o.z,11,'#fff');dotAt(o.x,o.z,7,'#8a6cc8')}dotAt(S.x,S.z,13,'#fff');dotAt(S.x,S.z,9,'#a83f6c')}
-let last=0,fc=0,ft=0;function loop(t){const raw=t-last,dt=min(.05,raw/1000||0),c0=performance.now();last=t;step(dt);render();const away=S.view==='walk'||DR.on||SM.on;if($('back').hidden!==away)$('back').hidden=away;if(M.frame)M.frame(t,raw,performance.now()-c0,M.calls,tris,S.m>.1);fc++;if(t-ft>500){$('fps').textContent=Math.round(fc*1000/(t-ft))+' FPS';$('tri').textContent=(tris/1000).toFixed(0)+'k 삼각형 · '+(WE.count?'접속 '+(WE.count+1):S.n+1)+'명';fc=0;ft=t}if(!window.villageStop)requestAnimationFrame(loop)}
+let last=0,fc=0,ft=0;function loop(t){if(window.openingOn&&window.openingWarm--<=0){if(!window.openingReady){window.openingReady=true;window.openingWatch()}last=t;requestAnimationFrame(loop);return}const raw=t-last,dt=min(.05,raw/1000||0),c0=performance.now();last=t;step(dt);render();const away=S.view==='walk'||DR.on||SM.on;if($('back').hidden!==away)$('back').hidden=away;if(M.frame)M.frame(t,raw,performance.now()-c0,M.calls,tris,S.m>.1);fc++;if(t-ft>500){$('fps').textContent=Math.round(fc*1000/(t-ft))+' FPS';$('tri').textContent=(tris/1000).toFixed(0)+'k 삼각형 · '+(WE.count?'접속 '+(WE.count+1):S.n+1)+'명';fc=0;ft=t}if(!window.villageStop)requestAnimationFrame(loop)}
 const SM=window.setupSmoothie({gl,S,PL,shop,toWorld,toShop,inShop,inGlass,model,put,upload,draw,mul,nrm,crs,mesh,still,station:STATION,hands,side:1,segs,view,hand:[-.215,.735,.36,.62],putHand:(f,s)=>put(handM,f.x,f.y,f.z,f.yaw,f.k*s),folk0:()=>chMe.d.subarray(0,20),act});
 const DR=window.setupDress({S,view,still});
 const FP=window.setupSteps({gl,prog,level,still}); // glass fruit footprints, on once a smoothie is finished

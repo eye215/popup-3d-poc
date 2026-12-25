@@ -2,7 +2,7 @@
 // logo: a transparent PNG/SVG placed next to this file (e.g. './logo.svg'), in one dark colour; it then replaces
 // the typed name on the plane and studio wall. Empty = typed name.
 // product: e.g. the product name; shown inside the invitation, under the greeting, when filled in.
-import { fromCity, today } from './trip.js?v=op-7';
+import { fromCity, today } from './trip.js?v=op-8';
 
 export const BRAND = { name: 'LANEIGE', logo: '', product: '' };
 // Every word on the invitation (cover, inside, boarding pass). The departure city and the date are filled in
