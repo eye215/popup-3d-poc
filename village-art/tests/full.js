@@ -1,0 +1,15 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:390,height:780}});const er=[];p.on('pageerror',e=>er.push('PE '+e.message));p.on('console',m=>m.type()==='error'&&!/ERR_FAILED/.test(m.text())&&er.push(m.text().slice(0,200)));await p.route(/googleapis|gstatic/,r=>r.abort());await p.goto('http://localhost:8133/index.html');await p.waitForFunction(()=>window.village&&document.getElementById('msg').hidden,null,{timeout:40000});await p.evaluate(()=>{window.villageStop=1});await p.waitForTimeout(300);
+const st=n=>p.evaluate(n=>{const V=village,M=V.SM;for(let i=0;i<n;i++)V.step(1/60);V.render();return{on:V.FP.on,prints:V.FP.prints.length,mi:M.mi&&M.mi.kind,there:!!(M.mi&&M.mi.there),making:M.on,step:M.step,b:{...M.basket},go:!document.getElementById('go').hidden,mv:+(V.S.m||0).toFixed(2)}},n),L=(k,o)=>console.log(k,JSON.stringify(o));
+const walk=async(x,y,n)=>{await p.evaluate(([x,y])=>Object.assign(village.st,{on:!!(x||y),x,y}),[x,y]);return st(n)};
+L('walk before mission',await walk(0,-1,180));await walk(0,0,30);await p.keyboard.press('Escape');
+await p.click('text=스무디샵');await st(30);let o=await st(30);await p.click('#mi');let max=0,i=0;
+for(;i<260;i++){o=await st(20);max=Math.max(max,o.prints);if(o.making)break;if(o.go&&o.there)await p.click('#go',{timeout:3000}).catch(()=>{})}
+L('at counter, loops '+i+', prints so far '+max,o);
+const seen=[];for(i=0;i<90&&o.making;i++){if(!seen.includes(o.step))seen.push(o.step);if(['add','lid','straw'].includes(o.step))await p.keyboard.press('Space');else if(['blend','pour'].includes(o.step)||o.step==='cream'&&!(await p.evaluate(()=>village.SM.sw>=1)))await p.keyboard.down('Space');else{await p.keyboard.up('Space');await p.click('#mk .main')}o=await st(25);await p.keyboard.up('Space')}
+L('steps '+seen,o);L('standing still after',await st(60));L('walk after',await walk(0,-1,150));
+L('stop 10 s',await walk(0,0,620));await p.evaluate(()=>{village.st.on=true;village.st.y=-1});await p.click('#run');L('run',await st(120));L('150 people',await p.evaluate(()=>{village.crowd(150);for(let i=0;i<200;i++)village.step(1/60);village.render();return{prints:village.FP.prints.length,dust:village.FP.dust.length}}));
+L('gl error',await p.evaluate(()=>village.gl.getError()));
+await p.click('text=머리 바꾸기');await st(5);await p.click('text=위에서 보기');await st(5);
+console.log('errors',er);
+// which side is the leg that lands
+L('foot',await p.evaluate(()=>{const out={};for(const k in MODELS){const m=MODELS[k];if(!m.n||!m.p)continue;try{const d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,n=new Int8Array(d(m.n)),P=d(m.p);const c=n.length/4;const q=P.byteLength/c>=12?new Float32Array(P):new Int16Array(P),w=q.length/c;let a=0,z=0,A=0,Z=0;for(let i=0;i<c;i++){const b=n[i*4+3];if(b>40&&b<61){a+=q[i*w];A++}else if(b<-40&&b>-61){z+=q[i*w];Z++}}if(A&&Z)out[k]=[+(a/A).toFixed(2),+(z/Z).toFixed(2)]}catch(e){}}return out}));await b.close()})()
