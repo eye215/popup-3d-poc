@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | 예전 온실 맵 | `public/village/` | `/village/`로 들어오면 딸바 맵으로 넘어감. 예전 맵은 `/village/?old` |
 | **딸바 맵** (꾸미기, 딸바 미션, 과일 발자국, 서로 보이기) | `public/village-ddalba/`, 작업 파일은 `village-art/ddalba/` | **공통 작업 맵.** 폰 확인 필요 |
-| 핑크·보라 캐릭터, 잠옷 캐릭터 소품 | `village-art/` | 핑크만 맵에 있음 |
+| 핑크·보라 캐릭터, 잠옷 캐릭터 소품 | `village-art/` | 핑크 캐릭터와 잠옷 소품(구름 슬리퍼, 달가방, 수면안대)은 맵에 있음. 보라 캐릭터는 아직 |
 | 팝업 인트로와 캐릭터 꾸미기 | `public/jjim/minigames/smoothie-experience/` | 합침. 딸바 맵과는 아직 연결 안 됨 |
 | 스무디 체험 (수확 → 제조 → 꾸미기) | `public/jjim/minigames/` | 합침 |
 | AI 포토부스 | `public/jjim/photobooth/` | 합침 |

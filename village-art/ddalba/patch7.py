@@ -1,0 +1,43 @@
+# accessories as separate pieces: hair pin, bag, shoes and something to hold, plus live pictures for the dressing cards
+import os
+d='w/make';s=open(d+'/index.html').read()
+def r(a,b):
+    global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
+os.replace(d+'/dress-6.js',d+'/dress-7.js')
+r('<script src="dress-6.js"></script>','<script src="wear-1.js"></script><script src="dress-7.js"></script>')
+r("mAcc,mShoe;uniform vec2 mPat;","mAcc,mShoe,mBag,mCup;uniform vec2 mPat;uniform vec4 mHide;")
+# which piece of the character a point belongs to: 1 clothes 2 shoes 3 bag 4 cup 5 head 6 body 8 bag chain
+r("vec3 p=B.xyz;float b=B.w;vec3 sk=","""vec3 p=B.xyz;float b=B.w;
+float part=T.x>=0.?(T.x<.5?(abs(b)<.5&&p.y>1.?5.:6.):T.x<.75?1.:T.y>.5?2.:3.):abs(b+124.)<.5?4.:abs(b)<.5&&p.y>.74&&(p.y>.785||p.z>.36)?8.:abs(b)<30.&&p.y>.35&&p.y<.80?1.:6.;
+if(mHide.x>.5&&part==3.||mHide.x>1.5&&part==8.||part==2.&&mHide.y>0.&&p.y<mHide.y+.12*smoothstep(.10,.26,p.z)||mHide.z>.5&&part!=mHide.z)discard;if(mHide.z==5.)return mSkin;
+if(part==4.&&mCup.x>=0.)c=mix(c,mCup*lum(c)/.80,smoothstep(.15,.21,sa));if((mHide.x>.5||mHide.z>.5)&&part==1.&&T.x<0.&&p.z>.2)c=mix(c,vec3(1.,.60,.655)*max(lum(c),.66)/.735,(1.-smoothstep(.13,.24,length(p.xy-vec2(.16,.65))))*.85); // the lip bag's painted shadow goes with the bag
+vec3 sk=""")
+r(" return mAcc.x>=0.?mAcc*lum(c)/.62:c;}"," return mBag.x>=0.?mBag*lum(c)/.62:c;}")
+r("C=c.a<.1?c.rgb*t.rgb:c.a<.4?","vec3 hc=c.rgb;if(m[3].w<-1.1&&c.a<.4)hc=mix(hc,max(hc,vec3(.44,.42,.42)),1.-smoothstep(.16,.26,distance(p,vec3(.30,1.56,.30)))); // and so does the pin's\nC=c.a<.1?c.rgb*t.rgb:c.a<.4?")
+i=s.index("mix(pow(t.rgb,vec3(1.+4.2*");j=s.index("smoothstep(.3,.42,t.r-t.g))",i);s=s[:i]+s[i:j].replace("c.rgb","hc")+s[j:]
+r("if(m[3].w<0.&&uv.x<0.&&","if(m[3].w<-1.1&&c.a>.5&&p.y>1.2)q=vec3(0,1.2,0); // hair without its own pins\nif(m[3].w<0.&&uv.x<0.&&")
+r("V('mAcc',q.acc);V('mShoe',q.shoe);","V('mAcc',q.acc);V('mShoe',q.shoe);V('mBag',q.bag);V('mCup',q.cup);gl.uniform4fv(mesh.u.mHide,q.hide);")
+r("function pal(o,e){","""const WEAR={};for(const k of ['PinBerry0','PinBerry1','PinBerry2','PinStar0','PinStar1','PinStar2','PinBow0','PinBow1','PinBow2','Mask0','Mask1','Mask2','BagHeart','BagMoon','ShoeCloud','ShoeBoots','HandBerry','HandBanana'])WEAR[k]=load(k,62);const wears=Object.values(WEAR);
+const wearOf=(k,l)=>({head:['','PinBerry'+l.hair,'PinStar'+l.hair,'PinBow'+l.hair,'Mask'+l.hair],bag:['','','BagHeart','BagMoon'],shoe:['','ShoeCloud','ShoeBoots'],hand:['','','HandBerry','HandBanana']})[k][l[k]];
+/* puts on what body b and hair hh, both just placed, do not carry themselves */
+function wear(o,l,b,hh,y,yaw,t,wk,busy){if(l.hair<2)hh.d[hh.k*20-5]=-1.25;if(l.hand!==1||busy)b.d[b.k*20-5]=-1;for(const k of ['head','bag','shoe','hand']){const n=wearOf(k,l);if(!n||k==='hand'&&busy)continue;const m=WEAR[n];put(m,o.x,y,o.z,yaw,1,t,DR.tint(k,l));limbs(m,o,wk)}}
+/* a small picture of one item for its card, drawn in the corner of the screen just before the real frame covers it */
+const VIEW={hair:[0,1.20,0,1.42],fit:[0,.80,.1,.86],bag:[.155,.67,.5,.36],shoe:[0,.20,.15,.66],hand:[-.21,.90,.35,.42]},boxes={PinStar0:[.41,1.52,.3,.42],PinStar1:[.38,1.49,.3,.42],PinStar2:[.38,1.48,.3,.42]};
+function shot(c,k,l){const n=wearOf(k==='hair'||k==='fit'?'head':k,l),own=k==='hair'||k==='fit'||!n,N=min(176,w,h);let v=VIEW[k];
+  if(!own)v=boxes[n]||(boxes[n]=(()=>{const p=new Float32Array(bytes(MODELS[n].p)),a=[9,9,9],b=[-9,-9,-9];p.forEach((q,i)=>{a[i%3]=min(a[i%3],q);b[i%3]=max(b[i%3],q)});return[...a.map((q,i)=>(q+b[i])/2),max(b[0]-a[0],b[1]-a[1])*1.16]})());
+  const D=v[3]/2/Math.tan(.2),e=[v[0]+D*.10,v[1]+D*.16,v[2]+D],vp=mul(persp(.4,1,D*.2,D*3),look(e,v.slice(0,3),[0,1,0])),q=DR.paint(l),at={x:0,z:0};
+  gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,N,N);gl.scissor(0,0,N,N);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(.992,.937,.957,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  use(mesh,vp,e,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);gl.disable(gl.CULL_FACE);
+  const one=(m,t)=>{m.k=0;put(m,0,0,0,0,1,0,t);limbs(m,at,0);if(k==='hair'&&l.hair<2)m.d[15]=-1.25;upload(m);draw(m);m.k=0};
+  if(!own)one(WEAR[n],DR.tint(k,l));else{q.hide=[0,0,{hair:5,fit:1,shoe:2,bag:3,hand:4}[k],0];wearIt(q);gl.uniform1f(mesh.u.me,1);one(chMe,[1,1,1]);gl.uniform1f(mesh.u.me,0);if(k==='hair')one([chLong,chHair,chBraid][l.hair],DR.hue(l))}
+  gl.uniform1f(mesh.u.doll,0);gl.disable(gl.SCISSOR_TEST);const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}
+function pal(o,e){""")
+r("put(h,o.x,y,o.z,o.face,1,t,DR.hue(l));limbs(h,o,o.walk)}","put(h,o.x,y,o.z,o.face,1,t,DR.hue(l));limbs(h,o,o.walk);if(!far)wear(o,l,b,h,y,o.face,t,o.walk,false);else if(l.hand!==1)b.d[b.k*20-5]=-1}")
+r("put(h,o.x,y,o.z,yaw,1,l,hue);limbs(h,o,wk)}","put(h,o.x,y,o.z,yaw,1,l,hue);limbs(h,o,wk);if(own)wear(o,DR.L,bd,h,y,yaw,l,wk,!!SM.held)}")
+r("if(SM.held)chMe.d[15]*=-1}","}")
+r("for(const m of pals)m.k=0;","for(const m of pals)m.k=0;for(const m of wears)m.k=0;")
+r("...pals,bench,lamp,lampLit].forEach(upload)","...pals,...wears,bench,lamp,lampLit].forEach(upload)")
+r("for(const m of folk)if(m!==chMe)draw(m);\n  gl.uniform1f(mesh.u.me,1);","for(const m of folk)if(m!==chMe)draw(m);wears.forEach(draw);\n  gl.uniform1f(mesh.u.me,1);")
+r("const DR=window.setupDress({S,view,still});","const DR=window.setupDress({S,view,still});DR.shot=shot;")
+r("map:'ddalba'}","map:'ddalba2'}") # looks have more parts than before, so older open pages stay apart
+open(d+'/index.html','w').write(s)

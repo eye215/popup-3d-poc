@@ -8,6 +8,6 @@ const f=await(await p.waitForSelector('#opening')).contentFrame();const phase=x=
 await f.waitForFunction(()=>window.__opening,null,{timeout:60000});ok(await p.evaluate(()=>window.openingReady&&window.openingStarted),'film starts once the map is ready, '+(Date.now()-t0)+' ms');
 if(mode==='skip'){await f.click('#skip')}else{if(mode==='full')await f.evaluate(()=>__opening.seek(5.5));await phase('invite');await shot('invite');await f.click('#seal',{force:true});await f.click('#depart',{timeout:30000});if(mode==='full'){await f.waitForFunction(()=>__opening.leave>4);await shot('plane')}}
 await p.waitForSelector('#opening',{state:'detached',timeout:60000});ok(true,'opening uncovers the map');await p.waitForTimeout(800);await shot('dress');
-ok(await p.evaluate(()=>document.body.classList.contains('dress')&&document.querySelector('#dr .ok').textContent==='시작하기'),'dress-up screen is waiting');
+ok(await p.evaluate(()=>document.body.classList.contains('dress')&&document.querySelector('#dr .ok').textContent==='다 골랐어요'),'dress-up screen is waiting');
 await p.click('#dr .ok');await p.waitForTimeout(800);ok(await p.evaluate(()=>!document.body.classList.contains('dress')),'start goes into the map');await shot('map');
 await b.close();process.exit(bad)})().catch(e=>{console.log('FAIL',e.message);process.exit(1)});
