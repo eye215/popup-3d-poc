@@ -1,4 +1,4 @@
 const fs=require('fs'),vm=require('vm');const w={};const c={window:w,atob:s=>Buffer.from(s,'base64').toString('binary'),MODELS:undefined};vm.createContext(c);const R='/home/user/popup-3d-poc/public/';
-for(const f of['village/models.js','village/people.js','village/hair2.js','village-ddalba/hair3-2.js'])try{vm.runInContext(fs.readFileSync(R+f,'utf8').replace(/^const MODELS/,'var MODELS'),c)}catch(e){console.log(f,e.message)}
+for(const f of['village/models.js','village/people.js','village/hair2.js','village-ddalba/hair3-3.js'])try{vm.runInContext(fs.readFileSync(R+f,'utf8').replace(/^const MODELS/,'var MODELS'),c)}catch(e){console.log(f,e.message)}
 const M=vm.runInContext('typeof MODELS!=="undefined"?MODELS:window.MODELS',c);console.log(Object.keys(M).join(' '));
 for(const k of['ChBody','ChFar','ChHair','ChHair2','ChHair3','ChHairFar','ChHair2Far'])if(M[k]){const m=M[k];fs.writeFileSync(__dirname+'/'+k+'.json',JSON.stringify(m));console.log(k,Object.keys(m).join(),Object.values(m).map(v=>typeof v==='string'?v.length:JSON.stringify(v)).join())}

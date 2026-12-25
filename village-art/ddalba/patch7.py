@@ -4,7 +4,7 @@ d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
 os.replace(d+'/dress-6.js',d+'/dress-8.js')
-r('<script src="dress-6.js"></script>','<script src="wear-2.js"></script><script src="dress-8.js"></script>')
+r('<script src="dress-6.js"></script>','<script src="wear-3.js"></script><script src="dress-8.js"></script>')
 r("mAcc,mShoe;uniform vec2 mPat;","mAcc,mShoe,mBag,mCup;uniform vec2 mPat;uniform vec4 mHide;")
 # which piece of the character a point belongs to: 1 top 2 shoes 3 bag 4 cup 5 head 6 body 8 bag chain 9 skirt
 r("vec3 p=B.xyz;float b=B.w;vec3 sk=","""vec3 p=B.xyz;float b=B.w;
