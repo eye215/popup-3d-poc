@@ -1,0 +1,8 @@
+// after the drink, walking ahead must bring the camera back and leave fruit prints in the picture
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',m)};
+const p=await b.newPage({viewport:{width:390,height:780}});p.on('pageerror',e=>ok(false,e.message));await p.route(/wss?:|googleapis/,r=>r.abort());await p.goto('http://127.0.0.1:8125/village-ddalba/index.html');await p.waitForFunction('window.village',null,{timeout:30000});
+const run=own=>p.evaluate(own=>{villageStop=1;village.DR.close();const{S,SM:G,FP}=village,T=n=>{for(let i=0;i<n;i++)village.step(1/30)},key=t=>dispatchEvent(new KeyboardEvent(t,{code:'KeyW'}));
+G.basket.strawberry=3;G.basket.banana=2;G.enter();T(30);G.step='cream';G.down=true;T(150);G.leave(true);T(40);const close=S.dist;FP.prints.length=0;if(own===1)S.dist=6;if(own===2)G.back=null;S.x=9;S.z=6;S.yaw=S.face=Math.atan2(-1,1);key('keydown');T(60);key('keyup');village.render();
+const seen=FP.prints.filter(f=>{const q=G.screen([f.x,f.y,f.z]);return q&&q[0]>0&&q[0]<innerWidth&&q[1]>0&&q[1]<innerHeight}).length;return{close,dist:S.dist,on:FP.on,seen}},own);
+const old=await run(2);let r=await run(0);console.log('camera left close',JSON.stringify(old));console.log(JSON.stringify(r));ok(r.close===4.2,'drink shown close up');ok(r.on,'prints on');ok(r.dist>9.3,'camera back');ok(r.seen>=3&&r.seen>old.seen,'more prints in the picture than with the camera left close');await p.screenshot({path:'/tmp/ddalba-footprints.png'});
+r=await run(1);ok(r.dist===6,'own zoom is kept');await b.close();process.exit(bad?1:0)})()
