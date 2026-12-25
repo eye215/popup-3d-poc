@@ -2,18 +2,21 @@
 // swing up; the boarding pass sits in the pocket below. The watercolour is `art/*.webp` (the supplied design
 // without lettering); every word is drawn on top from brand.js, so it can be changed without new artwork.
 import { ease } from '../common/style.js?v=mg-1';
-import { THREE, canvasTexture, random, clamp, lerp } from './kit.js?v=op-6';
-import { BRAND, INVITE, drawBrand } from './brand.js?v=op-6';
+import { THREE, canvasTexture, random, clamp, lerp } from './kit.js?v=op-7';
+import { BRAND, INVITE, drawBrand } from './brand.js?v=op-7';
 
 const BROWN = '#64291A', SERIF = '"Newsreader", "Noto Serif KR", serif', KO = '"Noto Serif KR", serif';
 const PX = 1014, FH = 324, U = 2.4 / PX;                       // the artwork's pixels → world units
 export const FOLDER = { w: PX * U, h: FH * U }, OPENED = 2.1; // seconds from pressing the seal to all at rest
-const TICKET = big => ({ w: 922, h: big ? 299 : 245 });
+// Departure, seconds from pressing the button: the pass rises, its stub tears off, the card shuts, the seal lands back on it, it
+// shrinks into the plane, and the plane flies off to the right.
+export const LEAVE = { tear: .5, torn: 1.2, back: 1.5, close: 1.85, shut: 2.55, melt: 2.95, fly: 3.75, gone: 6.3 };
+const TICKET = big => ({ w: 922, h: big ? 299 : 245, cut: big ? 794 : 814 }); // cut = the perforation
 // Upper edge of the pocket, sampled from the artwork every 13 px.
 const EDGE = [50, 45, 41, 36, 32, 29, 26, 23, 21, 19, 17, 15, 14, 13, 12, 11, 11, 11, 10, 10, 11, 11, 12, 13, 14, 15, 16, 18, 20, 23, 25, 28, 31, 34, 38, 52, 66, 73, 76, 77, 76, 71, 63, 48, 37, 34, 30, 28, 25, 22, 20, 18, 16, 15, 14, 12, 12, 11, 11, 11, 11, 11, 12, 13, 14, 15, 16, 18, 19, 22, 23, 26, 28, 31, 34, 38, 42, 46, 50];
 
 const art = {};
-export const loadArt = () => Promise.all(['cover', 'inner', 'pocket'].map(async n => { const i = new Image(); i.src = new URL(`art/${n}.webp?v=op-6`, import.meta.url).href; try { await i.decode(); art[n] = i; } catch (e) { console.warn(`Invitation artwork ${n} unavailable`, e); } }));
+export const loadArt = () => Promise.all(['cover', 'inner', 'pocket'].map(async n => { const i = new Image(); i.src = new URL(`art/${n}.webp?v=op-7`, import.meta.url).href; try { await i.decode(); art[n] = i; } catch (e) { console.warn(`Invitation artwork ${n} unavailable`, e); } }));
 const paint = (g, name, w, h) => { g.fillStyle = '#FBE3E0'; g.fillRect(0, 0, w, h); if (art[name]) g.drawImage(art[name], 0, 0, w, h); };
 
 function words(g, s, x, y, size, { font = SERIF, weight = 600, italic = false, align = 'center', gap = 0, color = BROWN, max = 0 } = {}) {
@@ -49,11 +52,12 @@ function drawInner(g, big) {
   if (BRAND.product) words(g, BRAND.product, PX / 2, big ? 242 : 222, big ? 34 : 26, { font: KO, weight: 500, max: 480 });
 }
 function drawTicket(g, big) {
-  const { w, h } = TICKET(big), f = INVITE, small = big ? 20 : 14, head = big ? 58 : 52; g.fillStyle = '#FEEEE9'; g.fillRect(0, 0, w, h); g.fillStyle = '#FBC3CE'; g.fillRect(0, 0, w, head);
+  const { w, h, cut } = TICKET(big), f = INVITE, small = big ? 20 : 14, head = big ? 58 : 52; g.fillStyle = '#FEEEE9'; g.fillRect(0, 0, w, h); g.fillStyle = '#FBC3CE'; g.fillRect(0, 0, w, head);
   const field = (label, value, x, y, size, max) => { words(g, label, x, y, small, { gap: small * .12, align: 'left' }); return x + words(g, value, x, y + size * 1.12 + (big ? 3 : 6), size, { align: 'left', gap: .5, max }); };
   const arrow = (x, y, s) => { line(g, x, y, x + s, y, 3); g.beginPath(); g.moveTo(x + s * .66, y - s * .3); g.lineTo(x + s, y); g.lineTo(x + s * .66, y + s * .3); g.stroke(); };
-  const passEnd = (big ? 52 : 57) + words(g, f.pass, big ? 52 : 57, head / 2 + (big ? 9 : 7), big ? 27 : 20, { gap: big ? 3.4 : 3, align: 'left', max: 520 }); line(g, passEnd + 26, head / 2, big ? 786 : 802, head / 2, 1.4); plane2d(g, big ? 830 : 838, head / 2, big ? 30 : 25);
-  if (big) { const end = field(f.fromLabel, f.from, 52, 84, 43, 230); arrow(Math.max(end + 28, 190), 120, 40); field(f.toLabel, f.to, Math.max(end + 96, 268), 84, 43, 300); line(g, 52, 150, 770, 150, 1); [[f.flightLabel, f.flight, 52, 190], [f.dateLabel, f.date, 268], [f.seatLabel, f.seat, 600]].forEach(([a, b, x, max = 300]) => field(a, b, x, 180, 36, max)); }
+  const passEnd = (big ? 52 : 57) + words(g, f.pass, big ? 52 : 57, head / 2 + (big ? 9 : 7), big ? 27 : 20, { gap: big ? 3.4 : 3, align: 'left', max: 520 }); line(g, passEnd + 26, head / 2, cut - 24, head / 2, 1.4); plane2d(g, big ? 851 : 867, head / 2, big ? 30 : 25);
+  g.fillStyle = '#B4796E'; for (let y = 7; y < h; y += 10) { g.beginPath(); g.arc(cut, y, big ? 2.4 : 1.9, 0, 7); g.fill(); }
+  if (big) { const end = field(f.fromLabel, f.from, 52, 84, 43, 230); arrow(Math.max(end + 28, 190), 120, 40); field(f.toLabel, f.to, Math.max(end + 96, 268), 84, 43, 300); line(g, 52, 150, cut - 24, 150, 1); [[f.flightLabel, f.flight, 52, 190], [f.dateLabel, f.date, 268], [f.seatLabel, f.seat, 600]].forEach(([a, b, x, max = 300]) => field(a, b, x, 180, 36, max)); }
   else {
     const end = field(f.fromLabel, f.from, 57, 91, 27, 140); arrow((end + 300) / 2 - 16, 116, 32); field(f.toLabel, f.to, 300, 91, 27, 76);
     for (const x of [384, 548, 726]) line(g, x, 80, x, 142, 1); field(f.flightLabel, f.flight, 408, 91, 25, 124); field(f.dateLabel, f.date, 572, 91, 25, 140); field(f.seatLabel, f.seat, 754, 91, 25, 70);
@@ -82,14 +86,20 @@ function createCord(h) {
   return g;
 }
 
+export const shutting = leave => ease.inOutCubic(clamp((leave - LEAVE.close) / (LEAVE.shut - LEAVE.close), 0, 1));
 // Origin = middle of the closed card. `big` uses larger lettering for narrow screens.
 export function createFolder(big, density = 2) {
   fine = clamp(density, 1, 2.5);
   const { h } = FOLDER, g = new THREE.Group(), blush = new THREE.MeshStandardMaterial({ color: '#F7CBD0', roughness: .6 });
   const slab = (z, parent, y = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(FOLDER.w, h, .012), blush); m.position.set(0, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); };
   slab(-.007, g); const bed = piece(box(PX, FH), PX, FH, paper(canvasTexture(64, 64, (c, w) => { c.fillStyle = '#FCEAE5'; c.fillRect(0, 0, w, w); }))); g.add(bed);
-  const T = TICKET(big), r = 34, ts = new THREE.Shape(); ts.moveTo(r, 0); ts.lineTo(T.w - r, 0); ts.quadraticCurveTo(T.w, 0, T.w, r); ts.lineTo(T.w, T.h); ts.lineTo(0, T.h); ts.lineTo(0, r); ts.quadraticCurveTo(0, 0, r, 0);
-  const pass = piece(ts, T.w, T.h, printed(T.w, T.h, c => drawTicket(c, big))); g.add(pass);
+  // The pass is two pieces of one print that meet along the perforation, with matching little teeth.
+  const T = TICKET(big), r = 34, teeth = Array.from({ length: Math.floor(T.h / 5) }, (_, i) => [T.cut + (i % 2 ? 1.6 : -1.6), 2 + i * 5]), art = printed(T.w, T.h, c => drawTicket(c, big)), pass = new THREE.Group(), stub = new THREE.Group(); g.add(pass);
+  const left = new THREE.Shape(); left.moveTo(r, 0); left.lineTo(T.cut, 0); teeth.forEach(p => left.lineTo(...p)); left.lineTo(T.cut, T.h); left.lineTo(0, T.h); left.lineTo(0, r); left.quadraticCurveTo(0, 0, r, 0);
+  const right = new THREE.Shape(); right.moveTo(T.cut, 0); right.lineTo(T.w - r, 0); right.quadraticCurveTo(T.w, 0, T.w, r); right.lineTo(T.w, T.h); right.lineTo(T.cut, T.h); [...teeth].reverse().forEach(p => right.lineTo(...p)); right.closePath();
+  const loose = art.clone(); loose.transparent = true; loose.side = THREE.DoubleSide;
+  // The stub turns about the foot of the perforation, so it opens from the top down.
+  const HX = (T.cut - T.w / 2) * U, HY = -T.h / 2 * U, tab = piece(right, T.w, T.h, loose); tab.position.set(-HX, -HY, 0); stub.add(tab); pass.add(piece(left, T.w, T.h, art), stub);
   const ps = new THREE.Shape(); EDGE.forEach((y, i) => ps[i ? 'lineTo' : 'moveTo'](i * 13, y)); ps.lineTo(PX, 137); ps.lineTo(0, 137); ps.closePath();
   const pocket = piece(ps, PX, 137, paper(canvasTexture(PX * 2, 274, c => { c.scale(2, 2); paint(c, 'pocket', PX, 137); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3; c.beginPath(); EDGE.forEach((y, i) => c[i ? 'lineTo' : 'moveTo'](i * 13, y)); c.stroke(); }))); pocket.position.set(0, (-FH / 2 + 68.5) * U, .02); g.add(pocket);
 
@@ -99,20 +109,24 @@ export function createFolder(big, density = 2) {
 
   const SX = (200 / 931 - .5) * FOLDER.w, SY = (.5 - 164 / 297) * h, tie = new THREE.Group(), seal = createSeal(), cord = createCord(h); seal.position.set(SX, SY, .068); cord.position.set(SX, 0, .042); tie.add(cord, seal); g.add(tie);
 
-  const ink = canvasTexture(512, 512, (c, w) => { const col = '#A8455C'; c.translate(w / 2, w / 2); c.rotate(-.2); c.strokeStyle = col; c.lineWidth = 9; c.beginPath(); c.arc(0, 0, 226, 0, 7); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 208, 0, 7); c.stroke(); drawBrand(c, 0, -62, 270, col, 5); words(c, '출발', 0, 92, 124, { font: KO, weight: 500, color: col });
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-out'; const q = random(3); for (let i = 0; i < 420; i++) { c.globalAlpha = q() * .7; c.beginPath(); c.arc(q() * w, q() * w, q() * 3.6, 0, 7); c.fill(); } });
-  const stamp = new THREE.Mesh(new THREE.PlaneGeometry(.42, .42), new THREE.MeshBasicMaterial({ map: ink, transparent: true, toneMapped: false, depthWrite: false })); stamp.position.set(big ? .58 : .47, big ? .04 : .06, .003); stamp.visible = false; stamp.renderOrder = 5; pass.add(stamp);
-
-  // k = seconds since the seal was pressed (0 = closed); `beat` 0..1 is the seal's idle nudge.
+  // k = seconds since the seal was pressed (0 = closed); `beat` 0..1 is the seal's idle nudge; `leave` = seconds
+  // since departure began (see LEAVE).
   const y0 = (FH / 2 - 25 - T.h / 2) * U, lift = (big ? 60 : 0) * U;
-  g.userData.open = (k, beat = 0) => {
+  g.userData.open = (k, beat = 0, leave = 0) => {
     const press = Math.sin(clamp(k / .18, 0, 1) * Math.PI), off = clamp((k - .16) / .75, 0, 1);
     seal.scale.setScalar(1 + beat * .07 - press * .12); tie.visible = off < 1;
     seal.position.set(SX - off * .35, SY + Math.sin(off * Math.PI * .9) * .3 - off * off * 2.6, .068 + off * 1.3); seal.rotation.set(off * 2.4, off * 1.6, -off * 1.2);
     cord.position.set(SX - off * .12, -(off ** 2) * 3, .042 + ease.outCubic(off) * .5); cord.rotation.set(off * .5, 0, off * .5); cord.scale.set(1 + off * 3, 1, 1);
-    const u = ease.inOutCubic(clamp((k - .4) / .95, 0, 1)); flap.rotation.x = -u * Math.PI; flap.position.z = lerp(.034, .001, u);
+    // Shut again: the seal drops back on, without its cord.
+    const land = clamp((leave - LEAVE.shut + .12) / .24, 0, 1); cord.visible = !land; if (land) { tie.visible = true; seal.rotation.set(0, 0, 0); seal.position.set(SX, SY, .046 + (1 - land * land) * .5); seal.scale.setScalar(1 + (1 - land) * .5); }
+    const u = ease.inOutCubic(clamp((k - .4) / .95, 0, 1)) * (1 - shutting(leave)); flap.rotation.x = -u * Math.PI; flap.position.z = lerp(.034, .001, u);
     // Tucked low at first, the pass slides up as the cover clears it.
     pass.position.set(0, y0 + lerp(big ? 0 : -50 * U, lift, clamp(ease.outBack(clamp((k - 1.15) / .7, 0, 1), 1.4), 0, 1.2)), .009);
+    // Leaving: up and clear of the pocket, rip, and the rest slides back in before the cover shuts.
+    const back = ease.inOutCubic(clamp((leave - LEAVE.back) / (LEAVE.close - LEAVE.back + .1), 0, 1)), up = ease.outCubic(clamp(leave / .45, 0, 1)) * (1 - back), rip = clamp((leave - LEAVE.tear) / (LEAVE.torn - LEAVE.tear), 0, 1), fly = clamp((leave - LEAVE.torn) / .5, 0, 1);
+    pass.position.y += up * 95 * U - back * (big ? 60 : 50) * U; pass.position.z += .08 * clamp(up * 4 - 3, 0, 1);
+    pass.rotation.z = Math.sin(rip * Math.PI) * .02 + Math.sin(rip * 40) * .003 * (1 - rip);
+    stub.position.set(HX + fly * .42, HY + Math.sin(fly * 2) * .16, fly * .35); stub.rotation.set(0, -rip * .45 - fly * .8, -(rip ** 1.3) * .2 - fly * .7); loose.opacity = 1 - fly ** 2; stub.visible = fly < 1; tab.castShadow = !fly;
   };
-  g.userData.open(0); g.userData.stamp = stamp; g.userData.seal = seal; return g;
+  g.userData.open(0); g.userData.seal = seal; return g;
 }

@@ -1,14 +1,14 @@
 // Opening of the 딸바 popup. Phases: film → invite (waits for the seal) → open → depart → arrive → look → harvest.
 import { createWorld, THREE } from '../common/style.js?v=mg-1';
-import { createSounds } from '../common/audio.js?v=mg-1';
+import { createSounds } from '../common/audio.js?v=mg-2';
 import { createCharacterKit, loadPlushModel } from '../../character.js?v=rpg-60';
 import { loadTowelProps } from '../../props.js?v=rpg-60';
 import { outfitColors } from '../../outfit.js?v=rpg-60';
-import { createSky, HOLD } from './sky.js?v=op-6';
-import { loadArt, OPENED } from './papers.js?v=op-6';
-import { loadBrand } from './brand.js?v=op-6';
-import { createRoom } from './room.js?v=op-6';
-import { CHOICES, DEFAULT_LOOK, loadLook, saveLook, randomLook } from './look.js?v=op-6';
+import { createSky, HOLD } from './sky.js?v=op-7';
+import { loadArt, OPENED, LEAVE } from './papers.js?v=op-7';
+import { loadBrand } from './brand.js?v=op-7';
+import { createRoom } from './room.js?v=op-7';
+import { CHOICES, DEFAULT_LOOK, loadLook, saveLook, randomLook } from './look.js?v=op-7';
 
 const NEXT = '../harvest/?flow=smoothie';
 const $ = s => document.querySelector(s), app = $('#app'), stageEl = $('#stage'), mist = $('#mist');
@@ -40,8 +40,8 @@ function start() {
   const phases = {
     film() {}, invite() { $('#invite-title').hidden = $('#hint').hidden = seal.hidden = false; },
     open() { $('#invite-title').hidden = $('#hint').hidden = seal.hidden = true; sounds.pop(1); setTimeout(() => sounds.sparkle(2), still ? 0 : 900); },
-    depart() { $('#depart-box').hidden = $('#invite-title').hidden = $('#hint').hidden = seal.hidden = $('#skip').hidden = true; if (sky) { sounds.plop(); sounds.sparkle(2); } },
-    arrive() { landed = false; },
+    depart() { $('#depart-box').hidden = $('#invite-title').hidden = $('#hint').hidden = seal.hidden = true; $('#skip').hidden = !sky || skipped || still; beat = 0; if (sky && !skipped) sounds.paper(); },
+    arrive() { landed = false; $('#skip').hidden = true; },
     look() { $('#look').hidden = false; resize(); room.cheer(); }
   };
   const go = next => { if (phase === next) return; phase = app.dataset.phase = next; clock = 0; phases[next](); };
@@ -82,13 +82,15 @@ function start() {
 
   seal.addEventListener('click', () => { sounds.unlock(); if (phase === 'invite') go('open'); });
   $('#depart').addEventListener('click', () => go('depart'));
-  $('#skip').addEventListener('click', () => { sounds.unlock(); skipped = true; go('depart'); });
-  let skipped = false, opened = 0;
+  $('#skip').addEventListener('click', () => { sounds.unlock(); if (phase === 'depart') { clock = 0; quiet(); } skipped = true; $('#skip').hidden = true; go('depart'); });
+  // Sounds of the departure, each played once when its moment comes.
+  const CUES = [[LEAVE.tear, () => sounds.tear(LEAVE.torn - LEAVE.tear)], [LEAVE.close, () => sounds.paper()], [LEAVE.shut + .1, () => sounds.plop()], [LEAVE.melt + .3, () => { sounds.sparkle(2); quiet = sounds.flyBy(LEAVE.gone - LEAVE.melt); }]];
+  let skipped = false, opened = 0, beat = 0, quiet = () => {};
 
   // ---- loop ----
-  const STAMP = .75, LEAVE = 1.45; let last = performance.now(), filmAt = 0;
+  let frozen = null, last = performance.now(), filmAt = 0;
   renderer.setAnimationLoop(now => {
-    const dt = Math.min(.1, (now - last) / 1000); last = now; clock += dt;
+    const dt = Math.min(.1, (now - last) / 1000); last = now; clock = frozen ?? clock + dt;
     let cover = 0;
     if (phase === 'film' || phase === 'invite' || phase === 'open') {
       filmAt = still ? HOLD : filmAt + dt; if (phase === 'open') opened = still ? OPENED : opened + dt; sky.update(filmAt, { still, open: opened }); cover = still ? 0 : Math.max(sky.haze(filmAt), 1 - clamp(filmAt / .5, 0, 1));
@@ -97,9 +99,10 @@ function start() {
       // The real button sits exactly over the drawn seal.
       if (phase === 'invite') { const p = sky.sealAt(), d = Math.max(72, p.r * 2.5 * stageEl.clientHeight); seal.style.cssText = `left:${(p.x * 100).toFixed(2)}%;top:${(p.y * 100).toFixed(2)}%;width:${d.toFixed(0)}px;height:${d.toFixed(0)}px;--ring:${(p.r * 2 * stageEl.clientHeight).toFixed(0)}px`; }
     } else if (phase === 'depart') {
-      if (sky) { filmAt += skipped ? 0 : dt; sky.update(filmAt, { still, open: opened, stamp: skipped ? 0 : clock, out: skipped || still ? 0 : clamp((clock - STAMP) / .7, 0, 1) }); }
-      cover = !sky ? 1 : clamp(skipped ? clock / .3 : (clock - STAMP - .15) / .5, 0, 1);
-      if (character && (!sky || clock > (skipped ? .35 : LEAVE))) go('arrive');
+      const quick = skipped || still; if (sky) { filmAt += skipped ? 0 : dt; if (!skipped) leaveAt = still ? 0 : clock; sky.update(filmAt, { still, open: opened, leave: leaveAt }); }
+      while (sky && !quick && beat < CUES.length && clock >= CUES[beat][0]) CUES[beat++][1]();
+      cover = !sky ? 1 : clamp(quick ? clock / .3 : (clock - LEAVE.gone + .35) / .4, 0, 1);
+      if (character && (!sky || clock > (quick ? .35 : LEAVE.gone + .1))) go('arrive');
     }
     if (phase === 'arrive' || phase === 'look') {
       if (phase === 'arrive') cover = 1 - clamp(clock / .55, 0, 1);
@@ -111,7 +114,7 @@ function start() {
     } else if (sky) renderer.render(sky.scene, sky.camera);
     if (!leaving) mist.style.opacity = cover.toFixed(3);
   });
-  let roomAt = 0;
+  let roomAt = 0, leaveAt = 0;
   resize(); go(sky ? 'film' : 'depart');
-  window.__opening = { get phase() { return phase; }, get look() { return look; }, get ready() { return !!character; }, get t() { return filmAt; }, get opened() { return opened; }, seek(t) { filmAt = t; }, renderer };
+  window.__opening = { get phase() { return phase; }, get look() { return look; }, get ready() { return !!character; }, get t() { return filmAt; }, get opened() { return opened; }, get leave() { return leaveAt; }, seek(t) { filmAt = t; }, freeze(t) { frozen = t; }, renderer };
 }

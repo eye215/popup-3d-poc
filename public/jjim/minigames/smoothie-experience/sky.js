@@ -2,9 +2,9 @@
 // invitation falls through the clouds and turns to the viewer. It then waits for its seal to be pressed.
 // Everything is a function of the time `t` (and of `open`, the seconds since the seal was pressed).
 import { ease } from '../common/style.js?v=mg-1';
-import { THREE, clamp, lerp, smooth, random, cloudAtlas, createClouds, environment, gradientTexture, strawberry, banana, GOLD, IVORY } from './kit.js?v=op-6';
-import { createPlane } from './plane.js?v=op-6';
-import { createFolder, FOLDER, OPENED } from './papers.js?v=op-6';
+import { THREE, clamp, lerp, smooth, random, cloudAtlas, createClouds, environment, gradientTexture, strawberry, banana, GOLD, IVORY } from './kit.js?v=op-7';
+import { createPlane } from './plane.js?v=op-7';
+import { createFolder, FOLDER, LEAVE, shutting } from './papers.js?v=op-7';
 
 const DROP = 3.1, LAND = 6.3; // the hatch lets go; the invitation faces the viewer
 export const HOLD = 6.7;      // everything is at rest
@@ -52,8 +52,8 @@ export function createSky(renderer, big, density) {
     q2.setFromEuler(e.set(still ? 0 : Math.sin(t * 1.1 + side) * .045, still ? 0 : Math.sin(t * .8 + side * 2) * .1, tilt)); g.quaternion.slerpQuaternions(q, q2, clamp(u, 0, 1));
     g.scale.setScalar(lerp(.15, .58, ease.outCubic(pop)) * (1 - u) + size * u); return u;
   }
-  // `out` 0..1 lifts the papers past the camera when the visitor departs; `stamp` = seconds since the stamp fell.
-  function update(t, { open = 0, out = 0, stamp = 0, still = false } = {}) {
+  // `leave` = seconds since the visitor pressed the button; LEAVE in papers.js has the beats.
+  function update(t, { open = 0, leave = 0, still = false } = {}) {
     const live = still ? 0 : t, s = t - DROP, narrow = camera.aspect < .8;
     deck.uniforms.shift.value = (t < DROP ? t * 7 : DROP * 7 + 1.5 * (1 - Math.exp(-s * 2))); deck.visible = t < LAND; wisps.visible = t > DROP && t < LAND - .4;
     const enter = ease.outCubic(clamp(t / 2.4, 0, 1)), away = Math.max(0, s - .7);
@@ -61,13 +61,17 @@ export function createSky(renderer, big, density) {
     plane.update(live, ease.inOutCubic(clamp((t - DROP + .75) / .6, 0, 1)));
 
     const baseY = fall(s);
-    folder.visible = s > 0 && out < 1;
+    const melt = clamp((leave - LEAVE.melt) / .8, 0, 1); folder.visible = s > 0 && melt < 1;
     if (folder.visible) {
-      const u = ease.inOutCubic(clamp((open - .35) / 1, 0, 1)); c.set(0, rest.mid - u * FOLDER.h / 2 * rest.s, 0); tumble(folder, s, s, -1, c, rest.s, lerp(-.035, 0, u), LAND - 1.05, t, still);
-      const w = (t - LAND) % 1.8; folder.userData.open(open, still || t < LAND || open ? 0 : Math.max(0, Math.sin(w * 7)) * Math.exp(-w * 2.2));
-      const mark = folder.userData.stamp; mark.visible = stamp > 0; if (stamp > 0) { mark.scale.setScalar(lerp(2.6, 1, clamp(stamp / .16, 0, 1) ** 2)); mark.material.opacity = clamp(stamp / .1, 0, .92); if (stamp > .16 && !still) { const kick = Math.exp(-(stamp - .16) * 11); folder.scale.multiplyScalar(1 - .03 * kick); folder.rotateX(-.05 * kick); } }
-      if (out) { const k = out * out; folder.position.y += k * rest.h * 1.25; folder.position.z += k * 2; folder.rotateX(-k); }
+      const u = ease.inOutCubic(clamp((open - .35) / 1, 0, 1)) * (1 - shutting(leave)); c.set(0, rest.mid - u * FOLDER.h / 2 * rest.s, 0); tumble(folder, s, s, -1, c, rest.s, lerp(-.035, 0, u), LAND - 1.05, t, still);
+      const w = (t - LAND) % 1.8; folder.userData.open(open, still || t < LAND || open ? 0 : Math.max(0, Math.sin(w * 7)) * Math.exp(-w * 2.2), leave);
+      // The shut card spins down into the little plane that takes its place.
+      if (melt) { const k = ease.inOutCubic(melt); folder.scale.multiplyScalar(1 - k * .97); folder.rotateX(-k * 1.2); folder.rotateZ(k * .5); }
     }
+    if (leave > LEAVE.melt) {
+      const grow = ease.outBack(clamp((leave - LEAVE.melt - .3) / .7, 0, 1), 1.2), f = clamp((leave - LEAVE.fly) / (LEAVE.gone - LEAVE.fly), 0, 1), size = Math.min(rest.w * .74, 3.4) / 7, go = f * f * (1.6 - .6 * f);
+      plane.root.visible = grow > 0; plane.root.scale.setScalar(size * grow * (1 - go * .35)); plane.root.position.set(go * (rest.w / 2 + size * 4), baseY + rest.mid + Math.sin(live * 2) * .03 + go * rest.h * .1, .3 - go * .6); plane.root.rotation.set(.12 - go * .1, -.22 + go * .16, .05 + Math.sin(f * Math.PI) * .07); plane.update(live, 0);
+    } else plane.root.scale.setScalar(1);
 
     for (const f of fruits) { const d = s - f.delay; f.g.visible = d > 0; if (d <= 0) continue; const u = ease.outCubic(clamp(d / 1.7, 0, 1)); f.g.scale.setScalar(f.size * lerp(.4, 1, u)); f.g.position.set(.1 + f.x * u * Math.min(rest.w * .46, 4), lerp(fall(d), baseY, clamp(d / 3, 0, 1)) + f.y * u * rest.h * .38 + Math.sin(live * 1.1 + f.ph) * .1, f.z * u); f.g.rotation.set(d * f.spin.x * 1.1 + f.ph, d * f.spin.y * 1.1, d * f.spin.z * 1.1); }
     flecks.visible = s > 0; if (s > 0) { fd.forEach((f, i) => { const u = ease.outCubic(clamp((s - f.d) / 1.5, 0, 1)); o.position.set(f.x * u, baseY + f.y * u + Math.sin(live + f.ph) * .2, f.z * u); o.rotation.set(live * 1.8 + f.ph, live * 1.3 + f.ph, 0); o.scale.setScalar(s > f.d ? 1 : 0); o.updateMatrix(); flecks.setMatrixAt(i, o.matrix); }); flecks.instanceMatrix.needsUpdate = true; }

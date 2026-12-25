@@ -1,7 +1,7 @@
 // The dressing room: a poster-like photo studio in warm ivory, with the brand on the wall.
 import { ease, contactShadow } from '../common/style.js?v=mg-1';
-import { THREE, clamp, canvasTexture, environment, strawberry, banana, IVORY, GOLD } from './kit.js?v=op-6';
-import { drawBrand } from './brand.js?v=op-6';
+import { THREE, clamp, canvasTexture, environment, strawberry, banana, IVORY, GOLD } from './kit.js?v=op-7';
+import { drawBrand } from './brand.js?v=op-7';
 
 export function createRoom(renderer) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#F4E3DD');
@@ -18,7 +18,7 @@ export function createRoom(renderer) {
   add(sweep, new THREE.MeshBasicMaterial({ map: wall, toneMapped: false }), 0, -.2, 0, false).receiveShadow = false;
   const shade = add(sweep, new THREE.ShadowMaterial({ color: '#8A5A5C', opacity: .22 }), 0, -.198, .004, false); shade.renderOrder = 1;
   const word = canvasTexture(1600, 320, (g, w, h) => drawBrand(g, w / 2, h / 2, w - 30, '#C9979E'));
-  const letters = add(new THREE.PlaneGeometry(3.2, .64), new THREE.MeshBasicMaterial({ map: word, transparent: true, toneMapped: false }), 0, 1.75, -2.7, false); letters.receiveShadow = false;
+  const letters = add(new THREE.PlaneGeometry(3.2, .64), new THREE.MeshBasicMaterial({ map: word, transparent: true, toneMapped: false, depthWrite: false }), 0, 1.75, -2.7, false); letters.receiveShadow = false;
   // Stage: two lacquered discs with rounded rims.
   const disc = (r, h, b) => { const l = [new THREE.Vector2(0, 0), new THREE.Vector2(r - b, 0)]; for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i / 10 * Math.PI / 2; l.push(new THREE.Vector2(r - b + Math.cos(a) * b, b + Math.sin(a) * b)); } for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; l.push(new THREE.Vector2(r - b + Math.cos(a) * b, h - b + Math.sin(a) * b)); } l.push(new THREE.Vector2(0, h)); return new THREE.LatheGeometry(l, 96); };
   const gloss = c => new THREE.MeshPhysicalMaterial({ color: c, roughness: .3, clearcoat: .8, clearcoatRoughness: .15 });
