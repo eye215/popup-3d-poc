@@ -2,9 +2,9 @@
 // invitation falls through the clouds and turns to the viewer. It then waits for its seal to be pressed.
 // Everything is a function of the time `t` (and of `open`, the seconds since the seal was pressed).
 import { ease } from '../common/style.js?v=mg-1';
-import { THREE, clamp, lerp, smooth, random, cloudAtlas, createClouds, environment, gradientTexture, strawberry, banana, GOLD, IVORY } from './kit.js?v=op-8';
-import { createPlane } from './plane.js?v=op-8';
-import { createFolder, FOLDER, LEAVE, shutting } from './papers.js?v=op-8';
+import { THREE, clamp, lerp, smooth, random, cloudAtlas, createClouds, environment, gradientTexture, strawberry, banana, GOLD, IVORY } from './kit.js?v=op-9';
+import { createPlane } from './plane.js?v=op-9';
+import { createFolder, FOLDER, LEAVE, OPENED, shutting } from './papers.js?v=op-9';
 
 const DROP = 3.1, LAND = 6.3; // the hatch lets go; the invitation faces the viewer
 export const HOLD = 6.7;      // everything is at rest
@@ -31,7 +31,7 @@ export function createSky(renderer, big, density) {
 
   const plane = createPlane(); plane.root.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); scene.add(plane.root);
   const folder = createFolder(big, density); scene.add(folder);
-  const fruits = Array.from({ length: 7 }, (_, i) => { const g = i % 3 === 1 ? banana() : strawberry(), a = i / 7 * Math.PI * 2 + .3, c = Math.cos(a); scene.add(g); return { g, size: i % 3 === 1 ? .42 : .42, delay: .12 + rnd() * .7, x: Math.abs(c) < .55 ? Math.sign(c) * .8 : c, y: Math.sin(a), z: -1 - rnd() * 1.4, spin: V(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1), ph: rnd() * 6 }; });
+  const fruits = Array.from({ length: 7 }, (_, i) => { const g = i % 3 === 1 ? banana() : strawberry(), a = i / 7 * Math.PI * 2 + .3, c = Math.cos(a); g.traverse(m => { m.castShadow = false; }); scene.add(g); return { g, size: i % 3 === 1 ? .42 : .42, delay: .12 + rnd() * .7, x: Math.abs(c) < .55 ? Math.sign(c) * .8 : c, y: Math.sin(a), z: -1 - rnd() * 1.4, spin: V(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1), ph: rnd() * 6 }; });
   const o = new THREE.Object3D(), N = 44, flecks = new THREE.InstancedMesh(new THREE.PlaneGeometry(.05, .05), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .2, metalness: .9 }), N), fd = Array.from({ length: N }, (_, i) => { flecks.setColorAt(i, new THREE.Color([GOLD, IVORY, '#E7B9BF', GOLD][i % 4])); return { x: (rnd() - .5) * 8, y: (rnd() - .5) * 11, z: -3 + rnd() * 2.2, d: rnd(), ph: rnd() * 6 }; }); flecks.frustumCulled = false; scene.add(flecks);
 
   // Resting places. `free` is the part of the screen between the title and the button, in pixels.
@@ -85,5 +85,12 @@ export function createSky(renderer, big, density) {
   const deckAt = (() => { for (let s = 0; s < 5; s += .02) if (fall(s) < DECK - 1) return DROP + s; return 5; })();
   // Where the seal is on screen, 0..1 from the top left, and its radius as a share of the height.
   const sealAt = () => { folder.updateWorldMatrix(true, true); folder.userData.seal.getWorldPosition(a).project(camera); return { x: a.x / 2 + .5, y: .5 - a.y / 2, r: .14 * rest.s / rest.h }; };
-  return { scene, camera, update, resize, sealAt, haze: t => .8 * Math.exp(-(((t - deckAt) / .26) ** 2)) };
+  // A material's first drawing can stop a phone for a second, so everything is drawn once under the loading cover:
+  // first all of it together, then the moments that change it.
+  function rehearsal(still) {
+    const shot = () => renderer.render(scene, camera);
+    const all = () => { update(HOLD, { still }); const was = []; scene.traverse(m => { was.push([m, m.visible, m.frustumCulled]); m.visible = true; m.frustumCulled = false; }); shot(); for (const [m, v, f] of was) { m.visible = v; m.frustumCulled = f; } };
+    return [all, ...[[1], [DROP + .1], [HOLD, OPENED], [HOLD, OPENED, LEAVE.torn - .1], [HOLD, OPENED, LEAVE.fly]].map(([t, open = 0, leave = 0]) => () => { update(t, { open, leave, still }); shot(); })];
+  }
+  return { scene, camera, update, resize, sealAt, rehearsal, clouds: deckAt, haze: t => .8 * Math.exp(-(((t - deckAt) / .26) ** 2)) };
 }
