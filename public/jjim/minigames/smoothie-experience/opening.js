@@ -4,11 +4,11 @@ import { createSounds } from '../common/audio.js?v=mg-1';
 import { createCharacterKit, loadPlushModel } from '../../character.js?v=rpg-60';
 import { loadTowelProps } from '../../props.js?v=rpg-60';
 import { outfitColors } from '../../outfit.js?v=rpg-60';
-import { createSky, HOLD } from './sky.js?v=op-4';
-import { loadArt, OPENED } from './papers.js?v=op-4';
-import { loadBrand } from './brand.js?v=op-4';
-import { createRoom } from './room.js?v=op-4';
-import { CHOICES, DEFAULT_LOOK, loadLook, saveLook, randomLook } from './look.js?v=op-4';
+import { createSky, HOLD } from './sky.js?v=op-5';
+import { loadArt, OPENED } from './papers.js?v=op-5';
+import { loadBrand } from './brand.js?v=op-5';
+import { createRoom } from './room.js?v=op-5';
+import { CHOICES, DEFAULT_LOOK, loadLook, saveLook, randomLook } from './look.js?v=op-5';
 
 const NEXT = '../harvest/?flow=smoothie';
 const $ = s => document.querySelector(s), app = $('#app'), stageEl = $('#stage'), mist = $('#mist');

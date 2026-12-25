@@ -2,13 +2,16 @@
 // logo: a transparent PNG/SVG placed next to this file (e.g. './logo.svg'), in one dark colour; it then replaces
 // the typed name on the plane, boarding pass, stamp and studio wall. Empty = typed name.
 // product: e.g. the product name; shown inside the invitation, under the greeting, when filled in.
+import { fromCity, today } from './trip.js?v=op-5';
+
 export const BRAND = { name: 'LANEIGE', logo: '', product: '' };
-// Every word on the invitation (cover, inside, boarding pass).
+// Every word on the invitation (cover, inside, boarding pass). The departure city and the date are filled in
+// for each visitor by trip.js.
 export const INVITE = {
   top: 'SPECIAL EVENT', title: 'VIP', kind: 'FLIGHT INVITATION',
   greeting: 'You’re Invited', message: '특별한 여정에 당신을 초대합니다.',
-  pass: 'VIP BOARDING PASS', fromLabel: 'FROM', from: 'ICN', toLabel: 'TO', to: 'SPECIAL EVENT',
-  flightLabel: 'FLIGHT', flight: 'UB001', dateLabel: 'DATE', date: '2027.02.26', seatLabel: 'SEAT', seat: '1A'
+  pass: 'VIP BOARDING PASS', fromLabel: 'FROM', from: fromCity(), toLabel: 'TO', to: 'ICN',
+  flightLabel: 'FLIGHT', flight: 'LANEIGE', dateLabel: 'DATE', date: today(), seatLabel: 'SEAT', seat: '1A'
 };
 
 let image = null;
