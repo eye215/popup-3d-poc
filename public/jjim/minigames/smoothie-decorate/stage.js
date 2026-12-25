@@ -1,12 +1,12 @@
 // 3D stage: renderer, camera, the cup on a turntable, and the live tools (cream piping, syrup, sprinkles).
 // The design (design.js) is the source of truth; `apply(design)` brings the scene in line with it.
 import * as THREE from '../../vendor/three.module.min.js';
-import { SMOOTHIES, CUPS, CREAMS, TOPPINGS, STRAWS, ACCESSORIES, SYRUPS, BACKDROPS, LIMITS, byId } from './items.js?v=sm-1';
-import { HeightField, BEAD, beadY, stampStroke, swirlPath, NONE } from './heightfield.js?v=sm-1';
-import { Tube, creamProfile, creamColor, roundProfile, flatColor } from './tube.js?v=sm-1';
-import { CUP, radiusAt, hash, makeEnvironment, buildCup, buildLiquid, liquidTexture, buildTopping, sprinkleGeometry, pearlGeometry, buildStraw, buildAccessory, buildNozzle, buildShop, canvasTexture, clay } from './models.js?v=sm-1';
-import { uid } from './design.js?v=sm-1';
-import * as sfx from './sound.js?v=sm-1';
+import { SMOOTHIES, CUPS, CREAMS, TOPPINGS, STRAWS, ACCESSORIES, SYRUPS, BACKDROPS, LIMITS, byId } from './items.js?v=sm-3';
+import { HeightField, BEAD, beadY, stampStroke, swirlPath, NONE } from './heightfield.js?v=sm-3';
+import { Tube, creamProfile, creamColor, roundProfile, flatColor } from './tube.js?v=sm-3';
+import { CUP, radiusAt, hash, makeEnvironment, buildCup, buildLiquid, paintLiquid, buildTopping, sprinkleGeometry, pearlGeometry, buildStraw, buildAccessory, buildNozzle, buildShop, canvasTexture, clay } from './models.js?v=sm-3';
+import { uid } from './design.js?v=sm-3';
+import * as sfx from './sound.js?v=sm-3';
 
 const FACING = new Set(['halfStrawberry', 'heartChoco', 'bananaSlice']);
 const STRAW_AT = { x: 0.27, z: -0.2 };
@@ -167,7 +167,7 @@ export class Stage {
     const sm = byId(SMOOTHIES, d.smoothie), smKey = d.smoothie + JSON.stringify(d.blend);
     if (smKey !== this.smoothieKey) {
       this.smoothieKey = smKey;
-      const old = this.liquid.material.map; this.liquid.material.map = liquidTexture(sm, d.blend); this.liquid.material.needsUpdate = true; old?.dispose();
+      paintLiquid(this.liquid, sm, d.blend);
       if (animate && prev) { this.tween(0.6, t => { this.liquid.scale.set(1, 0.9 + 0.1 * ease.back(t), 1); }); this.burst(new THREE.Vector3(0, CUP.liquid, 0), 6, 'sparkle'); sfx.pop(0.8); }
     }
     // cup

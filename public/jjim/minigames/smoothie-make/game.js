@@ -1,17 +1,17 @@
 // 02. Smoothie making mini game: put fruit in, blend, pour, admire.
 // Standalone page; the finished drink is handed on as plain data (see emitResult).
 import * as THREE from 'three';
-import * as R from './recipes.js';
-import * as M from './models.js?v=sm-2';
+import * as R from './recipes.js?v=sm-3';
+import * as M from './models.js?v=sm-3';
 import * as A from './audio.js';
 
 const $ = s => document.querySelector(s);
 const app = $('#app'), canvas = $('#view');
 const params = new URLSearchParams(location.search);
-// Smoothie experience (?flow=smoothie&recipe=…&have=N): only what this recipe needs is on the table,
-// and its fruit is the basket harvested in the greenhouse (N pieces).
-const FLOW_FRUIT = params.get('flow') === 'smoothie' && ['strawberry', 'banana', 'blueberry'].includes(params.get('recipe')) ? params.get('recipe') : null;
-const HARVESTED = FLOW_FRUIT ? Math.max(0, Math.min(99, parseInt(params.get('have'), 10) || 0)) : 0;
+// Smoothie experience (?flow=smoothie&have=S,B): the fruit is the basket harvested in the greenhouse.
+const RECIPE = Object.keys(R.RECIPES)[0];
+const FLOW = params.get('flow') === 'smoothie', FRUITS = ['strawberry', 'banana'];
+const HARVESTED = Object.fromEntries((params.get('have') || '').split(',').map((n, i) => [FRUITS[i], Math.max(0, Math.min(99, parseInt(n, 10) || 0))]));
 
 // ------------------------------------------------------------------ renderer
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -38,7 +38,7 @@ const CUP_POS = new THREE.Vector3(2.6, 0, 0.15);
 const LID_HOME = new THREE.Vector3(1.4, 0.12, 1.15);
 const TRAY = { x: -2.35, z: 0.3, w: 2.95, d: 4.15 };
 const SOURCE_SCALE = 1.2;
-const SLOT_ORDER = ['milk', 'ice', 'strawberry', 'banana', 'blueberry'];
+const SLOT_ORDER = ['strawberry', 'banana', 'milk'];
 const STUDIO_CUP = new THREE.Vector3(40, 0, 0);
 const MAX_TILT = 2.05, POUR_RATE = 0.42;
 const JAR_AREA = Math.PI * ((M.JAR.rBottom + M.JAR.rTop) / 2) ** 2;
@@ -61,7 +61,7 @@ function slotPositions(ids) {
 
 // ------------------------------------------------------------------ state
 let set = null; // play set objects (rebuilt on restart)
-const S = { step: 'select', gen: 0 };
+const S = { step: 'add', gen: 0 };
 const v3 = () => new THREE.Vector3();
 const tmp = v3(), tmp2 = v3();
 
@@ -75,9 +75,9 @@ function buildSet() {
   const lid = M.lid(); lid.position.copy(LID_HOME); lid.rotation.set(0, 0.4, 0); scene.add(lid);
   const stream = M.stream(); scene.add(stream.mesh);
   const particles = new THREE.Group(); scene.add(particles);
-  const ids = FLOW_FRUIT ? Object.keys(R.RECIPES[FLOW_FRUIT].needs) : Object.keys(R.INGREDIENTS);
+  const ids = Object.keys(R.INGREDIENTS);
   const slots = slotPositions(ids), sources = {};
-  for (const id of ids) { const ing = R.INGREDIENTS[id], s = id === FLOW_FRUIT ? M.harvestBasket(id, ing) : M.ingredientSource(id, ing); s.position.copy(slots[id]); s.rotation.y = 0.25; s.scale.setScalar(SOURCE_SCALE); scene.add(s); sources[id] = s; }
+  for (const id of ids) { const ing = R.INGREDIENTS[id], s = FLOW && FRUITS.includes(id) ? M.harvestBasket(id, ing) : M.ingredientSource(id, ing); s.position.copy(slots[id]); s.rotation.y = 0.25; s.scale.setScalar(SOURCE_SCALE); scene.add(s); sources[id] = s; }
   set = { blender, cup, lid, stream, sources, particles, pivot: null };
   Object.assign(S, {
     recipeId: null, recipe: null, drops: {}, contents: {}, pieces: [], milkVol: 0, busy: 0, lidClosed: false,
@@ -101,8 +101,8 @@ function runTweens(dt) {
 const wait = s => tween(s, () => {});
 
 // ------------------------------------------------------------------ liquid helpers
-function liquidLook(liq, { color, flecks, smooth, foam, opacity }) {
-  const u = liq.material.uniforms;
+function liquidLook(liq, { color, flecks, smooth, foam, opacity, marble = 0 }) {
+  const u = liq.material.uniforms; u.uMarble.value = marble;
   if (color) u.uColor.value.set(color);
   if (flecks) { u.uF1.value.set(flecks[0]); u.uF2.value.set(flecks[1]); u.uF3.value.set(flecks[2]); }
   if (smooth !== undefined) u.uSmooth.value = smooth;
@@ -121,13 +121,12 @@ function liquidLevel(liq, volume, vortex = 0) {
 function blendLook(progress) {
   const c = new THREE.Color(R.INGREDIENTS.milk.color).lerp(new THREE.Color(R.mixColor(S.contents)), THREE.MathUtils.smoothstep(progress, 0.02, 0.55));
   const tex = R.textureFor(progress), chunk = THREE.MathUtils.smoothstep(progress, 0, 0.08) * (1 - tex.smoothness);
-  return { color: '#' + c.getHexString(), flecks: R.fleckColors(S.contents), smooth: 1 - chunk, foam: 0.12 + tex.foam * 0.75, opacity: THREE.MathUtils.lerp(0.62, 1, THREE.MathUtils.smoothstep(progress, 0.03, 0.35)) };
+  return { color: '#' + c.getHexString(), marble: THREE.MathUtils.smoothstep(progress, 0.12, 0.45), flecks: S.recipe?.marble || R.fleckColors(S.contents), smooth: 1 - chunk, foam: 0.12 + tex.foam * 0.75, opacity: THREE.MathUtils.lerp(0.62, 1, THREE.MathUtils.smoothstep(progress, 0.03, 0.35)) };
 }
 const pieceVolume = p => R.INGREDIENTS[p.id].volume * JAR_AREA;
 
 // ------------------------------------------------------------------ camera framing
 const FRAMES = {
-  select: { c: [-0.4, 1.35, 0.1], w: 4.3, h: 2.1 },
   add: { c: [-1.45, 0.55, 0.75], w: 2.3, h: 1.75, el: 40, wide: { c: [-0.3, 1.2, 0.3], w: 4.3, el: 34 } },
   lid: { c: [0.45, 1.35, 0.45], w: 1.6, h: 1.95 },
   blend: { c: [0, 1.55, 0.2], w: 1.25, h: 1.9 },
@@ -148,7 +147,7 @@ function measureInsets() {
   app.style.setProperty('--hud-bottom', head.bottom + 'px');
 }
 function frameTarget() {
-  const f = FRAMES[S.step === 'judged' ? 'blend' : S.step] || FRAMES.select, W = window.innerWidth, H = window.innerHeight, aspect = W / H;
+  const f = FRAMES[S.step === 'judged' ? 'blend' : S.step] || FRAMES.add, W = window.innerWidth, H = window.innerHeight, aspect = W / H;
   const wide = aspect > 1.15 && f.wide ? { ...f, ...f.wide } : f;
   const availH = Math.max(120, H - insets.top - insets.bottom), tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const dist = Math.max(wide.h / tanV * (H / availH), wide.w / (tanV * aspect)) + 1.2;
@@ -172,10 +171,9 @@ function resize() {
 window.addEventListener('resize', () => { resize(); });
 
 // ------------------------------------------------------------------ UI
-const STEP_INDEX = { select: 1, add: 1, lid: 2, blend: 2, judged: 2, pour: 3, finish: 4 };
+const STEP_INDEX = { add: 1, lid: 2, blend: 2, judged: 2, pour: 3, finish: 4 };
 const COPY = {
-  select: ['어떤 스무디를 만들까요?', '레시피를 고르면 필요한 재료를 알려 드려요'],
-  add: ['재료를 블렌더에 넣어요', '재료를 꾹 잡고 블렌더 위로 끌어다 놓아요'],
+  add: ['딸기, 바나나, 우유를 넣어요', '재료를 꾹 잡고 블렌더 위로 끌어다 놓아요'],
   lid: ['뚜껑을 닫아요', '뚜껑을 블렌더 위로 끌어 올리거나 톡 눌러요'],
   blend: ['꾹 눌러 갈아요', '게이지가 반짝이는 구간에서 손을 떼면 Perfect!'],
   judged: ['곱게 갈렸어요', '이제 컵에 따를 차례예요'],
@@ -186,7 +184,6 @@ function setStep(step) {
   S.step = step; app.dataset.step = step;
   const [title, hint] = COPY[step]; $('#title').textContent = title; $('#hint').textContent = hint;
   document.querySelectorAll('#steps li').forEach((li, i) => { li.classList.toggle('on', i + 1 === STEP_INDEX[step]); li.classList.toggle('done', i + 1 < STEP_INDEX[step]); });
-  $('#select-sheet').hidden = step !== 'select';
   $('#blend-ui').hidden = !(step === 'blend' || step === 'judged');
   $('#needs').hidden = step !== 'add';
   $('#next').hidden = true;
@@ -198,19 +195,6 @@ function setStep(step) {
 let toastTimer = 0;
 function toast(text, ms = 1800) { const t = $('#toast'); t.textContent = text; t.hidden = false; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms); }
 
-function renderRecipes() {
-  const box = $('#recipes'); box.innerHTML = '';
-  for (const [id, r] of Object.entries(R.RECIPES)) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'recipe'; b.dataset.recipe = id;
-    const col = R.mixColor(Object.fromEntries(Object.entries(r.needs).map(([k, n]) => [k, n * R.INGREDIENTS[k].perDrop])));
-    b.style.setProperty('--tone', col);
-    b.innerHTML = `<span class="swatch" aria-hidden="true"></span><strong></strong><small></small><span class="needs-line"></span>`;
-    b.querySelector('strong').textContent = r.name; b.querySelector('small').textContent = r.tagline;
-    b.querySelector('.needs-line').textContent = Object.entries(r.needs).map(([k, n]) => `${R.INGREDIENTS[k].name} ${n}${R.INGREDIENTS[k].unit}`).join(' · ');
-    b.addEventListener('click', () => { A.unlockAudio(); A.tick(); chooseRecipe(id); });
-    box.appendChild(b);
-  }
-}
 function renderNeeds() {
   const ul = $('#needs'); ul.innerHTML = '';
   if (!S.recipe) return;
@@ -321,7 +305,7 @@ function updatePieces(dt) {
         if (impact > 0.7 && p.bounces < 4) {
           p.vel.y = impact * 0.46; p.bounces++; p.squash = -Math.min(0.32, impact * 0.08); p.spin.multiplyScalar(0.5);
           const ing = R.INGREDIENTS[p.id]; const vol = Math.min(1, impact / 4);
-          if (ing.sound === 'ice') A.clink(0.5 + vol); else A.pop(0.35 + vol * 0.7, 0.9 + Math.random() * 0.25 + (p.bounces - 1) * 0.12);
+          A.pop(0.35 + vol * 0.7, 0.9 + Math.random() * 0.25 + (p.bounces - 1) * 0.12);
         } else { p.vel.set(0, 0, 0); p.settled = true; }
       }
     }
@@ -530,12 +514,10 @@ async function finishPour() {
 // ------------------------------------------------------------------ particles
 const particles = [];
 function particleModel(forShow = false) {
-  const g = S.recipe?.garnish;
-  if (!forShow && Math.random() < 0.45) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), M.clay(R.mixColor(S.contents))); return m; }
+  const g = FRUITS[Math.floor(Math.random() * FRUITS.length)], drop = R.RECIPES[RECIPE].marble[Math.floor(Math.random() * 3)];
+  if (!forShow && Math.random() < 0.45) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), M.clay(drop)); return m; }
   if (g === 'strawberry') { const s = M.strawberry(); s.scale.setScalar(0.32); return s; }
-  if (g === 'banana') { const s = forShow ? M.banana() : M.bananaSlice(); s.scale.setScalar(forShow ? 0.4 : 0.55); return s; }
-  if (g === 'blueberry') { const s = M.blueberry(); s.scale.setScalar(0.5); return s; }
-  return M.blob(R.mixColor(S.contents), 0.05);
+  const s = forShow ? M.banana() : M.bananaSlice(); s.scale.setScalar(forShow ? 0.4 : 0.55); return s;
 }
 function spawnSplash(at) {
   if (particles.length > 26) return;
@@ -616,7 +598,7 @@ async function restart() {
   for (const p of particles) p.o.parent?.remove(p.o); particles.length = 0;
   clearShowcase(); studio.turntable.clear();
   key.position.set(-3.2, 8, 5.5); key.target.position.set(0, 0, 0); key.intensity = 2.1; fill.intensity = 0.65; rimPink.intensity = rimLav.intensity = 0; scene.background.set('#F7EAF0');
-  buildSet(); $('#judge').hidden = true; setStep('select'); cam.snap = true;
+  buildSet(); $('#judge').hidden = true; chooseRecipe(RECIPE); cam.snap = true;
   fade.classList.remove('on');
 }
 
@@ -700,7 +682,7 @@ function frame() {
   if (S.drag?.type === 'ingredient') updateIngredientDrag(dt);
   else if (S.drag?.type === 'lid') updateLidDrag(dt);
   else if (S.drag?.type === 'jar') updateJarDrag(dt);
-  if (S.step === 'add' || S.step === 'lid' || S.step === 'select') {
+  if (S.step === 'add' || S.step === 'lid') {
     if (S.drag?.type !== 'ingredient' && S.drag?.type !== 'lid') set.blender.glow.material.opacity *= 0.9;
     updatePieces(dt); scene.updateMatrixWorld();
     liquidLevel(set.blender.liquid, S.milkVol, 0); set.blender.liquid.material.uniforms.uTime.value = time;
@@ -713,36 +695,33 @@ function frame() {
   if (S.step === 'finish') updateShowcase(dt, time);
   updateParticles(dt);
   updateCamera(dt);
-  if (FLOW_FRUIT) updateHarvestBasket();
+  if (FLOW) updateHarvestBaskets();
   renderer.render(scene, camera);
   frames++;
   requestAnimationFrame(frame);
 }
 
-// Smoothie experience: the basket empties as its fruit goes in, and a tag shows how many are left.
-const harvestTag = FLOW_FRUIT && HARVESTED ? Object.assign(document.createElement('div'), { className: 'harvest-tag', hidden: true }) : null;
-if (harvestTag) app.appendChild(harvestTag);
-function updateHarvestBasket() {
-  const src = set.sources[FLOW_FRUIT], fruits = src?.userData.fruits; if (!fruits) return;
-  const ing = R.INGREDIENTS[FLOW_FRUIT], used = S.contents[FLOW_FRUIT] || 0;
-  const total = Math.max(HARVESTED, R.RECIPES[FLOW_FRUIT].needs[FLOW_FRUIT] * ing.perDrop), left = Math.max(0, total - used);
-  const shown = Math.ceil(fruits.length * left / total);
-  fruits.forEach((f, i) => { f.visible = i < shown; });
-  if (!harvestTag) return;
-  const show = S.step === 'add' || S.step === 'select';
-  harvestTag.hidden = !show; if (!show) return;
-  const p = screenPos(src.localToWorld(v3().set(0, 1.05, 0)));
-  harvestTag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
-  const text = `수확한 ${ing.name} <b>${Math.max(0, HARVESTED - used)}</b>${ing.unit === '줌' ? '알' : ing.unit}`;
-  if (harvestTag.innerHTML !== text) harvestTag.innerHTML = text;
+// Smoothie experience: the baskets empty as the fruit goes in, and tags show how many are left.
+// There is always enough for the recipe, even if hardly any of one fruit was picked.
+const harvestTags = {};
+function updateHarvestBaskets() {
+  for (const id of FRUITS) {
+    const src = set.sources[id], fruits = src.userData.fruits, ing = R.INGREDIENTS[id], used = S.drops[id] || 0;
+    const total = Math.max(HARVESTED[id] || 0, R.RECIPES[RECIPE].needs[id]), left = Math.max(0, total - used), shown = Math.ceil(fruits.length * left / total);
+    fruits.forEach((f, i) => { f.visible = i < shown; });
+    const tag = harvestTags[id] ||= app.appendChild(Object.assign(document.createElement('div'), { className: 'harvest-tag', hidden: true }));
+    tag.hidden = S.step !== 'add'; if (tag.hidden) continue;
+    const p = screenPos(src.localToWorld(v3().set(0, 1.05, 0)));
+    tag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+    const text = `${ing.name} <b>${left}</b>${ing.unit}`; if (tag.innerHTML !== text) tag.innerHTML = text;
+  }
 }
 
 // ------------------------------------------------------------------ boot
-buildSet(); renderRecipes(); resize(); setStep('select');
+buildSet(); resize(); chooseRecipe(RECIPE);
 measureInsets(); cam.snap = true;
 requestAnimationFrame(frame);
 app.dataset.ready = 'true';
-if (params.get('recipe') && R.RECIPES[params.get('recipe')]) chooseRecipe(params.get('recipe'));
 
 // Test/debug handle (read-only helpers for the browser tests).
 window.__smoothie = {

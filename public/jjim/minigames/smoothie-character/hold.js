@@ -6,8 +6,8 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { createCharacterKit, loadPlushModel } from '../../character.js?v=rpg-60';
 import { loadTowelProps } from '../../props.js?v=rpg-60';
 import { loadOutfit, outfitColors } from '../../outfit.js?v=rpg-60';
-import { Stage } from '../smoothie-decorate/stage.js?v=sm-1';
-import { sanitize, createDesign, STORAGE_KEY } from '../smoothie-decorate/design.js?v=sm-1';
+import { Stage } from '../smoothie-decorate/stage.js?v=sm-3';
+import { sanitize, createDesign, STORAGE_KEY } from '../smoothie-decorate/design.js?v=sm-3';
 
 const DESIGN_KEY = 'jjimjiljung-smoothie-experience-design';
 const $ = s => document.querySelector(s);

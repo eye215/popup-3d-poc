@@ -1,7 +1,7 @@
 // Procedural clay-toy models: cup, smoothie, toppings, straws, charms, piping bag and the little shop.
 // Everything is built from code + canvas textures (no downloads). Units: cup radius 0.6, height 1.55.
 import * as THREE from '../../vendor/three.module.min.js';
-import { Tube, roundProfile } from './tube.js?v=sm-1';
+import { Tube, roundProfile } from './tube.js?v=sm-3';
 
 export const CUP = { H: 1.55, rB: 0.45, rT: 0.6, liquid: 1.45, floor: 0.11 };
 export const TOPPING_SCALE = 1.3;
@@ -157,45 +157,75 @@ export function buildCup(item, env) {
 }
 
 // ---- smoothie inside the cup ----------------------------------------------------------
-export function liquidTexture(sm, blend) {
-  const base = blend?.colors?.[0] || sm.base, deep = blend?.colors?.[1] || sm.deep, top = blend?.colors?.[2] || sm.top;
-  return canvasTexture(512, 512, (ctx, w, h) => {
-    const g = ctx.createLinearGradient(0, h, 0, 0);
-    if (sm.style === 'layer' && !blend?.colors?.length) {
-      g.addColorStop(0, '#f2a3b2'); g.addColorStop(0.38, '#f7a4b5'); g.addColorStop(0.52, '#ffd8a0'); g.addColorStop(0.9, '#ffeab6'); g.addColorStop(1, '#fff3dc');
-    } else { g.addColorStop(0, deep); g.addColorStop(0.55, base); g.addColorStop(0.93, base); g.addColorStop(1, top); }
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    // marbled streaks
-    ctx.globalAlpha = 0.07; ctx.strokeStyle = top; ctx.lineWidth = 26; ctx.lineCap = 'round';
-    for (let i = 0; i < 7; i++) { ctx.beginPath(); const y = ((i + 0.5) / 7) * h; ctx.moveTo(-20, y); for (let x = 0; x <= w + 20; x += 24) ctx.lineTo(x, y + Math.sin(x * 0.013 + i * 1.7) * 30); ctx.stroke(); }
-    ctx.globalAlpha = 1;
-    if (sm.style === 'layer' && !blend?.colors?.length) {
-      ctx.globalAlpha = 0.5; ctx.fillStyle = '#ffd99c';
-      for (let x = 0; x < w; x += 4) { const y = h * 0.5 + Math.sin(x * 0.03) * 16 + Math.sin(x * 0.011) * 10; ctx.fillRect(x, y, 4, 22); }
-      ctx.globalAlpha = 1;
-    }
-    // fruit bits
-    const fleck = (n, color, rx, ry, a = 1) => { ctx.fillStyle = color; ctx.globalAlpha = a; for (let i = 0; i < n; i++) { const x = (i * 9301 + 49297) % 233280 / 233280 * w, y = (i * 4096 + 150889) % 714025 / 714025 * h * 0.94; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, i, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; };
-    if (sm.style === 'seed' || sm.style === 'layer') fleck(160, sm.fleck, 2.4, 1.6, 0.55);
-    if (sm.style === 'fleck') fleck(120, sm.fleck, 1.6, 1.2, 0.45);
-    if (sm.style === 'skin') { fleck(90, sm.fleck, 4, 2.5, 0.35); fleck(60, '#ffffff', 2, 2, 0.35); }
-    fleck(70, '#ffffff', 5, 3, 0.18);
-    // foamy band at the very top
-    const f = ctx.createLinearGradient(0, 0, 0, h * 0.08); f.addColorStop(0, 'rgba(255,255,255,0.65)'); f.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = f; ctx.fillRect(0, 0, w, h * 0.08);
-  });
+// Three-colour marble: domain-warped noise, same look as the blender's shader.
+// Returns colour(x, y, z) → [r, g, b]; the cup wall and the drink's surface sample the same volume, so they meet.
+function marble(cols) {
+  const rgb = cols.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
+  const rnd = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const fade = t => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
+  const step = (a, b, x) => fade(Math.min(1, Math.max(0, (x - a) / (b - a))));
+  const noise = (x, y, z) => {
+    const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), u = fade(x - X), v = fade(y - Y), w = fade(z - Z), k = (a, b, c) => rnd(X + a, Y + b, Z + c);
+    return mix(mix(mix(k(0, 0, 0), k(1, 0, 0), u), mix(k(0, 1, 0), k(1, 1, 0), u), v), mix(mix(k(0, 0, 1), k(1, 0, 1), u), mix(k(0, 1, 1), k(1, 1, 1), u), v), w);
+  };
+  return (x, y, z) => {
+    const warp = o => (noise(x * 1.3 + o, y * 1.3 + o * 0.7, z * 1.3 + o * 1.3) - 0.5) * 2.3, wx = warp(13), wy = warp(29), wz = warp(7);
+    const X = x + wx, Y = y + wy, Z = z + wz;
+    const banana = step(-0.05, 0.05, noise(X * 1.25 + 31, Y * 1.25 + 31, Z * 1.25 + 31) - 0.49);
+    const milk = (1 - step(0.03, 0.12, Math.abs(noise(X * 1.15 + 11, Y * 1.15 + 11, Z * 1.15 + 11) - 0.5))) * 0.92;
+    return [0, 1, 2].map(k => mix(mix(rgb[0][k], rgb[1][k], banana), rgb[2][k], milk));
+  };
+}
+const MARBLE = { r: 1.05, h: 2.5, twist: 2 }, TOP_DROP = 0.03;
+const drinks = new Map();
+// Pours the drink's colours into a buildLiquid() mesh. Textures are slow to draw, so each blend is kept.
+export function paintLiquid(liquid, sm, blend) {
+  const c = blend?.colors || [], cols = [c[0] || sm.base, c[1] || sm.deep, c[2] || sm.top], key = cols.join();
+  if (!drinks.has(key)) {
+    const at = marble(cols), fill = (W, H, colour) => {
+      const t = canvasTexture(W, H, ctx => {
+        const im = ctx.createImageData(W, H);
+        for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const p = colour((i + 0.5) / W, 1 - (j + 0.5) / H); im.data.set([p[0], p[1], p[2], 255], (j * W + i) * 4); }
+        ctx.putImageData(im, 0, 0);
+      });
+      t.userData.shared = true; return t;
+    };
+    const wall = fill(384, 192, (u, v) => { const a = u * Math.PI * 2 + v * MARBLE.twist; return at(Math.cos(a) * MARBLE.r, v * MARBLE.h, Math.sin(a) * MARBLE.r); });
+    // Surface: stirred, so the ribbons curl towards the middle, and a little milkier there.
+    const vTop = 1 - TOP_DROP / (CUP.liquid - CUP.floor), milk = [1, 3, 5].map(i => parseInt(cols[2].slice(i, i + 2), 16));
+    const top = fill(192, 192, (u, v) => {
+      const x = u * 2 - 1, z = v * 2 - 1, r = Math.min(1, Math.hypot(x, z)), a = Math.atan2(x, z) + vTop * MARBLE.twist + 3.4 * (1 - r) ** 1.3, soft = 0.12 + 0.2 * (1 - r);
+      return at(Math.cos(a) * MARBLE.r * r, vTop * MARBLE.h, Math.sin(a) * MARBLE.r * r).map((p, k) => p + (milk[k] - p) * soft);
+    });
+    drinks.set(key, { wall, top });
+  }
+  const d = drinks.get(key), top = liquid.getObjectByName('surface');
+  liquid.material.map = d.wall; top.material.map = d.top; liquid.material.needsUpdate = top.material.needsUpdate = true;
+}
+
+// The drink's surface: a soft mound with a stirred swirl, highest point at 0 and TOP_DROP lower at the glass.
+function surfaceGeometry(R) {
+  const rings = 26, segs = 72, pos = [], uv = [], idx = [];
+  for (let i = 0; i <= rings; i++) for (let s = 0; s <= segs; s++) {
+    const r = i / rings, a = s / segs * Math.PI * 2, x = Math.sin(a) * r, z = Math.cos(a) * r;
+    const swirl = Math.sin(a * 2 + 3.4 * 2 * (1 - r) ** 1.3 + r * 5) * 0.011 * Math.sin(Math.PI * r);
+    pos.push(x * R, -TOP_DROP * r ** 4 - 0.011 * Math.sin(Math.PI * r) + swirl, z * R); uv.push((x + 1) / 2, (z + 1) / 2);
+    if (i < rings && s < segs) { const o = i * (segs + 1) + s; idx.push(o, o + segs + 1, o + segs + 2, o, o + segs + 2, o + 1); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
 export function buildLiquid() {
   const pts = [new THREE.Vector2(0.001, CUP.floor)];
-  for (let k = 0; k <= 14; k++) { const y = CUP.floor + (CUP.liquid - CUP.floor) * (k / 14); pts.push(new THREE.Vector2(radiusAt(y) - 0.02, y)); }
-  pts.push(new THREE.Vector2(0.001, CUP.liquid));
+  for (let k = 0; k <= 14; k++) { const y = CUP.floor + (CUP.liquid - TOP_DROP - CUP.floor) * (k / 14); pts.push(new THREE.Vector2(radiusAt(y) - 0.02, y)); }
   const geo = new THREE.LatheGeometry(pts, 64);
   // remap v so the texture runs bottom→top along the wall
   const uv = geo.attributes.uv, pos = geo.attributes.position;
   for (let i = 0; i < uv.count; i++) uv.setY(i, (pos.getY(i) - CUP.floor) / (CUP.liquid - CUP.floor));
   const mat = new THREE.MeshPhysicalMaterial({ roughness: 0.42, clearcoat: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#ffffff'), emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.0 });
   const m = new THREE.Mesh(geo, mat); m.name = 'liquid'; m.receiveShadow = true;
+  const top = new THREE.Mesh(surfaceGeometry(radiusAt(CUP.liquid - TOP_DROP) - 0.02), mat.clone()); top.name = 'surface'; top.position.y = CUP.liquid; top.receiveShadow = true;
+  m.add(top);
   return m;
 }
 
@@ -504,7 +534,7 @@ export function buildShop() {
       ctx.font = '600 26px system-ui, sans-serif'; lines.forEach((l, i) => ctx.fillText(l, x + 125, y + 118 + i * 44));
       ctx.fillStyle = 'rgba(255,255,255,0.6)'; drawHeart(ctx, x + 215, y + 34, 12);
     };
-    board(110, 200, 'SMOOTHIE', ['strawberry', 'banana', 'blueberry', 'berry mix'], '#c8b6f5');
+    board(110, 200, 'SMOOTHIE', ['strawberry', 'banana', 'milk', 'marble'], '#c8b6f5');
     board(w - 360, 200, 'TOPPING', ['whip cream', 'fruits', 'sprinkles', 'syrup'], '#ff9fbf');
     // wainscot
     ctx.fillStyle = '#d9ccff'; ctx.fillRect(0, h * 0.8, w, h * 0.2);

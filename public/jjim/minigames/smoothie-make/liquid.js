@@ -2,7 +2,7 @@
 // vertex above the world-space surface height is pressed down onto it, so the
 // surface stays level when the jar tilts and the visible volume is exact for
 // an upright vessel. The fragment shader draws fruit flecks that fade as the
-// mix gets smooth, a creamy swirl, froth on top and soft clay-like shading.
+// mix gets smooth, a three-colour marble, a creamy swirl, froth on top and soft clay-like shading.
 import * as THREE from 'three';
 
 const vertexShader = /* glsl */`
@@ -33,6 +33,7 @@ void main() {
 
 const fragmentShader = /* glsl */`
 uniform vec3 uColor, uF1, uF2, uF3, uAxis;
+uniform float uMarble;
 uniform float uSmooth, uFoam, uTime, uSpin, uOpacity, uStream;
 varying vec3 vWorld, vNormal, vLocal;
 varying float vTop;
@@ -59,6 +60,19 @@ void main() {
   // Creamy marbling once it is smooth.
   float swirl = sin(atan(p.z, p.x) * 3.0 + p.y * 10.0 + n1 * 5.0);
   col *= 1.0 + 0.04 * swirl * uSmooth;
+  if (uMarble > 0.0) {
+    // Three ribbons (uF1 / uF2 / uF3) folded into each other; they never blend to one colour.
+    vec3 q = p * vec3(2.7, 2.5, 2.7);
+    float tw = p.y * 2.2; q.xz = mat2(cos(tw), -sin(tw), sin(tw), cos(tw)) * q.xz;
+    vec3 wv = vec3(noise(q * 1.3 + 3.1), noise(q * 1.3 + 9.7), noise(q * 1.3 + 17.0)) - 0.5;
+    q += wv * 2.0;
+    float a = noise(q * 1.15 + 1.7), b = noise(q * 1.25 + 31.0);
+    vec3 m3 = mix(uF1, uF2, smoothstep(-0.05, 0.05, b - 0.49));
+    float w = 1.0 - smoothstep(0.03, 0.12, abs(a - 0.5));
+    m3 = mix(m3, uF3, w * 0.92);
+    m3 = mix(m3, mix(uF1, uF2, 0.35), 0.10);
+    col = mix(col, m3, uMarble);
+  }
   // Froth: lighter micro-bubbles on the surface.
   float froth = vTop * uFoam * (0.35 + 0.65 * smoothstep(0.35, 0.75, n2));
   col = mix(col, vec3(1.0, 0.985, 0.97), froth * 0.45);
@@ -67,7 +81,7 @@ void main() {
   float diff = max(dot(n, L), 0.0);
   float rim = pow(1.0 - abs(dot(n, V)), 2.2);
   vec3 H = normalize(L + V);
-  vec3 lit = col * (0.66 + 0.3 * diff) + vec3(rim * 0.06);
+  vec3 lit = col * (0.66 + 0.3 * diff + 0.16 * uMarble) + vec3(rim * 0.06);
   lit += vec3(pow(max(dot(n, H), 0.0), 36.0) * (0.1 + 0.1 * vTop));
   gl_FragColor = vec4(lit, uOpacity);
   #include <tonemapping_fragment>
@@ -80,7 +94,7 @@ export function createLiquidMaterial({ stream = false } = {}) {
     vertexShader, fragmentShader, transparent: true, depthWrite: true,
     uniforms: {
       uColor: { value: color() }, uF1: { value: color() }, uF2: { value: color() }, uF3: { value: color() },
-      uSmooth: { value: 1 }, uFoam: { value: 0 }, uTime: { value: 0 }, uSpin: { value: 0 }, uOpacity: { value: 1 },
+      uMarble: { value: 0 }, uSmooth: { value: 1 }, uFoam: { value: 0 }, uTime: { value: 0 }, uSpin: { value: 0 }, uOpacity: { value: 1 },
       uSurfaceY: { value: 0 }, uVortex: { value: 0 }, uRadius: { value: 0.6 }, uAxis: { value: new THREE.Vector3() }, uStream: { value: stream ? 1 : 0 }
     }
   });

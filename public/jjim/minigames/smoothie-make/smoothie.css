@@ -38,13 +38,6 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-user-select: no
 /* Bottom dock items */
 [data-dock] { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(14px + var(--safe-b)); width: min(560px, calc(100% - 24px)); }
 .sheet { padding: 14px; border-radius: 26px; background: var(--glass); border: 1px solid var(--edge); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: var(--shadow); }
-.recipes { display: grid; gap: 8px; }
-.recipe { display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto auto; column-gap: 12px; text-align: left; padding: 10px 14px 10px 10px; border-radius: 20px; border: 1px solid rgba(255,255,255,.95); background: linear-gradient(120deg, color-mix(in srgb, var(--tone) 34%, #fff), #fffaf6 70%); box-shadow: 0 4px 14px rgba(170, 120, 150, .12); transition: transform .15s; }
-.recipe:active { transform: scale(.98); }
-.recipe .swatch { grid-row: 1 / 4; align-self: center; width: 52px; height: 52px; border-radius: 18px 18px 22px 22px; background: radial-gradient(circle at 35% 30%, #fff8 0 18%, transparent 19%), var(--tone); box-shadow: inset 0 -6px 0 rgba(0,0,0,.05), 0 0 0 3px #fff; }
-.recipe strong { font-size: 16px; }
-.recipe small { font-size: 12px; color: var(--cocoa-soft); }
-.recipe .needs-line { font-size: 11.5px; color: var(--cocoa); opacity: .8; margin-top: 2px; }
 
 .primary { border: 0; padding: 15px 18px; border-radius: 999px; font-weight: 800; font-size: 16px; color: #fff; background: linear-gradient(135deg, #F2A6BC, #C6AEEA); box-shadow: 0 8px 22px rgba(214, 140, 180, .35), inset 0 1px 0 rgba(255,255,255,.6); text-shadow: 0 1px 2px rgba(150, 90, 120, .25); }
 #next { animation: bob 1.4s ease-in-out infinite; }
@@ -105,9 +98,6 @@ details pre { max-height: 140px; overflow: auto; background: #fff; border-radius
 
 #app[data-step="finish"] .instruction { display: none; }
 @media (min-width: 860px) {
-  .sheet .recipes { grid-template-columns: repeat(3, 1fr); }
-  .recipe { grid-template-columns: 1fr; grid-template-rows: auto; justify-items: center; text-align: center; row-gap: 3px; padding: 14px; }
-  .recipe .swatch { grid-row: auto; }
   .result { left: auto; right: 24px; transform: none; bottom: 24px; width: 360px; }
 }
 @media (prefers-reduced-motion: reduce) { #next { animation: none; } }

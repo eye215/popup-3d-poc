@@ -12,17 +12,14 @@ export const RESULT_VERSION = 1;
 export const INGREDIENTS = {
   strawberry: { name: '딸기', unit: '개', color: '#F3ADC1', kind: 'fruit', model: 'strawberry', perDrop: 1, weight: 1, volume: 0.07, radius: 0.17, max: 6, sound: 'pop' },
   banana: { name: '바나나', unit: '개', color: '#F8DDA1', kind: 'fruit', model: 'banana', perDrop: 1, weight: 1.1, volume: 0.09, radius: 0.2, max: 4, sound: 'pop' },
-  blueberry: { name: '블루베리', unit: '줌', color: '#C7A5DB', kind: 'fruit', model: 'blueberry', perDrop: 3, weight: 0.42, volume: 0.03, radius: 0.085, max: 5, sound: 'pop' },
-  milk: { name: '우유', unit: '팩', color: '#FFF1E4', kind: 'liquid', model: 'milk', perDrop: 1, weight: 0.35, volume: 0.78, radius: 0, max: 2, sound: 'pour' },
-  ice: { name: '얼음', unit: '개', color: '#FFF6F0', kind: 'ice', model: 'ice', perDrop: 1, weight: 0.1, volume: 0.05, radius: 0.13, max: 4, sound: 'ice' }
+  milk: { name: '우유', unit: '팩', color: '#FFF1E4', kind: 'liquid', model: 'milk', perDrop: 1, weight: 0.35, volume: 0.78, radius: 0, max: 2, sound: 'pour' }
 };
 
 // `needs` counts drops (drags). `perfect` is the gauge window (0..1) where
 // letting go of the blend button scores Perfect.
+// `marble` colours stay as separate ribbons (fruit, fruit, milk) instead of mixing into one colour.
 export const RECIPES = {
-  strawberry: { name: '딸기 스무디', tagline: '새콤달콤 밀키 핑크', needs: { strawberry: 3, milk: 1, ice: 2 }, perfect: [0.62, 0.8], garnish: 'strawberry' },
-  banana: { name: '바나나 스무디', tagline: '부드러운 버터 옐로우', needs: { banana: 2, milk: 1, ice: 2 }, perfect: [0.56, 0.74], garnish: 'banana' },
-  blueberry: { name: '블루베리 스무디', tagline: '몽글몽글 소프트 라벤더', needs: { blueberry: 2, milk: 1, ice: 2 }, perfect: [0.66, 0.84], garnish: 'blueberry' }
+  ttalba: { name: '딸바 스무디', tagline: '딸기 · 바나나 · 우유 3색 마블', needs: { strawberry: 3, banana: 2, milk: 1 }, perfect: [0.56, 0.74], marble: ['#FF93AF', '#FFDC6B', '#FFF6EE'] }
 };
 
 // Seconds of holding to go from 0 to 100 %.
@@ -118,11 +115,11 @@ export function buildResult({ recipeId, recipe = RECIPES[recipeId], contents, dr
     blend: { progress: +progress.toFixed(3), perfectZone: recipe.perfect.slice() },
     color: mixColor(contents),
     flecks: fleckColors(contents),
+    marble: recipe.marble,
     texture,
     ingredients: Object.entries(drops).filter(([, n]) => n > 0).map(([id, n]) => ({ id, name: INGREDIENTS[id]?.name || id, drops: n, pieces: contents[id] || 0 })),
     extras: Object.keys(drops).filter(id => drops[id] > 0 && !(id in recipe.needs)),
     cup: { id: cupId, fill: +cupFill.toFixed(3) },
-    garnishHint: recipe.garnish,
     createdAt: now.toISOString()
   };
 }
