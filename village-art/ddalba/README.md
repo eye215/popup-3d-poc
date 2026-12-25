@@ -10,7 +10,7 @@
 | `patch5.py` | 버튼 정리: 지도, 꾸미기, 설정, 모션, 달리기 |
 | `patch6.py` | LANEIGE 인트로 연결. 인트로 화면은 `public/jjim/minigames/smoothie-experience/`에 있음 |
 | `patch7.py` | 소품 따로 입히기, 꾸미기 카드 그림 |
-| `wear/` | 소품 모델을 `wear-5.js`로 만드는 스크립트 기록. `build.sh`는 `wear-5.js`를 다시 만들지 않음 |
+| `wear/` | 소품 모델을 `wear-6.js`로 만드는 스크립트 기록. `build.sh`는 `wear-6.js`를 다시 만들지 않음 |
 | `wear/braidfix.py`, `wear/cut.py`, `wear/mask.py` | 땋은 머리의 리본 밑 구멍 메우기, 안대를 원본 프릴 그대로 만들어 앞머리에 얹기 (`gen.py` 다음에 돌림) |
 | `wear/hood.py` | 별 후드와 프릴 치마를 원본 주름, 이음선 그대로 만들기 (`mask.py` 다음에 돌림) |
 | `wear/pajama.py`, `wear/boots.py`, `wear/pajama_small.py` | 파자마 세트와 하트 부츠를 원본 모양대로 색을 나누고 가볍게 줄이기 (`gen.py` 전에 돌림) |
