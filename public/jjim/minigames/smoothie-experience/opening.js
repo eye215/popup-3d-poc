@@ -4,11 +4,11 @@ import { createSounds } from '../common/audio.js?v=mg-1';
 import { createCharacterKit, loadPlushModel } from '../../character.js?v=rpg-60';
 import { loadTowelProps } from '../../props.js?v=rpg-60';
 import { outfitColors } from '../../outfit.js?v=rpg-60';
-import { createSky, HOLD } from './sky.js?v=op-3';
-import { loadArt, OPENED } from './papers.js?v=op-3';
-import { loadBrand } from './brand.js?v=op-3';
-import { createRoom } from './room.js?v=op-3';
-import { CHOICES, DEFAULT_LOOK, loadLook, saveLook, randomLook } from './look.js?v=op-3';
+import { createSky, HOLD } from './sky.js?v=op-4';
+import { loadArt, OPENED } from './papers.js?v=op-4';
+import { loadBrand } from './brand.js?v=op-4';
+import { createRoom } from './room.js?v=op-4';
+import { CHOICES, DEFAULT_LOOK, loadLook, saveLook, randomLook } from './look.js?v=op-4';
 
 const NEXT = '../harvest/?flow=smoothie';
 const $ = s => document.querySelector(s), app = $('#app'), stageEl = $('#stage'), mist = $('#mist');
@@ -18,14 +18,14 @@ const clamp = THREE.MathUtils.clamp;
 function fail(error) { console.error(error); $('#skip').hidden = true; $('#look').hidden = true; mist.style.opacity = 0; $('#fallback').hidden = false; }
 
 // The papers are printed with these fonts, the artwork and the logo, so wait for them (but not for long on a bad line).
-const fonts = Promise.all([document.fonts.load('40px "Gowun Batang"', '초대'), document.fonts.load('300 40px "Jost"', 'L'), loadBrand(), ...['400', 'italic 400', '700'].map(f => document.fonts.load(f + ' 40px "Libre Caslon Text"', 'V')), loadArt()]).catch(() => {});
+const fonts = Promise.all([document.fonts.load('500 40px "Noto Serif KR"', '초대'), document.fonts.load('400 40px "Jost"', 'L'), loadBrand(), ...['600', 'italic 500'].map(f => document.fonts.load(f + ' 40px "Newsreader"', 'V')), loadArt()]).catch(() => {});
 Promise.race([fonts, new Promise(r => setTimeout(r, 6000))]).then(start).catch(fail);
 
 function start() {
   const { renderer } = createWorld(stageEl), canvas = renderer.domElement;
   const sounds = createSounds(), room = createRoom(renderer);
   const skipFilm = new URLSearchParams(location.search).get('intro') === '0';
-  const sky = skipFilm ? null : createSky(renderer, stageEl.clientWidth < stageEl.clientHeight);
+  const sky = skipFilm ? null : createSky(renderer, stageEl.clientWidth < stageEl.clientHeight, renderer.getPixelRatio() * Math.min(stageEl.clientWidth * .95, (stageEl.clientHeight - 220) * 1.5) / 1014);
   let look = loadLook() || { ...DEFAULT_LOOK }, character = null, phase = '', clock = 0, landed = false, yaw = 0, yawGoal = 0, drag = null, leaving = false;
 
   // The character loads while the film plays.
@@ -39,7 +39,7 @@ function start() {
   const seal = $('#seal');
   const phases = {
     film() {}, invite() { $('#invite-title').hidden = $('#hint').hidden = seal.hidden = false; },
-    open() { $('#hint').hidden = seal.hidden = true; sounds.pop(1); setTimeout(() => sounds.sparkle(2), still ? 0 : 900); },
+    open() { $('#invite-title').hidden = $('#hint').hidden = seal.hidden = true; sounds.pop(1); setTimeout(() => sounds.sparkle(2), still ? 0 : 900); },
     depart() { $('#depart-box').hidden = $('#invite-title').hidden = $('#hint').hidden = seal.hidden = $('#skip').hidden = true; if (sky) { sounds.plop(); sounds.sparkle(2); } },
     arrive() { landed = false; },
     look() { $('#look').hidden = false; resize(); room.cheer(); }

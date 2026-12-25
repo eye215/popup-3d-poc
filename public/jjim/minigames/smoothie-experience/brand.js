@@ -18,11 +18,11 @@ export async function loadBrand() {
   try { await i.decode(); image = i; } catch (e) { console.warn('Brand logo unavailable, using the typed name', e); }
 }
 // Draws the logo (tinted to `color`) or the typed name, centred on x, y and at most `width` wide.
-export function drawBrand(g, x, y, width, color, weight = 2) {
+export function drawBrand(g, x, y, width, color, weight = 0) {
   if (image) {
     const h = width * image.naturalHeight / image.naturalWidth, c = document.createElement('canvas'); c.width = Math.ceil(width * 2); c.height = Math.ceil(h * 2);
     const k = c.getContext('2d'); k.drawImage(image, 0, 0, c.width, c.height); k.globalCompositeOperation = 'source-in'; k.fillStyle = color; k.fillRect(0, 0, c.width, c.height); g.drawImage(c, x - width / 2, y - h / 2, width, h); return;
   }
-  g.save(); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = color; g.font = '300 100px "Jost", "Pretendard Variable", sans-serif'; g.letterSpacing = '20px';
-  const w = g.measureText(BRAND.name).width - 20, k = width / w; g.translate(x - width / 2, y); g.scale(k, k); g.strokeStyle = color; g.lineWidth = weight; g.strokeText(BRAND.name, 0, 6); g.fillText(BRAND.name, 0, 6); g.restore();
+  g.save(); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = color; g.font = '400 100px "Jost", "Pretendard Variable", sans-serif'; g.letterSpacing = '13px';
+  const w = g.measureText(BRAND.name).width - 13, k = width / w; g.translate(x - width / 2, y); g.scale(k, k); g.strokeStyle = color; g.lineWidth = weight; if (weight) g.strokeText(BRAND.name, 0, 6); g.fillText(BRAND.name, 0, 6); g.restore();
 }

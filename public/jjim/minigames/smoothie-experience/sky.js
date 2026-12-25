@@ -2,16 +2,16 @@
 // invitation falls through the clouds and turns to the viewer. It then waits for its seal to be pressed.
 // Everything is a function of the time `t` (and of `open`, the seconds since the seal was pressed).
 import { ease } from '../common/style.js?v=mg-1';
-import { THREE, clamp, lerp, smooth, random, cloudAtlas, createClouds, environment, gradientTexture, strawberry, banana, GOLD, IVORY } from './kit.js?v=op-3';
-import { createPlane } from './plane.js?v=op-3';
-import { createFolder, FOLDER, OPENED } from './papers.js?v=op-3';
+import { THREE, clamp, lerp, smooth, random, cloudAtlas, createClouds, environment, gradientTexture, strawberry, banana, GOLD, IVORY } from './kit.js?v=op-4';
+import { createPlane } from './plane.js?v=op-4';
+import { createFolder, FOLDER, OPENED } from './papers.js?v=op-4';
 
 const DROP = 3.1, LAND = 6.3; // the hatch lets go; the invitation faces the viewer
 export const HOLD = 6.7;      // everything is at rest
 const DECK = -6, END = -34, DIST = 7;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-export function createSky(renderer, big) {
+export function createSky(renderer, big, density) {
   const rnd = random(11), scene = new THREE.Scene();
   scene.environment = environment(renderer, ['#C3CDEB', '#FFE9DE', '#EBC9D2'], [[9, 6, 8, 9, 6, '#FFF3E2', 8], [-10, 7, 2, 6, 8, '#FFE3E6', 5], [2, 14, -4, 14, 5, '#EAF0FF', 4]]); scene.environmentIntensity = .85;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 40), new THREE.MeshBasicMaterial({ map: gradientTexture([[0, '#8FA6D4'], [.3, '#AEBBE0'], [.41, '#D2C6E0'], [.475, '#F2D3D6'], [.51, '#FCE7D8'], [.56, '#F6DAD8'], [.75, '#DCC6DC'], [1, '#B9B2D6']]), side: THREE.BackSide, depthWrite: false, toneMapped: false })); dome.renderOrder = -10; scene.add(dome);
@@ -30,7 +30,7 @@ export function createSky(renderer, big) {
   const wisps = createClouds(atlas, Array.from({ length: 9 }, (_, i) => [(i % 2 ? 1 : -1) * (1.6 + rnd() * 1.6), lerp(DECK - 2, END + 9, i / 8), 2.2 + rnd() * 1.8, 3.6 + rnd() * 2, .1]), { near: 1.8 }); wisps.renderOrder = 8; scene.add(wisps);
 
   const plane = createPlane(); plane.root.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); scene.add(plane.root);
-  const folder = createFolder(big); scene.add(folder);
+  const folder = createFolder(big, density); scene.add(folder);
   const fruits = Array.from({ length: 7 }, (_, i) => { const g = i % 3 === 1 ? banana() : strawberry(), a = i / 7 * Math.PI * 2 + .3, c = Math.cos(a); scene.add(g); return { g, size: i % 3 === 1 ? .42 : .42, delay: .12 + rnd() * .7, x: Math.abs(c) < .55 ? Math.sign(c) * .8 : c, y: Math.sin(a), z: -1 - rnd() * 1.4, spin: V(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1), ph: rnd() * 6 }; });
   const o = new THREE.Object3D(), N = 44, flecks = new THREE.InstancedMesh(new THREE.PlaneGeometry(.05, .05), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .2, metalness: .9 }), N), fd = Array.from({ length: N }, (_, i) => { flecks.setColorAt(i, new THREE.Color([GOLD, IVORY, '#E7B9BF', GOLD][i % 4])); return { x: (rnd() - .5) * 8, y: (rnd() - .5) * 11, z: -3 + rnd() * 2.2, d: rnd(), ph: rnd() * 6 }; }); flecks.frustumCulled = false; scene.add(flecks);
 

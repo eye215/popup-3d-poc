@@ -1,6 +1,6 @@
 // The brand's plane: a full airliner, lofted from cross sections, with painted livery and glossy lacquer. Nose at +x.
-import { THREE, clamp, lerp, smooth, canvasTexture, DEEP, GOLD } from './kit.js?v=op-3';
-import { drawBrand } from './brand.js?v=op-3';
+import { THREE, clamp, lerp, smooth, canvasTexture, DEEP, GOLD } from './kit.js?v=op-4';
+import { drawBrand } from './brand.js?v=op-4';
 
 const L = 7, NOSE = 3.4, R = .47;
 const profile = x => { // radius and centre height along the hull

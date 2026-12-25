@@ -2,10 +2,10 @@
 // swing up; the boarding pass sits in the pocket below. The watercolour is `art/*.webp` (the supplied design
 // without lettering); every word is drawn on top from brand.js, so it can be changed without new artwork.
 import { ease } from '../common/style.js?v=mg-1';
-import { THREE, canvasTexture, random, clamp, lerp } from './kit.js?v=op-3';
-import { BRAND, INVITE, drawBrand } from './brand.js?v=op-3';
+import { THREE, canvasTexture, random, clamp, lerp } from './kit.js?v=op-4';
+import { BRAND, INVITE, drawBrand } from './brand.js?v=op-4';
 
-const BROWN = '#74392A', SERIF = '"Libre Caslon Text", "Gowun Batang", serif', KO = '"Gowun Batang", serif';
+const BROWN = '#64291A', SERIF = '"Newsreader", "Noto Serif KR", serif', KO = '"Noto Serif KR", serif';
 const PX = 1014, FH = 324, U = 2.4 / PX;                       // the artwork's pixels → world units
 export const FOLDER = { w: PX * U, h: FH * U }, OPENED = 2.1; // seconds from pressing the seal to all at rest
 const TICKET = big => ({ w: 922, h: big ? 299 : 245 });
@@ -13,10 +13,10 @@ const TICKET = big => ({ w: 922, h: big ? 299 : 245 });
 const EDGE = [50, 45, 41, 36, 32, 29, 26, 23, 21, 19, 17, 15, 14, 13, 12, 11, 11, 11, 10, 10, 11, 11, 12, 13, 14, 15, 16, 18, 20, 23, 25, 28, 31, 34, 38, 52, 66, 73, 76, 77, 76, 71, 63, 48, 37, 34, 30, 28, 25, 22, 20, 18, 16, 15, 14, 12, 12, 11, 11, 11, 11, 11, 12, 13, 14, 15, 16, 18, 19, 22, 23, 26, 28, 31, 34, 38, 42, 46, 50];
 
 const art = {};
-export const loadArt = () => Promise.all(['cover', 'inner', 'pocket'].map(async n => { const i = new Image(); i.src = new URL(`art/${n}.webp?v=op-3`, import.meta.url).href; try { await i.decode(); art[n] = i; } catch (e) { console.warn(`Invitation artwork ${n} unavailable`, e); } }));
+export const loadArt = () => Promise.all(['cover', 'inner', 'pocket'].map(async n => { const i = new Image(); i.src = new URL(`art/${n}.webp?v=op-4`, import.meta.url).href; try { await i.decode(); art[n] = i; } catch (e) { console.warn(`Invitation artwork ${n} unavailable`, e); } }));
 const paint = (g, name, w, h) => { g.fillStyle = '#FBE3E0'; g.fillRect(0, 0, w, h); if (art[name]) g.drawImage(art[name], 0, 0, w, h); };
 
-function words(g, s, x, y, size, { font = SERIF, weight = 700, italic = false, align = 'center', gap = 0, color = BROWN, max = 0 } = {}) {
+function words(g, s, x, y, size, { font = SERIF, weight = 600, italic = false, align = 'center', gap = 0, color = BROWN, max = 0 } = {}) {
   g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = `${italic ? 'italic ' : ''}${weight} ${size}px ${font}`; g.letterSpacing = `${gap}px`; g.fillStyle = color;
   const w = g.measureText(s).width - gap, k = max && w > max ? max / w : 1; g.save(); g.translate(x - (align === 'center' ? w * k / 2 : 0), y); g.scale(k, k); g.fillText(s, 0, 0); g.restore(); return w * k;
 }
@@ -28,33 +28,35 @@ const plane2d = (g, x, y, s) => { g.fillStyle = BROWN; g.beginPath(); PLANE.forE
 
 let grain = null;
 const bump = () => grain ||= (() => { const t = canvasTexture(256, 256, (g, w) => { const d = g.createImageData(w, w), r = random(9); for (let i = 0; i < d.data.length; i += 4) { const v = 120 + r() * 30; d.data.set([v, v, v, 255], i); } g.putImageData(d, 0, 0); }, false); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
-// Paper shows the artwork's own colours: no tone mapping, and part of the print is emitted.
-const paper = map => new THREE.MeshStandardMaterial({ map, color: '#8F969C', toneMapped: false, roughness: .8, bumpMap: bump(), bumpScale: .2, emissive: '#fff', emissiveMap: map, emissiveIntensity: .5 });
-// `draw` works in artwork pixels, `w`×`h`; the canvas is twice as fine.
-const printed = (w, h, draw) => paper(canvasTexture(w * 2, h * 2, g => { g.scale(2, 2); draw(g); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3; g.strokeRect(0, 0, w, h); }));
+// Paper shows the artwork's own colours: no tone mapping or gloss, and part of the print is emitted.
+const paper = map => new THREE.MeshPhysicalMaterial({ map, specularIntensity: 0, color: '#969DA3', toneMapped: false, roughness: .8, bumpMap: bump(), bumpScale: .2, emissive: '#fff', emissiveMap: map, emissiveIntensity: .5 });
+// `draw` works in artwork pixels, `w`×`h`; `fine` = canvas pixels per artwork pixel, set to the size on screen
+// so small lettering is not blurred by scaling.
+let fine = 2;
+const printed = (w, h, draw) => paper(canvasTexture(Math.round(w * fine), Math.round(h * fine), g => { g.scale(fine, fine); draw(g); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3; g.strokeRect(0, 0, w, h); }));
 
 function drawCover(g, big) {
   g.save(); g.scale(PX / 931, FH / 297); paint(g, 'cover', 931, 297);
   g.strokeStyle = BROWN; g.lineWidth = 1.7; g.beginPath(); g.moveTo(262, 178); g.bezierCurveTo(400, 226, 560, 222, 651, 153); g.stroke();
-  const x = 484, a = big ? 26 : 20, y = big ? 58 : 60, w = words(g, INVITE.top, x, y, a, { weight: 400, gap: a * .2, max: 330 }) / 2 + 20;
+  const x = 478, a = big ? 25 : 20, y = big ? 58 : 60, w = words(g, INVITE.top, x, y, a, { gap: a * .22, max: 330 }) / 2 + 20;
   if (!big) { line(g, x - w - 28, y - 7, x - w, y - 7); line(g, x + w, y - 7, x + w + 28, y - 7); }
-  words(g, INVITE.title, x, big ? 135 : 134, big ? 86 : 80, { italic: true, weight: 400, gap: 7, max: 300 }); words(g, INVITE.kind, x - 10, big ? 176 : 170, big ? 24 : 20, { weight: 400, gap: big ? 2 : 4, max: 296 });
+  words(g, INVITE.title, x, big ? 134 : 133, big ? 94 : 88, { italic: true, weight: 500, gap: 9, max: 300 }); words(g, INVITE.kind, x - 10, big ? 176 : 170, big ? 23 : 20, { gap: big ? 3 : 4, max: 300 });
   g.restore();
 }
 function drawInner(g, big) {
   paint(g, 'inner', PX, FH); star(g, PX / 2, big ? 42 : 50, 17);
-  words(g, INVITE.greeting, PX / 2, big ? 132 : 128, big ? 76 : 62, { italic: true, weight: 400, max: 520 }); words(g, INVITE.message, PX / 2, big ? 194 : 180, big ? 42 : 33, { font: KO, weight: 400, max: 560 });
-  if (BRAND.product) words(g, BRAND.product, PX / 2, big ? 242 : 222, big ? 34 : 26, { font: KO, weight: 400, max: 480 });
+  words(g, INVITE.greeting, PX / 2, big ? 132 : 128, big ? 86 : 74, { italic: true, weight: 500, gap: -.6, max: 520 }); words(g, INVITE.message, PX / 2, big ? 194 : 180, big ? 39 : 31, { font: KO, weight: 500, gap: -.8, max: 560 });
+  if (BRAND.product) words(g, BRAND.product, PX / 2, big ? 242 : 222, big ? 34 : 26, { font: KO, weight: 500, max: 480 });
 }
 function drawTicket(g, big) {
-  const { w, h } = TICKET(big), f = INVITE, small = big ? 21 : 14, head = big ? 58 : 52; g.fillStyle = '#FEEEE9'; g.fillRect(0, 0, w, h); g.fillStyle = '#FBC3CE'; g.fillRect(0, 0, w, head);
-  const field = (label, value, x, y, size, max) => { words(g, label, x, y, small, { weight: 400, gap: small * .1, align: 'left' }); words(g, value, x, y + size * 1.12 + (big ? 3 : 6), size, { align: 'left', gap: .5, max }); };
+  const { w, h } = TICKET(big), f = INVITE, small = big ? 20 : 14, head = big ? 58 : 52; g.fillStyle = '#FEEEE9'; g.fillRect(0, 0, w, h); g.fillStyle = '#FBC3CE'; g.fillRect(0, 0, w, head);
+  const field = (label, value, x, y, size, max) => { words(g, label, x, y, small, { gap: small * .12, align: 'left' }); words(g, value, x, y + size * 1.12 + (big ? 3 : 6), size, { align: 'left', gap: .5, max }); };
   const arrow = (x, y, s) => { line(g, x, y, x + s, y, 3); g.beginPath(); g.moveTo(x + s * .66, y - s * .3); g.lineTo(x + s, y); g.lineTo(x + s * .66, y + s * .3); g.stroke(); };
-  drawBrand(g, big ? 152 : 132, head / 2, big ? 200 : 152, BROWN, 6);
-  words(g, f.pass, big ? 330 : 417, head / 2 + (big ? 9 : 6), big ? 27 : 17, { gap: big ? 2 : 3, align: 'left', weight: 400, max: 420 }); if (!big) line(g, 688, 27, 806, 27); plane2d(g, big ? 830 : 838, head / 2, big ? 30 : 25);
-  if (big) { field(f.fromLabel, f.from, 52, 84, 44, 150); arrow(196, 124, 42); field(f.toLabel, f.to, 268, 84, 44, 520); line(g, 52, 153, 770, 153, 1); [[f.flightLabel, f.flight, 52], [f.dateLabel, f.date, 268], [f.seatLabel, f.seat, 600]].forEach(([a, b, x]) => field(a, b, x, 178, 36, 300)); }
+  drawBrand(g, big ? 140 : 132, head / 2, big ? 176 : 150, BROWN, 3);
+  words(g, f.pass, big ? 330 : 417, head / 2 + (big ? 9 : 6), big ? 25 : 18, { gap: big ? 3 : 3, align: 'left', max: 420 }); if (!big) line(g, 688, 27, 806, 27); plane2d(g, big ? 830 : 838, head / 2, big ? 30 : 25);
+  if (big) { field(f.fromLabel, f.from, 52, 84, 43, 150); arrow(190, 120, 40); field(f.toLabel, f.to, 268, 84, 43, 520); line(g, 52, 150, 770, 150, 1); [[f.flightLabel, f.flight, 52], [f.dateLabel, f.date, 268], [f.seatLabel, f.seat, 600]].forEach(([a, b, x]) => field(a, b, x, 180, 36, 300)); }
   else {
-    field(f.fromLabel, f.from, 57, 91, 27, 80); arrow(156, 116, 32); words(g, f.toLabel, 225, 91, 14, { weight: 400, gap: 1.4, align: 'left' });
+    field(f.fromLabel, f.from, 57, 91, 27, 80); arrow(156, 116, 32); words(g, f.toLabel, 225, 91, 14, { gap: 1.4, align: 'left' });
     const cut = f.to.indexOf(' '), parts = cut > 0 ? [f.to.slice(0, cut), f.to.slice(cut + 1)] : [f.to]; parts.forEach((s, i) => words(g, s, 284, (parts.length > 1 ? 118 : 127) + i * 26, 25, { gap: 1, max: 140 }));
     for (const x of [386, 530, 722]) line(g, x, 80, x, 142, 1); field(f.flightLabel, f.flight, 420, 91, 25, 100); field(f.dateLabel, f.date, 562, 91, 25, 150); field(f.seatLabel, f.seat, 755, 91, 25, 80);
   }
@@ -83,7 +85,8 @@ function createCord(h) {
 }
 
 // Origin = middle of the closed card. `big` uses larger lettering for narrow screens.
-export function createFolder(big) {
+export function createFolder(big, density = 2) {
+  fine = clamp(density, 1, 2.5);
   const { h } = FOLDER, g = new THREE.Group(), blush = new THREE.MeshStandardMaterial({ color: '#F7CBD0', roughness: .6 });
   const slab = (z, parent, y = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(FOLDER.w, h, .012), blush); m.position.set(0, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); };
   slab(-.007, g); const bed = piece(box(PX, FH), PX, FH, paper(canvasTexture(64, 64, (c, w) => { c.fillStyle = '#FCEAE5'; c.fillRect(0, 0, w, w); }))); g.add(bed);
@@ -98,7 +101,7 @@ export function createFolder(big) {
 
   const SX = (200 / 931 - .5) * FOLDER.w, SY = (.5 - 164 / 297) * h, tie = new THREE.Group(), seal = createSeal(), cord = createCord(h); seal.position.set(SX, SY, .068); cord.position.set(SX, 0, .042); tie.add(cord, seal); g.add(tie);
 
-  const ink = canvasTexture(512, 512, (c, w) => { const col = '#A8455C'; c.translate(w / 2, w / 2); c.rotate(-.2); c.strokeStyle = col; c.lineWidth = 9; c.beginPath(); c.arc(0, 0, 226, 0, 7); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 208, 0, 7); c.stroke(); drawBrand(c, 0, -62, 270, col, 5); words(c, '출발', 0, 92, 124, { font: KO, weight: 400, color: col });
+  const ink = canvasTexture(512, 512, (c, w) => { const col = '#A8455C'; c.translate(w / 2, w / 2); c.rotate(-.2); c.strokeStyle = col; c.lineWidth = 9; c.beginPath(); c.arc(0, 0, 226, 0, 7); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 208, 0, 7); c.stroke(); drawBrand(c, 0, -62, 270, col, 5); words(c, '출발', 0, 92, 124, { font: KO, weight: 500, color: col });
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-out'; const q = random(3); for (let i = 0; i < 420; i++) { c.globalAlpha = q() * .7; c.beginPath(); c.arc(q() * w, q() * w, q() * 3.6, 0, 7); c.fill(); } });
   const stamp = new THREE.Mesh(new THREE.PlaneGeometry(.42, .42), new THREE.MeshBasicMaterial({ map: ink, transparent: true, toneMapped: false, depthWrite: false })); stamp.position.set(big ? .58 : .47, big ? .04 : .06, .003); stamp.visible = false; stamp.renderOrder = 5; pass.add(stamp);
 
