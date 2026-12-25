@@ -2,12 +2,39 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FAF6F2">
-<title>딸바 스무디 만들기</title>
-<!-- There is only one smoothie, so nothing to choose: the experience opens on the harvest. -->
-<script>location.replace(new URL('../harvest/?flow=smoothie', location.href).href);</script>
+<meta name="theme-color" content="#F6BFD0">
+<title>딸바 팝업스토어</title>
+<link rel="stylesheet" href="../common/ui.css?v=mg-2">
+<link rel="stylesheet" href="opening.css?v=op-1">
 </head>
-<body><a href="../harvest/?flow=smoothie">딸바 스무디 만들기 시작</a></body>
+<body>
+<!-- Opening: plane drops the invitation and the ticket → they fill the screen → arrival → dress up → harvest.
+     ?intro=0 starts at the dressing room. -->
+<main id="app" class="mg op" data-phase="loading">
+  <div id="stage" class="mg-stage" aria-label="딸바 팝업스토어 인트로 화면"></div>
+  <div id="mist" class="op-mist" aria-hidden="true"></div>
+
+  <button id="skip" class="op-skip" type="button">건너뛰기</button>
+
+  <header class="op-title" id="invite-title" hidden aria-live="polite">
+    <h1>초대장이 도착했어요!</h1>
+    <p>한국행 티켓도 함께 왔어요</p>
+  </header>
+  <div class="op-depart" id="depart-box" hidden><button class="mg-btn" id="depart" type="button">한국으로 출발</button></div>
+
+  <section id="look" class="op-look" hidden aria-labelledby="look-title">
+    <div class="op-look-head"><h2 id="look-title">내 캐릭터 꾸미기</h2><button id="shuffle" class="op-ghost" type="button">랜덤</button></div>
+    <div class="op-row"><span id="l-top">상의</span><div class="op-swatches" id="top" role="group" aria-labelledby="l-top"></div></div>
+    <div class="op-row"><span id="l-bottom">하의</span><div class="op-swatches" id="bottom" role="group" aria-labelledby="l-bottom"></div></div>
+    <div class="op-row"><span id="l-towel">양머리</span><div class="op-swatches" id="towel" role="group" aria-labelledby="l-towel"></div></div>
+    <button class="mg-btn" id="enter" type="button">이 모습으로 입장</button>
+  </section>
+
+  <div id="fallback" class="op-fallback" hidden><p>3D 화면을 열지 못했어요.</p><a class="mg-btn" href="../harvest/?flow=smoothie">바로 시작하기</a></div>
+</main>
+<noscript><a href="../harvest/?flow=smoothie">딸바 스무디 만들기 시작</a></noscript>
+<script type="module" src="./opening.js?v=op-1"></script>
+</body>
 </html>

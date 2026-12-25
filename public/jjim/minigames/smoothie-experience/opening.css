@@ -1,0 +1,40 @@
+/* Opening of the 딸바 popup: intro, invitation, dressing room. Builds on common/ui.css. */
+.op { background: linear-gradient(180deg, #E9B7D6 0%, #F9C6CF 50%, #FFE6C9 100%); }
+.op-mist { position: absolute; inset: 0; background: radial-gradient(90% 60% at 50% 50%, #fff 0%, #FFF6F3 60%, #FFEDEF 100%); opacity: 0; pointer-events: none; }
+.op .mg-stage { touch-action: none; }
+.op[data-phase="look"] .mg-stage { cursor: grab; }
+
+.op-skip { position: absolute; right: 14px; top: calc(12px + env(safe-area-inset-top)); min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; font: inherit; font-size: 14px; font-weight: 800; color: var(--ink); background: rgba(255, 250, 246, .82); box-shadow: var(--shadow); cursor: pointer; z-index: 5; }
+.op-skip:focus-visible, .op-ghost:focus-visible, .op-sw:focus-visible { outline: 3px solid var(--lavender-deep); outline-offset: 2px; }
+
+.op-title { position: absolute; left: 16px; right: 16px; top: calc(66px + env(safe-area-inset-top)); text-align: center; pointer-events: none; animation: op-in .6s cubic-bezier(.2, 1.3, .4, 1) both; }
+.op-title h1 { margin: 0 0 4px; font-size: clamp(26px, 7.4vw, 38px); font-weight: 900; letter-spacing: -.04em; text-wrap: balance; }
+.op-title p { margin: 0; font-size: 15px; font-weight: 700; }
+.op-depart { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 20px calc(26px + env(safe-area-inset-bottom)); display: flex; justify-content: center; animation: op-in .6s .15s cubic-bezier(.2, 1.3, .4, 1) both; }
+.op-depart .mg-btn { max-width: 380px; }
+@keyframes op-in { from { opacity: 0; transform: translateY(22px); } }
+
+.op-look { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 18px calc(20px + env(safe-area-inset-bottom)); border-radius: 30px 30px 0 0; background: rgba(255, 251, 248, .96); box-shadow: 0 -10px 28px rgba(150, 110, 140, .16); animation: op-in .5s cubic-bezier(.2, 1.2, .4, 1) both; }
+.op-look-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.op-look h2 { margin: 0; font-size: 21px; font-weight: 900; letter-spacing: -.03em; }
+.op-ghost { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; font: inherit; font-size: 14px; font-weight: 800; color: var(--ink); background: var(--lavender-light); cursor: pointer; }
+.op-ghost:active { transform: scale(.96); }
+.op-row { display: flex; align-items: center; gap: 8px; }
+.op-row > span { flex: none; width: 46px; font-size: 14px; font-weight: 800; }
+.op-swatches { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; padding: 1px 0; }
+.op-swatches::-webkit-scrollbar { display: none; }
+.op-sw { flex: none; width: 46px; height: 46px; padding: 5px; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.op-sw i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--c); border: 2px solid rgba(107, 79, 99, .16); font-style: normal; font-size: 11px; font-weight: 800; transition: transform .15s; }
+.op-sw[aria-pressed="true"] i { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--berry); transform: scale(.86); }
+.op-look .mg-btn { margin-top: 10px; }
+.op-fallback { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; font-weight: 700; }
+.op-fallback a { display: grid; place-items: center; padding: 0 28px; text-decoration: none; }
+
+@media (min-width: 760px) and (min-aspect-ratio: 1/1) {
+  .op-look { left: auto; right: 32px; bottom: 50%; transform: translateY(50%); width: 380px; border-radius: 30px; padding: 22px; animation: none; }
+  .op-swatches { flex-wrap: wrap; }
+  .op-row { align-items: flex-start; margin-bottom: 6px; } .op-row > span { line-height: 46px; }
+  .op-title { top: 5vh; }
+}
+@media (max-height: 620px) and (orientation: portrait) { .op-title { top: 52px; } .op-look h2 { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { .op-title, .op-depart, .op-look { animation-duration: .01s; animation-delay: 0s; } }
