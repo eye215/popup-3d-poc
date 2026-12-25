@@ -1,7 +1,7 @@
 // The dressing room: a poster-like photo studio in warm ivory, with the brand on the wall.
 import { ease, contactShadow } from '../common/style.js?v=mg-1';
-import { THREE, clamp, canvasTexture, environment, strawberry, banana, IVORY, GOLD } from './kit.js?v=op-8';
-import { drawBrand } from './brand.js?v=op-8';
+import { THREE, clamp, canvasTexture, environment, strawberry, banana, IVORY, GOLD } from './kit.js?v=op-9';
+import { drawBrand } from './brand.js?v=op-9';
 
 export function createRoom(renderer) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#F4E3DD');
