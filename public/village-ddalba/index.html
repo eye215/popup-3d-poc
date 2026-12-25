@@ -33,7 +33,7 @@ button[aria-pressed=true]{background:var(--berry);color:#fff}button:focus-visibl
 <div id="joy" aria-label="이동 조이스틱"><div id="nub"></div></div><div id="me" hidden></div>
 <div id="map" hidden><div><canvas id="mc" width="640" height="640"></canvas><button id="mx">닫기</button></div></div>
 <div id="msg">겨울 마을 준비 중…</div>
-<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-2.js"></script><script src="../village/test.js"></script><script src="mission-5.js"></script><script src="dress-5.js"></script>
+<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-2.js"></script><script src="../village/test.js"></script><script src="mission-5.js"></script><script src="dress-6.js"></script><script src="../village/steps-2.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-3.js"></script>
 <script>{
 const $=i=>document.getElementById(i),cv=$('gl'),gl=cv.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
 const fail=t=>{$('msg').hidden=false;$('msg').textContent=t};
@@ -67,7 +67,7 @@ uniform mat4 vp;out vec3 W,N,C;out vec2 T;out vec3 E;out float G,H;out vec4 B;vo
 void main(){T=uv;B=vec4(p,n.w*127.);E=vec3(0);if(m[3].w>3.)E=p*(m[3].w-4.);else if(abs(m[3].w)>1.5){float b0=n.w*127.;E=vec3(p.xy*0.47582,uv.x>=0.?p.z>0.?1.:0.:(b0<-123.5&&b0>-124.5)||(abs(b0)<.5&&p.y>1.05)?2.:0.);} // purple character: 1 face texture, 2 cup and far eyes
 H=c.a>.1&&c.a<.4?max(0.,-uv.x-1.):-1.;G=c.a>.1&&c.a<.9?1.:0.;vec3 q=p,nn=n.xyz;float ph=m[0].w,am=m[1].w,gv=m[2].w,gt=t.w;if(am+gv>0.){ // am: 0 still, 1 walk, 2 run. gv: 2..3 wave, 4..5 cheer
 float b=n.w*127.,sd=sign(b),ab=abs(b),leg=ab<62.?ab/60.:0.,arm=ab>63.?min(1.,(ab-64.)/60.):0.,wa=min(am,1.),ru=max(am-1.,0.),wave=gv>=2.&&gv<=3.?gv-2.:0.,cheer=gv>=4.&&gv<=5.?gv-4.:0.,bow=gv>=6.?smoothstep(0.,1.,gv-6.):0.,sw=sin(ph);
-if(leg>0.){float a=sw*sd*leg*(.50*wa+.28*ru);bend(q,nn,vec3(0,.57,.12),a,0.);q.y+=leg*max(0.,cos(ph)*sd)*(.05*wa+.09*ru);}
+if(leg>0.){float a=sw*sd*leg*(.50*wa+.28*ru);bend(q,nn,vec3(0,.57,.12),a,0.);q.y+=leg*max(0.,-cos(ph)*sd)*(.05*wa+.09*ru);}
 if(arm>0.&&sd>0.){vec3 sh=vec3(.18,.925,.155),p0=q,n0=nn,cu=vec3(.333,.732,.183),U=vec3(.616,-.779,.113),of=vec3(.03,.05,.10);float up=wave+cheer,wg=sin(gt*9.),k=1.+.25*arm*up;
 float ax=-sw*(.42*wa+.45*ru)*(1.-up)-ru*.35*(1.-up)-2.85*wave-(2.85+.10*wg)*cheer-.30*bow,az=(.24+.22*wg)*wave+.18*cheer-.30*bow;
 vec3 rd=q-sh;float tt=dot(rd,U);rd-=U*tt;q=sh+U*tt*k+rd*mix(1.,mix(.66,1.08,smoothstep(.13,.24,tt)),arm*up);bend(q,nn,sh,arm*ax,arm*az);q+=arm*up*of;
@@ -158,7 +158,7 @@ const skin=[250,226,214],W=[255,255,255,1],dark=[92,48,66];
 const body=[[0,.52,0,.40,.46,.36,...W],[0,1.20,0,.43,.40,.40,...skin],[0,1.55,-.02,.45,.17,.43,...W],[0,1.74,-.02,.07,.08,.07,...W],[-.16,.1,.05,.15,.12,.21,...skin],[.16,.1,.05,.15,.12,.21,...skin],[-.42,.62,.04,.12,.22,.13,...skin],[.42,.62,.04,.12,.22,.13,...skin]];
 const face=[[-.15,1.2,.37,.042,.06,.03,...dark],[.15,1.2,.37,.042,.06,.03,...dark],[-.25,1.08,.32,.07,.045,.04,250,160,176],[.25,1.08,.32,.07,.045,.04,250,160,176]];
 gl.vertexAttrib2f(8,-1,-1); // models without a texture read uv -1
-const CROWD=2100,chBody=load('ChBody',CROWD),chHair=load('ChHair',CROWD),chFar=load('ChFar',CROWD),chHairFar=load('ChHairFar',CROWD),chLong=load('ChHair2',CROWD),chLongFar=load('ChHair2Far',CROWD),chMe=load('ChBody',1),chBraid=load('ChHair3',1),folk=[chBody,chHair,chFar,chHairFar,chLong,chLongFar,chMe,chBraid];
+const CROWD=2100,chBody=load('ChBody',CROWD),chHair=load('ChHair',CROWD),chFar=load('ChFar',CROWD),chHairFar=load('ChHairFar',CROWD),chLong=load('ChHair2',CROWD),chLongFar=load('ChHair2Far',CROWD),chMe=load('ChBody',1),chBraid=load('ChHair3',61),pals=[load('ChBody',60),load('ChFar',60)],palLook=[[],[]],folk=[chBody,chHair,chFar,chHairFar,chLong,chLongFar,chMe,chBraid];
 const M={calls:0,near:0,far:0,frame:null,tex:null};const chTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,chTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([250,224,214,255]));
 {const im=new Image;M.tex=px=>{let s=im;if(px<im.width){s=document.createElement('canvas');s.width=px;s.height=px/2;s.getContext('2d').drawImage(im,0,0,px,px/2)}gl.bindTexture(gl.TEXTURE_2D,chTex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,s);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.generateMipmap(gl.TEXTURE_2D)};im.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,chTex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)};im.src=CH_TEX}
 const mound=load('Bank',170);
@@ -267,7 +267,7 @@ if(SM.on||DR.on)x=y=0;if(!DR.on){const go=SM.auto(x,y);if(go!==null){const q=S.r
     else{pose(b,0,dt);b.go=false;b.t-=dt;if(!b.g&&rnd()<dt*.12)act(b,1+(rnd()*3|0));if(b.t<0){spot(b);b.go=true;b.t=2+rnd()*4}}}
   else for(const b of bots){b.t-=dt;if(b.t<0){b.t=3+rnd()*7;b.go=rnd()>.25;b.a+=(rnd()-.5)*2}if(b.go){const ax=b.x+sin(b.a)*1.5,az=b.z+cos(b.a)*1.5;if(sdf(ax,az)>-.6||hypot(ax,az)<8.5||inShop(ax,az,.5)||posts.some(p=>abs(p.x-ax)<1&&abs(p.z-az)<1&&hypot(p.x-b.x,p.z-b.z)>hypot(p.x-ax,p.z-az)))b.a+=dt*3.5;else{b.x+=sin(b.a)*b.v*dt;b.z+=cos(b.a)*b.v*dt}b.w+=b.v*dt*3;pose(b,1,dt)}else{pose(b,0,dt);if(!b.g&&rnd()<dt*.12)act(b,1+(rnd()*3|0))}}
   for(const g of guests){pose(g,0,dt);if(!g.g&&rnd()<dt*.06)act(g,1+(rnd()*3|0))}
-  if(S.view==='fountain'&&!still&&S.time-lastDrag>2)S.orb+=dt*.12}
+  if(S.view==='fountain'&&!still&&S.time-lastDrag>2)S.orb+=dt*.12;WE.step(dt);FP.step(dt,S,SM.held,SM.on||SM.fp>.3,WE.list)}
 
 /* ---- drawing ---- */
 let w=1,h=1,tris=0;function size(){const r=min(devicePixelRatio||1,S.hi?2.5:O.pr)*O.scale;w=cv.width=max(1,Math.round(innerWidth*r));h=cv.height=max(1,Math.round(innerHeight*r))}addEventListener('resize',size);size();
@@ -277,6 +277,11 @@ const draw=m=>{if(!m.k)return;M.calls++;gl.bindVertexArray(m.v);gl.drawElementsI
 const act=(o,g,s=2.6)=>{o.g=g;o.gt=0;o.gl=s};
 const pose=(o,go,dt)=>{o.m=(o.m||0)+(go-(o.m||0))*min(1,dt*9);if(o.m<.01)o.m=0;if(o.g){o.gt+=dt;o.gl-=dt;if(go&&o.gl>.2)o.gl=.2;o.gk=clamp((o.gk||0)+dt*(o.g===3?2.6:5)*(o.gl>(o.g===3?.4:.2)?1:-1),0,1);if(o.gl<=0&&!o.gk)o.g=0}};
 const limbs=(m,o,wk)=>{const d=m.d,i=(m.k-1)*20;d[i+3]=wk%TAU;d[i+7]=o.m||0;d[i+11]=o.g&&o.gk?o.g*2+o.gk:0;d[i+19]=o.gt||0};
+function pal(o,e){const far=S.view==='top'||hypot(o.x-e[0],o.z-e[2])>30?1:0,b=pals[far],l=o.look,am=o.m||0,hop=o.g===2?abs(sin((o.gt||0)*7))*.16*(o.gk||0):0,y=level(o.x,o.z)+abs(cos(o.walk))*.05*am+hop,t=sin(o.walk)*.035*min(am,1);
+  palLook[far][b.k]=l;put(b,o.x,y,o.z,o.face,1,t);limbs(b,o,o.walk);const h=(far?[chLongFar,chHairFar,chLongFar]:[chLong,chHair,chBraid])[l.hair];put(h,o.x,y,o.z,o.face,1,t,DR.hue(l));limbs(h,o,o.walk)}
+const wearIt=q=>{const V=(k,v)=>gl.uniform3fv(mesh.u[k],v);V('mSkin',q.skin);V('mEye',q.eye);V('mTop',q.top);V('mTink',q.tink);V('mSkirt',q.skirt);V('mSink',q.sink);V('mAcc',q.acc);V('mShoe',q.shoe);gl.uniform2fv(mesh.u.mPat,q.pat)};
+/* one draw per person: the clothes are uniforms, so point the instance attributes at that person and draw one */
+const drawPals=()=>pals.forEach((m,f)=>{if(!m.k)return;gl.bindVertexArray(m.v);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);for(let i=0;i<m.k;i++){for(let k=0;k<5;k++)gl.vertexAttribPointer(3+k,4,gl.FLOAT,false,80,i*80+k*16);wearIt(DR.paint(palLook[f][i]));M.calls++;gl.drawElementsInstanced(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0,1);tris+=m.n/3}});
 let shown=()=>true; // set each frame: is any part of a character at x,z really on screen
 function person(o,yaw,c,wk,e,long=c%2===1,hue=hairs[c]){const own=o===S,n=own||S.view!=='top'&&hypot(o.x-e[0],o.z-e[2])<nearD&&shown(o.x,o.z);n?M.near++:M.far++;const am=o.m||0,hop=o.g===2?abs(sin((o.gt||0)*7))*.16*(o.gk||0):0,y=level(o.x,o.z)+abs(cos(wk))*.05*am+hop,l=sin(wk)*.035*min(am,1);const bd=own?chMe:n?chBody:chFar;put(bd,o.x,y,o.z,yaw,1,l,tints[c]);limbs(bd,o,wk);if(!own&&hue[2]===.925){const q=n?chBody:chFar;q.d[q.k*20-5]=2}const h=own?[chLong,chHair,chBraid][DR.L.hair]:long?n?chLong:chLongFar:n?chHair:chHairFar;put(h,o.x,y,o.z,yaw,1,l,hue);limbs(h,o,wk)}
 function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0,1,0],P,k=[1,1];
@@ -287,7 +292,7 @@ function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0
     else{t=[S.x,2.3,S.z];e=[S.x-sin(S.yaw)*cos(S.pitch)*S.dist,2.3+sin(S.pitch)*S.dist,S.z-cos(S.yaw)*cos(S.pitch)*S.dist];const d=hypot(e[0],e[2]);if(d<7.8&&e[1]<8.5){e[0]*=7.8/d;e[2]*=7.8/d}}}
   if(!top)[e,t]=DR.on?DR.camera(as):SM.camera_(e,t,as);
   const V=look(e,t,up),vp=mul(P,V),F=nrm(t.map((v,i)=>v-e[i])),fog=top?0:1;
-  bench.k=lamp.k=lampLit.k=tree.k=far.k=0;for(const m of folk)m.k=0;let ns=0;const shade=(x,z,r,y=0)=>{if(O.shadow)sd.set([x,z,r,y],ns++*4)};
+  bench.k=lamp.k=lampLit.k=tree.k=far.k=0;for(const m of folk)m.k=0;for(const m of pals)m.k=0;let ns=0;const shade=(x,z,r,y=0)=>{if(O.shadow)sd.set([x,z,r,y],ns++*4)};
   const seen=(x,z,r)=>{if(top||!O.cull)return true;const cw=vp[3]*x+vp[7]*2+vp[11]*z+vp[15];if(cw<-r)return false;const cx=vp[0]*x+vp[4]*2+vp[8]*z+vp[12];return abs(cx)<cw+r*2/k[0]+r};
   const qx=hypot(1,1/k[0]),qy=hypot(1,1/k[1]);shown=(x,z)=>{if(top||!O.cull)return true;for(const[y,r]of[[.5,.65],[1.3,.7]]){const f=i=>vp[i]*x+vp[4+i]*y+vp[8+i]*z+vp[12+i],cw=f(3);if(cw>-r&&abs(f(0))<cw+r*qx&&abs(f(1))<cw+r*qy)return true}return false};
   const blocks=(q,r)=>{if(S.view!=='walk'||top)return false;const dx=t[0]-e[0],dz=t[2]-e[2],l=dx*dx+dz*dz||1,k=clamp(((q.x-e[0])*dx+(q.z-e[2])*dz)/l,0,1);return hypot(q.x-e[0]-dx*k,q.z-e[2]-dz*k)<r}; // nothing big may stand between the camera and the player
@@ -297,7 +302,8 @@ function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0
   M.near=M.far=0;nearD=O.lod?O.lodD:1e9;if(bots.length>=O.near){const q=[];for(const b of bots)if(shown(b.x,b.z))q.push(hypot(b.x-e[0],b.z-e[2]));if(q.length>=O.near){q.sort((a,b)=>a-b);nearD=min(nearD,q[O.near-1])}}
   if(!DR.on)for(const b of bots)if(seen(b.x,b.z,2)){person(b,b.a,b.c,b.w,e);shade(b.x,b.z,.75,level(b.x,b.z))}
   if(showGuests)for(const g of guests)if(!SM.near(g.x,g.z)&&seen(g.x,g.z,2)){person(g,g.a,g.c,0,e);shade(g.x,g.z,.75,shop.y+.07)}
-  if(!SM.hideMe()){person(S,S.face,3,S.walk,e,true,DR.hue());const lv=level(S.x,S.z);shade(S.x,S.z,.8,lv+(lv>.2?.07:0));if(SM.held)chMe.d[15]*=-1}[tree,far,...folk,bench,lamp,lampLit].forEach(upload);
+  if(!DR.on)for(const o of WE.list)if(seen(o.x,o.z,2)){pal(o,e);const lv=level(o.x,o.z);shade(o.x,o.z,.8,lv+(lv>.2?.07:0))}
+  if(!SM.hideMe()){person(S,S.face,3,S.walk,e,true,DR.hue());const lv=level(S.x,S.z);shade(S.x,S.z,.8,lv+(lv>.2?.07:0));if(SM.held)chMe.d[15]*=-1}[tree,far,...folk,...pals,bench,lamp,lampLit].forEach(upload);
   {const R=nrm(crs(F,up));handM.k=0;SM.build({e,F,R,U:crs(R,F),k},vp);upload(handM)}
   const mine=toShop(S.x,S.z),cam=toShop(e[0],e[2]),shopOn=seen(shop.x,shop.z,16),noRoof=S.view==='walk'&&(inGlass(...mine)||e[1]<7&&inGlass(...cam)); // the roof lifts off while you are inside
   const partsOf=glass=>{for(const p of shopParts)if((p.mode===4)===glass&&!(p.roof&&noRoof)){gl.uniform1i(mesh.u.mode,p.mode);gl.uniform1f(mesh.u.gloss,p.g);if(p.two)gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);draw(p.m)}gl.enable(gl.CULL_FACE)};
@@ -305,10 +311,10 @@ function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0
   use(mesh,vp,e,fog);gl.enable(gl.CULL_FACE);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);if(shopOn)partsOf(false);
   for(const p of parts){gl.uniform1i(mesh.u.mode,p.mode);gl.uniform1f(mesh.u.gloss,p.g);if(p.two)gl.disable(gl.CULL_FACE);draw(p.m);if(p.two)gl.enable(gl.CULL_FACE)}
   SM.opaque();gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.12);[tree,far,mound,bench,lamp].forEach(draw);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.disable(gl.CULL_FACE);gl.uniform1f(mesh.u.me,0);for(const m of folk)if(m!==chMe)draw(m);
-  {const q=DR.paint(),V=(k,v)=>gl.uniform3fv(mesh.u[k],v);gl.uniform1f(mesh.u.me,1);V('mSkin',q.skin);V('mEye',q.eye);V('mTop',q.top);V('mTink',q.tink);V('mSkirt',q.skirt);V('mSink',q.sink);V('mAcc',q.acc);V('mShoe',q.shoe);gl.uniform2fv(mesh.u.mPat,q.pat);draw(chMe);gl.uniform1f(mesh.u.me,0)}gl.uniform1f(mesh.u.doll,0);gl.enable(gl.CULL_FACE);gl.uniform1i(mesh.u.mode,3);draw(lampLit);gl.disable(gl.CULL_FACE);
+  gl.uniform1f(mesh.u.me,1);wearIt(DR.paint());draw(chMe);drawPals();gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.enable(gl.CULL_FACE);gl.uniform1i(mesh.u.mode,3);draw(lampLit);gl.disable(gl.CULL_FACE);
   gl.bindVertexArray(none);use(ground,vp,e,fog);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   if(!top){use(sky,vp,e,fog);const s=nrm(crs(F,up)),u=crs(s,F);gl.uniform3fv(sky.u.F,F);gl.uniform3fv(sky.u.R,s);gl.uniform3fv(sky.u.U,u);gl.uniform2fv(sky.u.k,k);gl.depthFunc(gl.LEQUAL);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS)}
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);use(mesh,vp,e,fog);if(shopOn)partsOf(true);SM.glass();
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);if(!top&&!DR.on)tris+=FP.draw(use,vp,e,F);use(mesh,vp,e,fog);if(shopOn)partsOf(true);SM.glass();
   gl.bindVertexArray(sv);gl.bindBuffer(gl.ARRAY_BUFFER,sb);gl.bufferSubData(gl.ARRAY_BUFFER,0,sd,0,ns*4);use(blob,vp,e,fog);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,ns);
   if(!top){gl.bindVertexArray(hv);use(halo,vp,e,0);const R_=nrm(crs(F,up));gl.uniform3fv(halo.u.R,R_);gl.uniform3fv(halo.u.U,crs(R_,F));gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,lamps.length);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
   if(!top&&!still){gl.bindVertexArray(none);use(flake,vp,e,fog);gl.uniform1f(flake.u.px,h);gl.drawArrays(gl.POINTS,0,420)}gl.depthMask(true);
@@ -316,11 +322,13 @@ function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0
 function drawMap(){const c=$('mc'),g=c.getContext('2d'),im=g.createImageData(640,640),X=v=>(v+38)*640/76;for(let j=0;j<640;j++)for(let i=0;i<640;i++){const s=sdf(i/8.42-38,j/8.42-38),o=(j*640+i)*4,q=s>0?[236,232,248]:s>-.8?[255,240,243]:[246,200,210];im.data.set([...q,255],o)}g.putImageData(im,0,0);
   const dotAt=(x,z,r,f)=>{g.beginPath();g.arc(X(x),X(z),r,0,TAU);g.fillStyle=f;g.fill()};trees.forEach(t=>dotAt(t.x,t.z,12,'#6f9a72'));g.save();g.translate(X(shop.x),X(shop.z));g.rotate(-shop.yaw);g.fillStyle='#de3674';g.fillRect(-60,-40,120,76);g.restore();dotAt(0,0,60,'#fff');dotAt(0,0,48,'#ffe0a0');dotAt(0,0,24,'#f58fae');
   g.fillStyle='#5b2b45';g.font='400 24px Jua,sans-serif';g.textAlign='center';g.fillText('크림 분수',X(0),X(9.6));g.fillStyle='#fff';g.fillText('스무디샵',X(shop.x),X(shop.z)+8);g.fillStyle='#5b2b45';g.fillText('입구',X(0),X(31));
-  dotAt(S.x,S.z,13,'#fff');dotAt(S.x,S.z,9,'#a83f6c')}
-let last=0,fc=0,ft=0;function loop(t){const raw=t-last,dt=min(.05,raw/1000||0),c0=performance.now();last=t;step(dt);render();if(M.frame)M.frame(t,raw,performance.now()-c0,M.calls,tris,S.m>.1);fc++;if(t-ft>500){$('fps').textContent=Math.round(fc*1000/(t-ft))+' FPS';$('tri').textContent=(tris/1000).toFixed(0)+'k 삼각형 · '+(S.n+1)+'명';fc=0;ft=t}if(!window.villageStop)requestAnimationFrame(loop)}
+  for(const o of WE.list){dotAt(o.x,o.z,11,'#fff');dotAt(o.x,o.z,7,'#8a6cc8')}dotAt(S.x,S.z,13,'#fff');dotAt(S.x,S.z,9,'#a83f6c')}
+let last=0,fc=0,ft=0;function loop(t){const raw=t-last,dt=min(.05,raw/1000||0),c0=performance.now();last=t;step(dt);render();if(M.frame)M.frame(t,raw,performance.now()-c0,M.calls,tris,S.m>.1);fc++;if(t-ft>500){$('fps').textContent=Math.round(fc*1000/(t-ft))+' FPS';$('tri').textContent=(tris/1000).toFixed(0)+'k 삼각형 · '+(WE.count?'접속 '+(WE.count+1):S.n+1)+'명';fc=0;ft=t}if(!window.villageStop)requestAnimationFrame(loop)}
 const SM=window.setupSmoothie({gl,S,PL,shop,toWorld,toShop,inShop,inGlass,model,put,upload,draw,mul,nrm,crs,mesh,still,station:STATION,hands,side:1,segs,view,hand:[-.215,.735,.36,.62],putHand:(f,s)=>put(handM,f.x,f.y,f.z,f.yaw,f.k*s),folk0:()=>chMe.d.subarray(0,20),act});
 const DR=window.setupDress({S,view,still});
-window.village={bots,sdf,SM,DR,S,O,M,step,render,view,crowd,gather,size,st,gl,joy};
+const FP=window.setupSteps({gl,prog,level,still}); // glass fruit footprints, on once a smoothie is finished
+const WE=window.setupTogether({S,FP,act,pose,look:DR.pack,clean:DR.clean,away:()=>DR.on,map:'ddalba'}); // other people who have this map open right now
+window.village={FP,WE,bots,sdf,SM,DR,S,O,M,step,render,view,crowd,gather,size,st,gl,joy};
 const start=d=>{if(d&&Number.isFinite(d.x)){Object.assign(S,{x:d.x,z:d.z,face:d.face,yaw:d.yaw,pitch:d.pitch,dist:d.dist})}crowd(d?.n||0);$('msg').hidden=true;if(!d)DR.open(true);requestAnimationFrame(loop);window.setupTest?.(window.village)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({x:S.x,z:S.z,face:S.face,yaw:S.yaw,pitch:S.pitch,dist:S.dist,n:S.n}));if(hot?.ready)hot.ready(start);else start(hot?.data);
 }}</script></body></html>

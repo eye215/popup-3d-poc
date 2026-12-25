@@ -1,9 +1,9 @@
 /* Seeing each other when the village is opened from a plain web address: a tiny MQTT client over WebSocket.
-   Offers the same two calls as the room together-2.js already uses: presence(state) and onPeers(fn).
+   Offers the same two calls as the room together-3.js already uses: presence(state) and onPeers(fn).
    The relays are free public test servers, so only a random id, a position, hair, greeting and the footprint switch are sent.
    For a real event, point RELAYS at your own server. Both relays are used at once, so one being down does not split people up. */
-window.setupRelay=()=>{
-const RELAYS=window.VILLAGE_RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],BASE='ssv-k4w9x2tq7m/v1/',GONE=9000,ALIVE=3000,MAX=80;
+window.setupRelay=(map)=>{
+const RELAYS=window.VILLAGE_RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],BASE='ssv-k4w9x2tq7m/'+(map||'v1')+'/',GONE=9000,ALIVE=3000,MAX=80;
 const me=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join(''),enc=new TextEncoder,dec=new TextDecoder,peers=new Map,subs=[],links=[];let mine=null,n=0,sentAt=0;
 const str=s=>{const b=enc.encode(s);return[b.length>>8,b.length&255,...b]},pack=(h,body)=>{const l=[];let x=body.length;do{let d=x%128;x=x>>7;if(x)d|=128;l.push(d)}while(x);return new Uint8Array([h,...l,...body])};
 const pub=(t,s)=>pack(0x30,[...str(BASE+t),...enc.encode(s)]),all=p=>{for(const l of links)if(l.up&&l.ws.bufferedAmount<2e4)l.ws.send(p)};
