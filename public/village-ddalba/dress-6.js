@@ -45,7 +45,10 @@ D.turn=dx=>{ang+=dx*.012};
 /* stand in front; the panel covers part of the screen, so aim the camera to keep the character in the free part */
 D.camera=as=>{const r=box.getBoundingClientRect(),W=innerWidth,H=innerHeight,side=W>H,kv=tan((as<1?1.05:.85)/2),kh=kv*as,top=(side?20:74)/H,free=side?1:r.top/H,wide=side?r.left/W:1,face=tab<2,tall=face?1.42:side?2.4:2.12,mid=face?1.32:.98,g=max(.2,free-top-.02),d=max(tall/(2*kv*g),(L.hair===2?2.1:1.62)/(2*kh*wide)),cy=1-(top+free),cx=wide-1;
   const goal=[d,mid,cy,cx];cam=cam?cam.map((v,i)=>v+(goal[i]-v)*(still?1:.16)):goal;const[D0,m,y,x]=cam,ey=1.15,p=atan((m-ey)/D0)-atan(y*kv),w=PI+atan(x*kh),e=[S.x,ey,S.z+D0];return[e,[e[0]+sin(w)*cos(p),ey+sin(p),e[2]+cos(w)*cos(p)]]};
-D.paint=()=>{const f=FIT[L.fit],q=x=>x?h(x):KEEP,t=L.top<0?f[1]:INK[L.top][1],s=L.skirt<0?f[4]:INK[L.skirt][1];
+/* another visitor's look arrives as a list in this order; anything out of range becomes the default */
+const ORDER=['skin','eye','hair','hue','fit','top','skirt'],SIZE=[SKIN,EYE,HAIR,HUE,FIT,INK,INK].map(a=>a.length);
+D.pack=()=>ORDER.map(k=>L[k]);D.clean=a=>Object.fromEntries(ORDER.map((k,i)=>{const v=Array.isArray(a)?a[i]:null;return[k,Number.isInteger(v)&&v>=(DEF[k]<0?-1:0)&&v<SIZE[i]?v:DEF[k]]}));
+D.paint=(L=D.L)=>{const f=FIT[L.fit],q=x=>x?h(x):KEEP,t=L.top<0?f[1]:INK[L.top][1],s=L.skirt<0?f[4]:INK[L.skirt][1];
   return{skin:h(SKIN[L.skin][1]),eye:q(EYE[L.eye][1]),top:q(t),tink:q(f[3]),skirt:q(s),sink:q(f[6]),acc:q(f[7]),shoe:q(f[8]),pat:[+f[2],+f[5]]}};
-D.hue=()=>HUE[L.hue][1];D.SKIN=SKIN;D.FIT=FIT;D.INK=INK;D.HUE=HUE;
+D.hue=(l=L)=>HUE[l.hue][1];D.SKIN=SKIN;D.FIT=FIT;D.INK=INK;D.HUE=HUE;
 return D};
