@@ -48,7 +48,7 @@ document.body.append(f);f.onload=()=>f.contentWindow?.focus()})();
 <div id="joy" aria-label="이동 조이스틱"><div id="nub"></div></div><div id="me" hidden></div>
 <div id="map" hidden><div><canvas id="mc" width="640" height="640"></canvas><p class="go2"><button id="vf" aria-pressed="false">분수 보기</button><button id="vs" aria-pressed="false">스무디샵 보기</button><button id="vt" aria-pressed="false">위에서 보기</button><button id="home">처음 위치로</button></p><button id="mx">닫기</button></div></div>
 <div id="msg">겨울 마을 준비 중…</div>
-<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-2.js"></script><script src="../village/test.js"></script><script src="mission-6.js"></script><script src="wear-1.js"></script><script src="dress-7.js"></script><script src="../village/steps-2.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-3.js"></script>
+<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-2.js"></script><script src="../village/test.js"></script><script src="mission-6.js"></script><script src="wear-2.js"></script><script src="dress-8.js"></script><script src="../village/steps-2.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-3.js"></script>
 <script>{
 const $=i=>document.getElementById(i),cv=$('gl'),gl=cv.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
 const fail=t=>{$('msg').style.zIndex=5;$('msg').hidden=false;$('msg').textContent=t};
@@ -92,8 +92,9 @@ vec3 Z=normalize(vec3(0,0,1)-U*U.z),X=cross(U,Z);q=cu+(U*(p.y-.010)+X*p.x+Z*p.z)
 if(arm>0.&&sd<0.)q+=arm*(vec3(-.06,.46+.03*sin(gt*9.),.10)*cheer+vec3(0,.012*sin(ph*2.)*wa+.03*ru,.02*sw*wa));
 if(c.a>.1&&c.a<.4){float lo=clamp((1.35-p.y)/.8,0.,1.);q.x+=lo*sin(ph-.7)*.03*wa;q.z-=lo*(.05*ru+.02*wa)*(1.+.5*sin(ph*2.-.8));} // long hair trails a little
 bend(q,nn,vec3(0,.57,0),.05*wa+.13*ru-.06*cheer,0.);
-if(bow>0.){bool hair=c.a>.1&&c.a<.4||ab<1.&&p.y>1.03;float up2=hair||ab>63.?1.:leg>0.&&ab>20.?0.:smoothstep(.46,.74,p.y);if(ab>61.5&&ab<62.5)q+=vec3(0,-.13,-.05)*bow;else{if(hair)bend(q,nn,vec3(0,1.05,.12),.14*bow,0.);bend(q,nn,vec3(0,.60,.12),.56*bow*up2,0.);q.z-=.08*bow*up2;}}}else if(n.w*127.>126.5)q=vec3(.333,.732,.183); // standing still: keep the spare open hand inside the wrist
-if(m[3].w<-1.1&&c.a>.5&&p.y>1.2)q=vec3(0,1.2,0); // hair without its own pins
+if(bow>0.){bool hair=c.a>.1&&c.a<.4||ab<1.&&p.y>1.03;float up2=hair||ab>63.?1.:leg>0.&&ab>20.?0.:smoothstep(.46,.74,p.y);if(ab>61.5&&ab<62.5)q+=vec3(0,-.13,-.05)*bow;else{if(hair)bend(q,nn,vec3(0,1.05,.12),.14*bow,0.);bend(q,nn,vec3(0,.60,.12),.56*bow*up2,0.);q.z-=.08*bow*up2;}}}else if(n.w*127.>126.5)q=vec3(.333,.732,.183);
+if(m[3].w<0.&&m[3].w>-.75&&n.w*127.<-69.5)q=vec3(-.16,.90,.12); // standing still: keep the spare open hand inside the wrist
+if(m[3].w<-1.02&&c.a>.5&&p.y>1.2)q=vec3(0,1.2,0); // hair without its own pins
 if(m[3].w<0.&&uv.x<0.&&abs(n.w*127.+124.)<.5)q=vec3(-.27,.80,.24); // holding a home-made drink: tuck the ready-made cup away
 W=(m*vec4(q,1)).xyz;N=mat3(m)*nn;vec3 hc=c.rgb;if(m[3].w<-1.1&&c.a<.4)hc=mix(hc,max(hc,vec3(.44,.42,.42)),1.-smoothstep(.16,.26,distance(p,vec3(.30,1.56,.30)))); // and so does the pin's
 C=c.a<.1?c.rgb*t.rgb:c.a<.4?mix(pow(t.rgb,vec3(1.+4.2*max(0.,1.-2.*dot(hc,vec3(.55,.25,.2)))))*mix(1.,2.*dot(hc,vec3(.55,.25,.2)),.6),t.rgb*2.*hc,smoothstep(.3,.42,t.r-t.g)):c.rgb; // hair: tint times baked light; only strong pink keeps the pink ombre hue
@@ -107,17 +108,18 @@ if(k>.5&&k<1.5)s=smoothstep(.24-w*8.,.24+w*8.,abs(fract(q.y*15.)-.5));
 else if(k>.5){vec2 g=q*(k>2.5?9.5:13.);g.x+=.5*mod(floor(g.y),2.);g=fract(g)-.5;float a2=w*10.;if(k>2.5){g*=2.9;g.y-=.12;g.y=g.y*1.1-.62*sqrt(abs(g.x));float dd=length(g);s=1.-smoothstep(.62-a2,.62+a2,dd);}else s=1.-smoothstep(.26-a2,.26+a2,length(g));}
 return mix(a,b,s);}
 vec3 wear(vec3 c,vec3 raw){float hi=max(raw.r,max(raw.g,raw.b)),sa=(hi-min(raw.r,min(raw.g,raw.b)))/max(hi,.01);vec3 p=B.xyz;float b=B.w;
-float part=T.x>=0.?(T.x<.5?(abs(b)<.5&&p.y>1.?5.:6.):T.x<.75?1.:T.y>.5?2.:3.):abs(b+124.)<.5?4.:abs(b)<.5&&p.y>.74&&(p.y>.785||p.z>.36)?8.:abs(b)<30.&&p.y>.35&&p.y<.80?1.:6.;
-if(mHide.x>.5&&part==3.||mHide.x>1.5&&part==8.||part==2.&&mHide.y>0.&&p.y<mHide.y+.12*smoothstep(.10,.26,p.z)||mHide.z>.5&&part!=mHide.z)discard;if(mHide.z==5.)return mSkin;
-if(part==4.&&mCup.x>=0.)c=mix(c,mCup*lum(c)/.80,smoothstep(.15,.21,sa));if((mHide.x>.5||mHide.z>.5)&&part==1.&&T.x<0.&&p.z>.2)c=mix(c,vec3(1.,.60,.655)*max(lum(c),.66)/.735,(1.-smoothstep(.13,.24,length(p.xy-vec2(.16,.65))))*.85); // the lip bag's painted shadow goes with the bag
+float part=T.x>=0.?(T.x<.5?(abs(b)<.5&&p.y>1.?5.:6.):T.x<.75?1.:T.y>.5?2.:3.):abs(b+124.)<.5?4.:abs(b)<.5&&p.y>.74&&(p.y>.785||p.z>.36)?8.:abs(b)<30.&&p.y>.35&&p.y<.80?9.:6.;
+if(mHide.x>.5&&part==3.||mHide.x>1.5&&part==8.||part==2.&&mHide.y>0.&&p.y<mHide.y+.12*smoothstep(.10,.26,p.z)||part==1.&&mod(mHide.w,2.)>.5||part==9.&&mHide.w>1.5||mHide.z>.5&&part!=mHide.z)discard;if(part==2.&&mHide.y>0.&&mHide.y<8.&&c.r-c.b>.10)return vec3(1.,.955,.91)*clamp(lum(c)/.62,.88,1.); // under slippers the shoe's straps turn into sock
+if(mHide.z==5.)return mSkin;
+if(part==4.&&mCup.x>=0.)c=mix(c,mCup*lum(c)/.80,smoothstep(.15,.21,sa));if((mHide.x>.5||mHide.z>.5)&&part==9.&&p.z>.2)c=mix(c,vec3(1.,.60,.655)*max(lum(c),.66)/.735,(1.-smoothstep(.13,.24,length(p.xy-vec2(.16,.65))))*.85); // the lip bag's painted shadow goes with the bag
 vec3 sk=mSkin/vec3(.992,.847,.804);
 if(T.x>=0.){if(T.x<.5){vec2 a=vec2(abs(p.x),p.y)*.47582-vec2(.0626,.5852);float in1=p.z>0.?1.-smoothstep(.92,1.03,length(a/.029)):0.,near=p.z>0.?1.-smoothstep(.9,1.1,length(a/vec2(.043,.040))):0.;
  float keep=max(in1,near*(1.-smoothstep(.06,.13,sa)));if(mEye.x>=0.&&in1>0.)c=mix(c,mix(mEye*.42,mix(mEye,vec3(1),.72),smoothstep(.04,.92,c.g))*mix(.6,1.,smoothstep(.2,.75,c.r)),in1*smoothstep(.05,.16,sa));return c*mix(sk,vec3(1),keep);}
- bool up=T.y>.5;if(T.x<.75&&up){float ac=smoothstep(.22,.42,sa);vec3 k=c;if(mTop.x>=0.){vec3 to=ink(mTop,mTink,mPat.x,p.xy,p);k=c*to/vec3(1.,.94,.875);}if(mAcc.x>=0.)k=mix(k,mAcc*lum(c)/.50,ac);else k=mix(k,c,ac);return k;}
+ bool up=T.y>.5;if(T.x<.75&&up){float ac=smoothstep(.22,.42,sa);vec3 k=c;if(mTop.x>=0.){vec3 to=ink(mTop,mTink,mPat.x,p.xy,p);k=to*pow(clamp(lum(c)/.94,.35,1.06),.38);}if(mAcc.x>=0.)k=mix(k,mAcc*lum(c)/.50,ac);else k=mix(k,c,ac);return k;}
  if(up){float ac=smoothstep(.16,.32,sa);return mShoe.x>=0.?mix(c,mShoe*lum(c)/.70,ac):c;}
  return mBag.x>=0.?mBag*lum(c)/.62:c;}
 if(b>126.5)return c*sk;
-if(abs(b)<30.&&p.y>.35&&p.y<.73&&!(c.g>c.b+.03&&p.z>.3)&&mSkirt.x>=0.){float an=atan(p.x,p.z-.15);return ink(mSkirt,mSink,mPat.y,vec2(an*.35,p.y),p)*lum(c)/.70;}
+if(part==9.&&!(c.g>c.b+.03&&p.z>.3)&&mSkirt.x>=0.){float an=atan(p.x,p.z-.15);return ink(mSkirt,mSink,mPat.y,vec2(an*.35,p.y),p)*pow(clamp(lum(c)/.72,.30,1.45),.42);}
 return c;}
 void main(){vec3 tx=texture(tex,T).rgb;vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;vec3 S=normalize(vec3(-.45,.75,.5)),V=normalize(eye-W);vec3 c=mix(C,tx*mix(vec3(1),C*2.,doll),step(0.,T.x));
 if(mode==6||mode==10||mode==9&&T.y>.5){float a=mode>=9?0.:spin;vec3 q=mode>=9?W*(mode==9?T.y:1.45)*vec3(1.05,.95,1.05)+3.:E*8.;q.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*q.xz;float wa=noise(q.xy*.5+q.z*.35+9.)-.5,wb=noise(q.zy*.5+q.x*.35+31.)-.5;vec2 p=q.xy*.6+q.zy*vec2(.55,.3)+vec2(wa,wb)*3.;
@@ -302,25 +304,27 @@ const draw=m=>{if(!m.k)return;M.calls++;gl.bindVertexArray(m.v);gl.drawElementsI
 const act=(o,g,s=2.6)=>{o.g=g;o.gt=0;o.gl=s};
 const pose=(o,go,dt)=>{o.m=(o.m||0)+(go-(o.m||0))*min(1,dt*9);if(o.m<.01)o.m=0;if(o.g){o.gt+=dt;o.gl-=dt;if(go&&o.gl>.2)o.gl=.2;o.gk=clamp((o.gk||0)+dt*(o.g===3?2.6:5)*(o.gl>(o.g===3?.4:.2)?1:-1),0,1);if(o.gl<=0&&!o.gk)o.g=0}};
 const limbs=(m,o,wk)=>{const d=m.d,i=(m.k-1)*20;d[i+3]=wk%TAU;d[i+7]=o.m||0;d[i+11]=o.g&&o.gk?o.g*2+o.gk:0;d[i+19]=o.gt||0};
-const WEAR={};for(const k of ['PinBerry0','PinBerry1','PinBerry2','PinStar0','PinStar1','PinStar2','PinBow0','PinBow1','PinBow2','Mask0','Mask1','Mask2','BagHeart','BagMoon','ShoeCloud','ShoeBoots','HandBerry','HandBanana'])WEAR[k]=load(k,62);const wears=Object.values(WEAR);
-const wearOf=(k,l)=>({head:['','PinBerry'+l.hair,'PinStar'+l.hair,'PinBow'+l.hair,'Mask'+l.hair],bag:['','','BagHeart','BagMoon'],shoe:['','ShoeCloud','ShoeBoots'],hand:['','','HandBerry','HandBanana']})[k][l[k]];
+const WEAR={};for(const k of ['PinBerry0','PinBerry1','PinBerry2','PinStar0','PinStar1','PinStar2','PinBow0','PinBow1','PinBow2','Mask0','Mask1','Mask2','BagHeart','BagMoon','ShoeCloud','ShoeBoots','HandBerry','HandBanana','TopHood','HoodUp','HoodDown','BotFrill','BagLips'])WEAR[k]=load(k,62);const myArm=load('ArmDown',1),palArm=load('ArmDown',60),armLook=[];const wears=Object.values(WEAR);
+const wearOf=(k,l)=>({head:['','PinBerry'+l.hair,'PinStar'+l.hair,'PinBow'+l.hair,'Mask'+l.hair],bag:['','BagLips','BagHeart','BagMoon'],arm:['','','','','',l.hand?'HoodUp':'HoodDown'],shoe:['','ShoeCloud','ShoeBoots'],hand:['','','HandBerry','HandBanana'],top:['','','','','','TopHood'],bot:['','','','','','','BotFrill']})[k][l[k==='arm'?'top':k]];
 /* puts on what body b and hair hh, both just placed, do not carry themselves */
-function wear(o,l,b,hh,y,yaw,t,wk,busy){if(l.hair<2)hh.d[hh.k*20-5]=-1.25;if(l.hand!==1||busy)b.d[b.k*20-5]=-1;for(const k of ['head','bag','shoe','hand']){const n=wearOf(k,l);if(!n||k==='hand'&&busy)continue;const m=WEAR[n];put(m,o.x,y,o.z,yaw,1,t,DR.tint(k,l));limbs(m,o,wk)}}
+function wear(o,l,b,hh,y,yaw,t,wk,busy){if(l.hair<2)hh.d[hh.k*20-5]=-1.25;else if(l.head)hh.d[hh.k*20-5]=-1.05; // braids lose their side bows when something else is worn there
+const down=!l.hand&&!busy;if(l.hand!==1||busy)b.d[b.k*20-5]=down?-.5:-1;if(down){const a=b===chMe?myArm:palArm;if(a===palArm)armLook[a.k]=l;put(a,o.x,y,o.z,yaw,1,t);limbs(a,o,wk)}for(const k of ['top','arm','bot','head','bag','shoe','hand']){const n=k==='arm'&&busy&&l.top===5?'HoodUp':wearOf(k,l);if(!n||k==='hand'&&busy)continue;const m=WEAR[n];put(m,o.x,y,o.z,yaw,1,t,DR.tint(k==='arm'?'top':k,l));limbs(m,o,wk)}}
 /* a small picture of one item for its card, drawn in the corner of the screen just before the real frame covers it */
-const VIEW={hair:[0,1.20,0,1.42],fit:[0,.80,.1,.86],bag:[.155,.67,.5,.36],shoe:[0,.20,.15,.66],hand:[-.21,.90,.35,.42]},boxes={PinStar0:[.41,1.52,.3,.42],PinStar1:[.38,1.49,.3,.42],PinStar2:[.38,1.48,.3,.42]};
-function shot(c,k,l){const n=wearOf(k==='hair'||k==='fit'?'head':k,l),own=k==='hair'||k==='fit'||!n,N=min(176,w,h);let v=VIEW[k];
+const VIEW={hair:[0,1.20,0,1.42],top:[0,.89,.1,.82],bot:[0,.63,.15,.80],bag:[.155,.67,.5,.36],shoe:[0,.20,.15,.66],hand:[-.21,.90,.35,.42]},boxes={PinStar0:[.41,1.52,.3,.42],PinStar1:[.38,1.49,.3,.42],PinStar2:[.27,1.53,.3,.38]};
+function shot(c,k,l){const n=wearOf(k==='hair'?'head':k,l),own=k==='hair'||!n,N=min(176,w,h);let v=VIEW[k];
   if(!own)v=boxes[n]||(boxes[n]=(()=>{const p=new Float32Array(bytes(MODELS[n].p)),a=[9,9,9],b=[-9,-9,-9];p.forEach((q,i)=>{a[i%3]=min(a[i%3],q);b[i%3]=max(b[i%3],q)});return[...a.map((q,i)=>(q+b[i])/2),max(b[0]-a[0],b[1]-a[1])*1.16]})());
   const D=v[3]/2/Math.tan(.2),e=[v[0]+D*.10,v[1]+D*.16,v[2]+D],vp=mul(persp(.4,1,D*.2,D*3),look(e,v.slice(0,3),[0,1,0])),q=DR.paint(l),at={x:0,z:0};
   gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,N,N);gl.scissor(0,0,N,N);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(.992,.937,.957,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   use(mesh,vp,e,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);gl.disable(gl.CULL_FACE);
-  const one=(m,t)=>{m.k=0;put(m,0,0,0,0,1,0,t);limbs(m,at,0);if(k==='hair'&&l.hair<2)m.d[15]=-1.25;upload(m);draw(m);m.k=0};
-  if(!own)one(WEAR[n],DR.tint(k,l));else{q.hide=[0,0,{hair:5,fit:1,shoe:2,bag:3,hand:4}[k],0];wearIt(q);gl.uniform1f(mesh.u.me,1);one(chMe,[1,1,1]);gl.uniform1f(mesh.u.me,0);if(k==='hair')one([chLong,chHair,chBraid][l.hair],DR.hue(l))}
+  const one=(m,t)=>{m.k=0;put(m,0,0,0,0,1,0,t);limbs(m,at,0);if(k==='hair'&&l.hair<2&&m!==chMe)m.d[15]=-1.25;upload(m);draw(m);m.k=0};
+  if(!own){one(WEAR[n],DR.tint(k,l));if(k==='top')one(WEAR.HoodUp,DR.tint(k,l))}else{q.hide=[0,0,{hair:5,top:1,bot:9,shoe:2,bag:3,hand:4}[k],0];wearIt(q);gl.uniform1f(mesh.u.me,1);one(chMe,[1,1,1]);gl.uniform1f(mesh.u.me,0);if(k==='hair')one([chLong,chHair,chBraid][l.hair],DR.hue(l))}
   gl.uniform1f(mesh.u.doll,0);gl.disable(gl.SCISSOR_TEST);const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}
 function pal(o,e){const far=S.view==='top'||hypot(o.x-e[0],o.z-e[2])>30?1:0,b=pals[far],l=o.look,am=o.m||0,hop=o.g===2?abs(sin((o.gt||0)*7))*.16*(o.gk||0):0,y=level(o.x,o.z)+abs(cos(o.walk))*.05*am+hop,t=sin(o.walk)*.035*min(am,1);
-  palLook[far][b.k]=l;put(b,o.x,y,o.z,o.face,1,t);limbs(b,o,o.walk);const h=(far?[chLongFar,chHairFar,chLongFar]:[chLong,chHair,chBraid])[l.hair];put(h,o.x,y,o.z,o.face,1,t,DR.hue(l));limbs(h,o,o.walk);if(!far)wear(o,l,b,h,y,o.face,t,o.walk,false);else if(l.hand!==1)b.d[b.k*20-5]=-1}
+  palLook[far][b.k]=l;put(b,o.x,y,o.z,o.face,1,t);limbs(b,o,o.walk);const h=(far?[chLongFar,chHairFar,chLongFar]:[chLong,chHair,chBraid])[l.hair];put(h,o.x,y,o.z,o.face,1,t,DR.hue(l));limbs(h,o,o.walk);if(!far)wear(o,l,b,h,y,o.face,t,o.walk,false);else{if(l.hand!==1)b.d[b.k*20-5]=-1;for(const k of ['top','arm','bot']){const n=k==='arm'&&l.top===5?'HoodUp':wearOf(k,l);if(n){const m=WEAR[n];put(m,o.x,y,o.z,o.face,1,t,DR.tint(k==='arm'?'top':k,l));limbs(m,o,o.walk)}}}}
 const wearIt=q=>{const V=(k,v)=>gl.uniform3fv(mesh.u[k],v);V('mSkin',q.skin);V('mEye',q.eye);V('mTop',q.top);V('mTink',q.tink);V('mSkirt',q.skirt);V('mSink',q.sink);V('mAcc',q.acc);V('mShoe',q.shoe);V('mBag',q.bag);V('mCup',q.cup);gl.uniform4fv(mesh.u.mHide,q.hide);gl.uniform2fv(mesh.u.mPat,q.pat)};
 /* one draw per person: the clothes are uniforms, so point the instance attributes at that person and draw one */
 const drawPals=()=>pals.forEach((m,f)=>{if(!m.k)return;gl.bindVertexArray(m.v);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);for(let i=0;i<m.k;i++){for(let k=0;k<5;k++)gl.vertexAttribPointer(3+k,4,gl.FLOAT,false,80,i*80+k*16);wearIt(DR.paint(palLook[f][i]));M.calls++;gl.drawElementsInstanced(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0,1);tris+=m.n/3}});
+const drawArms=()=>{const m=palArm;if(!m.k)return;gl.bindVertexArray(m.v);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);for(let i=0;i<m.k;i++){for(let k=0;k<5;k++)gl.vertexAttribPointer(3+k,4,gl.FLOAT,false,80,i*80+k*16);wearIt(DR.paint(armLook[i]));M.calls++;gl.drawElementsInstanced(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0,1);tris+=m.n/3}};
 let shown=()=>true; // set each frame: is any part of a character at x,z really on screen
 function person(o,yaw,c,wk,e,long=c%2===1,hue=hairs[c]){const own=o===S,n=own||S.view!=='top'&&hypot(o.x-e[0],o.z-e[2])<nearD&&shown(o.x,o.z);n?M.near++:M.far++;const am=o.m||0,hop=o.g===2?abs(sin((o.gt||0)*7))*.16*(o.gk||0):0,y=level(o.x,o.z)+abs(cos(wk))*.05*am+hop,l=sin(wk)*.035*min(am,1);const bd=own?chMe:n?chBody:chFar;put(bd,o.x,y,o.z,yaw,1,l,tints[c]);limbs(bd,o,wk);if(!own&&hue[2]===.925){const q=n?chBody:chFar;q.d[q.k*20-5]=2}const h=own?[chLong,chHair,chBraid][DR.L.hair]:long?n?chLong:chLongFar:n?chHair:chHairFar;put(h,o.x,y,o.z,yaw,1,l,hue);limbs(h,o,wk);if(own)wear(o,DR.L,bd,h,y,yaw,l,wk,!!SM.held)}
 function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0,1,0],P,k=[1,1];
@@ -331,7 +335,7 @@ function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0
     else{t=[S.x,2.3,S.z];e=[S.x-sin(S.yaw)*cos(S.pitch)*S.dist,2.3+sin(S.pitch)*S.dist,S.z-cos(S.yaw)*cos(S.pitch)*S.dist];const d=hypot(e[0],e[2]);if(d<7.8&&e[1]<8.5){e[0]*=7.8/d;e[2]*=7.8/d}}}
   if(!top)[e,t]=DR.on?DR.camera(as):SM.camera_(e,t,as);
   const V=look(e,t,up),vp=mul(P,V),F=nrm(t.map((v,i)=>v-e[i])),fog=top?0:1;
-  bench.k=lamp.k=lampLit.k=tree.k=far.k=0;for(const m of folk)m.k=0;for(const m of pals)m.k=0;for(const m of wears)m.k=0;let ns=0;const shade=(x,z,r,y=0)=>{if(O.shadow)sd.set([x,z,r,y],ns++*4)};
+  bench.k=lamp.k=lampLit.k=tree.k=far.k=0;for(const m of folk)m.k=0;for(const m of pals)m.k=0;for(const m of [...wears,myArm,palArm])m.k=0;let ns=0;const shade=(x,z,r,y=0)=>{if(O.shadow)sd.set([x,z,r,y],ns++*4)};
   const seen=(x,z,r)=>{if(top||!O.cull)return true;const cw=vp[3]*x+vp[7]*2+vp[11]*z+vp[15];if(cw<-r)return false;const cx=vp[0]*x+vp[4]*2+vp[8]*z+vp[12];return abs(cx)<cw+r*2/k[0]+r};
   const qx=hypot(1,1/k[0]),qy=hypot(1,1/k[1]);shown=(x,z)=>{if(top||!O.cull)return true;for(const[y,r]of[[.5,.65],[1.3,.7]]){const f=i=>vp[i]*x+vp[4+i]*y+vp[8+i]*z+vp[12+i],cw=f(3);if(cw>-r&&abs(f(0))<cw+r*qx&&abs(f(1))<cw+r*qy)return true}return false};
   const blocks=(q,r)=>{if(S.view!=='walk'||top)return false;const dx=t[0]-e[0],dz=t[2]-e[2],l=dx*dx+dz*dz||1,k=clamp(((q.x-e[0])*dx+(q.z-e[2])*dz)/l,0,1);return hypot(q.x-e[0]-dx*k,q.z-e[2]-dz*k)<r}; // nothing big may stand between the camera and the player
@@ -342,7 +346,7 @@ function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0
   if(!DR.on)for(const b of bots)if(seen(b.x,b.z,2)){person(b,b.a,b.c,b.w,e);shade(b.x,b.z,.75,level(b.x,b.z))}
   if(showGuests)for(const g of guests)if(!SM.near(g.x,g.z)&&seen(g.x,g.z,2)){person(g,g.a,g.c,0,e);shade(g.x,g.z,.75,shop.y+.07)}
   if(!DR.on)for(const o of WE.list)if(seen(o.x,o.z,2)){pal(o,e);const lv=level(o.x,o.z);shade(o.x,o.z,.8,lv+(lv>.2?.07:0))}
-  if(!SM.hideMe()){person(S,S.face,3,S.walk,e,true,DR.hue());const lv=level(S.x,S.z);shade(S.x,S.z,.8,lv+(lv>.2?.07:0));}[tree,far,...folk,...pals,...wears,bench,lamp,lampLit].forEach(upload);
+  if(!SM.hideMe()){person(S,S.face,3,S.walk,e,true,DR.hue());const lv=level(S.x,S.z);shade(S.x,S.z,.8,lv+(lv>.2?.07:0));}[tree,far,...folk,...pals,...wears,myArm,palArm,bench,lamp,lampLit].forEach(upload);
   {const R=nrm(crs(F,up));handM.k=0;SM.build({e,F,R,U:crs(R,F),k},vp);upload(handM)}
   const mine=toShop(S.x,S.z),cam=toShop(e[0],e[2]),shopOn=seen(shop.x,shop.z,16),noRoof=S.view==='walk'&&(inGlass(...mine)||e[1]<7&&inGlass(...cam)); // the roof lifts off while you are inside
   const partsOf=glass=>{for(const p of shopParts)if((p.mode===4)===glass&&!(p.roof&&noRoof)){gl.uniform1i(mesh.u.mode,p.mode);gl.uniform1f(mesh.u.gloss,p.g);if(p.two)gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);draw(p.m)}gl.enable(gl.CULL_FACE)};
@@ -350,7 +354,7 @@ function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0
   use(mesh,vp,e,fog);gl.enable(gl.CULL_FACE);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);if(shopOn)partsOf(false);
   for(const p of parts){gl.uniform1i(mesh.u.mode,p.mode);gl.uniform1f(mesh.u.gloss,p.g);if(p.two)gl.disable(gl.CULL_FACE);draw(p.m);if(p.two)gl.enable(gl.CULL_FACE)}
   SM.opaque();gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.12);[tree,far,mound,bench,lamp].forEach(draw);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.disable(gl.CULL_FACE);gl.uniform1f(mesh.u.me,0);for(const m of folk)if(m!==chMe)draw(m);wears.forEach(draw);
-  gl.uniform1f(mesh.u.me,1);wearIt(DR.paint());draw(chMe);drawPals();gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.enable(gl.CULL_FACE);gl.uniform1i(mesh.u.mode,3);draw(lampLit);gl.disable(gl.CULL_FACE);
+  gl.uniform1f(mesh.u.me,1);wearIt(DR.paint());draw(chMe);draw(myArm);drawPals();drawArms();gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.enable(gl.CULL_FACE);gl.uniform1i(mesh.u.mode,3);draw(lampLit);gl.disable(gl.CULL_FACE);
   gl.bindVertexArray(none);use(ground,vp,e,fog);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   if(!top){use(sky,vp,e,fog);const s=nrm(crs(F,up)),u=crs(s,F);gl.uniform3fv(sky.u.F,F);gl.uniform3fv(sky.u.R,s);gl.uniform3fv(sky.u.U,u);gl.uniform2fv(sky.u.k,k);gl.depthFunc(gl.LEQUAL);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS)}
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);if(!top&&!DR.on)tris+=FP.draw(use,vp,e,F);use(mesh,vp,e,fog);if(shopOn)partsOf(true);SM.glass();
@@ -366,7 +370,7 @@ let last=0,fc=0,ft=0;function loop(t){if(window.openingOn&&window.openingWarm--<
 const SM=window.setupSmoothie({gl,S,PL,shop,toWorld,toShop,inShop,inGlass,model,put,upload,draw,mul,nrm,crs,mesh,still,station:STATION,hands,side:1,segs,view,hand:[-.215,.735,.36,.62],putHand:(f,s)=>put(handM,f.x,f.y,f.z,f.yaw,f.k*s),folk0:()=>chMe.d.subarray(0,20),act});
 const DR=window.setupDress({S,view,still});DR.shot=shot;
 const FP=window.setupSteps({gl,prog,level,still}); // glass fruit footprints, on once a smoothie is finished
-const WE=window.setupTogether({S,FP,act,pose,look:DR.pack,clean:DR.clean,away:()=>DR.on,map:'ddalba2'}); // other people who have this map open right now
+const WE=window.setupTogether({S,FP,act,pose,look:DR.pack,clean:DR.clean,away:()=>DR.on,map:'ddalba3'}); // other people who have this map open right now
 window.village={FP,WE,bots,sdf,SM,DR,S,O,M,step,render,view,crowd,gather,size,st,gl,joy};
 const start=d=>{if(d&&Number.isFinite(d.x)){Object.assign(S,{x:d.x,z:d.z,face:d.face,yaw:d.yaw,pitch:d.pitch,dist:d.dist})}crowd(d?.n||0);$('msg').hidden=true;if(!d)DR.open(true);requestAnimationFrame(loop);window.setupTest?.(window.village)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({x:S.x,z:S.z,face:S.face,yaw:S.yaw,pitch:S.pitch,dist:S.dist,n:S.n}));if(hot?.ready)hot.ready(start);else start(hot?.data);
