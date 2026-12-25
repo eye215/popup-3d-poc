@@ -1,4 +1,4 @@
-# puts every accessory on the character and writes wear-3.js in the same format as people.js
+# puts every accessory on the character and writes wear.js in the same format as people.js
 import numpy as np,json,base64,trimesh,sys
 from an import L,comps
 K=1/.47582;OUT={}
@@ -139,38 +139,7 @@ wf=np.array([g for r_ in range(3) for x_ in range(m_) for g in([r_*m_+x_,(r_+1)*
 D=lambda k,t:(np.frombuffer(base64.b64decode(OUT[k][t]),dict(p='f4',i='u2',c='u1',n='i1')[t]).reshape(-1,dict(p=3,i=3,c=4,n=4)[t]))
 p,n_,c,i=[D('ShoeBoots',t) for t in 'pnci'];p=p.astype(float).copy();s_=np.sign(p[:,:1]);w_=np.clip((p[:,1:2]-.10)/.10,0,1)*.24;ce=np.c_[s_*.135,p[:,1:2],np.full((len(p),1),.10)];p=p+(ce-p)*w_*[1,0,1];ok=p[:,1]<.30;f=i[ok[i].all(1)];j=np.unique(f);r_=np.full(len(p),-1);r_[j]=np.arange(len(j))
 OUT['BootsLow']={t:base64.b64encode(np.ascontiguousarray(v).tobytes()).decode() for t,v in dict(p=p[j].astype('f4'),n=n_[j],c=np.where(c[j][:,3:]==0,np.array([252,249,250,255]),c[j]).astype('u1'),i=r_[f].astype('u2')).items()}
-# every bag lies against every outfit, on a chain that follows the cloth
-from scipy.spatial import ConvexHull
-G=240;gx=np.linspace(-.45,.45,G);gy=np.linspace(.35,1.10,G)
-def front(ms): # how far forward the clothes reach at each point
-    z=np.full((G,G),-9.)
-    for p,f in ms:
-        for a,b,c_ in p[f]:
-            x0,x1=np.searchsorted(gx,[min(a[0],b[0],c_[0]),max(a[0],b[0],c_[0])]);y0,y1=np.searchsorted(gy,[min(a[1],b[1],c_[1]),max(a[1],b[1],c_[1])])
-            if x1<=x0 or y1<=y0:continue
-            X,Y=np.meshgrid(gx[x0:x1],gy[y0:y1]);d=(b[1]-c_[1])*(a[0]-c_[0])+(c_[0]-b[0])*(a[1]-c_[1])
-            if abs(d)<1e-12:continue
-            u_=((b[1]-c_[1])*(X-c_[0])+(c_[0]-b[0])*(Y-c_[1]))/d;v_=((c_[1]-a[1])*(X-c_[0])+(a[0]-c_[0])*(Y-c_[1]))/d;m=(u_>=-1e-6)&(v_>=-1e-6)&(u_+v_<=1+1e-6);q_=u_*a[2]+v_*b[2]+(1-u_-v_)*c_[2];s=z[y0:y1,x0:x1];s[m]=np.maximum(s[m],q_[m])
-    return z
-bb=Bq[1][:,3].astype(int);uu=Bq[4];mk=lambda s:(Bq[0].astype(float),Bq[3][s[Bq[3]].all(1)]);knit=mk((uu[:,0]>=.5)&(uu[:,0]<.75)&(abs(bb)<100));ball_=mk((uu[:,0]<0)&(abs(bb)<30)&(Bq[0][:,1]>.35)&(Bq[0][:,1]<.80)&~((Bq[0][:,1]>.74)&((Bq[0][:,1]>.785)|(Bq[0][:,2]>.36))));o_=lambda k:(D(k,'p').astype(float),D(k,'i').astype(int))
-OF=[front([knit,ball_]),front([knit,o_('BotFrill')]),front([o_('TopHood'),ball_]),front([o_('TopHood'),o_('BotFrill')]),front([o_('SetPj')])];BAGZ={}
-for bi,bk in enumerate(('BagLips','BagHeart','BagMoon')):
-    p=D(bk,'p').astype(float);pf=front([(p*[1,1,-1],D(bk,'i').astype(int))]);BAGZ[bk]=[]
-    left=p[p[:,0]<(p[:,0].min()+p[:,0].max())/2+(.03 if bi==2 else 0)];end=left[left[:,1].argmax()]
-    for oi,z in enumerate(OF):
-        m=(pf>-9)&(z>-9);gap=np.sort((z+pf)[m]);dz=float(gap[int(len(gap)*.985)]-.004);BAGZ[bk].append(round(dz,4));E1=end+[0,-.012,dz];S1=np.array([-.155,.975]);N=44;t_=np.linspace(0,1,N);xy=S1+(E1[:2]-S1)*t_[:,None]
-        ix=np.searchsorted(gx,xy[:,0]);iy=np.searchsorted(gy,xy[:,1]);zz=np.array([z[max(b-2,0):b+3,max(a-2,0):a+3].max() for a,b in zip(ix,iy)])+.010;zz[-1]=max(E1[2],zz[-1]);zz[0]=zz[1]-.004
-        h_=[0] # pulled tight: straight between the points it touches
-        while h_[-1]<N-1:
-            a=h_[-1];sl=(zz[a+1:]-zz[a])/(t_[a+1:]-t_[a]);h_.append(a+1+int(np.argmax(sl)))
-        zz=np.interp(t_,t_[h_],zz[h_]);P_=np.c_[xy,zz];tg=np.gradient(P_,axis=0);tg/=np.linalg.norm(tg,axis=1,keepdims=True);V_,N_,F_=[],[],[]
-        for k in range(N):
-            up_=np.array([0,0,1.]) if k%2 else np.cross(tg[k],[0,0,1.]);sd=np.cross(tg[k],up_);sd/=np.linalg.norm(sd);up2=np.cross(sd,tg[k]);L_=np.linalg.norm(P_[1]-P_[0])*.72;o=len(V_)
-            for d_ in(tg[k]*L_,-tg[k]*L_,up2*.0085,-up2*.0085,sd*.0045,-sd*.0045):V_.append(P_[k]+d_);N_.append(d_/np.linalg.norm(d_))
-            F_+=[[o+a,o+b,o+c_] for a in(0,1) for b,c_ in((2,4),(4,3),(3,5),(5,2))]
-        add('Chain%d%d'%(bi+1,oi),np.array(V_),np.array(N_),np.tile([.93,.70,.34],(len(V_),1)),np.array(F_),62,lit=.6)
-print('bag shift',BAGZ)
-json.dump(OUT,open('wear.json','w'));js='/* Accessories for the dressing screen, same format as people.js. Built by village-art/ddalba/wear/ */\nObject.assign(window.MODELS,'+json.dumps(OUT)+');\nwindow.BAGZ='+json.dumps(BAGZ)+';\n';open('/home/user/popup-3d-poc/public/village-ddalba/wear-3.js','w').write(js);print(len(js)//1024,'KB')
+json.dump(OUT,open('wear.json','w'));js='/* Accessories for the dressing screen, same format as people.js. Built by village-art/ddalba/wear/ */\nObject.assign(window.MODELS,'+json.dumps(OUT)+');\n';open('wear.js','w').write(js);print(len(js)//1024,'KB') # next: mask.py, hood.py, chains.py
 # look at everything on the plain body
 from pv import draw;from PIL import Image
 D=lambda k,t:(np.frombuffer(base64.b64decode(OUT[k][t]),dict(p='f4',i='u2',c='u1')[t]).reshape(-1,dict(p=3,i=3,c=4)[t]))
