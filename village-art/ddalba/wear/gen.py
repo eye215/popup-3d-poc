@@ -1,13 +1,13 @@
-# puts every accessory on the character and writes wear-4.js in the same format as people.js
+# puts every accessory on the character and writes wear.js in the same format as people.js
 import numpy as np,json,base64,trimesh,sys
 from an import L,comps
 K=1/.47582;OUT={}
 SHD=lambda n:(lambda t:(np.array([.80,.70,.80])+(np.array([1.03]*3)-np.array([.80,.70,.80]))*(t*t*(3-2*t))[:,None]))(np.clip((n@np.array([-.25,.8,.5])/.976+.6)/1.3,0,1))
-def add(k,p,n,c,i,bone,tint=None,free=None,uv=None,lit=True):
+def add(k,p,n,c,i,bone,tint=None,free=None,uv=None,lit=1.):
     """c 0..1. free: which vertices take the chosen colour; tint: the colour they have by default"""
     n=n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-6);c=np.array(c,float);free=np.zeros(len(p),bool) if free is None else free
     if tint is not None:c[free]=np.clip(c[free]/np.array(tint),0,1)
-    if lit:c=c*SHD(n)
+    if lit:c=c*(1-lit+lit*SHD(n))
     a=np.where(free,0,255);C=np.c_[np.clip(c*255,0,255).round(),a].astype('u1') if uv is None else c.astype('u1')
     B=np.broadcast_to(np.asarray(bone),(len(p),));o=dict(p=p.astype('f4'),n=np.c_[(n*127).round(),B].astype('i1'),c=C,i=i.astype('u2'))
     if uv is not None:o['u']=uv.astype('f4')
@@ -49,9 +49,7 @@ bag('BagMoon',[m],(.18,.60,.545),.37,0,(1,.86,.64))
 bag('BagLips',[P('lips')],(.155,.67,.515),K,0,(1,.45,.55))
 # --- shoes
 q=P('slip');s=.305;p=q['p']*s;p[:,1]-=p[:,1].min();p[:,2]+=.150;sd=np.sign(p[:,0]);p[:,0]-=sd*.005;c=q['c'];add('ShoeCloud',p,q['n'],c,q['i'],sd*60,(1,1,1),(c.min(1)>.8))
-q=P('boots');V,C=q['V'],q['C'];lb=(C[:,2]-C[:,1]>.09).astype(float)
-for _ in range(2):lb=lb[cKDTree(V).query(V,14)[1]].mean(1)
-lb=lb>.5;p,n,k,f=weld(cut([(tuple(q['p'][t]),tuple(q['n'][t]),0) for t in q['i']],1,{1:cKDTree(V[~lb])},{1:cKDTree(V[lb])}));wc=C[~lb][cKDTree(V[~lb]).query(p,6)[1]].mean(1);PU=np.array([.788,.659,.941]);p=p*K;add('ShoeBoots',p,n,np.where(k[:,None]==1,PU,np.clip(wc*1.03,0,1)),f,np.sign(p[:,0])*60,PU,k==1)
+q=P('boots');PU=np.array([.788,.659,.941]);p=q['p']*K;add('ShoeBoots',p,q['n'],np.where(q['k'][:,None]==1,PU,np.array([1.,.985,.985])*q['s'][:,None]),q['i'],np.sign(p[:,0])*60,PU,q['k']==1,lit=.75)
 # --- things for the hair, one set per hair style
 H=[L('ChHair2'),L('ChHair'),L('ChHair3')];cen=np.array([0,1.28,.08])
 def body(h):
@@ -127,12 +125,21 @@ def piece(nm,q,mir=False):
     j=np.unique(f[q]);r_=np.full(len(p),-1);r_[j]=np.arange(len(j));g=r_[f[q]];s_=np.array([-1,1,1]) if mir else 1;add(nm,p[j]*s_,n[j]*s_,c[j],g[:,::-1] if mir else g,-b[j] if mir else b[j],LAV,k[j]==0)
 up=(b[f]<=-66).all(1);dn=((b[f]>=64)&(p[f][:,:,0]>.15)).all(1);piece('TopHood',~up);piece('HoodUp',up);piece('HoodDown',dn,True)
 # the empty hand hangs down: the other arm, mirrored
-bb=Bq[1][:,3].astype(int);arm=((bb[Bq[3]]>=64)&(bb[Bq[3]]<127)&((Bq[0][Bq[3]][:,:,0]>.195)|((Bq[0][Bq[3]][:,:,0]>.12)&(Bq[0][Bq[3]][:,:,1]>.93))|(bb[Bq[3]]>=70))).all(1);j=np.unique(Bq[3][arm]);r_=np.full(len(bb),-1);r_[j]=np.arange(len(j));mx=np.array([-1,1,1]);OUT['ArmDown']={a:base64.b64encode(np.ascontiguousarray(v).tobytes()).decode() for a,v in dict(p=(Bq[0][j]*mx).astype('f4'),n=np.c_[Bq[1][j][:,:3]*mx,-bb[j]].astype('i1'),c=Bq[2][j],i=r_[Bq[3][arm]][:,::-1].astype('u2'),u=Bq[4][j].astype('f4')).items()};print('ArmDown',len(j),arm.sum())
+bb=Bq[1][:,3].astype(int);arm=((bb[Bq[3]]>=64)&(bb[Bq[3]]<127)&((Bq[0][Bq[3]][:,:,0]>.195)|((Bq[0][Bq[3]][:,:,0]>.12)&(Bq[0][Bq[3]][:,:,1]>.93))|(bb[Bq[3]]>=70))).all(1);tc=Bq[0][Bq[3]].mean(1);gone=(bb[Bq[3]]<=-70).any(1)&(bb[Bq[3]]>-124).all(1);arm|=(bb[Bq[3]]>=60).any(1)&(bb[Bq[3]]<126).all(1)&(bb[Bq[3]]!=62).all(1)&(tc[:,0]>.15)&(Bq[0][Bq[3]][:,:,1].min(1)>.64)&(cKDTree(tc[gone]*[-1,1,1]).query(tc)[0]<.06);j=np.unique(Bq[3][arm]);r_=np.full(len(bb),-1);r_[j]=np.arange(len(j));mx=np.array([-1,1,1]);OUT['ArmDown']={a:base64.b64encode(np.ascontiguousarray(v).tobytes()).decode() for a,v in dict(p=(Bq[0][j]*mx).astype('f4'),n=np.c_[Bq[1][j][:,:3]*mx,-bb[j]].astype('i1'),c=Bq[2][j],i=r_[Bq[3][arm]][:,::-1].astype('u2'),u=Bq[4][j].astype('f4')).items()};print('ArmDown',len(j),arm.sum())
 m_=40;an=np.arange(m_)/m_*2*np.pi;cz=.15;R0=.9*np.array([(ps[:,0].max()-ps[:,0].min())/2,(ps[:,2].max()-ps[:,2].min())/2]);wp=[];wn=[] # a plain waist, so a knit top has something to meet
 for y_,s_ in((.60,1.),(.68,.96),(.76,.90),(.81,.86)):wp+=[[np.sin(a)*R0[0]*s_,y_,cz+np.cos(a)*R0[1]*s_] for a in an];wn+=[[np.sin(a),.1,np.cos(a)] for a in an]
 wf=[g for r_ in range(3) for x_ in range(m_) for g in([r_*m_+x_,r_*m_+(x_+1)%m_,(r_+1)*m_+x_],[r_*m_+(x_+1)%m_,(r_+1)*m_+(x_+1)%m_,(r_+1)*m_+x_])]
 N0=len(ps)+len(wp);add('BotFrill',np.r_[ps,np.array(wp)],np.r_[sk['n'],np.array(wn)],np.tile(PAL[1],(N0,1)),np.r_[sk['i'],np.array(wf)+len(ps)],np.r_[bs,np.zeros(len(wp))],PAL[1],np.ones(N0,bool))
-json.dump(OUT,open('wear.json','w'));js='/* Accessories for the dressing screen, same format as people.js. Built by village-art/ddalba/wear/ */\nObject.assign(window.MODELS,'+json.dumps(OUT)+');\n';open('/home/user/popup-3d-poc/public/village-ddalba/wear-4.js','w').write(js);print(len(js)//1024,'KB')
+# --- the pajama set, one piece with separate right sleeves; and the neck that shows in its open collar
+q=np.load('pajama.npz');CR=np.array([1,.955,.925]);PJ=np.array([CR,[.97,.56,.62],[.96,.40,.48],[.55,.72,.50]])
+for a,nm in(('body','SetPj'),('up','PjUp'),('down','PjDown')):k=q[a+'_k'];add(nm,q[a+'_p'],q[a+'_n'],PJ[k],q[a+'_i'],q[a+'_b'],CR,k==0,lit=.5)
+m_=20;an=np.arange(m_)/m_*2*np.pi;R_=[(1.035,.075,.165,.055),(1.00,.115,.16,.075),(.95,.135,.155,.105),(.88,.145,.155,.125)];wp=np.array([[np.sin(a)*rx,y_,zc+np.cos(a)*rz] for y_,rx,zc,rz in R_ for a in an]);wn=np.array([[np.sin(a),.35,np.cos(a)] for _ in R_ for a in an])
+wf=np.array([g for r_ in range(3) for x_ in range(m_) for g in([r_*m_+x_,(r_+1)*m_+x_,r_*m_+(x_+1)%m_],[r_*m_+(x_+1)%m_,(r_+1)*m_+x_,(r_+1)*m_+(x_+1)%m_])]);add('Neck',wp,wn,np.tile([120,104,104,255],(len(wp),1)),wf,0,uv=np.tile([.424,.907],(len(wp),1)),lit=False)
+# boots that fit inside the pajama legs
+D=lambda k,t:(np.frombuffer(base64.b64decode(OUT[k][t]),dict(p='f4',i='u2',c='u1',n='i1')[t]).reshape(-1,dict(p=3,i=3,c=4,n=4)[t]))
+p,n_,c,i=[D('ShoeBoots',t) for t in 'pnci'];p=p.astype(float).copy();s_=np.sign(p[:,:1]);w_=np.clip((p[:,1:2]-.10)/.10,0,1)*.24;ce=np.c_[s_*.135,p[:,1:2],np.full((len(p),1),.10)];p=p+(ce-p)*w_*[1,0,1];ok=p[:,1]<.30;f=i[ok[i].all(1)];j=np.unique(f);r_=np.full(len(p),-1);r_[j]=np.arange(len(j))
+OUT['BootsLow']={t:base64.b64encode(np.ascontiguousarray(v).tobytes()).decode() for t,v in dict(p=p[j].astype('f4'),n=n_[j],c=np.where(c[j][:,3:]==0,np.array([252,249,250,255]),c[j]).astype('u1'),i=r_[f].astype('u2')).items()}
+json.dump(OUT,open('wear.json','w'));js='/* Accessories for the dressing screen, same format as people.js. Built by village-art/ddalba/wear/ */\nObject.assign(window.MODELS,'+json.dumps(OUT)+');\n';open('wear.js','w').write(js);print(len(js)//1024,'KB') # next: mask.py, hood.py, chains.py
 # look at everything on the plain body
 from pv import draw;from PIL import Image
 D=lambda k,t:(np.frombuffer(base64.b64decode(OUT[k][t]),dict(p='f4',i='u2',c='u1')[t]).reshape(-1,dict(p=3,i=3,c=4)[t]))
