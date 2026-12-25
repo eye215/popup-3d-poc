@@ -27,10 +27,16 @@ def light(o,T,name,keep=.12):
     from mathutils.kdtree import KDTree
     kd=KDTree(len(V));[kd.insert(v,i) for i,v in enumerate(V.tolist())];kd.balance();me.calc_loop_triangles();P=np.array([v.co[:] for v in me.vertices]);N=np.array([v.normal[:] for v in me.vertices]);c=C[[kd.find(p)[1] for p in P]]
     f=lambda q:np.c_[q[:,0],q[:,2],-q[:,1]] # back to y up
-    np.savez('dr/%s.npz'%name,p=f(P),n=f(N),c=c,i=np.array([t.vertices[:] for t in me.loop_triangles]));print('PART',name,len(P),len(me.loop_triangles),f(P).min(0).round(3),f(P).max(0).round(3),c.mean(0).round(2))
+    np.savez('dr/%s.npz'%name,p=f(P),n=f(N),c=c,V=f(V),C=C,i=np.array([t.vertices[:] for t in me.loop_triangles]));print('PART',name,len(P),len(me.loop_triangles),f(P).min(0).round(3),f(P).max(0).round(3),c.mean(0).round(2))
+def raw(o,name): # full-detail copy, for bags.py to smooth
+    me=o.data;me.transform(o.matrix_world);C=col(o);me.calc_loop_triangles();V=np.array([v.co[:] for v in me.vertices]);np.savez('dr/%s_raw.npz'%name,p=np.c_[V[:,0],V[:,2],-V[:,1]],c=C,i=np.array([t.vertices[:] for t in me.loop_triangles]));print('PART raw',name,len(V),V.min(0).round(3),V.max(0).round(3))
 w=sys.argv[1]
+if w=='bags':
+    D=imp('characters/purple-character.glb');raw(D['BagHeart'],'heart');D=imp('characters/pink-character.glb');print('PART',sorted(D));lip=min((o for o in D.values() if o.type=='MESH' and len(o.data.vertices)<900 and o.matrix_world.to_translation is not None),key=lambda o:abs(len(o.data.polygons)-918));print('PART lip is',lip.name);raw(lip,'lips');D=imp('parts/moon-bag.glb');raw(next(iter(D.values())),'moon');sys.exit()
 if w=='purple':
     D=imp('characters/purple-character.glb');print(sorted(D))
-    for q,n,t in(('BagHeart','heart',2200),('BagRing-1','ring0',120),('BagRing1','ring1',120),('Boots','boots',4200)):light(D[q],t,n)
+    for q,n,t in(('BagHeart','heart',2200),('BagRing-1','ring0',120),('BagRing1','ring1',120),('Boots','boots',6000)):light(D[q],t,n)
+elif w=='hood':
+    D=imp('characters/purple-character.glb');light(D['Hoodie'],5200,'hoodie',.25);light(D['Skirt'],1500,'hskirt')
 else:
     D=imp('parts/%s.glb'%dict(slip='cloud-slippers',moon='moon-bag',mask='sleep-mask')[w]);light(next(iter(D.values())),dict(slip=5200,moon=2600,mask=4600)[w],w)
