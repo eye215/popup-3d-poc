@@ -19,7 +19,7 @@
 | 파일 | 내용 | 적용된 곳 |
 | --- | --- | --- |
 | `basic_body.glb` | 기본 몸체 | 표정 9종 `public/jjim/assets/basic-body-expressions.glb` |
-| `braid-hair.glb` | 땋은 머리 (Meshy, 색 없음) | 딸바 맵 꾸미기의 땋은 머리 `public/village-ddalba/hair3-2.js` |
+| `braid-hair.glb` | 땋은 머리 (Meshy, 색 없음) | 딸바 맵 꾸미기의 땋은 머리 `public/village-ddalba/hair3-3.js` |
 
 ## 남은 일
 - 보라 캐릭터: 부츠 위쪽 하트, 소매 끝, 치마 밑 틈 다듬기, 투명 컵, 그다음 맵용으로 줄이기

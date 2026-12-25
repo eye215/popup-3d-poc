@@ -1,4 +1,4 @@
-# puts every accessory on the character and writes wear-2.js in the same format as people.js
+# puts every accessory on the character and writes wear-3.js in the same format as people.js
 import numpy as np,json,base64,trimesh,sys
 from an import L,comps
 K=1/.47582;OUT={}
@@ -132,7 +132,7 @@ m_=40;an=np.arange(m_)/m_*2*np.pi;cz=.15;R0=.9*np.array([(ps[:,0].max()-ps[:,0].
 for y_,s_ in((.60,1.),(.68,.96),(.76,.90),(.81,.86)):wp+=[[np.sin(a)*R0[0]*s_,y_,cz+np.cos(a)*R0[1]*s_] for a in an];wn+=[[np.sin(a),.1,np.cos(a)] for a in an]
 wf=[g for r_ in range(3) for x_ in range(m_) for g in([r_*m_+x_,r_*m_+(x_+1)%m_,(r_+1)*m_+x_],[r_*m_+(x_+1)%m_,(r_+1)*m_+(x_+1)%m_,(r_+1)*m_+x_])]
 N0=len(ps)+len(wp);add('BotFrill',np.r_[ps,np.array(wp)],np.r_[sk['n'],np.array(wn)],np.tile(PAL[1],(N0,1)),np.r_[sk['i'],np.array(wf)+len(ps)],np.r_[bs,np.zeros(len(wp))],PAL[1],np.ones(N0,bool))
-json.dump(OUT,open('wear.json','w'));js='/* Accessories for the dressing screen, same format as people.js. Built by village-art/ddalba/wear/ */\nObject.assign(window.MODELS,'+json.dumps(OUT)+');\n';open('/home/user/popup-3d-poc/public/village-ddalba/wear-2.js','w').write(js);print(len(js)//1024,'KB')
+json.dump(OUT,open('wear.json','w'));js='/* Accessories for the dressing screen, same format as people.js. Built by village-art/ddalba/wear/ */\nObject.assign(window.MODELS,'+json.dumps(OUT)+');\n';open('/home/user/popup-3d-poc/public/village-ddalba/wear-3.js','w').write(js);print(len(js)//1024,'KB')
 # look at everything on the plain body
 from pv import draw;from PIL import Image
 D=lambda k,t:(np.frombuffer(base64.b64decode(OUT[k][t]),dict(p='f4',i='u2',c='u1')[t]).reshape(-1,dict(p=3,i=3,c=4)[t]))
