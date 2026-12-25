@@ -1,0 +1,10 @@
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+await Promise.all(['new','live'].map(async nm=>{const p=await b.newPage({viewport:{width:300,height:500}});p.on('console',m=>/GL|WebGL/.test(m.text())&&console.log(nm,m.text().slice(0,200)));await p.route(/googleapis|gstatic/,r=>r.abort());
+if(nm==='live')await p.route(/index\.html/,async r=>{let s=fs.readFileSync('map3/index.html','utf8');s=s.replace('<script src="steps-1.js"></script>','').replace(/const FP=window.setupSteps[^\n]*\n/,'').replace('SM,FP,','SM,').replace("FP.step(dt,S,SM.held,SM.on||SM.fp>.3)",'').replace("if(!top)tris+=FP.draw(use,vp,e,F);",'');r.fulfill({body:s,contentType:'text/html'})});
+await p.addInitScript(()=>{window.bad={};const g=WebGL2RenderingContext.prototype,ge=g.getError;for(const k of Object.getOwnPropertyNames(g)){const d=Object.getOwnPropertyDescriptor(g,k);if(typeof d.value!=='function'||k==='getError')continue;const o=d.value;g[k]=function(...a){const r=o.apply(this,a),e=ge.call(this);if(e){const s=k+' '+e+' '+(new Error().stack.split('\n').slice(2,4).map(x=>x.trim().replace(/http.*\//,'')).join(' < '));bad[s]=(bad[s]||0)+1}return r}}});
+await p.goto('http://localhost:8133/index.html');await p.waitForFunction(()=>window.village&&document.getElementById('msg').hidden,null,{timeout:60000});
+const show=async k=>console.log(nm,k,JSON.stringify(await p.evaluate(()=>{const r=bad;bad={};return r})));
+await p.evaluate(()=>{window.villageStop=1;village.render()});await show('start');
+await p.evaluate(()=>{const V=village,M=V.SM;V.render();Object.assign(M.basket,{strawberry:3,banana:2});M.enter();for(let i=0;i<30;i++)V.step(1/60);V.render()});await show('making');
+await p.evaluate(()=>{const V=village,M=V.SM;M.leave(true);V.st.on=true;V.st.y=-1;for(let i=0;i<200;i++)V.step(1/60);V.render();V.render()});await show('walking');
+await p.evaluate(()=>{village.crowd(150);for(let i=0;i<20;i++)village.step(1/60);village.render()});await show('150')}));await b.close()})()
