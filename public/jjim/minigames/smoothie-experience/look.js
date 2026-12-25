@@ -7,7 +7,7 @@ const HEX = /^#[0-9a-f]{6}$/;
 export const CHOICES = {
   top: [['딸기우유', '#f3a3b8'], ['바나나', '#f5d67c'], ['딸기', '#e8697f'], ['크림', '#fbf3e6'], ['라벤더', '#c4a8e0'], ['민트', '#a9d6bd'], ['하늘', '#a5cbee'], ['코코아', '#b98e77']],
   bottom: [['크림', '#fbf0dc'], ['바나나', '#f7e09c'], ['딸기우유', '#f7c6d3'], ['라벤더', '#d9c8ec'], ['민트', '#c6e2d1'], ['하늘', '#c5dcf2'], ['코코아', '#cfae9a'], ['베리', '#d9808f']],
-  towel: [['없음', null], ['아이보리', '#fff2db'], ['딸기우유', '#f6b9c9'], ['바나나', '#f6dc8b'], ['라벤더', '#cdb9ec'], ['민트', '#a8e1cf'], ['하늘', '#a8d3f1']]
+  towel: [['없음', null], ['아이보리', '#fff2db'], ['딸기우유', '#f6b9c9'], ['딸기', '#ee8093'], ['바나나', '#f6dc8b'], ['라벤더', '#cdb9ec'], ['민트', '#a8e1cf'], ['하늘', '#a8d3f1']]
 };
 export const DEFAULT_LOOK = Object.freeze({ top: '#f3a3b8', bottom: '#fbf0dc', towel: '#fff2db', cap: true });
 

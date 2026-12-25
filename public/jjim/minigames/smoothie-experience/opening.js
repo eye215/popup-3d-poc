@@ -4,9 +4,11 @@ import { createSounds } from '../common/audio.js?v=mg-1';
 import { createCharacterKit, loadPlushModel } from '../../character.js?v=rpg-60';
 import { loadTowelProps } from '../../props.js?v=rpg-60';
 import { outfitColors } from '../../outfit.js?v=rpg-60';
-import { createSky, HOLD } from './sky.js?v=op-1';
-import { createRoom } from './room.js?v=op-1';
-import { CHOICES, DEFAULT_LOOK, loadLook, saveLook, randomLook } from './look.js?v=op-1';
+import { createSky, HOLD } from './sky.js?v=op-2';
+import { fruitPicture } from './kit.js?v=op-2';
+import { loadBrand } from './brand.js?v=op-2';
+import { createRoom } from './room.js?v=op-2';
+import { CHOICES, DEFAULT_LOOK, loadLook, saveLook, randomLook } from './look.js?v=op-2';
 
 const NEXT = '../harvest/?flow=smoothie';
 const $ = s => document.querySelector(s), app = $('#app'), stageEl = $('#stage'), mist = $('#mist');
@@ -15,13 +17,15 @@ const clamp = THREE.MathUtils.clamp;
 
 function fail(error) { console.error(error); $('#skip').hidden = true; $('#look').hidden = true; mist.style.opacity = 0; $('#fallback').hidden = false; }
 
-try { start(); } catch (error) { fail(error); }
+// The papers are printed with these fonts and the logo, so wait for it (but not for long on a bad line).
+const fonts = Promise.all([document.fonts.load('40px "Gowun Batang"', '초대'), document.fonts.load('300 40px "Jost"', 'L'), loadBrand(), document.fonts.load('700 40px "Pretendard Variable"', '딸바')]).catch(() => {});
+Promise.race([fonts, new Promise(r => setTimeout(r, 4000))]).then(start).catch(fail);
 
 function start() {
   const { renderer } = createWorld(stageEl), canvas = renderer.domElement;
-  const sounds = createSounds(), room = createRoom();
+  const sounds = createSounds(), room = createRoom(renderer);
   const skipFilm = new URLSearchParams(location.search).get('intro') === '0';
-  const sky = skipFilm ? null : createSky();
+  const sky = skipFilm ? null : createSky(renderer, fruitPicture(renderer, room.scene.environment));
   let look = loadLook() || { ...DEFAULT_LOOK }, character = null, phase = '', clock = 0, landed = false, yaw = 0, yawGoal = 0, drag = null, leaving = false;
 
   // The character loads while the film plays.
@@ -33,7 +37,7 @@ function start() {
   actor.catch(fail);
 
   const phases = {
-    film() {}, invite() { $('#invite-title').hidden = $('#depart-box').hidden = false; $('#depart').focus({ preventScroll: true }); },
+    film() {}, invite() { $('#invite-title').hidden = $('#depart-box').hidden = false; },
     depart() { $('#depart-box').hidden = $('#invite-title').hidden = $('#skip').hidden = true; if (sky) { sounds.plop(); sounds.sparkle(2); } },
     arrive() { landed = false; },
     look() { $('#look').hidden = false; resize(); room.cheer(); }
@@ -43,9 +47,9 @@ function start() {
   function resize() {
     const w = stageEl.clientWidth, h = stageEl.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false);
-    sky?.resize(w, h, { top: h < 640 ? 118 : 146, bottom: h - (h < 640 ? 100 : 118) });
+    sky?.resize(w, h, { top: h < 640 ? 84 : 116, bottom: h - (h < 640 ? 96 : 104) });
     const panel = $('#look'), r = panel.hidden ? null : panel.getBoundingClientRect(), side = r && r.width < w * .7;
-    room.resize(w, h, { left: 0, right: side ? r.left : w, top: 20, bottom: side ? h - 20 : h - (r ? r.height : 316) - 4 });
+    room.resize(w, h, { left: 0, right: side ? r.left : w, top: 20, bottom: side ? h - 20 : h - (r ? r.height : 356) });
   }
   addEventListener('resize', resize);
 
@@ -54,13 +58,14 @@ function start() {
   const chosen = part => part === 'towel' && !look.cap ? null : look[part];
   function mark() { for (const part in CHOICES) for (const b of $('#' + part).children) b.setAttribute('aria-pressed', (b.dataset.color || null) === chosen(part)); }
   for (const part in CHOICES) for (const [name, color] of CHOICES[part]) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'op-sw'; b.dataset.color = color || ''; b.setAttribute('aria-label', name); b.title = name;
-    const dot = document.createElement('i'); dot.style.setProperty('--c', color || '#fff'); if (!color) dot.textContent = '없음'; b.append(dot);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'op-sw'; b.dataset.color = color || '';
+    const dot = document.createElement('i'); if (color) dot.style.setProperty('--c', color); else b.classList.add('none'); b.append(dot, name);
     b.addEventListener('click', () => { if (part === 'towel') look = { ...look, towel: color || look.towel, cap: !!color }; else look = { ...look, [part]: color }; wear(); mark(); saveLook(look); sounds.pop(1); });
     $('#' + part).append(b);
   }
   mark();
-  $('#shuffle').addEventListener('click', () => { look = randomLook(look); wear(); mark(); saveLook(look); sounds.sparkle(1); for (const part in CHOICES) $('#' + part + ' [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+  for (const tab of $('#tabs').children) tab.addEventListener('click', () => { for (const x of $('#tabs').children) { x.setAttribute('aria-pressed', x === tab); $('#' + x.dataset.part).hidden = x !== tab; } sounds.pop(1); });
+  $('#shuffle').addEventListener('click', () => { look = randomLook(look); wear(); mark(); saveLook(look); sounds.sparkle(1); });
   $('#enter').addEventListener('click', () => {
     if (leaving) return; leaving = true; saveLook(look); room.cheer(3); sounds.success(); yawGoal = 0;
     setTimeout(() => { mist.style.transition = 'opacity .45s'; mist.style.opacity = 1; }, still ? 0 : 650);
