@@ -21,6 +21,4 @@ r("if(!d)DR.open(true);","if(!d&&!GF.arrive())DR.open(true);")
 r("  {const x=TK.x,y=4.6,","  {GF.step(0);const x=TK.x,y=4.6,")
 r("WE.step(dt);FP.step(","WE.step(dt);GF.step(dt);FP.step(")
 r("<style>","<meta property=\"og:title\" content=\"LANEIGE 딸바 빌리지\"><meta property=\"og:description\" content=\"딸기 바나나 스무디를 만들고 친구에게 의상세트를 선물해요\"><meta property=\"og:image\" content=\"https://eye215.github.io/popup-3d-poc/village-ddalba/kit/share-1.jpg\">\n<style>")
-r("else if(n.w*127.>126.5)q=vec3(.333,.732,.183);","else if(abs(n.w)*127.>126.5)q=vec3(sign(n.w)*.333,.732,.183);") # both open hands wait inside the resting one; the right one used to show between the shoes
-r("max(hc,vec3(.44,.42,.42)),1.-smoothstep(.16,.26,distance(p,vec3(.30,1.56,.30))))","max(hc,vec3(.565,.545,.545)),1.-smoothstep(.20,.33,distance(p,vec3(.30,1.54,.30))))") # a lighter patch where the pin's shadow was painted
 open(d+'/index.html','w').write(s)
