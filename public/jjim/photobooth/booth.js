@@ -1,7 +1,7 @@
 // Photo booth app: screens, camera / AI lifecycle, render loop, capture.
-import { createStage, MAX_ACTORS } from './village-stage.js?v=4';
-import { createTracker, openCamera, closeCamera } from './tracker.js?v=pb-4';
-import { createRetargeter, limitArm, shotOf } from './retarget.js?v=pb-7';
+import { createStage, MAX_ACTORS } from './village-stage.js?v=5';
+import { createTracker, openCamera, closeCamera } from './tracker.js?v=pb-5';
+import { createRetargeter, limitArm, shotOf } from './retarget.js?v=pb-8';
 import { createEffects, createSounds } from './effects.js?v=pb-3';
 import { createGyro } from './gyro.js?v=pb-3';
 
@@ -187,7 +187,7 @@ function currentTarget(i = 0) {
   const manual = presetTarget(state.pose), solve = solves[i];
   if (!solve || !trackingFresh()) return manual;
   const info = brand.gestures[gestureNow[i]], preset = info?.pose && presetTarget(info.pose);
-  const t = { head: solve.head || manual.head, spine: solve.spine, arms: [...solve.arms], clip: null, hands: [...solve.hands], eyes: solve.eyes, grip: solve.grip.map((g, k) => g && !solve.hands[k]), free: solve.arms.some(Boolean) };
+  const t = { head: solve.head || manual.head, spine: solve.spine, arms: [...solve.arms], clip: null, hands: [...solve.hands], eyes: solve.eyes, lips: solve.lips, grip: solve.grip.map((g, k) => g && !solve.hands[k]), free: solve.arms.some(Boolean) };
   // A pose chosen by hand stays, only the face and the head follow. On "AI 자동" the arms follow too;
   // out of frame, a recognised gesture fills in.
   const chosen = state.pose !== 'auto';
