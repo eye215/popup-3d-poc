@@ -49,7 +49,7 @@ document.body.append(f);f.onload=()=>f.contentWindow?.focus()})();
 <div id="joy" aria-label="이동 조이스틱"><div id="nub"></div></div><div id="me" hidden></div>
 <div id="map" hidden><div><canvas id="mc" width="640" height="640"></canvas><p class="go2"><button id="vf" aria-pressed="false">분수 보기</button><button id="vs" aria-pressed="false">스무디샵 보기</button><button id="vt" aria-pressed="false">위에서 보기</button><button id="home">처음 위치로</button></p><button id="mx">닫기</button></div></div>
 <div id="msg">겨울 마을 준비 중…</div>
-<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="jar-1.js"></script><script src="truck-1.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-4.js"></script><script src="../village/test.js"></script><script src="mission-6.js"></script><script src="wear-9.js"></script><script src="long-1.js"></script><script src="legs-1.js"></script><script src="dress-10.js"></script><script src="../village/steps-2.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-3.js"></script>
+<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="jar-1.js"></script><script src="truck-1.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-4.js"></script><script src="../village/test.js"></script><script src="mission-6.js"></script><script src="wear-10.js"></script><script src="long-1.js"></script><script src="legs-1.js"></script><script src="dress-10.js"></script><script src="../village/steps-2.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-3.js"></script>
 <script>{
 const $=i=>document.getElementById(i),cv=$('gl'),gl=cv.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
 const fail=t=>{$('msg').style.zIndex=5;$('msg').hidden=false;$('msg').textContent=t};
@@ -112,7 +112,7 @@ if(k>.5&&k<1.5)s=smoothstep(.24-w*8.,.24+w*8.,abs(fract(q.y*15.)-.5));
 else if(k>.5){vec2 g=q*(k>2.5?9.5:13.);g.x+=.5*mod(floor(g.y),2.);g=fract(g)-.5;float a2=w*10.;if(k>2.5){g*=2.9;g.y-=.12;g.y=g.y*1.1-.62*sqrt(abs(g.x));float dd=length(g);s=1.-smoothstep(.62-a2,.62+a2,dd);}else s=1.-smoothstep(.26-a2,.26+a2,length(g));}
 return mix(a,b,s);}
 vec3 pyjama(vec3 c){vec3 p=B.xyz;float k=K1.w,b=abs(B.w),n=k<3.5?18.:k<5.5?15.:24.,f=k<3.5?9.5:k<5.5?8.:13.3;vec2 q=vec2(atan(p.x/.27,(p.z-.15)/.20)*n/f/6.28319,p.y); // whole repeats once round the body
-if(b>63.)q.x=p.x+(p.z-.15)*.7;else if(p.y<.60){float m=k<3.5?8.:k<5.5?7.:11.;q.x=(atan(p.x-.14*sign(p.x),p.z-.15)/6.28319*m+.5*step(p.x,0.))/f;} // and round each leg
+if(b>63.)q.x=p.x+(p.z-.15)*.7;else if(p.y<.635){float m=k<3.5?8.:k<5.5?7.:11.;q.x=(atan(p.x-.14*sign(p.x),p.z-.15)/6.28319*m+.5*step(p.x,0.))/f;} // and round each leg
 if(k<5.5)return ink(c,K2*K1.rgb,k,q,p);float w=max(fwidth(q.x),.002)*13.3;return mix(c,K2*K1.rgb,smoothstep(.27-w,.27+w,abs(fract(q.x*13.3)-.5)));}
 vec3 wear(vec3 c,vec3 raw){float hi=max(raw.r,max(raw.g,raw.b)),sa=(hi-min(raw.r,min(raw.g,raw.b)))/max(hi,.01);vec3 p=B.xyz;float b=B.w;
 float part=T.x>=0.?(T.x<.5?(abs(b)<.5&&p.y>1.?5.:6.):T.x<.75?1.:T.y>.5?2.:3.):abs(b+124.)<.5?4.:abs(b)<.5&&p.y>.74&&(p.y>.785||p.z>.36)?8.:abs(b)<30.&&p.y>.35&&p.y<.80?9.:6.;
