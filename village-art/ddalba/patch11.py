@@ -12,7 +12,7 @@ r("max(fwidth(q.x)+fwidth(q.y),.002)","max(2.*pix(),.002)")
 r("max(fwidth(q.x),.002)*13.3","max(1.3*pix(),.002)*13.3")
 r("const use=(p,vp,e,fog)=>{gl.useProgram(p.p);","let pxH=0;const use=(p,vp,e,fog)=>{gl.useProgram(p.p);if(p.u.pxk)gl.uniform1f(p.u.pxk,2/(hypot(vp[1],vp[5],vp[9])*(pxH||h)));")
 # a smoothie made in the shop is carried; there is nothing else to put in the hand
-r("FP.step(dt,S,SM.held,","DR.L.hand=SM.held?1:0;FP.step(dt,S,SM.held,")
+r("WE.step(dt);FP.step(","DR.carry(!!SM.held);WE.step(dt);FP.step(")
 # cards: the frill skirt is cut above its seam, the part that is tucked away when it is worn
 r("uniform mat4 vp;uniform float me;","uniform mat4 vp;uniform float me,cut;")
 r("vec3 q=p,nn=n.xyz;","vec3 q=p,nn=n.xyz;if(cut>0.){q.y=min(q.y,cut);B.y=q.y;}")
