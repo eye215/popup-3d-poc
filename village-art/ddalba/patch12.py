@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="dress-19.js"></script>','<script src="dress-19.js"></script><script src="gift-5.js"></script>')
+r('<script src="dress-20.js"></script>','<script src="dress-20.js"></script><script src="gift-6.js"></script>')
 r("function shot(c,k,l){if(","function shot(c,k,l,big){if(")
 r("N=min(176,w,h);let v=VIEW[k];","N=big?big*FINE:min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?(k==='top'&&l.top>4&&l.top!==10||k==='bot'&&l.bot===6?.7:1):0);/* .7: cloth, no shine */let v=VIEW[k];")
 r("  const D=v[3]/2/Math.tan(.2),e=","  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=") # room for wide sleeves
@@ -30,6 +30,11 @@ r("const start=d=>{","const GF=window.setupGift({S,DR,TK,SM,act,picture,still});
 r("if(!d)DR.open(true);","if(!d&&!GF.arrive())DR.open(true);")
 r("  {const x=TK.x,y=4.6,","  {GF.step(0);DR.names(vp,WE.list,!top&&S.view==='walk'&&!DR.on&&!SM.on&&!(SM.fp>.3),level);const x=TK.x,y=4.6,")
 r("WE.step(dt);FP.step(","WE.step(dt);GF.step(dt);FP.step(")
+r("  {GF.step(0);DR.names(","  {GF.step(0);DR.signs(vp,WE.list,!top&&S.view==='walk'&&!DR.on&&!SM.on&&!(SM.fp>.3),level);DR.names(")
+# somebody standing where I look into the blender or the plant steps out of the picture, like the guests
+r("if(!DR.on)for(const o of WE.list)if(seen(o.x,o.z,2))","if(!DR.on)for(const o of WE.list)if(!SM.near(o.x,o.z)&&seen(o.x,o.z,2))")
+# a smoothie somebody else made looks like mine
+r("if(!far)wear(o,l,b,h,y,o.face,t,o.walk,false);","if(!far){const own=l.hand===1&&SM.room();wear(o,l,b,h,y,o.face,t,o.walk,own);if(own)SM.give(b)}")
 r("<style>","<meta property=\"og:title\" content=\"LANEIGE 딸바 빌리지\"><meta property=\"og:description\" content=\"딸기 바나나 스무디를 만들고 친구에게 의상세트를 선물해요\"><meta property=\"og:image\" content=\"https://eye215.github.io/popup-3d-poc/village-ddalba/kit/share-2.jpg\">\n<style>")
 # Render the same finished drink as the smoothie counter.
 r('const one=(m,t)=>{m.k=0;', 'const one=(m,t,flag)=>{m.k=0;')

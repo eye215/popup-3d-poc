@@ -19,7 +19,7 @@ await p.click('#parcel .unwrap');
 await p.waitForSelector('#parcel canvas',{timeout:90000});
 await p.click('#parcel .wear');
 await p.waitForSelector('#thanks',{timeout:5000});
-  ok(await p.evaluate(k=>!window.openingOn && village.DR.pack().at(-1)==='딸바스무디요정님' && !!village.SM.held && village.S.z===28 && !village.DR.on && village.DR.codeOf(village.DR.L)===k,code),'land in the gifted outfit without the dressing room');
+  ok(await p.evaluate(k=>!window.openingOn && village.DR.pack().at(-1)==='딸바스무디요정님' && !village.SM.held && !village.FP.on && village.S.z===28 && !village.DR.on && village.DR.codeOf({...village.DR.L,hand:1})===k,code),'land in the gifted outfit without the dressing room');
   await shot('gift');
   await b.close();process.exit(bad);
 }

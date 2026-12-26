@@ -16,4 +16,4 @@
 - Claude 아티팩트: 초대받아 로그인한 사람끼리 Claude의 실시간 방으로 연결됩니다.
 - 웹 주소(GitHub Pages): 같은 주소를 연 사람끼리 무료 공개 중계 서버(EMQX, HiveMQ)로 연결됩니다. 보내는 것은 임의 번호, 위치, 머리, 인사, 발자국 여부뿐입니다. **테스트용입니다.** 누구나 끼어들 수 있고 언제든 멈출 수 있으니, 실제 팝업에서는 `relay-2.js`의 `RELAYS`를 직접 운영하는 서버로 바꿔야 합니다.
 
-**주소**: `/village/`로 들어오면 새 맵 `/village-ddalba/`로 넘어갑니다. 예전 온실 맵은 `/village/?old`로 볼 수 있습니다. 이 폴더의 모델과 `steps-3.js`, `relay-2.js`, `together-3.js`는 새 맵도 같이 씁니다.
+**주소**: `/village/`로 들어오면 새 맵 `/village-ddalba/`로 넘어갑니다. 예전 온실 맵은 `/village/?old`로 볼 수 있습니다. 이 폴더의 모델과 `steps-3.js`, `relay-2.js`는 새 맵도 같이 씁니다. 새 맵의 같이 보기는 `together-5.js`입니다.
