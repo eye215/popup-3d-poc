@@ -19,10 +19,9 @@ await p.evaluate(()=>{
   const panel=document.querySelector('#dr');
   panel.style.left='0px';
   const w=innerWidth,h=innerHeight;
-  const own=Object.getOwnPropertyDescriptor(window,'innerHeight');
-  Object.defineProperty(window,'innerHeight',{value:w-1,configurable:true});
+  const own=Object.getOwnPropertyDescriptor(window,'innerHeight');Object.defineProperty(window,'innerHeight',{value:w-1,configurable:true});
   village.DR.camera(w/(w-1));
-  if(own)Object.defineProperty(window,'innerHeight',own);else delete window.innerHeight;
+  Object.defineProperty(window,'innerHeight',own);
   panel.style.left='';
 });
 await p.tap('#kit .no');
