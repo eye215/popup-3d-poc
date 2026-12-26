@@ -178,11 +178,9 @@ unwrap.onclick=async()=>{
   wear.focus();
 };
 wear.onclick=()=>{
-  Object.assign(DR.L,incoming);
+  Object.assign(DR.L,incoming,{hand:0}); // the clothes only: a smoothie in the hand and the footprints are for whoever makes one
   DR.wearName(giftName);
-  DR.cup=incoming.hand===1;
   S.face=S.yaw+Math.PI;
-  if(DR.cup)SM.receiveDrink();
   landGift();
   left=7;
   incoming=base=look=null;
