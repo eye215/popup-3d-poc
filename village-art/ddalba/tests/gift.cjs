@@ -31,8 +31,8 @@ await p.tap('#kit .back');await T(p,.2);const a2=await p.evaluate(()=>[village.S
 const f=await go(m.url+'&intro=0');await f.waitForFunction(()=>window.village&&village.GF&&/gift=/.test(location.search));await f.waitForSelector('#parcel .unwrap',{timeout:30000});
 ok(await f.isHidden('#thanks'),'waits for unwrapping');
 ok((await f.textContent('#parcel h2')).includes('유리'),'gift addressed to friend');
-await f.click('#parcel .unwrap');
-await f.waitForSelector('#parcel canvas',{timeout:90000});
+await f.click('#parcel .open-action');
+await f.waitForSelector('#parcel .case-well canvas.kit-tray',{timeout:90000});
 await f.click('#parcel .wear');
 await T(f,1);ok(await f.evaluate(()=>village.DR.pack().at(-1)==='유리'&&document.querySelector('.nick.me')?.textContent==='유리'),'friend wears the chosen name');ok(JSON.parse(want).hand===1,'with a smoothie cup');ok(await f.evaluate(()=>JSON.stringify(village.DR.L))===want&&!await f.isVisible('#dr')&&await f.isVisible('#thanks'),'friend appears dressed in the kit');await shot(f,'5-friend');await T(f,8);ok(!await f.isVisible('#thanks')&&await f.isVisible('#joy'),'then plays as usual');await f.goto(U+'?intro=0');await f.waitForFunction('window.village&&village.GF');ok(await f.evaluate(()=>village.DR.L.top===11&&village.DR.L.bot===12&&village.DR.L.bag===0)&&await f.isVisible('#dr'),'without the link: the plain outfit');
 // with KakaoTalk's own script (a stand-in here): the picture is uploaded and the card carries it and the link

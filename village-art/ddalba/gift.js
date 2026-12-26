@@ -7,21 +7,61 @@ const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.ap
 const css=el('style');css.textContent=`
 @font-face{font-family:Pretendard;font-weight:100 900;src:url('../jjim/minigames/smoothie-experience/fonts/pretendard.woff2') format('woff2');font-display:swap}
 
-#parcel{margin:auto;padding:24px 14px;border:1px solid white;border-radius:30px;background:radial-gradient(ellipse at 50% 42%,#fffaf2,#ffe1e9 72%,#ffcdda);text-align:center;color:#772343;width:min(92vw,430px);box-sizing:border-box;max-height:96dvh;overflow:auto;font:18px Pretendard,sans-serif}
-#parcel::backdrop{background:#41192d88;backdrop-filter:blur(6px)}
-#parcel small{font:700 11px sans-serif;letter-spacing:2px;color:#b54369}
-#parcel h2{font:inherit;font-size:clamp(18px,5vw,24px);margin:12px 0;word-break:keep-all}
-#parcel button{position:static;width:100%;font:inherit;color:#98254f;background:transparent;border:none;cursor:pointer;padding:8px}
-#parcel button[hidden]{display:none}
-#parcel svg,#parcel canvas{display:block;width:min(100%,50dvh);height:auto;margin:0 auto 14px}
-#parcel svg{max-width:285px;overflow:visible}
-#parcel .wear{background:#cb3260;border-radius:30px;color:white;min-height:48px}
-#parcel :focus-visible{outline:2px solid #ac3057;outline-offset:2px}
+#parcel{inset:0;margin:0;padding:0;border:0;width:100%;height:100dvh;max-width:none;max-height:none;overflow:auto;color:white;background:#8e7cbe url('kit/arrival-sky.webp') center/cover no-repeat;text-align:center;font:500 16px/1.4 Pretendard,sans-serif}
+#parcel::backdrop{background:#8e7cbe}
+#parcel[open]{display:grid;place-items:center}
+#parcel .letter{width:min(90vw,58dvh,440px);display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(12px,4dvh,34px);padding:16px 0}
+#parcel header{width:min(92vw,450px);text-shadow:0 2px 16px #42255980}
+#parcel .brand{font:500 16px/1.2 Pretendard,sans-serif;letter-spacing:.32em}
+#parcel h2{margin:10px 0 0;font:700 clamp(20px,5.5vw,29px)/1.3 Pretendard,sans-serif;letter-spacing:-.035em;word-break:keep-all}
+#parcel .present{position:relative;width:100%;aspect-ratio:1216/1293;perspective:760px}
+#parcel .case-lid{position:absolute;inset:0;z-index:2;transform-origin:50% 22%;transform-style:preserve-3d}
+#parcel .case-lid img,#parcel .name-tag{backface-visibility:hidden}
+#parcel .case-lid img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 20px #43214a55)}
+#parcel .name-tag{position:absolute;right:10%;top:20%;max-width:38%;padding:.45em .8em .45em 1em;border-radius:.35em;background:#fff1e7;color:#802749;box-shadow:0 4px 8px #66203f55;transform-origin:12% 0;transform:rotate(-12deg);font-size:clamp(10px,3vw,15px);font-weight:750}
+#parcel .name-tag::before{content:'✈';margin-right:.35em;color:#b23865}
+#parcel .unwrap{position:absolute;z-index:3;left:51.4%;top:83%;transform:translate(-50%,-50%);width:64px;height:64px;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;touch-action:manipulation}
+#parcel .unwrap::after{content:"";position:absolute;inset:22%;border-radius:50%;box-shadow:0 0 18px 5px #ffc4ef;opacity:0;pointer-events:none}
+#parcel .unwrap:focus-visible{outline:2px solid white;outline-offset:3px}
+#parcel .open-action,#parcel .wear{width:min(100%,310px);min-height:50px;padding:8px 18px;border:1px solid #fff;border-radius:30px;background:#fff5fa;color:#812149;box-shadow:0 12px 32px #63377338;font:700 16px Pretendard,sans-serif}
+#parcel h2:focus{outline:none}
+#parcel :focus-visible{outline:2px solid white;outline-offset:4px}
+#parcel button:disabled{cursor:wait}
+#parcel [hidden]{display:none!important}
+#parcel .case-well{position:absolute;inset:22% 3% 0;border-radius:12% 12% 11% 11%;padding:4.5%;
+  background:linear-gradient(135deg,#fff1f3,#ee90b5 42%,#ad376e 94%);
+  border:2px solid #ffe0dd;box-shadow:inset 0 0 0 4px #f8a9ca,inset 0 0 0 7px #ac376b,0 7px 0 #b14678,0 20px 38px #4c285b70;
+  box-sizing:border-box;transform:rotateX(-8deg)}
+#parcel .well-content{position:relative;width:auto;max-width:100%;height:100%;aspect-ratio:1216/1293;margin:auto;background:#af4777;border-radius:9%;box-shadow:inset 0 3px 16px #662342a6}
+#parcel .kit-tray{display:block;width:100%;height:100%;object-fit:contain;border-radius:9%;box-shadow:0 5px 8px #95385e85}
+#parcel .case-lining{position:absolute;inset:18% 2% 2%;border-radius:11%;border:2px solid #ffdeea;box-sizing:border-box;backface-visibility:hidden;
+  background:linear-gradient(151deg,#ffdef3ef,#ff8ebac7 48%,#c84c89da);
+  box-shadow:inset 0 0 0 4px #ffe8f2, inset 0 0 0 8px #e578a4, inset 0 0 24px #fff5;
+  transform:rotateX(180deg)}
+#parcel .opened .case-lid{transform:rotateX(-114deg)}
+#parcel .opened .case-lid img,#parcel .opened .name-tag{visibility:hidden}
+#parcel .floating-item{position:absolute;pointer-events:none;z-index:1}
+@media(orientation:landscape) and (max-height:550px){
+  #parcel .letter{width:min(94vw,790px);grid-template-columns:52% minmax(0,1fr);gap:16px}
+  #parcel header{width:100%;grid-column:2;align-self:end}
+  #parcel .present{grid-column:1;grid-row:1/3;width:min(100%,75dvh)}
+  #parcel .wear,#parcel .open-action{align-self:start}
+}
 @media(prefers-reduced-motion:no-preference){
-#parcel .opening .lid{transform-origin:center;animation:unbox .65s ease-in forwards}
-#parcel canvas{animation:revealKit .5s ease-out}
-@keyframes unbox{35%{transform:rotate(-7deg)}100%{transform:translateY(-90px) rotate(15deg);opacity:0}}
-@keyframes revealKit{from{opacity:0;transform:translateY(18px) scale(.8)}}
+  #parcel[open] .present:not(.opening):not(.opened) .case-lid img{animation:floatCase 4s ease-in-out infinite}
+  #parcel[open] .unwrap:not(:disabled)::after{animation:lockGlow 2.8s ease-in-out infinite}
+  @keyframes lockGlow{50%{opacity:.62}}
+  #parcel[open] .name-tag{animation:swayTag 2.8s ease-in-out infinite}
+  #parcel .opening .case-lid{animation:liftLid 1.15s cubic-bezier(.3,.04,.2,1) both}
+  #parcel .opening .unwrap{animation:releaseLock .34s ease-out both}
+  #parcel .opening .case-well{animation:revealTray 1.15s ease-out both}
+  #parcel .opening .floating-item{animation:raiseItem .83s .46s ease-in-out both}
+  @keyframes floatCase{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(1deg)}}
+  @keyframes swayTag{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(-7deg)}}
+  @keyframes liftLid{0%,15%{transform:rotateX(0)}80%{transform:rotateX(-120deg)}100%{transform:rotateX(-114deg)}}
+  @keyframes releaseLock{50%{filter:brightness(2);transform:translate(-50%,-50%) scale(1.16)}100%{opacity:0}}
+  @keyframes revealTray{0%,10%{opacity:0;transform:rotateX(0)}45%{opacity:1}}
+  @keyframes raiseItem{0%,100%{opacity:0;transform:translateY(0) scale(1)}35%,65%{opacity:1;transform:translateY(-11%) scale(1.08);filter:drop-shadow(0 8px 6px #842f5755)}}
 }
 #near{position:fixed;left:14px;right:14px;top:84px;margin:auto;width:min(360px,calc(100vw - 28px));display:grid;gap:7px}#near[hidden],#kit[hidden],#kit [hidden],#thanks[hidden]{display:none!important}
 #near>*{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:7px 14px;border-radius:18px;font:400 16px/1.25 Pretendard,sans-serif;word-break:keep-all;text-decoration:none;color:var(--ink);background:#fffafcf2;box-shadow:0 2px 8px #a0406026}#near .main{background:var(--berry);color:#fff}
@@ -54,8 +94,10 @@ const loadArt=()=>art||(art=Promise.all(['case-2','set-2'].map(n=>new Promise((o
 const trim=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const w=c.width,h=c.height,X=new Uint16Array(w),Y=new Uint16Array(h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>40){X[i]++;Y[j]++}const on=v=>v>w*.012,a=X.findIndex(on),b=Y.findIndex(on),last=v=>{let i=v.length-1;while(i>0&&!on(v[i]))i--;return i},x=last(X),y=last(Y);return x>a?[a,b,x-a+1,y-b+1]:null};
 /* how much of its place a thing takes: clothes are the biggest, the small things stay small */
 const SIZE={top:1,bot:.95,shoe:.80,bag:.69,head:.66,hand:.74},sizeOf=k=>k==='head'&&look.head===4?.86:SIZE[k];
-const put=(g,c,box,pad,from,z=1,[a0,b0,a1,b1]=box)=>{const t=from||trim(c);if(!t)return;const[x0,y0,x1,y1]=box,k=Math.min((x1-x0-pad*2)/t[2],(y1-y0-pad*2)/t[3])*z,w=t[2]*k,h=t[3]*k,X=(x0+x1-w)/2,Y=(y0+y1-h)/2,r=Math.max(w,h)*.85,q=g.createRadialGradient(X+w*.3,Y+h*.25,0,X+w*.3,Y+h*.25,r);g.save();g.beginPath();g.roundRect(a0+4,b0+4,a1-a0-8,b1-b0-8,a1-a0>300?90:30);g.clip();q.addColorStop(0,'rgba(255,236,242,.50)');q.addColorStop(1,'rgba(255,236,242,0)');g.fillStyle=q;g.fillRect(a0,b0,a1-a0,b1-b0); // light on the floor behind it, a long soft shadow, then a close one where it lies
-  for(const[a,b,sx,sy]of[[.28,30,14,24],[.32,8,4,6]]){g.shadowColor=`rgba(176,52,96,${a})`;g.shadowBlur=b;g.shadowOffsetX=sx;g.shadowOffsetY=sy;g.drawImage(c,...t,X,Y,w,h)}g.restore()};
+const put=(g,c,box,pad,from,z=1,[a0,b0,a1,b1]=box,items)=>{const t=from||trim(c);if(!t)return;const[x0,y0,x1,y1]=box,k=Math.min((x1-x0-pad*2)/t[2],(y1-y0-pad*2)/t[3])*z,w=t[2]*k,h=t[3]*k,X=(x0+x1-w)/2,Y=(y0+y1-h)/2,r=Math.max(w,h)*.85,q=g.createRadialGradient(X+w*.3,Y+h*.25,0,X+w*.3,Y+h*.25,r);g.save();g.beginPath();g.roundRect(a0+4,b0+4,a1-a0-8,b1-b0-8,a1-a0>300?90:30);g.clip();q.addColorStop(0,'rgba(255,236,242,.50)');q.addColorStop(1,'rgba(255,236,242,0)');g.fillStyle=q;g.fillRect(a0,b0,a1-a0,b1-b0); // light on the floor behind it, a long soft shadow, then a close one where it lies
+  for(const[a,b,sx,sy]of[[.28,30,14,24],[.32,8,4,6]]){g.shadowColor=`rgba(176,52,96,${a})`;g.shadowBlur=b;g.shadowOffsetX=sx;g.shadowOffsetY=sy;g.drawImage(c,...t,X,Y,w,h)}g.restore();
+  if(items)items.push({source:c,crop:t,x:X,y:Y,width:w,height:h});
+};
 /* the bag with its gold chain hanging slack under it: where the chain is fixed on each bag, in parts of its width and height */
 const ENDS=[0,[[.12,.34],[.88,.32]],[[.18,.07],[.685,.06]],[[.38,.05],[.70,.74]]];
 const strap=(p,n)=>{const t=trim(p);if(!t||!ENDS[n])return p;const[,,w,h]=t,u=Math.max(w,h),c=el('canvas',{width:w+u*.6|0,height:h+u*.75|0}),g=c.getContext('2d'),ox=(c.width-w)/2,oy=u*.12,[A,B]=ENDS[n].map(([x,y])=>[ox+x*w,oy+y*h]),M=[ox+w*.47,oy+h+u*.40],
@@ -65,13 +107,13 @@ const strap=(p,n)=>{const t=trim(p);if(!t||!ENDS[n])return p;const[,,w,h]=t,u=Ma
   g.lineCap='round';const one=([x,y,a],flat)=>{for(const[col,lw,dx]of[['#a8641f',.36,0],['#f0bd55',.24,0],['#fff4c9',.09,-.05]]){g.save();g.translate(x+dx*L,y+dx*L);g.rotate(a);g.strokeStyle=col;g.lineWidth=L*lw;g.beginPath();if(flat){g.moveTo(-L*.36,0);g.lineTo(L*.36,0)}else g.ellipse(0,0,L*.5,L*.32,0,0,7);g.stroke();g.restore()}};
   links.forEach((q,i)=>i%2||one(q));links.forEach((q,i)=>i%2&&one(q,1));g.drawImage(p,...t,ox,oy,w,h);return c};
 let body=null;const loadBody=()=>body||(body=Promise.all([new Promise((ok,no)=>{const s=el('script',{src:'kit/base-2.js'});s.onload=ok;s.onerror=()=>no(Error('body'));document.head.append(s)}),new Promise((ok,no)=>{const i=new Image;i.onload=()=>{window.MODELS.BasePaint=i;ok()};i.onerror=()=>no(Error('paint'));i.src='kit/base-2.webp'})]).catch(e=>{body=null;throw e}));
-async function build(){const[[back,setPart]]=await Promise.all([loadArt(),loadBody()]);for(let i=0;i<60&&DR.prints(look).some(DR.wait);i++)await new Promise(r=>setTimeout(r,100)); // pictures of printed cloth
+async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),loadBody()]);for(let i=0;i<60&&DR.prints(look).some(DR.wait);i++)await new Promise(r=>setTimeout(r,100)); // pictures of printed cloth
   await document.fonts?.load('600 40px Pretendard','딸바').catch(()=>{});const c=el('canvas',{width:W,height:H}),g=c.getContext('2d');g.drawImage(back,0,0,W,H);if(isSet())g.drawImage(setPart,490,340);
-  put(g,picture('doll',look,900),DOLL,14,[205,90,490,770]); // always the same part of the picture, so every doll is as tall as the next
+  put(g,picture('doll',look,900),DOLL,14,[205,90,490,770],1,DOLL,items); // always the same part of the picture, so every doll is as tall as the next
   const jar=look.top===10; // the lip mask jar: its lid lies above it, and it goes without a bag
   for(const k of places()){if((!look[k]||jar&&k==='bag')&&['head','bag','hand'].includes(k)){const[a,b,x,y]=slot(k);g.save();g.translate((a+x)/2,(b+y)/2);g.fillStyle='#fff6';for(const[u,v,r]of[[-22,8,24],[24,-20,15],[26,30,11]]){g.beginPath();for(let i=0;i<8;i++){const q=i*Math.PI/4,m=i%2?r*.28:r;g.lineTo(u+Math.sin(q)*m,v-Math.cos(q)*m)}g.fill()}g.restore();continue}
     let p=picture(k,k==='shoe'&&look.shoe===2?{...look,top:0,bot:0}:look,k==='top'?640:440),b=slot(k);if(k==='bag')p=strap(p,look.bag);if(jar&&k==='top'){put(g,picture('lid',look,440),[b[0],b[1]+22,b[2],b[1]+168],14,null,1,slot(k));b[1]+=162}
-    put(g,p,b,k==='top'||k==='bot'?9:10,null,sizeOf(k),slot(k))}
+    put(g,p,b,k==='top'||k==='bot'?9:10,null,sizeOf(k),slot(k),items)}
 
   /* light falling into the case from the top left, and a little depth at the other end */
   g.save();g.beginPath();g.roundRect(88,350,1068,756,70);g.clip();for(const[m,x,y,r,c0]of[['soft-light',170,330,820,'rgba(255,246,240,.30)'],['multiply',1120,1120,640,'rgba(240,150,176,.22)']]){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c0);q.addColorStop(1,c0.replace(/[\d.]+\)$/,'0)'));g.globalCompositeOperation=m;g.fillStyle=q;g.fillRect(0,0,W,H)}g.restore();
@@ -130,52 +172,73 @@ K('.save').onclick=async()=>{const f=new File([await blob],'laneige-kit.jpg',{ty
 /* ---- a friend opens the link ---- */
 let left=0, incoming=null, giftName='';
 const parcel=el('dialog',{id:'parcel',innerHTML:`
-  <small>LANEIGE &nbsp; ✦ &nbsp; DDALBA VILLAGE</small>
-  <h2 aria-live="polite">친구의 선물이 도착했어요!</h2>
-  <button class="unwrap" aria-label="선물 열어보기">
-    <svg viewBox="0 0 300 260" aria-hidden="true">
-      <defs>
-        <linearGradient id="wrapPink" x2="0" y2="1"><stop stop-color="#ffa1b6"/><stop offset=".28" stop-color="#ffdae1"/><stop offset="1" stop-color="#ffafc4"/></linearGradient>
-        <linearGradient id="satin"><stop stop-color="#cf2456"/><stop offset=".45" stop-color="#ff6481"/><stop offset="1" stop-color="#de205b"/></linearGradient>
-      </defs>
-      <ellipse cx="150" cy="233" rx="113" ry="11" fill="#b4366826"/>
-      <rect x="48" y="107" width="204" height="125" rx="12" fill="url(#wrapPink)"/>
-      <path fill="url(#satin)" d="M132 110h36v122h-36z"/>
-      <g class="lid">
-        <path d="M150 86C12 88 88 -40 150 86C212 -40 288 88 150 86Z" fill="none" stroke="url(#satin)" stroke-width="17"/>
-        <rect x="37" y="80" width="226" height="43" rx="9" fill="#ff94b1"/>
-        <rect x="37" y="80" width="226" height="38" rx="9" fill="#ffe2e6"/>
-        <rect x="130" y="79" width="40" height="44" fill="url(#satin)"/>
-        <circle cx="150" cy="80" r="19" fill="#fa4777"/>
-        <path d="M150 90Q131 75 143 72Q147 71 150 76Q153 71 157 72Q169 75 150 90" fill="white"/>
-      </g>
-      <path fill="#fff" d="M42 25l5 15 12 4-12 4-5 15-5-15-12-4 12-4zm224 115 5 15 12 4-12 4-5 15-5-15-12-4 12-4z"/>
-    </svg>선물 열어보기
-  </button>
-  <button class="wear" hidden>입고 빌리지로 가기</button>`});
+<div class="letter">
+  <header>
+    <div class="brand">LANEIGE</div>
+    <h2 tabindex="-1" aria-live="polite">친구의 선물이 도착했어요</h2>
+  </header>
+  <div class="present">
+    <div class="case-well" hidden><div class="well-content"></div></div>
+    <div class="case-lid" aria-hidden="true">
+      <img alt="">
+      <span class="name-tag" hidden></span>
+      <div class="case-lining"></div>
+    </div>
+    <button class="unwrap" type="button" aria-label="하트 잠금 열기"></button>
+  </div>
+  <button class="open-action" type="button">선물 열어보기</button>
+  <button class="wear" type="button" hidden>입고 빌리지로 가기</button>
+</div>`});
 parcel.setAttribute('aria-label','선물 키트');
 document.body.append(parcel);
 const unwrap=parcel.querySelector('.unwrap'),wear=parcel.querySelector('.wear'),heading=parcel.querySelector('h2');
 parcel.oncancel=e=>e.preventDefault();
 parcel.onkeydown=parcel.onkeyup=e=>e.stopPropagation();
-unwrap.onclick=async()=>{
-  unwrap.disabled=true;
-  heading.textContent='리본을 풀고 있어요…';
-  unwrap.classList.add('opening');
+const present=parcel.querySelector('.present');
+const lid=parcel.querySelector('.case-lid');
+const well=parcel.querySelector('.case-well');
+const contents=parcel.querySelector('.well-content');
+const tag=parcel.querySelector('.name-tag');
+const openAction=parcel.querySelector('.open-action');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+unwrap.onclick=openAction.onclick=async()=>{
+  if(openAction.disabled)return;
+  unwrap.disabled=openAction.disabled=true;
+  openAction.textContent='선물을 열고 있어요…';
   look=incoming;
+  const items=[];
+  const floating=[];
   try{
-    await Promise.all([build(),...unwrap.querySelector('.lid').getAnimations().map(a=>a.finished)]);
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    await build(reduceMotion.matches?undefined:items);
+    base.className='kit-tray';
     base.setAttribute('role','img');
     base.setAttribute('aria-label','친구가 고른 의상 키트');
     drawTag(base,giftName);
-    wear.before(base);
-    heading.textContent='친구가 고른 딸바 의상세트예요!';
-  }catch(error){console.warn(error);
-    heading.textContent='키트 사진을 불러오지 못했어요. 바로 입어볼까요?';
+    contents.prepend(base);
+    well.hidden=false;
+    for(const {source,crop,x,y,width,height} of items){
+      const sprite=el('canvas',{className:'floating-item',width:Math.ceil(width),height:Math.ceil(height)});
+      sprite.setAttribute('aria-hidden','true');
+      Object.assign(sprite.style,{left:x/W*100+'%',top:y/H*100+'%',width:width/W*100+'%',height:height/H*100+'%'});
+      sprite.getContext('2d').drawImage(source,...crop,0,0,sprite.width,sprite.height);
+      contents.append(sprite);
+      floating.push(sprite);
+    }
+    present.classList.add('opening');
+    await Promise.allSettled(present.getAnimations({subtree:true})
+      .filter(animation=>animation.animationName!=='swayTag').map(animation=>animation.finished));
+    heading.textContent='친구가 고른 딸바 의상세트';
+  }catch(error){
+    console.warn(error);
+    heading.textContent='사진을 불러오지 못했어요. 바로 입어볼까요?';
   }
-  unwrap.hidden=true;
+  floating.forEach(sprite=>sprite.remove());
+  present.classList.replace('opening','opened');
+  lid.hidden=well.hidden;
+  unwrap.hidden=openAction.hidden=true;
   wear.hidden=false;
-  wear.focus();
+  wear.focus({preventScroll:true});
 };
 wear.onclick=()=>{
   Object.assign(DR.L,incoming);
@@ -195,14 +258,21 @@ arrive(){
   incoming=k&&DR.lookOf(k);
   giftName=DR.giftName(query.get('name'));
   if(incoming&&giftName){
-    heading.textContent=giftName+'님께 선물이 도착했어요!';
+    heading.textContent=giftName+'님을 위한 선물';
+    tag.hidden=false;
+    tag.textContent=giftName;
     thanks.textContent=giftName+'님, 선물 받은 옷이 잘 어울려요!';
   }
   return !!incoming;
 },
 step(dt){
   if(incoming){
-    if(!parcel.open&&!window.openingOn&&!$('opening'))parcel.showModal();
+    if(!parcel.open&&!window.openingOn&&!$('opening')){
+      lid.querySelector('img').src='kit/arrival-case.webp';
+      parcel.showModal();
+      heading.focus({preventScroll:true});
+      Promise.all([loadArt(),loadBody()]).catch(()=>{}); // build retries on tap
+    }
     return;
   }
 if(left>0&&!window.openingOn){if(left===7){act(S,2,3);thanks.hidden=false}left-=dt;if($('mi'))$('mi').hidden=true;if(left<=0)thanks.hidden=true}
