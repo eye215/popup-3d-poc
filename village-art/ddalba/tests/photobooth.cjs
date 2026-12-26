@@ -7,6 +7,8 @@ const code=await p.evaluate(()=>{const D=village.DR;for(const[k,v]of Object.entr
 ok(await p.isHidden('#snap'),'no button away from the booth');
 const walk=(x,z)=>p.evaluate(([x,z])=>{const S=village.S;S.x=x;S.z=z;S.yaw=S.face=Math.atan2(-8.9-x,13.2-z);for(let i=0;i<9;i++)village.step(1/30);village.render()},[x,z]);
 await walk(-7,10.4);ok(await p.isVisible('#snap')&&await p.isHidden('#near'),'photo button at the booth, truck buttons away');await shot(p,'1-booth');await p.keyboard.down('w');ok(await p.evaluate(()=>{for(let i=0;i<90;i++)village.step(1/30);return Math.hypot(village.S.x+8.9,village.S.z-13.2)>1.2}),'the booth is solid');await p.keyboard.up('w');
+// all the way around it, facing it and facing away: it is drawn every time and never stands in front of me
+ok(await p.evaluate(()=>{const S=village.S,B={x:-8.9,z:13.2},Y=Math.atan2(8.9,-13.2);for(let a=0;a<6.28;a+=.8)for(const t of[0,1.57,3.14]){S.x=B.x+Math.sin(Y+a)*2.4;S.z=B.z+Math.cos(Y+a)*2.4;S.yaw=S.face=Y+a+3.14+t;for(let i=0;i<14;i++)village.render();if(!village.booth())return false}return true}),'the booth never vanishes nor hides me');
 await walk(-8,5.5);ok(await p.isHidden('#snap')&&await p.isVisible('#near'),'truck buttons at the truck');await walk(-7,10.4);
 const [q]=await Promise.all([x.waitForEvent('page'),p.tap('#snap')]);await q.waitForLoadState();ok(q.url().endsWith('/jjim/photobooth/index.html#'+code),'opens with my outfit');
 // a stand-in for the recognition: the test says where the arms are

@@ -18,10 +18,10 @@
 | `patch13.py` | 립 마스크 통을 입으면 머리와 신발이 통의 코랄과 노랑이 됩니다. 벗으면 전에 고른 색으로 돌아옵니다. 색 번호는 8이고 `dress.js`의 `MASK`입니다 |
 | `patch14.py`, `wear/basewear.py` | 기본 옷(흰 프릴 상의와 호박바지, 맨발). 비행기에서 내린 직후와 상의, 하의, 신발의 '없음'에 보입니다. 옷은 `originals/plain-top.glb`, `plain-shorts.glb`, 팔다리는 `originals/basic_body.glb`에서 만들어 `base-2.js`에 넣습니다 |
 | `patch15.py`, `landmark/plane.cjs` | 길 끝에 착륙한 LANEIGE 비행기(`plane-2.js`)와 시작 위치. 비행기는 인트로의 `plane.js`를 그대로 가볍게 구운 것이고 바퀴, 열린 문, 계단, 카펫만 더했습니다. 다시 구우려면 `python3 -m http.server 8125 -d public`을 켜고 `node landmark/plane.cjs`. `build.sh`는 다시 굽지 않음 |
-| `patch16.py`, `wear/rig.py` | 캐릭터 뼈대와 동작. `originals/body-rigged.glb`의 뼈와 동작(손인사, 만세, 브이, 볼하트, 양손하트, 걷기, 달리기)을 몸, 머리, 옷, 가방, 신발에 같이 심어 `rig-3.js`로 만듭니다. 꾸벅은 `patch16.py`에서 허리를 굽혀 만듭니다. 양손하트는 `patch19.py`에서 메뉴에 넣고, 하는 동안만 손에 든 스무디를 내려놓습니다. **옷, 머리, 몸 모델을 고치면 `python3 village-art/ddalba/wear/rig.py`를 다시 돌려야** 뼈가 맞습니다. `build.sh`는 다시 만들지 않음 |
+| `patch16.py`, `wear/rig.py` | 캐릭터 뼈대와 동작. `originals/body-rigged.glb`의 뼈와 동작(손인사, 만세, 브이, 볼하트, 양손하트, 걷기, 달리기)을 몸, 머리, 옷, 가방, 신발에 같이 심어 `rig-4.js`로 만듭니다. 꾸벅은 `patch16.py`에서 허리를 굽혀 만듭니다. 양손하트는 `patch19.py`에서 메뉴에 넣고, 하는 동안만 손에 든 스무디를 내려놓습니다. **옷, 머리, 몸 모델을 고치면 `python3 village-art/ddalba/wear/rig.py`를 다시 돌려야** 뼈가 맞습니다. `build.sh`는 다시 만들지 않음 |
 | `patch17.py` | 걷는 중에 방향키를 더 누르거나 조이스틱을 다른 쪽으로 밀면 지금 화면 기준으로 방향을 다시 잡기 |
-| `patch18.py`, `landmark/booth.py` | 올리브영 차 왼쪽의 핑크 포토부스(`originals/photobooth.glb`를 모양 그대로 `booth-1.js`로)와 '사진 찍기' 버튼. 포토부스 화면은 `public/jjim/photobooth/`에 있고, 맵을 `#studio`로 몰래 열어 지금 꾸민 캐릭터를 그대로 빌려 그립니다. 포즈는 `brands/ddalba.js`에서 고칩니다. 포토부스 js를 고치면 `?v=` 번호를 올립니다 |
-| `wear/sleeves.py` | 파자마 소매를 촘촘하게 나누고 겨드랑이를 틔워 팔을 들어도 안 찢어지게 하기. `wear-10.js`를 읽어 `wear-11.js`를 만듦. 그다음 `wear/rig.py`를 돌림 |
+| `patch18.py`, `landmark/booth.py` | 올리브영 차 왼쪽의 핑크 포토부스(`originals/photobooth.glb`를 모양 그대로 `booth-2.js`로)와 '사진 찍기' 버튼. 포토부스 화면은 `public/jjim/photobooth/`에 있고, 맵을 `#studio`로 몰래 열어 지금 꾸민 캐릭터를 그대로 빌려 그립니다. 포즈는 `brands/ddalba.js`에서 고칩니다. 포토부스 js를 고치면 `?v=` 번호를 올립니다. 부스가 시야를 가리면 부스를 숨기지 않고 카메라가 비켜남 |
+| `wear/pajama_whole.py` | 파자마를 원본(`originals/pajama.glb`)에서 자르지 않고 한 벌로 만들기. 소매와 몸통이 맞닿은 곳만 떼어 팔을 들어도 안 찢어짐. `wear-10.js`를 읽어 `wear-12.js`를 만듦. 그다음 `wear/rig.py`를 돌림 |
 | `wear/trim.py` | 파자마 테두리 선을 매끈하게 (맨 마지막에 돌림). 두 번 돌리지 말고 다듬기 전 파일에서 시작합니다. |
 | `wear/` | 소품 모델을 `wear-10.js`로 만드는 스크립트 기록. `build.sh`는 `wear-10.js`를 다시 만들지 않음 |
 | `wear/braidfix.py`, `wear/cut.py`, `wear/mask.py` | 땋은 머리의 리본 밑 구멍 메우기, 안대를 원본 프릴 그대로 만들어 앞머리에 얹기 (`gen.py` 다음에 돌림) |

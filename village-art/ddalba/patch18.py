@@ -3,17 +3,25 @@ d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
 # --- the booth stands left of the truck, seen from the fountain, and faces it
-r('<script src="truck-1.js"></script>','<script src="truck-1.js"></script><script src="booth-1.js"></script>')
+r('<script src="truck-1.js"></script>','<script src="truck-1.js"></script><script src="booth-2.js"></script>')
 r("#truck{","#snap{position:fixed;left:14px;right:14px;top:84px;margin:auto;width:max-content;min-height:52px;padding:8px 26px;border-radius:99px;background:var(--berry);color:#fff;font:400 19px/1.2 Pretendard,sans-serif;box-shadow:0 2px 8px #a0406040}#snap[hidden]{display:none}@media(max-height:480px){#snap{top:14px;left:14px;right:auto;margin:0;min-height:44px}}\n#truck,#pbtag{")
 r("#truck[hidden]{","#truck[hidden],#pbtag[hidden]{")
-r("for(const k of['OyTruck','OyGifts'])","""const PB={x:-8.9,z:13.2,k:1.15,on:true,tag:document.createElement('div'),go:document.createElement('button')};PB.yaw=Math.atan2(-PB.x,-PB.z);PB.tag.id='pbtag';PB.tag.textContent='포토부스';PB.go.id='snap';PB.go.textContent='포토부스에서 사진 찍기';PB.tag.hidden=PB.go.hidden=true;document.body.append(PB.tag,PB.go);
-{const m=load('PhotoBooth',1);put(m,PB.x,.02,PB.z,PB.yaw,PB.k);upload(m);parts.push({m,mode:9,g:.22,two:true,booth:true})}
+r("for(const k of['OyTruck','OyGifts'])","""const PB={x:-8.9,z:13.2,k:1.15,tag:document.createElement('div'),go:document.createElement('button')};PB.yaw=Math.atan2(-PB.x,-PB.z);PB.tag.id='pbtag';PB.tag.textContent='포토부스';PB.go.id='snap';PB.go.textContent='포토부스에서 사진 찍기';PB.tag.hidden=PB.go.hidden=true;document.body.append(PB.tag,PB.go);
+{const m=load('PhotoBooth',1);put(m,PB.x,.02,PB.z,PB.yaw,PB.k);upload(m);parts.push({m,mode:9,g:.22,two:true})}
 for(const k of['OyTruck','OyGifts'])""")
 r("if(hypot(l[i].x-TK.x,l[i].z-TK.z)<5.2)l.splice(i,1);","if(hypot(l[i].x-TK.x,l[i].z-TK.z)<5.2||hypot(l[i].x-PB.x,l[i].z-PB.z)<3.4)l.splice(i,1);")
-r("const posts=[","const posts=[...[-.75,0,.75].map(u=>({x:PB.x+cos(PB.yaw)*u,z:PB.z-sin(PB.yaw)*u,r:1.25})),")
-r("  TK.on=![","  PB.on=!blocks(PB,1.9);shade(PB.x,PB.z,2.5);\n  TK.on=![")
-r("if(p.truck&&!TK.on)continue;","if(p.truck&&!TK.on||p.booth&&!PB.on)continue;")
-r("  {GF.step(0);","  {const x=PB.x,y=4.5,z=PB.z,cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],cx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/cw,cy=(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/cw,q=hypot(S.x-x,S.z-z),ok=!top&&S.view==='walk'&&!DR.on&&!SM.on&&!GF.open,near=ok&&q<5.2&&q<hypot(S.x-TK.x,S.z-TK.z),show=ok&&!near&&PB.on&&cw>1&&abs(cx)<.95&&abs(cy)<.95&&q<14;TK.quiet=near;PB.tag.hidden=!show;if(show)PB.tag.style.transform=`translate(-50%,-50%) translate(${(cx+1)*50}vw,${(1-cy)*innerHeight/2}px)`;if(PB.go.hidden===near)PB.go.hidden=!near;if(near){const e=$('quest'),b=e&&!e.hidden&&e.getBoundingClientRect(),t=b&&b.height&&innerHeight>480?b.bottom+8+'px':'';if(PB.go.style.top!==t)PB.go.style.top=t}}\n  {GF.step(0);")
+# the booth never disappears: when it would stand between the camera and me, the camera comes closer and looks from higher up
+r("const d=hypot(e[0],e[2]);if(d<7.8&&e[1]<8.5)","PB.eye(e,t);const d=hypot(e[0],e[2]);if(d<7.8&&e[1]<8.5)")
+r("function render(){","""PB.cam={p:0,d:0};PB.eye=(e,t)=>{const c=cos(PB.yaw),s=sin(PB.yaw),B=[1.2*PB.k+.2,3.4*PB.k+.35,1.1*PB.k+.2],D=S.dist,dir=p=>[-sin(S.yaw)*cos(p),sin(p),-cos(S.yaw)*cos(p)],
+  hit=p=>{const v=dir(p),x=t[0]-PB.x,z=t[2]-PB.z,o=[x*c-z*s,1.1,x*s+z*c],v1=v[1]+(t[1]-1.1)/D,q=[v[0]*c-v[2]*s,v1,v[0]*s+v[2]*c];let a=0,b=D;for(let i=0;i<3;i++){const m=i===1?0:-B[i],k=1/(q[i]||1e-9),u=(m-o[i])*k,w=(B[i]-o[i])*k;a=max(a,min(u,w));b=min(b,max(u,w))}return a<b?a:D};
+  let p=S.pitch,d=hit(p);while(d<min(D,3.4)&&p<1.42){p+=.03;d=hit(p)}const m=PB.cam;m.p+=(p-S.pitch-m.p)*.3;m.d+=(D-d-m.d)*.3;PB.at=[...e];if(m.p<.004&&m.d<.02)return;const v=dir(S.pitch+m.p),l=max(1.6,D-m.d);for(let i=0;i<3;i++)e[i]=t[i]+v[i]*l;PB.at=[...e]};
+PB.clear=()=>{const e=PB.at,c=cos(PB.yaw),s=sin(PB.yaw);for(let i=0;i<=60;i++){const k=i/60,x=S.x+(e[0]-S.x)*k-PB.x,y=1.5+(e[1]-1.5)*k,z=S.z+(e[2]-S.z)*k-PB.z;if(abs(x*c-z*s)<1.2*PB.k&&abs(x*s+z*c)<1.1*PB.k&&y<3.4*PB.k)return false}return true};
+function render(){""")
+r("window.village={FP,","window.village={booth:()=>PB.clear(),FP,")
+r("const posts=[","const posts=[...[-.75,0,.75].map(u=>({x:PB.x+cos(PB.yaw)*u,z:PB.z-sin(PB.yaw)*u,r:1.35})),")
+r("  TK.on=![","  shade(PB.x,PB.z,2.5);\n  TK.on=![")
+r("if(p.truck&&!TK.on)continue;","if(p.truck&&!TK.on)continue;")
+r("  {GF.step(0);","  {const x=PB.x,y=4.5,z=PB.z,cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],cx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/cw,cy=(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/cw,q=hypot(S.x-x,S.z-z),ok=!top&&S.view==='walk'&&!DR.on&&!SM.on&&!GF.open,near=ok&&q<5.2&&q<hypot(S.x-TK.x,S.z-TK.z),show=ok&&!near&&cw>1&&abs(cx)<.95&&abs(cy)<.95&&q<14;TK.quiet=near;PB.tag.hidden=!show;if(show)PB.tag.style.transform=`translate(-50%,-50%) translate(${(cx+1)*50}vw,${(1-cy)*innerHeight/2}px)`;if(PB.go.hidden===near)PB.go.hidden=!near;if(near){const e=$('quest'),b=e&&!e.hidden&&e.getBoundingClientRect(),t=b&&b.height&&innerHeight>480?b.bottom+8+'px':'';if(PB.go.style.top!==t)PB.go.style.top=t}}\n  {GF.step(0);")
 r("g.fillText('입구',X(0),X(31));","g.fillText('입구',X(0),X(31));dotAt(PB.x,PB.z,16,'#e0487c');g.fillStyle='#5b2b45';g.fillText('포토부스',X(PB.x),X(PB.z+4.4));")
 r('<button class="ib" id="st"','<button class="ib" id="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="4"/></svg>사진</button><button class="ib" id="st"')
 # --- the studio: only the renderer, clear background, no walking, nobody else
