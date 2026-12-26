@@ -20,7 +20,7 @@ const NIGHT=[['딸기 파자마','#fff6eb','#fbd6d3'],['체리 파자마','#f29e
 /* the pictures in prints/, in the order the graphics card keeps them */
 const FILES=[...HOOD.slice(0,11).map((x,i)=>'h'+(i+1)),...NIGHT.map((x,i)=>'p'+(i+1)),...SKIRT.flatMap((x,i)=>x[2]?['s'+(i+1)]:[])],DESIGN={top:HOOD,bot:SKIRT,set:NIGHT};
 /* accessories. free: takes a colour. tint: the colour it has by itself ('' follows the outfit) */
-const HEAD=[['없음'],['딸기 핀'],['별 핀',[.83,.24,.42]],['리본',[1,.96,.92]],['수면 안대',[1,.816,.784]]],BAG=[['없음'],['입술 가방',[1,.45,.55]],['하트 가방',[1,.84,.97]],['달 가방',[1,.86,.64]]],SHOE=[['통굽 구두',''],['구름 슬리퍼',[1,1,1]],['하트 부츠',[.788,.659,.941]],['없음']],HAND=[['없음'],['스무디 컵',''],['딸기'],['바나나']];
+const HEAD=[['없음'],['딸기 핀'],['별 핀',[.83,.24,.42]],['리본',[1,.96,.92]],['수면 안대',[1,.816,.784]]],BAG=[['없음'],['입술 가방',[1,.45,.55]],['하트 가방',[1,.84,.97]],['달 가방',[1,.86,.64]]],SHOE=[['통굽 구두',''],['구름 슬리퍼',[1,1,1]],['하트 부츠',[.788,.659,.941]],['없음']],HAND=[['없음'],['딸바 스무디',''],['딸기'],['바나나']];
 const COL=HUE.map(h=>[h[0],h[2]]),LISTS={skin:SKIN,eye:EYE,hair:HAIR,hue:HUE,top:TOP,topc:COL,bot:BOT,botc:COL,head:HEAD,headc:COL,bag:BAG,bagc:COL,shoe:SHOE,shoec:COL,hand:HAND,handc:COL,topp:COL,botp:COL};LISTS.hue=LISTS.shoec=[...COL,['립 마스크 통']];LISTS.set=[['없음'],...TOP.slice(6,11)];LISTS.topd=LISTS.botd=['',...HOOD];
 const DEF={skin:0,eye:0,hair:0,hue:0,top:0,topc:-1,bot:0,botc:-1,head:1,headc:-1,bag:1,bagc:-1,shoe:0,shoec:-1,hand:0,handc:-1,topp:-1,botp:-1,topd:0,botd:0},ORDER=Object.keys(DEF);
 /* a look from this browser or from another visitor: anything out of range becomes the default */
@@ -74,6 +74,8 @@ for(const e of['resize','scroll'])window.visualViewport?.addEventListener(e,()=>
 const nameOk=t=>{if(typeof t!=='string'||t.length>40)return'';t=t.normalize('NFC').replace(/\s+/g,' ').trim();return/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ]{1,10}$/.test(t)&&!RUDE.test(t.toLowerCase().replace(/[0-9 ]/g,''))&&!RUDE.test(t.toLowerCase().replace(/ /g,''))&&t.replace(/\D/g,'').length<5?t:''};
 let nick=anyName();
 const title=()=>{head.innerHTML=gift?`<span>${gift.title}</span>`:`<button aria-label="닉네임 바꾸기">${nick}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button>`},setNick=t=>{nick=t;title()};
+D.giftName=t=>typeof t==='string'&&t.length<=8?nameOk(t):'';
+D.wearName=t=>{const valid=D.giftName(t);if(valid)setNick(valid)};
 const typed=()=>{const i=Q('.nm'),ok=nameOk(i.value);Q('.why').textContent=ok||!i.value.trim()?'한글, 영어, 숫자로 10자까지':'이 이름은 쓸 수 없어요';Q('.why').classList.toggle('bad',!ok&&!!i.value.trim());if(ok)setNick(ok)};
 head.onclick=e=>{if(e.target.closest('button')){show(4);Q('.nm').focus()}};
 const TABS=['얼굴','머리','옷','소품','이름'],SUBS={2:[['상의','top'],['하의','bot'],['세트','set']],3:[['머리장식','head'],['가방','bag'],['신발','shoe']]},at={2:0,3:0};let tab=0,dirty=[];
