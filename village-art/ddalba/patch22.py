@@ -3,7 +3,7 @@ d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
 r('<script src="booth-2.js"></script>','<script src="booth-2.js"></script><script src="daylight-2.js"></script>')
-r('<script src="together-6.js"></script>','<script src="together-6.js"></script><script src="fireworks-1.js"></script>')
+r('<script src="together-6.js"></script>','<script src="together-6.js"></script><script src="fireworks-2.js"></script>')
 # --- the button above 모션; beside 달리기 where the screen is low
 r('<button class="ib" id="mv" ','<button class="ib" id="fw" aria-label="폭죽 다섯 발"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 3v3M12 9.500v.1M5 10h3M16 10h3M7 5l2 2M17 5l-2 2M7 15l2-2M17 15l-2-2"/></svg>폭죽</button><button class="ib" id="mv" ')
 r('#truck,#pbtag{','#fw:disabled{opacity:.8}@media(max-height:480px){#fw{position:absolute;left:64px;bottom:0}}#truck,#pbtag{')

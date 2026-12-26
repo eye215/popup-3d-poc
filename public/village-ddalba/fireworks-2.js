@@ -1,5 +1,5 @@
 /* Fireworks over the village: 11 kinds, after originals/fireworks.webp. The streaks are drawn live on the graphics chip; fruit, crown and snowflake are cut
-   from the picture (sprites.py). One press sends up five different ones, picked at random, one after another; each opens slowly, stays five seconds and slowly
+   from the picture (sprites.py). One press sends up five different ones, picked at random, one after another; each opens slowly, stays three seconds and slowly
    goes out. While one is up the sky turns to a purple evening. Whoever is on the map sees it in their own sky. */
 (()=>{ // daylight.js holds the sky itself
 // others learn of a launch through the same small message that carries where everyone walks: f:[the five kinds as one number, how many so far]
@@ -10,12 +10,12 @@ if(real)window.setupRelay=map=>{const r=real(map);if(!r||map!=='ddalba3')return 
 const SHOTS=5,pick=()=>{const l=KINDS.map((_,i)=>i),o=[];while(o.length<SHOTS)o.push(l.splice(Math.random()*l.length|0,1)[0]);return o.sort((a,b)=>(a===10)-(b===10))}, // the grand finale comes last
 KINDS=['스위트 블룸','딸기 팡팡','바나나 문라이트','딸바 듀엣','프리즘 크리스탈','로열 딸바','딸바 폭포','미니 폭죽 페스티벌','크리스탈 눈꽃','프리즘 버스트','딸바 그랜드 피날레'],MANY=KINDS.length**SHOTS,pack=l=>l.reduce((n,k)=>n*KINDS.length+k,0),unpack=n=>Array.from({length:SHOTS},(_,i)=>Math.floor(n/KINDS.length**(SHOTS-1-i))%KINDS.length);
 window.setupFireworks=({gl,prog,use,S,busy,cheer,still,ready})=>{
-const TAU=Math.PI*2,RISE=1.6,OPEN=3.4,STAY=5,OUT=2.8,rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),PINK=[1,.17,.50],ROSE=[1,.40,.64],GOLD=[1,.62,.16],CREAM=[1,.86,.55],PRISM=[-1,0,0];
+const TAU=Math.PI*2,RISE=1.6,OPEN=2.8,STAY=3,OUT=2.4,rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),PINK=[1,.17,.50],ROSE=[1,.40,.64],GOLD=[1,.62,.16],CREAM=[1,.86,.55],PRISM=[-1,0,0];
 /* ---- what each kind is made of. The unit is its own radius ---- */
 const FLAKE=0,ROYAL=1,BERRY=2,MOON=3,STRAW=4,BANANA=5,GEMB=6,GEMY=7,STAR=8,PSTAR=9,SNOW=10,PDOT=11,GDOT=12,FLASH=13,CORE=14;
 function make(kind){const ray=[],spr=[];let end=0;
   const streak=(ox,oy,n,R,col,o={})=>{const{t=0,m=1.5,g=.05,trail=.9,w=.027,from=0,to=TAU,drag=2.1,flat=.35,near=.86}=o;for(let i=0;i<n;i++){const a=from+(to-from)*(i+rnd(.8))/n,z=rnd(-flat,flat),l=rnd(near,1.04)*R,c=typeof col==='function'?col(i):col;ray.push(Math.cos(a),Math.sin(a),z,l,...c,rnd(),RISE+t+rnd(.05),m,g*rnd(.8,1.2),trail*rnd(.8,1.15),ox,oy,w*rnd(.8,1.25),drag)}end=Math.max(end,t)};
-  const put=(id,x,y,size,o={})=>{const{t=.08,m=1.5,g=.03,ox=0,oy=0,rot=0,spin=0,drag=2.6}=o;spr.push(x,y,1,id,size,rot,spin,rnd(),RISE+t,m,g,drag,ox,oy,0,0);end=Math.max(end,t)};
+  const put=(id,x,y,size,o={})=>{const{t=.08,m=1.5,g=.03,ox=0,oy=0,rot=0,spin=0,drag=2.6}=o;spr.push(x,y,1,id,size,rot,spin,rnd(),RISE+t,m,g,drag,ox,oy,0,0);if(id<STAR||id>SNOW)end=Math.max(end,t)};
   const burst=(ox,oy,R,col,o={})=>{streak(ox,oy,Math.round((o.n||90)*.62),R,col,o);streak(ox,oy,Math.round((o.n||90)*.38),R*.62,o.inner||col,o);put(FLASH,0,0,R*1.5,{t:(o.t||0)-.03,ox,oy,g:0});put(CORE,0,0,R*.62,{t:o.t||0,ox,oy,g:0})};
   const twinkles=(n,a=.6,b=1.1,ids=[STAR],t=.2)=>{for(let i=0;i<n;i++){const q=rnd(TAU),r=rnd(a,b);put(ids[i%ids.length],Math.cos(q)*r,Math.sin(q)*r*.9,rnd(.06,.15),{t:t+rnd(.9),g:0})}};
   const around=(n,r,size,ids,o={})=>{for(let i=0;i<n;i++){const a=(o.a||0)+TAU*i/n+rnd(-.08,.08),q=r*rnd(.95,1.05);put(ids[i%ids.length],Math.cos(a)*q,Math.sin(a)*q*(o.sy||1),size*rnd(.85,1.15),{...o,rot:rnd(-.45,.45),spin:rnd(-.35,.35)})}};
@@ -66,7 +66,7 @@ const shows=[];const queue=[];let own=null,night=0,lift=0,look=false,flash=0,wal
 const free=s=>{for(const p of[s.r,s.p]){gl.deleteBuffer(p.b);gl.deleteVertexArray(p.v)}};
 function launch(kind,x=S.x,z=S.z){if(shows.length>=5)return false;fetchArt();const m=make(kind),raise=!still&&!busy()&&walks<=0;if(raise)look=true;
   // everyone gets it in the part of the sky they are looking at
-  const y=S.yaw,D=40,a=raise?.46:.19,dx=Math.sin(y),dz=Math.cos(y),spread=shows.length?rnd(-.5,.5)*k[0]*D:0,R=Math.min(k[0]*D*.86,k[1]*D*(raise?.40:.22)),ex=S.x-dx*S.dist,ez=S.z-dz*S.dist,C=[ex+dx*D*Math.cos(a)-dz*spread,1.6+D*Math.sin(a),ez+dz*D*Math.cos(a)+dx*spread];
+  const y=S.yaw,D=40,a=raise?.46:.19,dx=Math.sin(y),dz=Math.cos(y),spread=shows.length?rnd(-.5,.5)*k[0]*D:0,R=Math.min(k[0]*D*.65,k[1]*D*(raise?.30:.17)),ex=S.x-dx*S.dist,ez=S.z-dz*S.dist,C=[ex+dx*D*Math.cos(a)-dz*spread,1.6+D*Math.sin(a),ez+dz*D*Math.cos(a)+dx*spread];
   const s={kind,t:0,f:0,rest:RISE+m.end+OPEN+STAY,r:up(m.ray),p:up(m.spr),A:[x,1.4,z],C,X:[-dz*R,0,dx*R],Y:[-Math.sin(a)*dx*R,Math.cos(a)*R,-Math.sin(a)*dz*R],Z:[dx*R,0,dz*R]};shows.push(s);return s}
 heard=(kind,x,z)=>{if(ready()&&queue.length<4)queue.push({l:unpack(kind),x,z,mine:false,at:0})};
 const FW={KINDS,SHOTS,STAY,shows,queue,launch,unpack,get night(){return night},get flash(){return flash},get has(){return has},get left(){return own?own.l.length:0},
