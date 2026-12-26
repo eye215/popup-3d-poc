@@ -14,7 +14,7 @@
 | `patch9.py`, `landmark/` | 분수 위 본품 립마스크 통(`jar-1.js`)과 올리브영 차(`truck-1.js`). 모델을 고치려면 `npm pack @fontsource/jost`를 풀고 `python3 landmark/jar.py <글꼴 files 폴더>`, `python3 landmark/truck.py <글꼴 files 폴더>`. `build.sh`는 두 js를 다시 만들지 않음 |
 | `patch10.py` | 파자마 무늬와 테두리 색. 디자인 목록은 `dress.js`의 `PJ`에 있습니다. |
 | `patch11.py`, `prints.py` | 무늬 후드 12벌, 짝 치마, 무늬 파자마 12벌. `prints.py`가 옷감 그림을 `prints/`에 만들고(따로 돌림), 이름과 색은 `dress.js`의 `HOOD`, `SKIRT`, `NIGHT`에 있습니다. 옷 모양은 카드 하나씩이고 무늬는 아래 줄에서 고릅니다. 무늬 줄 그림은 `swatch-1.webp`입니다. 색을 고르면 바탕, 테두리, 소매가 같이 바뀌는데 그 규칙은 `GROUND`와 `DYE`입니다. 그림은 입거나 보일 때만 받습니다. 그림을 바꾸면 파일 이름도 바꿔야 폰에 예전 그림이 안 남습니다. |
-| `patch12.py`, `gift.js`, `kit/` | 올리브영 차 앞 버튼, 의상세트 선물하기(이름표를 적으면 링크에 포함되어 친구 캐릭터의 닉네임이 됩니다), 키트 그림(`gift-8.js`, `kit/`). 쿠폰 링크와 카카오 JavaScript 키는 `gift.js` 맨 위 `LINKS`에 적음. `kit/case.py`는 케이스 그림을 비우고(`set`을 붙이면 세트옷용 큰 칸 `set-2.webp`), `kit/jar.py`는 립마스크 그림(블렌더), `kit/base.py`는 키트 인형을 만듦 |
+| `patch12.py`, `gift.js`, `kit/` | 올리브영 차 앞 버튼, 의상세트 선물하기(이름표를 적으면 링크에 포함되어 친구 캐릭터의 닉네임이 됩니다), 키트 그림(`gift-9.js`, `kit/`). 쿠폰 링크와 카카오 JavaScript 키는 `gift.js` 맨 위 `LINKS`에 적음. `kit/case.py`는 케이스 그림을 비우고(`set`을 붙이면 세트옷용 큰 칸 `set-2.webp`), `kit/jar.py`는 립마스크 그림(블렌더), `kit/base.py`는 키트 인형을 만듦 |
 | `patch13.py` | 립 마스크 통을 입으면 머리와 신발이 통의 코랄과 노랑이 됩니다. 벗으면 전에 고른 색으로 돌아옵니다. 색 번호는 8이고 `dress.js`의 `MASK`입니다 |
 | `patch14.py`, `wear/basewear.py` | 기본 옷(흰 프릴 상의와 호박바지, 맨발). 비행기에서 내린 직후와 상의, 하의, 신발의 '없음'에 보입니다. 옷은 `originals/plain-top.glb`, `plain-shorts.glb`, 팔다리는 `originals/basic_body.glb`에서 만들어 `base-2.js`에 넣습니다 |
 | `patch20.py`, `wear/cream.py` | 무스탕 재킷(상의 12번, 상의 목록의 카드). 재킷, 안에 입은 흰 이너, 스무디를 든 팔을 `originals/cream-jacket.glb`에서 뼈 연결까지 그대로 가져와 `cream-1.js`, `cream-1.webp`로 만듭니다(xatlas와 embreex 필요, `rig.py` 다음에 돌림). 하의 '없음'이면 재킷과 같이 온 흰 이너 바지가 보입니다. 받은 원본(150MB)은 GitHub 한도 때문에 컵 포즈의 재킷 복사본 하나를 빼고 올렸습니다 |
@@ -24,10 +24,11 @@
 | `patch17.py` | 걷는 중에 방향키를 더 누르거나 조이스틱을 다른 쪽으로 밀면 지금 화면 기준으로 방향을 다시 잡기 |
 | `patch18.py`, `landmark/booth.py` | 올리브영 차 왼쪽의 핑크 포토부스(`originals/photobooth.glb`를 모양 그대로 `booth-2.js`로)와 '사진 찍기' 버튼. 포토부스 화면은 `public/jjim/photobooth/`에 있고, 맵을 `#studio`로 몰래 열어 지금 꾸민 캐릭터를 그대로 빌려 그립니다. 포즈는 `brands/ddalba.js`에서 고칩니다. 표정 그림 위에서 눈꺼풀 두 개와 눈동자가 따로 움직이고(`patch18.py`의 `drawnFace`), 손가락은 하나씩 구부러진 만큼 따라 합니다(`retarget.js`의 `readHand`). 가만히 있는 얼굴은 사람마다 달라서 그 사람의 평소 값을 배워 빼고 봅니다. 포토부스 js를 고치면 `?v=` 번호를 올립니다. 부스가 시야를 가리면 부스를 숨기지 않고 카메라가 비켜남 |
 | `patch21.py`, `wish.js` | 분수 앞 '소원 빌고 동전 던지기'와 '사람들 소원 응원하기'(`wish-1.js`). 소원은 저장되지 않고 쓴 사람이 맵에 있는 동안만 보입니다. 공개 시험 중계를 쓰므로 내부 확인용이고, 정식 오픈 때는 저장하는 서버를 `room`에 연결합니다. 주소에 `?wish=demo`를 붙이면 예시 소원이 채워진 화면을 볼 수 있습니다 |
+| `patch25.py`, `wear/hairs/` | 머리 8종(새 머리 5종: 사이드 포니테일, 양갈래 번, 리본 컬, 별핀 단발, 트위스트 양갈래)의 머릿결, 꽃 보닛, 방한모, 토끼 가방. 모델은 `wear/hairs/pack.py`가 `hairs-1.js`로 묶고(핀, 안대, 병 뚜껑 자리도 여기서 맞춤), 그림은 `hairs/`에 있어 처음 쓸 때만 받습니다. 모자를 쓰면 `tuck`이 머리를 모자 안으로 넣습니다. 머리색은 `dress.js`의 `HUE`(8번은 립 마스크 통 전용이라 새 색은 그 뒤에 추가). 원본 GLB는 용량이 커서 저장소에 없고, 나머지 스크립트는 만든 기록입니다 |
+| `patch26.py` | 인트로가 끝나면 비행기 문에서 걸어 나와 웃으며 손을 흔들고, 계단을 내려온 뒤 꾸미기로. 화면을 누르면 건너뜁니다. 웃는 얼굴은 `basic-body-expressions.glb`의 `happy`, `joy` 그림(`face-happy-1.webp`, `face-joy-1.webp`). 꾸미기 화면의 하늘도 시간에 맞춤 |
+| `patch27.py` | 포토부스에서 입 내밀기와 눈썹 올리기 따라 하기. 알아보는 쪽은 `public/jjim/photobooth/tracker.js`의 `readPout`. 인식 모델의 점수가 0으로 나와서 입술 모양을 직접 잽니다 |
 | `patch22.py`, `fireworks/` | 폭죽 11종(`fireworks.js` → `fireworks-2.js`)과 하늘(`daylight.js` → `daylight-4.js`). 줄기는 실시간으로 그리고 딸기·바나나·왕관·눈꽃은 `sprites.py`가 `originals/fireworks.webp`에서 땁니다. 버튼을 한 번 누르면 랜덤으로 5종이 차례로 터지고, 한 발은 서서히 피어 3초 머물다 서서히 사라집니다. 터지는 동안 하늘이 보랏빛이 되고, 같은 맵에 있는 사람에게도 보입니다. 하늘은 폰 설정과 상관없이 한국 시간을 따르고, 해는 일 년 내내 1월 말 서울 기준입니다(뜸 7:40, 짐 17:50쯤). 밤에도 캐릭터와 옷 색이 보이게 밝습니다. 시험: `village.SKY.at=21`, `village.FW.launch(0)` |
 | `patch24.py` | 가로등 추가(벤치 사이, 비행기 계단 옆, 올리브영 차와 포토부스 뒤, 온실 둘레), 밤에 가로등 빛이 캐릭터와 물건에 닿기, 밤에 불 켜진 온실, 스무디 만드는 화면의 밤. 빛이 닿는 자리는 `lightMap` 그림 한 장에 담아 가로등 수와 상관없이 가볍습니다. 설정의 '하늘'에서 시스템(한국 시간), 낮만, 밤만을 고를 수 있습니다(그 폰에서만, 다시 열면 시스템) |
-| `patch25.py` | 인트로가 끝나면 비행기 문에서 걸어 나와 웃으며 손을 흔들고, 계단을 내려온 뒤 꾸미기로. 화면을 누르면 건너뜁니다. 웃는 얼굴은 `basic-body-expressions.glb`의 `happy`, `joy` 그림(`face-happy-1.webp`, `face-joy-1.webp`). 꾸미기 화면의 하늘도 시간에 맞춤 |
-| `patch26.py` | 포토부스에서 입 내밀기와 눈썹 올리기 따라 하기. 알아보는 쪽은 `public/jjim/photobooth/tracker.js`의 `readPout`. 인식 모델의 점수가 0으로 나와서 입술 모양을 직접 잽니다 |
 | `wear/pajama_whole.py` | 파자마를 원본(`originals/pajama.glb`)에서 자르지 않고 한 벌로 만들기. 소매와 몸통이 맞닿은 곳만 떼어 팔을 들어도 안 찢어짐. `wear-10.js`를 읽어 `wear-12.js`를 만듦. 그다음 `wear/rig.py`를 돌림 |
 | `wear/trim.py` | 파자마 테두리 선을 매끈하게 (맨 마지막에 돌림). 두 번 돌리지 말고 다듬기 전 파일에서 시작합니다. |
 | `wear/` | 소품 모델을 `wear-10.js`로 만드는 스크립트 기록. `build.sh`는 `wear-10.js`를 다시 만들지 않음 |
@@ -35,11 +36,11 @@
 | `wear/hood.py` | 별 후드는 `originals/hoodie.glb`로, 프릴 치마는 캐릭터 GLB로 만들기 (`mask.py` 다음에 돌리고, 끝나면 `chains.py`를 다시 돌림) |
 | `wear/pajama.py`, `wear/boots.py`, `wear/pajama_small.py` | 파자마 세트와 하트 부츠를 원본 모양대로 색을 나누고 가볍게 줄이기 (`gen.py` 전에 돌림) |
 | `wear/jarsuit.py` | 립 마스크 통 옷. 분수 위 통과 뚜껑(`jar-1.js`)을 줄여 `suit-1.js`로 만듦. 크림은 넘치도록 키움. 손 흔들 때 보이는 팔은 `originals/basic_body.glb`에서 자름 |
-| `wear/longhair.py` | 긴 머리에 남은 핀 그림자를 지운 색을 `long-1.js`로 만듦 |
+| `wear/longhair.py` | 긴 머리에 남은 핀 그림자를 지운 색을 `long-1.js`로 만듦. 지금 맵은 `hairs-1.js`의 긴 머리를 써서 읽지 않음 |
 | `wear/tuck.py` | 프릴 치마 허리를 후드 밑단 안으로 들어가게 조이기. 프릴 모양과 길이는 그대로 (`hood.py` 다음에 돌림) |
 | `wear/chains.py` | 옷 조합마다 가방 자리를 맞추고, 어깨와 등을 한 바퀴 도는 체인 만들기 (맨 마지막에 돌림) |
 | `wear/braidskin.py` | 땋은 머리에서 옆 리본을 뺐을 때 보이던 자국을 주변 머리와 이어지게 메우기 (`braidfix.py` 다음에 돌림) |
 | `wear/seat.py` | 딸기, 별, 리본이 머리에 붙게 자리와 각도 맞추기. 모양은 그대로 (`gen.py`로 머리장식을 다시 만들었을 때만 돌림) |
 | `make.py`, `kit.py` | 컵, 바나나, 눈더미 모델 만들기 |
 | `build.sh` | 전부 합쳐 `public/village-ddalba/`에 넣기 |
-| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/dare.cjs`(10초 도전과 갈기 판정), `node tests/together.cjs`, `node tests/fireworks.cjs`(together와 같은 준비), `node tests/reward.cjs`(보상 카드, 선물받은 친구, 남에게 보이는 컵과 '만드는 중' 표시. `together.cjs`처럼 중계 서버 두 개와 8136이 필요), `node tests/wish.cjs`(소원 쓰기, 걸러지는 글, 동전 던지기, 두 사람이 서로 읽고 응원하기. 중계 서버 두 개와 8136이 필요), `node tests/gift.cjs`, `node tests/photobooth.cjs`, `node tests/booth-motion.mjs`, `node tests/opening.cjs full` (선물 링크로 비행기 탑승부터 의상 수령까지는 `gift`, 그 외 `skip`, `reduced`) (Playwright 필요) |
+| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/hairs.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/dare.cjs`(10초 도전과 갈기 판정), `node tests/together.cjs`, `node tests/fireworks.cjs`(together와 같은 준비), `node tests/reward.cjs`(보상 카드, 선물받은 친구, 남에게 보이는 컵과 '만드는 중' 표시. `together.cjs`처럼 중계 서버 두 개와 8136이 필요), `node tests/wish.cjs`(소원 쓰기, 걸러지는 글, 동전 던지기, 두 사람이 서로 읽고 응원하기. 중계 서버 두 개와 8136이 필요), `node tests/gift.cjs`, `node tests/photobooth.cjs`, `node tests/booth-motion.mjs`, `node tests/opening.cjs full` (선물 링크로 비행기 탑승부터 의상 수령까지는 `gift`, 그 외 `skip`, `reduced`) (Playwright 필요) |
