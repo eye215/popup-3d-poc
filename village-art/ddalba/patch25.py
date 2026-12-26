@@ -18,7 +18,7 @@ c*=mix(.86,1.04,smoothstep(-.5,.7,dot(n,normalize(vec3(-.35,.75,.55)))));return 
 r("vec3 c=hU.z>.5?texture(strand","vec3 c=hU.z>1.5?locks(n,V):hU.z>.5?texture(strand")
 # pictures are fetched when something is first drawn. pic: shared by the copies of a hair under the hats
 r("if(!m.k)return;if(m.hx){","if(!m.k)return;if(m.pic){picOf(m.pic);m.hx=m.pic.t}if(m.hx){")
-r("const CROWD=2100,chBody=","""const picOf=p=>{if(p.t)return p.ok;const R=p.gray?gl.RED:gl.RGBA,at=()=>{gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,p.t)},off=()=>gl.activeTexture(gl.TEXTURE0);p.t=gl.createTexture();at();gl.texImage2D(gl.TEXTURE_2D,0,p.gray?gl.R8:gl.RGBA,1,1,0,R,gl.UNSIGNED_BYTE,p.gray?new Uint8Array([140]):new Uint8Array([240,214,214,255]));off();
+r("const CROWD=2100,chBody=","""const picOf=p=>{if(p.t)return p.ok;const R=p.gray?gl.RED:gl.RGBA,at=()=>{gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,p.t)},off=()=>gl.activeTexture(gl.TEXTURE0);p.t=gl.createTexture();at();gl.texImage2D(gl.TEXTURE_2D,0,p.gray?gl.R8:gl.RGBA,1,1,0,R,gl.UNSIGNED_BYTE,p.gray?new Uint8Array([140]):new Uint8Array([...p.rgb,255]));off();
 return p.ok=new Promise(done=>{const go=n=>{const im=new Image;im.onload=()=>{at();gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,p.gray?gl.R8:gl.RGBA,R,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const a=gl.getExtension('EXT_texture_filter_anisotropic');if(a)gl.texParameterf(gl.TEXTURE_2D,a.TEXTURE_MAX_ANISOTROPY_EXT,4);off();DR.again?.();done()};im.onerror=()=>n?setTimeout(go,4000,n-1):done();im.src=p.f};go(3)})};
 /* the forehead had the old fringe's shadow painted on it */
 {const m=MODELS.ChBody,p=new Float32Array(bytes(m.p)),u=new Float32Array(bytes(m.u)),n=new Int8Array(bytes(m.n)),c=new Uint8Array(bytes(m.c));for(let i=0;i<p.length/3;i++)if(u[i*2]>=0&&u[i*2]<.5&&p[i*3+1]>1.1&&abs(n[i*4+3])<1){const k=clamp((p[i*3+1]-1.33)/.07,0,1);for(let j=0;j<3;j++)c[i*4+j]+=(max(c[i*4+j],[130,127,127][j])-c[i*4+j])*k}m.c=c.buffer}
@@ -52,7 +52,7 @@ r("for(const k of ['PinStar0',","for(const k of [...[3,4,5,6,7].flatMap(n=>['Pin
 r("...[1,2,3].flatMap(b=>[0,1,2,3,4]","...[1,2,3,4].flatMap(b=>[0,1,2,3,4]")
 r("'Mask'+l.hair],bag:['','BagLips','BagHeart','BagMoon']","'Mask'+l.hair,'HatBon','HatWin'],bag:['','BagLips','BagHeart','BagMoon','BagBunny']")
 r("...[1,2,3].map(b=>'Chain'","...[1,2,3,4].map(b=>'Chain'")
-r("strands(WEAR.Shearling,'cream-1.webp');","strands(WEAR.Shearling,'cream-1.webp');for(const[k,f]of[['HatBon','bon'],['HatWin','win'],['BagBunny','bun']])WEAR[k].pic={f:`hairs/${f}.webp`};/* the gift kit waits for the pictures it needs */DRpics=l=>Promise.all([HAIR[l.hair],WEAR[wearOf('head',l)],WEAR[wearOf('bag',l)]].map(m=>m?.pic&&picOf(m.pic)));")
+r("strands(WEAR.Shearling,'cream-1.webp');","strands(WEAR.Shearling,'cream-1.webp');for(const[k,f,...rgb]of[['HatBon','bon',222,164,52],['HatWin','win',58,98,98],['BagBunny','bun',230,204,178]])WEAR[k].pic={f:`hairs/${f}.webp`,rgb};/* rgb: until the picture is there *//* the gift kit waits for the pictures it needs */DRpics=l=>Promise.all([HAIR[l.hair],WEAR[wearOf('head',l)],WEAR[wearOf('bag',l)]].map(m=>m?.pic&&picOf(m.pic)));")
 r("const WEAR={};for(","let DRpics;const WEAR={};for(")
 r("DR.shot=shot;","DR.shot=shot;DR.pics=DRpics;")
 r("[.15,1.59,.39,.84]]","[.15,1.59,.39,.84],...HAIRS.berry.map(b=>[...b,1])]")
