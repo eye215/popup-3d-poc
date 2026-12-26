@@ -47,6 +47,8 @@ r("hair.d[15]=l.hair<2?-1.25:-1.05;","hair.d[15]=l.hair<2?-1.25:l.hair===2?-1.05
 r("else if(l.head)hh.d[hh.k*20-5]=-1.05;","else if(l.head&&!(l.hair===3&&l.head<HATS))hh.d[hh.k*20-5]=l.hair>3&&(l.head===1||l.head===3)?-1.15:-1.05;") # -1.15: a strawberry or a ribbon only takes the place on its own side
 r("if(m[3].w<-1.02&&c.a>.5&&p.y>1.2)q","if(m[3].w<-1.02&&c.a>.5&&p.y>1.2&&(abs(m[3].w+1.15)>.04||p.x>0.))q")
 r("if(l.top===10)l={...l,bag:0};","if(l.top===10)l={...l,bag:0,head:l.head<HATS?l.head:0};")
+# a card shows a pin the way it sits on the long hair, where it faces the front
+r("const n=wearOf(k==='hair'?'head':k,l),","const n=wearOf(k==='hair'?'head':k,k==='head'&&l.hair>2?{...l,hair:0}:l),")
 # --- things to wear
 r("for(const k of ['PinStar0',","for(const k of [...[3,4,5,6,7].flatMap(n=>['PinStar'+n,'PinBow'+n,'Mask'+n,'JarLid'+n]),'HatBon','HatWin','BagBunny','PinStar0',")
 r("...[1,2,3].flatMap(b=>[0,1,2,3,4]","...[1,2,3,4].flatMap(b=>[0,1,2,3,4]")
