@@ -46,6 +46,7 @@ o=hit.copy()
 for _ in range(12):
     k=np.ones((3,3),np.float32);w=cv2.filter2D(o.astype(np.float32),-1,k);a=cv2.filter2D(im*o[...,None],-1,k);n=(~o)&(w>0);im[n]=a[n]/w[n][:,None];o|=n
 im[~o]=im[hit].mean(0)
+k=np.clip((im[...,0]-im[...,1]-60)/40,0,1)[...,None]*np.clip((im[...,2]-im[...,1]+45)/30,0,1)[...,None];im=im*(1-k)+(im*[1.02,1.05,1.20]+[6,12,14])*k # a lighter, clearer pink; the brass and the fleece stay
 
 # --- into the map: the size of the lilac boots, on the ground, round the same leg; bends with the foot the way they do
 p=pv*K;p[:,1]-=.025*K;p[:,2]-=.032;n=np.nan_to_num(nv);l_=np.linalg.norm(n,axis=1);n[l_<1e-6]=[0,1,0];n/=np.linalg.norm(n,axis=1)[:,None];f=ix.astype(int)
