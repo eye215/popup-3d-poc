@@ -16,14 +16,14 @@
 | `patch11.py`, `prints.py` | 무늬 후드 12벌, 짝 치마, 무늬 파자마 12벌. `prints.py`가 옷감 그림을 `prints/`에 만들고(따로 돌림), 이름과 색은 `dress.js`의 `HOOD`, `SKIRT`, `NIGHT`에 있습니다. 옷 모양은 카드 하나씩이고 무늬는 아래 줄에서 고릅니다. 무늬 줄 그림은 `swatch-1.webp`입니다. 색을 고르면 바탕, 테두리, 소매가 같이 바뀌는데 그 규칙은 `GROUND`와 `DYE`입니다. 그림은 입거나 보일 때만 받습니다. 그림을 바꾸면 파일 이름도 바꿔야 폰에 예전 그림이 안 남습니다. |
 | `patch12.py`, `gift.js`, `kit/` | 올리브영 차 앞 버튼, 의상세트 선물하기, 키트 그림(`gift-1.js`, `kit/`). 쿠폰 링크와 카카오 JavaScript 키는 `gift.js` 맨 위 `LINKS`에 적음. `kit/case.py`는 케이스 그림을 비우고(`set`을 붙이면 세트옷용 큰 칸 `set-1.webp`), `kit/jar.py`는 립마스크 그림(블렌더), `kit/base.py`는 키트 인형을 만듦 |
 | `patch13.py` | 립 마스크 통을 입으면 머리와 신발이 통의 코랄과 노랑이 됩니다. 벗으면 전에 고른 색으로 돌아옵니다. 색 번호는 8이고 `dress.js`의 `MASK`입니다 |
-| `patch14.py`, `wear/basewear.py` | 기본 옷(흰 민소매와 반바지, 맨발). 비행기에서 내린 직후와 상의, 하의, 신발의 '없음'에 보입니다. 모두 `originals/basic_body.glb`에서 만들어 `base-1.js`에 넣습니다 |
+| `patch14.py`, `wear/basewear.py` | 기본 옷(흰 민소매와 반바지, 맨발). 비행기에서 내린 직후와 상의, 하의, 신발의 '없음'에 보입니다. 모두 `originals/basic_body.glb`에서 만들어 `base-2.js`에 넣습니다 |
 | `wear/trim.py` | 파자마 테두리 선을 매끈하게 (맨 마지막에 돌림). 두 번 돌리지 말고 다듬기 전 파일에서 시작합니다. |
 | `wear/` | 소품 모델을 `wear-10.js`로 만드는 스크립트 기록. `build.sh`는 `wear-10.js`를 다시 만들지 않음 |
 | `wear/braidfix.py`, `wear/cut.py`, `wear/mask.py` | 땋은 머리의 리본 밑 구멍 메우기, 안대를 원본 프릴 그대로 만들어 앞머리에 얹기 (`gen.py` 다음에 돌림) |
 | `wear/hood.py` | 별 후드는 `originals/hoodie.glb`로, 프릴 치마는 캐릭터 GLB로 만들기 (`mask.py` 다음에 돌리고, 끝나면 `chains.py`를 다시 돌림) |
 | `wear/pajama.py`, `wear/boots.py`, `wear/pajama_small.py` | 파자마 세트와 하트 부츠를 원본 모양대로 색을 나누고 가볍게 줄이기 (`gen.py` 전에 돌림) |
 | `wear/jarsuit.py` | 립 마스크 통 옷. 분수 위 통과 뚜껑(`jar-1.js`)을 줄여 `suit-1.js`로 만듦. 크림은 넘치도록 키움. 손 흔들 때 보이는 팔은 `originals/basic_body.glb`에서 자름 |
-| `wear/longhair.py` | 긴 머리에 남은 핀 그림자를 지운 색을 `long-1.js`로 만듦 |
+| `wear/longhair.py` | 긴 머리에 남은 핀 그림자를 지우고, 맨팔을 뚫던 머리카락을 팔 뒤로 옮겨 `long-2.js`로 만듦 |
 | `wear/tuck.py` | 프릴 치마 허리를 후드 밑단 안으로 들어가게 조이기. 프릴 모양과 길이는 그대로 (`hood.py` 다음에 돌림) |
 | `wear/chains.py` | 옷 조합마다 가방 자리를 맞추고, 어깨와 등을 한 바퀴 도는 체인 만들기 (맨 마지막에 돌림) |
 | `wear/braidskin.py` | 땋은 머리에서 옆 리본을 뺐을 때 보이던 자국을 주변 머리와 이어지게 메우기 (`braidfix.py` 다음에 돌림) |

@@ -1,6 +1,6 @@
 # the plain look on arrival: bare arms and legs from originals/basic_body.glb, and a sleeveless top and shorts grown from the same
 # body in plain white cotton. Only the left half is used and mirrored: the right one has a spare hand in the way.
-# Run from the repository root; writes public/village-ddalba/base-1.js
+# Run from the repository root; writes public/village-ddalba/base-2.js
 import json,base64,re,numpy as np,trimesh
 from scipy.spatial import cKDTree
 V='public/village-ddalba/';K=1/.47582;OUT={};ss=lambda x:np.clip(x,0,1)**2*(3-2*np.clip(x,0,1))
@@ -44,18 +44,20 @@ def add(k,p,n,c,f,bone,sides,u=None):
 leg=lambda p:60*ss((.64-p[:,1])/.15);half,HF=tidy(*cut(P,F,lambda p:p[:,0]+1e-9));half[np.abs(half[:,0])<1e-4,0]=0
 sh=np.array([.18,.925,.155]);w=np.array([.333,.732,.183]);U=(w-sh)/np.linalg.norm(w-sh);along=lambda p:(p-sh)@U
 # --- skin
-def flesh(k,p,f,bone,sides,thin=0):n=norm(p,f);c=skin[:3]*(1-.10*ss(-n[:,1:2]))*(1-.05*ss(-n[:,2:3]))*(1-np.array([.10,.20,.19])*ss((p[:,1:2]-.99)/.06)*(np.abs(p[:,:1])<.12));add(k,p-n*thin,n,c,f,bone,sides,uv)
-torso=tidy(*cut(half,HF,lambda p:np.minimum(np.minimum(np.where(along(p)>.06,1,p[:,1]-.86),1.075-p[:,1]),.225-along(p))))
-# beyond the shoulder only the arm itself, not the hip beside it
-q_=torso[0][torso[1]].mean(1);al=along(q_);off_=np.linalg.norm(q_-sh-al[:,None]*U,axis=1);torso=tidy(torso[0],torso[1][(al<.06)&(q_[:,1]>.85)|(al>=.06)&(off_<.072)])
+def flesh(k,p,f,bone,sides,thin=0,tip=None): # tip: rosy fingertips
+    n=norm(p,f);c=skin[:3]*(1-.10*ss(-n[:,1:2]))*(1-.05*ss(-n[:,2:3]))*(1-np.array([.10,.20,.19])*ss((p[:,1:2]-.99)/.06)*(np.abs(p[:,:1])<.12))*(1-np.array([0,.13,.12])*(tip if tip is not None else 0));add(k,p-n*thin,n,c,f,bone,sides,uv)
+torso=tidy(*cut(half,HF,lambda p:np.minimum(np.where((along(p)>.06)|(p[:,0]>.13)&(along(p)>-.03),1,p[:,1]-.86),1.075-p[:,1])))
+# beyond the shoulder only the arm itself with its hand in one piece, not the hip beside it
+q_=torso[0][torso[1]].mean(1);al=along(q_);off_=np.linalg.norm(q_-sh-al[:,None]*U,axis=1);torso=tidy(torso[0],torso[1][(al<.06)&(q_[:,1]>.86)|(q_[:,0]>.13)&(off_<.085)&(al<=.2)|(al>.15)&(off_<.072)|(al>.2)&(q_[:,0]>.25)&(q_[:,1]>.5)])
 hold=lambda p:64*ss((p[:,0]-.10)/.03)*(p[:,1]<1.03)+60*ss(along(p)/.10)
-def bones(p):b_=hold(p);return np.where((along(p)>-.05)&(p[:,0]>.13),np.maximum(b_,64),0)
-flesh('BaseL',torso[0],torso[1],bones(torso[0]),(1,),.003)
-flesh('BaseR',torso[0],torso[1],bones(torso[0]),(-1,),.003)
-# the right arm as it is held up with something in the hand: the model's own right arm, up to the wrist
-R_=P*[-1,1,1];rg=F[:,::-1];ra=tidy(*cut(R_,rg,lambda p:np.minimum(np.minimum(p[:,0]-.0,.325-p[:,2]),np.minimum(p[:,1]-.70,1.075-p[:,1]))))
-c_=ra[0][ra[1]].mean(1);al=along(c_);d_=np.linalg.norm(c_-sh-al[:,None]*U,axis=1);ra=tidy(ra[0],ra[1][(al<.06)&(c_[:,1]>.85)|(al>=.06)&((d_<.072)|(c_[:,2]>.24))&(c_[:,0]>.17)])
-flesh('BaseRUp',ra[0],ra[1],bones(ra[0]),(-1,),.003)
+def bones(p):b_=hold(p);return np.where(along(p)>.262,126,np.where((along(p)>-.05)&(p[:,0]>.13),np.maximum(b_,64),0)) # 126: the hand, swapped for the open one while the arm is up
+rosy=lambda p:ss((along(p)-.33)/.08)[:,None]
+flesh('BaseL',torso[0],torso[1],bones(torso[0]),(1,),.003,rosy(torso[0]))
+flesh('BaseR',torso[0],torso[1],bones(torso[0]),(-1,),.003,rosy(torso[0]))
+# the right arm as it is held up with something in the hand: the model's own right arm and hand
+R_=P*[-1,1,1];rg=F[:,::-1];ra=tidy(*cut(R_,rg,lambda p:np.minimum(p[:,0],np.minimum(p[:,1]-.70,1.075-p[:,1]))))
+c_=ra[0][ra[1]].mean(1);al=along(c_);d_=np.linalg.norm(c_-sh-al[:,None]*U,axis=1);ra=tidy(ra[0],ra[1][(al<.06)&(c_[:,1]>.85)|(al>=.06)&((d_<.072)|(c_[:,2]>.24))&(c_[:,0]>.17)|(c_[:,2]>.325)])
+flesh('BaseRUp',ra[0],ra[1],np.where(ra[0][:,2]>.27,124,np.minimum(bones(ra[0]),124)),(-1,),.003,ss((ra[0][:,2:]-.37)/.06))
 low=tidy(*cut(half,HF,lambda p:np.minimum(.53-p[:,1],.235-p[:,0])));flesh('BaseLegs',low[0],low[1],leg(low[0]),(1,-1))
 # --- cloth: the body's surface, softened so that it hangs, a little away from the skin
 WHITE=np.array([246,243,240.]);HEM=np.array([222,214,216.])
@@ -80,4 +82,4 @@ cloth('BaseTop',lambda p:np.minimum(p[:,1]-.62,1.06-p[:,1]),top,lambda p:np.mini
 bot=lambda p:np.minimum(p[:,1]-.455,.775-p[:,1])
 tuck=lambda p:np.minimum(top(p),p[:,1]-.80);cloth('BaseTuck',lambda p:np.minimum(p[:,1]-.74,1.06-p[:,1]),tuck,lambda p:np.minimum(np.minimum(p[:,1]-.76,neck(p)*.08),wide(p)*2.5),lambda p:.013+0*p[:,0],lambda p:0*p[:,0]) # under a skirt with a high waist
 cloth('BaseBot',lambda p:np.minimum(np.minimum(p[:,1]-.40,.82-p[:,1]),.235-p[:,0]),bot,bot,lambda p:.010+.012*ss((.62-p[:,1])/.15),leg)
-out='/* The plain look on arrival, from originals/basic_body.glb. Built by village-art/ddalba/wear/basewear.py */\nObject.assign(window.MODELS,'+json.dumps(OUT)+');\n';open(V+'base-1.js','w').write(out);print(len(out)//1024,'KB',(skin[:3]/255).round(3))
+out='/* The plain look on arrival, from originals/basic_body.glb. Built by village-art/ddalba/wear/basewear.py */\nObject.assign(window.MODELS,'+json.dumps(OUT)+');\n';open(V+'base-2.js','w').write(out);print(len(out)//1024,'KB',(skin[:3]/255).round(3))
