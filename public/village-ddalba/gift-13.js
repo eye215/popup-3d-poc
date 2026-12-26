@@ -10,7 +10,7 @@ const css=el('style');css.textContent=`
 #parcel{inset:0;margin:0;padding:0;border:0;width:100%;height:100dvh;max-width:none;max-height:none;overflow:auto;color:white;background:#8e7cbe url('kit/arrival-sky.webp') center/cover no-repeat;text-align:center;font:500 16px/1.4 Pretendard,sans-serif}
 #parcel::backdrop{background:#8e7cbe}
 #parcel[open]{display:grid;place-items:center}
-#parcel .letter{width:min(90vw,58dvh,440px);display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(12px,4dvh,34px);padding:16px 0}
+#parcel .letter{width:min(91vw,59dvh,460px);display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(12px,4dvh,34px);padding:16px 0}
 #parcel header{width:min(92vw,450px);text-shadow:0 2px 16px #42255980}
 #parcel .brand{font:500 16px/1.2 Pretendard,sans-serif;letter-spacing:.32em}
 #parcel h2{margin:10px 0 0;font:700 clamp(20px,5.5vw,29px)/1.3 Pretendard,sans-serif;letter-spacing:-.035em;word-break:keep-all}
@@ -40,7 +40,7 @@ const css=el('style');css.textContent=`
   transform:rotateX(180deg)}
 #parcel .opened .case-lid{transform:rotateX(-114deg)}
 #parcel .opened .case-lid img,#parcel .opened .name-tag{visibility:hidden}
-#parcel .case-well.has-art{inset:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transform:none}
+#parcel .case-well.has-art{inset:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transform:rotateZ(-6deg) rotateX(13deg) rotateY(-8deg)}
 #parcel .open-shell{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:drop-shadow(0 18px 22px #42234c45)}
 #parcel .has-art .well-content{position:absolute;inset:31% 8.5% 11%;width:auto;height:auto;aspect-ratio:auto;background:none;box-shadow:none}
 #parcel .has-art .kit-tray{border-radius:0;box-shadow:none;object-fit:fill}
@@ -96,9 +96,9 @@ const loadArt=()=>art||(art=Promise.all(['case-2','set-2'].map(n=>new Promise((o
 const trim=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const w=c.width,h=c.height,X=new Uint16Array(w),Y=new Uint16Array(h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>40){X[i]++;Y[j]++}const on=v=>v>w*.012,a=X.findIndex(on),b=Y.findIndex(on),last=v=>{let i=v.length-1;while(i>0&&!on(v[i]))i--;return i},x=last(X),y=last(Y);return x>a?[a,b,x-a+1,y-b+1]:null};
 /* how much of its place a thing takes: clothes are the biggest, the small things stay small */
 const SIZE={top:1,bot:.95,shoe:.80,bag:.69,head:.66,hand:.74},sizeOf=k=>k==='head'&&look.head===4?.86:SIZE[k];
-const put=(g,c,box,pad,from,z=1,[a0,b0,a1,b1]=box,items)=>{const t=from||trim(c);if(!t)return;const[x0,y0,x1,y1]=box,k=Math.min((x1-x0-pad*2)/t[2],(y1-y0-pad*2)/t[3])*z,w=t[2]*k,h=t[3]*k,X=(x0+x1-w)/2,Y=(y0+y1-h)/2,r=Math.max(w,h)*.85,q=g.createRadialGradient(X+w*.3,Y+h*.25,0,X+w*.3,Y+h*.25,r);g.save();g.beginPath();g.roundRect(a0+4,b0+4,a1-a0-8,b1-b0-8,a1-a0>300?90:30);g.clip();q.addColorStop(0,'rgba(255,236,242,.50)');q.addColorStop(1,'rgba(255,236,242,0)');g.fillStyle=q;g.fillRect(a0,b0,a1-a0,b1-b0); // light on the floor behind it, a long soft shadow, then a close one where it lies
+const put=(g,c,box,pad,from,z=1,[a0,b0,a1,b1]=box,items,kind)=>{const t=from||trim(c);if(!t)return;const[x0,y0,x1,y1]=box,k=Math.min((x1-x0-pad*2)/t[2],(y1-y0-pad*2)/t[3])*z,w=t[2]*k,h=t[3]*k,X=(x0+x1-w)/2,Y=(y0+y1-h)/2,r=Math.max(w,h)*.85,q=g.createRadialGradient(X+w*.3,Y+h*.25,0,X+w*.3,Y+h*.25,r);g.save();g.beginPath();g.roundRect(a0+4,b0+4,a1-a0-8,b1-b0-8,a1-a0>300?90:30);g.clip();q.addColorStop(0,'rgba(255,236,242,.50)');q.addColorStop(1,'rgba(255,236,242,0)');g.fillStyle=q;g.fillRect(a0,b0,a1-a0,b1-b0); // light on the floor behind it, a long soft shadow, then a close one where it lies
   for(const[a,b,sx,sy]of[[.28,30,14,24],[.32,8,4,6]]){g.shadowColor=`rgba(176,52,96,${a})`;g.shadowBlur=b;g.shadowOffsetX=sx;g.shadowOffsetY=sy;g.drawImage(c,...t,X,Y,w,h)}g.restore();
-  if(items)items.push({source:c,crop:t,x:X,y:Y,width:w,height:h});
+  if(items)items.push({source:c,crop:t,kind});
 };
 /* the bag with its gold chain hanging slack under it: where the chain is fixed on each bag, in parts of its width and height */
 const ENDS=[0,[[.12,.34],[.88,.32]],[[.18,.07],[.685,.06]],[[.38,.05],[.70,.74]]];
@@ -111,11 +111,11 @@ const strap=(p,n)=>{const t=trim(p);if(!t||!ENDS[n])return p;const[,,w,h]=t,u=Ma
 let body=null;const loadBody=()=>body||(body=Promise.all([new Promise((ok,no)=>{const s=el('script',{src:'kit/base-2.js'});s.onload=ok;s.onerror=()=>no(Error('body'));document.head.append(s)}),new Promise((ok,no)=>{const i=new Image;i.onload=()=>{window.MODELS.BasePaint=i;ok()};i.onerror=()=>no(Error('paint'));i.src='kit/base-2.webp'})]).catch(e=>{body=null;throw e}));
 async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),loadBody()]);for(let i=0;i<60&&DR.prints(look).some(DR.wait);i++)await new Promise(r=>setTimeout(r,100)); // pictures of printed cloth
   await document.fonts?.load('600 40px Pretendard','딸바').catch(()=>{});const c=el('canvas',{width:W,height:H}),g=c.getContext('2d');g.drawImage(back,0,0,W,H);if(isSet())g.drawImage(setPart,490,340);
-  put(g,picture('doll',look,900),DOLL,14,[205,90,490,770],1,DOLL,items); // always the same part of the picture, so every doll is as tall as the next
+  put(g,picture('doll',look,900),DOLL,14,[205,90,490,770],1,DOLL,items,'doll'); // always the same part of the picture, so every doll is as tall as the next
   const jar=look.top===10; // the lip mask jar: its lid lies above it, and it goes without a bag
   for(const k of places()){if((!look[k]||jar&&k==='bag')&&['head','bag','hand'].includes(k)){const[a,b,x,y]=slot(k);g.save();g.translate((a+x)/2,(b+y)/2);g.fillStyle='#fff6';for(const[u,v,r]of[[-22,8,24],[24,-20,15],[26,30,11]]){g.beginPath();for(let i=0;i<8;i++){const q=i*Math.PI/4,m=i%2?r*.28:r;g.lineTo(u+Math.sin(q)*m,v-Math.cos(q)*m)}g.fill()}g.restore();continue}
-    let p=picture(k,k==='shoe'&&look.shoe===2?{...look,top:0,bot:0}:look,k==='top'?640:440),b=slot(k);if(k==='bag')p=strap(p,look.bag);if(jar&&k==='top'){put(g,picture('lid',look,440),[b[0],b[1]+22,b[2],b[1]+168],14,null,1,slot(k),items);b[1]+=162}
-    put(g,p,b,k==='top'||k==='bot'?9:10,null,sizeOf(k),slot(k),items)}
+    let p=picture(k,k==='shoe'&&look.shoe===2?{...look,top:0,bot:0}:look,k==='top'?640:440),b=slot(k);if(k==='bag')p=strap(p,look.bag);if(jar&&k==='top'){put(g,picture('lid',look,440),[b[0],b[1]+22,b[2],b[1]+168],14,null,1,slot(k),items,'lid');b[1]+=162}
+    put(g,p,b,k==='top'||k==='bot'?9:10,null,sizeOf(k),slot(k),items,k)}
 
   /* light falling into the case from the top left, and a little depth at the other end */
   g.save();g.beginPath();g.roundRect(88,350,1068,756,70);g.clip();for(const[m,x,y,r,c0]of[['soft-light',170,330,820,'rgba(255,246,240,.30)'],['multiply',1120,1120,640,'rgba(240,150,176,.22)']]){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c0);q.addColorStop(1,c0.replace(/[\d.]+\)$/,'0)'));g.globalCompositeOperation=m;g.fillStyle=q;g.fillRect(0,0,W,H)}g.restore();
@@ -126,7 +126,6 @@ async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),l
 function packSuitcase(items, label, artwork){
   const tray=el('canvas',{width:1068,height:796});
   const g=tray.getContext('2d');
-  const originX=88,originY=350;
   // Derive each recess from the rendered object's silhouette so alternate items fit.
   function seatPiece(source,crop,x,y,width,height,margin){
     const silhouette=el('canvas',{width:Math.ceil(width),height:Math.ceil(height)});
@@ -134,14 +133,14 @@ function packSuitcase(items, label, artwork){
     mask.drawImage(source,...crop,0,0,silhouette.width,silhouette.height);
     mask.globalCompositeOperation='source-in';
     const depth=mask.createLinearGradient(0,0,0,silhouette.height);
-    depth.addColorStop(0,'#561935c4');
-    depth.addColorStop(.48,'#732345a8');
+    depth.addColorStop(0,'#561935a8');
+    depth.addColorStop(.48,'#73234588');
     depth.addColorStop(1,'#8f3b5e82');
     mask.fillStyle=depth;
     mask.fillRect(0,0,silhouette.width,silhouette.height);
 
     // Leave extra room to the sides so the sloped velvet walls are visible.
-    const side=margin*2.3,upper=margin*1.51,lower=margin*1.12;
+    const side=margin*1.5,upper=margin*1.35,lower=margin;
     const recess=[x-side,y-upper,width+2*side,height+upper+lower];
     g.save();
     g.filter='blur(5px)';
@@ -176,34 +175,40 @@ function packSuitcase(items, label, artwork){
     g.drawImage(silhouette,x,y,width,height);
   }
 
-  items.forEach(({source,crop,x,y,width,height},index)=>{
-    const isDoll=index===0;
-    const scale=isDoll?1.13:1;
-    const center=x-originX+width/2;
-    const spread=Math.max(-24,Math.min(24,(center-534)*.075));
-    const left=Math.max(26,Math.min(tray.width-width*scale-18,center+spread-width*scale/2));
-    const top=y-originY-(scale-1)*height/2+(isDoll?21:10);
-    seatPiece(source,crop,left,top,width*scale,height*scale,isDoll?18:11);
-  });
-
-  // Cut the lip mask, applicator and mirror out of the existing kit artwork.
-  const scale=W/480;
-  const accessories=[
-    {x:220,y:354,w:73,h:78,left:495,top:551,width:142,outline:'M224 361 Q225 354 254 354 Q287 354 290 360 L289 422 Q283 429 255 431 Q229 429 223 423Z'},
-    {x:309,y:353,w:27,h:84,left:700,top:548,width:46,outline:'M323 355 C308 355 311 383 319 390 L318 429 Q321 439 327 429 L327 390 C335 382 339 356 323 355Z'},
-    {x:365,y:350,w:69,h:84,left:810,top:548,width:125,outline:'M376 353 Q389 349 400 360 Q421 351 432 369 C441 387 418 403 392 408 L381 431 Q373 434 370 428 L379 406 C371 389 356 370 376 353Z'}
-  ];
-  for(const {x,y,w,h,left,top,width,outline} of accessories){
-    const cutout=el('canvas',{width:w,height:h}),context=cutout.getContext('2d');
-    context.translate(-x,-y);
-    context.clip(new Path2D(outline));
-    context.drawImage(artwork,0,0,480,H/scale);
-    seatPiece(cutout,[0,0,w,h],left,top+22,width,width*h/w,10);
+  // Use a large figure on the left with two product columns on the right.
+  // A one-piece outfit uses the space normally occupied by both garments.
+  const positions={
+    doll:[10,17,409,633],
+    top:[422,11,729,222],
+    bot:[444,232,743,433],
+    head:[761,15,1038,216],
+    shoe:[759,224,1036,454],
+    bag:[475,439,746,618],
+    hand:[795,465,1010,748]
+  };
+  if(isSet())positions.top=[430,11,739,432];
+  if(look.top===10){
+    positions.lid=[466,9,726,151];
+    positions.top=[440,148,744,430];
   }
+
+  for(const {source,crop,kind} of items){
+    const [left,top,right,bottom]=positions[kind];
+    const scale=Math.min((right-left)/crop[2],(bottom-top)/crop[3]);
+    const width=crop[2]*scale,height=crop[3]*scale;
+    seatPiece(source,crop,(left+right-width)/2,(top+bottom-height)/2,width,height,kind==='doll'?15:11);
+  }
+
+  // Use the original pink lip mask jar artwork rather than generating a prop.
+  const jar=el('canvas',{width:73,height:78}),jarContext=jar.getContext('2d');
+  jarContext.translate(-220,-354);
+  jarContext.clip(new Path2D('M224 361 Q225 354 254 354 Q287 354 290 360 L289 422 Q283 429 255 431 Q229 429 223 423Z'));
+  jarContext.drawImage(artwork,0,0,480,H/W*480);
+  seatPiece(jar,[0,0,73,78],533,637,154,154*78/73,11);
 
   if(label){
     g.save();
-    g.translate(174,707);
+    g.translate(212,689);
     g.beginPath();
     g.roundRect(-124,-29,248,58,14);
     g.fillStyle='#fff0db';
