@@ -1,5 +1,5 @@
 # the skeleton: bones, motions, hands and bare arms from originals/body-rigged.glb, and which bones every piece of the character follows
-# Run from the repository root, after anything that changes a character model; writes public/village-ddalba/rig-1.js
+# Run from the repository root, after anything that changes a character model; writes public/village-ddalba/rig-2.js
 import json,struct,io,re,base64,numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree
@@ -101,5 +101,5 @@ for s,x in(('L',1),('R',-1)):
 o=MOD['BaseLegs'];q=get(o,'p','<f4',3);c=get(o,'c','u1',4).copy().astype(float);i=cKDTree(P).query(q)[1];c[:,:3]*=tint[i];M_legs=b64(c.clip(0,255).round().astype('u1'))
 cl={k:dict(t=m['t'],n=m['n'],j=m['j'],q=b64((m['q']*32767).round().astype('<i2')),x=m['x'],m=b64(m['m'].astype('<f4'))) for k,m in MO.items()}
 R=dict(names=NM,par=PAR,t=RT.round(6).tolist(),q=RQ.round(7).tolist(),ib=b64(IB[:,:3].astype('<f4')),clips=cl,w=WE)
-s='/* The skeleton and motions from originals/body-rigged.glb. Built by village-art/ddalba/wear/rig.py */\nObject.assign(window.MODELS,'+json.dumps(M)+');MODELS.BaseLegs.c='+json.dumps(M_legs)+';\nwindow.RIG='+json.dumps(R,separators=(',',':'))+';\n';open(V+'rig-1.js','w').write(s)
+s='/* The skeleton and motions from originals/body-rigged.glb. Built by village-art/ddalba/wear/rig.py */\nObject.assign(window.MODELS,'+json.dumps(M)+');MODELS.BaseLegs.c='+json.dumps(M_legs)+';\nwindow.RIG='+json.dumps(R,separators=(',',':'))+';\n';open(V+'rig-2.js','w').write(s)
 import gzip;print(len(s)//1024,'KB',len(gzip.compress(s.encode()))//1024,'KB sent',sorted(WE))
