@@ -1,5 +1,5 @@
 # the shearling jacket (top 12), the white suit under it, and the arm around the drink, from originals/cream-jacket.glb. The bones are the file's own.
-# Run from the repository root; writes public/village-ddalba/cream-1.js and cream-1.webp. Needs xatlas and embreex
+# Run from the repository root; writes public/village-ddalba/cream-1.js, cream-1.webp (its own colours) and coat-1.webp (which part is where, for the other versions). Needs xatlas and embreex
 import json,struct,io,base64,sys,numpy as np,trimesh,xatlas,fast_simplification as fs
 from PIL import Image
 from scipy.spatial import cKDTree
@@ -47,6 +47,18 @@ w8=np.where((NP[i]*dn[:,None]).sum(-1)>.25,1.,1e-4)/(d+.0015);w8/=w8.sum(1)[:,No
 rng=np.random.default_rng(2);R=RayMeshIntersector(m);N_=48;ry=rng.normal(size=(N_,3));ry/=L(ry)[:,None];o_=np.repeat(v+vn*.004,N_,0);D=np.tile(ry,(len(v),1));c=(D*np.repeat(vn,N_,0)).sum(1);D=np.where(c[:,None]<0,-D,D);loc,ri,_=R.intersects_location(o_,D,multiple_hits=False);di=np.full(len(o_),9.);di[ri]=L(loc-o_[ri]);ao=(np.clip(di/.10,0,1)*abs(c)).reshape(-1,N_).sum(1)/abs(c).reshape(-1,N_).sum(1)
 d,i=cKDTree(v).query(p,12,workers=-1);wa=np.where((vn[i]*dn[:,None]).sum(-1)>.3,1.,1e-4)*np.exp(-(d/.014)**2)+1e-9;A=(ao[i]*wa).sum(1)/wa.sum(1);kl=np.array([-.35,.75,.55]);kl/=L(kl)
 sh=(.76+.24*A**.8)*(1+.55*((nn-dn)@kl))*(.93+.10*(dn@kl));sh=np.maximum(sh,.3);G=np.clip(col/255*sh[:,None]**np.array([.85,1.05,1.1])*1.05,0,1);I=np.zeros((Z,Z,3));I[yy,xx]=G;M=np.zeros((Z,Z),bool);M[yy,xx]=True;j=distance_transform_edt(~M,return_distances=False,return_indices=True);Image.fromarray((I[j[0],j[1]]*255).round().astype('u1')).save(V+'cream-1.webp',quality=84,method=6)
+# the other versions (JACKET in dress.js) are coloured in the map: six grey pictures side by side, cloth, leather and metal / light, sleeve, empty. What is none of the first three is fleece
+Pk=np.concatenate([np.full(J['accessors'][q['attributes']['POSITION']]['count'],k) for k,q in enumerate(J['meshes'][1]['primitives'])]);near=np.zeros(len(p),int)
+for q in np.unique(tq):z=np.where(PT==q)[0];y=tq==q;near[y]=Pk[z[cKDTree(P[z]).query(p[y],workers=-1)[1]]]
+q=J['meshes'][1]['primitives'][0];u=acc(q['attributes']['POSITION']).astype(float)*K;g=trimesh.Trimesh(u,acc(q['indices']).reshape(-1,3),process=False);np.random.seed(0);z=trimesh.sample.sample_surface(g,300000)[0]
+y=np.where((near==0)|(near==6))[0];fur=(cKDTree(P[Pk==6][::3]).query(p[y],workers=-1)[0]<cKDTree(z).query(p[y],workers=-1)[0]+.004).astype(float);g=cKDTree(p[y]).query(p[y],40,workers=-1)[1]
+for _ in range(3):fur=fur[g].mean(1)
+near[y]=np.where((fur>.5)|(p[y,1]>.955)&(p[y,2]>.15)&(np.abs(p[y,0])<.11),6,0) # with the lining that shows between the two halves of the collar
+part=[near==0,(near>6)&(near<10),(near==4)|(near==5)|(near>9),(near>0)&(near<4)|(near==6)];lum=col@[.3,.59,.11];rel=np.ones(len(p))
+for m_ in part:rel[m_]=np.clip(lum[m_]/np.median(lum[m_]),.72,1.15)
+arm=sum(W[:,ID[k]] for k in ID if k.split('.')[0].rstrip('0123') in('UpperArm','Forearm','Hand'));d,i=cKDTree(P[Pk<4]).query(p,8,workers=-1);sl=arm[Pk<4][i].mean(1)>.5
+def grey(x):I=np.zeros((Z,Z));I[yy,xx]=x;return I[j[0],j[1]]
+sheet=np.vstack([np.hstack([grey(part[0]),grey(part[1]),grey(part[2])]),np.hstack([grey(np.clip(rel**.8*sh/1.6,0,1)),grey(sl),np.zeros((Z,Z))])]);Image.fromarray((sheet*255).round().astype('u1')).save(V+'coat-1.webp',quality=80,method=6)
 d,i=T.query(v,4);w=1/(d+1e-5);w/=w.sum(1)[:,None];y=(W[i]*w[...,None]).sum(1)
 # around the armpit the cloth gives gradually, or its underside tears into points when the arm goes up. Straps and buckles hold on to the cloth they lie on
 shoulder,down,out_=np.array([.18,.925,.155]),np.array([.617,-.779,.113]),np.array([.779,.617,0]);ax=np.c_[np.abs(v[:,0]),v[:,1:]];al=(ax-shoulder)@down;main=np.zeros(len(v),bool);main[f[(FQ==0)|(FQ==6)]]=True
