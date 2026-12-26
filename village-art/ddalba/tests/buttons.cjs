@@ -4,9 +4,9 @@ for(const [W,H] of [[390,780],[360,640],[780,390]]){const x=await b.newContext({
 const T=()=>p.evaluate(()=>{for(let i=0;i<4;i++)village.step(1/30);village.render();const a=village.S.view==='walk';document.getElementById('back').hidden=a}),shot=n=>p.screenshot({path:`/tmp/ddalba-b_${W}_${n}.png`}),V=i=>p.isVisible(i),n=`${W}x${H} `;
 await p.evaluate(()=>Object.assign(village.S,{x:0,z:17,yaw:Math.PI,face:Math.PI}));await T();await shot(0);
 ok(!await V('#hi')&&!await V('#set')&&!await V('#map')&&!await V('#back'),n+'starts folded');
-await p.tap('#mv');await shot(1);const r=await p.evaluate(()=>['yay','mv','run'].map(i=>document.getElementById(i).getBoundingClientRect()).map(r=>[r.left,r.top,r.bottom]));ok(r[0][2]<=r[1][1]&&r[1][2]<=r[2][1]&&r[1][0]<20,n+'motions open upward at the far left');
+await p.tap('#mv');await shot(1);const r=await p.evaluate(()=>['moves','mv','joy','st','mp'].map(i=>document.getElementById(i).getBoundingClientRect()).map(r=>[r.left,r.top,r.right,r.bottom]));ok(r[0][3]<=r[1][1]&&r[1][0]<20&&r[0][2]<=r[2][0]&&r[3][2]>W-20&&r[3][1]<20&&r[4][0]<20&&r[4][1]<20,n+'motions in one row over the button, clear of the stick; settings top right, map top left');
 for(const [i,g] of [['hi',1],['bow',3],['yay',2],['vee',4],['heart',5],['heart2',6]]){if(!await V('#'+i))await p.tap('#mv');await p.tap('#'+i);ok(await p.evaluate(()=>village.S.g)===g&&!await V('#hi'),n+i)}
-await p.tap('#run');ok(await p.evaluate(()=>village.S.run),n+'run on');await p.tap('#run');ok(!await p.evaluate(()=>village.S.run),n+'run off');
+ok(!await p.$('#run')&&await p.evaluate(()=>[...document.querySelectorAll('.bar button,.side:not(#set) button.ib')].every(b=>b.getAttribute('aria-label')&&!b.textContent.trim())),n+'icons only, each with a name for screen readers; no running');
 for(const [i,v] of [['vf','fountain'],['vs','shop'],['vt','top']]){await p.tap('#mp');if(i==='vf')await shot(2);await p.tap('#'+i);await T();ok(await p.evaluate(()=>village.S.view)===v&&!await V('#map'),n+v);await p.tap('#back');await T();ok(await p.evaluate(()=>village.S.view)==='walk'&&!await V('#back'),n+'back')}
 await p.tap('#mp');await p.tap('#home');await T();ok(await p.evaluate(()=>village.S.z)===17.5&&await p.evaluate(()=>village.S.view)==='walk',n+'home');
 await p.tap('#mp');await p.tap('#mx');ok(!await V('#map'),n+'map closes');

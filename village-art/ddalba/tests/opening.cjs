@@ -24,6 +24,6 @@ await p.waitForSelector('#thanks',{timeout:5000});
   await b.close();process.exit(bad);
 }
 await p.waitForTimeout(800);await shot('dress');
-ok(await p.evaluate(()=>document.body.classList.contains('dress')&&document.querySelector('#dr .ok').textContent==='다 골랐어요'),'dress-up screen is waiting');
+ok(await p.evaluate(()=>document.body.classList.contains('dress')&&document.querySelector('#dr .ok').textContent==='완료'),'dress-up screen is waiting');
 await p.click('#dr .ok');await p.waitForTimeout(800);ok(await p.evaluate(()=>!document.body.classList.contains('dress')),'start goes into the map');await shot('map');
 await b.close();process.exit(bad)})().catch(e=>{console.log('FAIL',e.message);process.exit(1)});
