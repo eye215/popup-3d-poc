@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="dress-16.js"></script>','<script src="dress-16.js"></script><script src="gift-1.js"></script>')
+r('<script src="dress-17.js"></script>','<script src="dress-17.js"></script><script src="gift-2.js"></script>')
 r("function shot(c,k,l){if(","function shot(c,k,l,big){if(")
 r("N=min(176,w,h);let v=VIEW[k];","N=big||min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?(k==='top'&&l.top>4&&l.top!==10||k==='bot'&&l.bot===6?.7:1):0);/* .7: cloth, no shine */let v=VIEW[k];")
 r("  const D=v[3]/2/Math.tan(.2),e=","  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=") # room for wide sleeves
@@ -23,5 +23,5 @@ r("const start=d=>{","const GF=window.setupGift({S,DR,TK,SM,act,picture,still});
 r("if(!d)DR.open(true);","if(!d&&!GF.arrive())DR.open(true);")
 r("  {const x=TK.x,y=4.6,","  {GF.step(0);DR.names(vp,WE.list,!top&&S.view==='walk'&&!DR.on&&!SM.on,level);const x=TK.x,y=4.6,")
 r("WE.step(dt);FP.step(","WE.step(dt);GF.step(dt);FP.step(")
-r("<style>","<meta property=\"og:title\" content=\"LANEIGE 딸바 빌리지\"><meta property=\"og:description\" content=\"딸기 바나나 스무디를 만들고 친구에게 의상세트를 선물해요\"><meta property=\"og:image\" content=\"https://eye215.github.io/popup-3d-poc/village-ddalba/kit/share-1.jpg\">\n<style>")
+r("<style>","<meta property=\"og:title\" content=\"LANEIGE 딸바 빌리지\"><meta property=\"og:description\" content=\"딸기 바나나 스무디를 만들고 친구에게 의상세트를 선물해요\"><meta property=\"og:image\" content=\"https://eye215.github.io/popup-3d-poc/village-ddalba/kit/share-2.jpg\">\n<style>")
 open(d+'/index.html','w').write(s)
