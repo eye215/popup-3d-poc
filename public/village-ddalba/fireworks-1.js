@@ -2,10 +2,10 @@
    from the picture (sprites.py). One press sends up five different ones, picked at random, one after another; each opens slowly, stays five seconds and slowly
    goes out. While one is up the sky turns to a purple evening. Whoever is on the map sees it in their own sky. */
 (()=>{ // daylight.js holds the sky itself
-// others learn of a launch through the same small message that carries where everyone walks: b:[the five kinds as one number, how many so far]
+// others learn of a launch through the same small message that carries where everyone walks: f:[the five kinds as one number, how many so far]
 let heard=()=>{},send=()=>{};const mine=[0,0],real=window.setupRelay;
-if(real)window.setupRelay=map=>{const r=real(map);if(!r)return r;let last=null;const seen=new Map;send=()=>{if(last)r.presence({...last,b:mine})};
-  return Object.create(r,{presence:{value:d=>{last=d;return r.presence(mine[1]?{...d,b:mine}:d)}},onPeers:{value:(f,g)=>r.onPeers(c=>{for(const q of c.peers){const b=q.presence?.b,p=q.presence?.p,k=Array.isArray(b)?Math.round(+b[0])||0:0,n=Array.isArray(b)?+b[1]||0:0,was=seen.get(q.peer);seen.set(q.peer,n);
+if(real)window.setupRelay=map=>{const r=real(map);if(!r||map!=='ddalba3')return r;let last=null;const seen=new Map;send=()=>{if(last)r.presence({...last,f:mine})};
+  return Object.create(r,{presence:{value:d=>{last=d;return r.presence(mine[1]?{...d,f:mine}:d)}},onPeers:{value:(f,g)=>r.onPeers(c=>{for(const q of c.peers){const b=q.presence?.f,p=q.presence?.p,k=Array.isArray(b)?Math.round(+b[0])||0:0,n=Array.isArray(b)?+b[1]||0:0,was=seen.get(q.peer);seen.set(q.peer,n);
     if(was!==undefined&&n!==was&&k>=0&&k<MANY&&Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]))heard(k,Math.max(-90,Math.min(90,p[0])),Math.max(-90,Math.min(90,p[1])))}f(c)},g)}})};
 const SHOTS=5,pick=()=>{const l=KINDS.map((_,i)=>i),o=[];while(o.length<SHOTS)o.push(l.splice(Math.random()*l.length|0,1)[0]);return o.sort((a,b)=>(a===10)-(b===10))}, // the grand finale comes last
 KINDS=['스위트 블룸','딸기 팡팡','바나나 문라이트','딸바 듀엣','프리즘 크리스탈','로열 딸바','딸바 폭포','미니 폭죽 페스티벌','크리스탈 눈꽃','프리즘 버스트','딸바 그랜드 피날레'],MANY=KINDS.length**SHOTS,pack=l=>l.reduce((n,k)=>n*KINDS.length+k,0),unpack=n=>Array.from({length:SHOTS},(_,i)=>Math.floor(n/KINDS.length**(SHOTS-1-i))%KINDS.length);
