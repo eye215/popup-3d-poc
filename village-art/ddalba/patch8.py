@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="dress-13.js">','<script src="legs-1.js"></script><script src="dress-13.js">')
+r('<script src="dress-14.js">','<script src="legs-1.js"></script><script src="dress-14.js">')
 r("part==2.&&mHide.y>0.&&p.y<mHide.y+.12*smoothstep(.10,.26,p.z)||","part==2.&&mHide.y>0.||part==6.&&T.x>=0.&&p.y<.42&&mHide.y>0.&&mHide.y<8.||")
 r("armLook=[],","armLook=[],myLeg=load('LegBare',1),palLeg=load('LegBare',60),legLook=[],putLegs=(o,l,mine,y,yaw,t,wk)=>{if(l.shoe!==1)return;const m=mine?myLeg:palLeg;if(!mine)legLook[m.k]=l;put(m,o.x,y,o.z,yaw,1,t);limbs(m,o,wk)},")
 r("limbs(a,o,wk,1)}if(l.top>5){","limbs(a,o,wk,1)}putLegs(o,l,b===chMe,y,yaw,t,wk);if(l.top>5){")
@@ -22,7 +22,7 @@ r("vec3 q=p,nn=n.xyz;float ph","vec3 q=p,nn=n.xyz;if(me>.5&&mHide.w>.5&&mHide.w<
 # the open hand kept for waving is modelled at the origin: while standing still the mirrored one also goes inside its wrist
 r("else if(n.w*127.>126.5)q=vec3(.333,.732,.183);","else if(abs(n.w*127.)>126.5)q=vec3(sign(n.w)*.333,.732,.183);")
 # the lip mask jar: a set that hides top and skirt, with the lid as a hat, the body's own bare arms, no bag, and a waddle
-r('<script src="dress-13.js">','<script src="suit-1.js"></script><script src="dress-13.js">')
+r('<script src="dress-14.js">','<script src="suit-1.js"></script><script src="dress-14.js">')
 r("'SetPj','PjUp'","'JarSuit','JarLid0','JarLid1','JarLid2','SetPj','PjUp'")
 r("wearOf=(k,l)=>({","wearOf=(k,l)=>k==='lid'?l.top===10?'JarLid'+l.hair:'':({")
 r("'SetPj','SetPj']","'SetPj','SetPj','JarSuit']");r("l.hand?'PjUp':'PjDown')]","l.hand?'PjUp':'PjDown'),'']");r("l.top>5?'BootsLow'","l.top>5&&l.top<10?'BootsLow'")
