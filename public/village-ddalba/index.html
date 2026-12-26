@@ -318,7 +318,7 @@ document.querySelector('.go2').addEventListener('click',()=>$('map').hidden=true
 $('mp').onclick=()=>{fold();drawMap();$('map').hidden=false};$('mx').onclick=()=>$('map').hidden=true;$('map').onclick=e=>{if(e.target===$('map'))$('map').hidden=true};
 
 /* ---- input ---- */
-const joy=$('joy'),nub=$('nub'),keys=new Set,st={x:0,y:0,on:false,id:null};let basis=null,lastDrag=-9;
+const joy=$('joy'),nub=$('nub'),keys=new Set,st={x:0,y:0,on:false,id:null};let basis=null,aim=0,lastDrag=-9;
 const stick=e=>{const r=joy.getBoundingClientRect(),R=r.width/2;let x=(e.clientX-r.left-R)/R,y=(e.clientY-r.top-R)/R;const l=hypot(x,y);if(l>1){x/=l;y/=l}st.x=x;st.y=y;nub.style.transform=`translate(${x*R*.62}px,${y*R*.62}px)`};
 joy.onpointerdown=e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);st.id=e.pointerId;st.on=true;if(S.view!=='walk')view(S.view);stick(e)};
 joy.onpointermove=e=>{if(st.on&&e.pointerId===st.id)stick(e)};joy.onpointerup=joy.onpointercancel=()=>{st.on=false;st.x=st.y=0;nub.style.transform=''};
@@ -338,7 +338,7 @@ let land=0;const landing=(dt,go)=>{if(!land||DR.on)return;if(land===1){if(still)
 function step(dt){S.time+=dt;if(DR.on)DR.step(dt);else SM.step_(dt);const K=(...a)=>a.some(k=>keys.has(k))?1:0;let x=st.x,y=-st.y;
   if(!st.on){x=K('KeyD','ArrowRight')-K('KeyA','ArrowLeft');y=K('KeyW','ArrowUp')-K('KeyS','ArrowDown');if((x||y)&&S.view!=='walk')view(S.view)}
 if(SM.on||DR.on)x=y=0;if(!DR.on){const go=SM.auto(x,y);if(go!==null){const q=S.run||K('ShiftLeft','ShiftRight')?.53:1;basis=S.yaw;x=sin(basis-go)*q;y=cos(basis-go)*q}}  const l=min(1,hypot(x,y));
-  landing(dt,l>.12);S.land=land>0;if(l>.12){if(basis===null)basis=S.yaw; // one press keeps one frame of reference, so the turning camera never bends the path
+  landing(dt,l>.12);S.land=land>0;if(l>.12){if(basis===null||abs(wrap(Math.atan2(x,y)-aim))>.6){basis=S.yaw;aim=Math.atan2(x,y)} // one press keeps one frame of reference, so the turning camera never bends the path
     const a=wrap(basis-Math.atan2(x,y)),v=(S.run||K('ShiftLeft','ShiftRight')?9:4.8)*l;S.x+=sin(a)*v*dt;S.z+=cos(a)*v*dt;solid(S,.4);S.face+=wrap(a-S.face)*min(1,dt*12);S.walk+=v*dt*(v>6?1.75:2.3);pose(S,l*(v>6?2:1),dt);
     const df=wrap(a-S.yaw);if(S.time-lastDrag>1&&abs(df)<2.5)S.yaw=wrap(S.yaw+df*(1-Math.exp(-dt*1.5)))}else{basis=null;pose(S,0,dt);if(S.g)S.face+=wrap(S.yaw+PI-S.face)*min(1,dt*10)}
   if(O.gather)for(const b of bots){ // everyone strolls inside one circle
