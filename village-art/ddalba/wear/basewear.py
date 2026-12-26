@@ -43,7 +43,7 @@ def add(k,p,n,c,f,bone,sides,u=None):
 leg=lambda p:60*ss((.64-p[:,1])/.15);half,HF=tidy(*cut(P,F,lambda p:p[:,0]+1e-9));half[np.abs(half[:,0])<1e-4,0]=0
 sh=np.array([.18,.925,.155]);w=np.array([.333,.732,.183]);U=(w-sh)/np.linalg.norm(w-sh);along=lambda p:(p-sh)@U
 # --- skin
-def flesh(k,p,f,bone,sides,thin=0):n=norm(p,f);c=skin[:3]*(1-.10*ss(-n[:,1:2]))*(1-.05*ss(-n[:,2:3]))*(1-np.array([.10,.20,.19])*ss((p[:,1:2]-.99)/.06)*(np.abs(p[:,:1])<.12));add(k,p-n*thin,n,c,f,bone,sides,uv)
+def flesh(k,p,f,bone,sides,thin=0):n=norm(p,f);c=skin[:3]*(1-.10*ss(-n[:,1:2]))*(1-.05*ss(-n[:,2:3]))*(1-np.array([.04,.09,.09])*ss((p[:,1:2]-.99)/.06)*(np.abs(p[:,:1])<.12));add(k,p-n*thin,n,c,f,bone,sides,uv)
 torso=tidy(*cut(half,HF,lambda p:np.minimum(np.minimum(np.where(along(p)>.06,1,p[:,1]-.86),1.075-p[:,1]),.225-along(p))))
 # beyond the shoulder only the arm itself, not the hip beside it
 q_=torso[0][torso[1]].mean(1);al=along(q_);off_=np.linalg.norm(q_-sh-al[:,None]*U,axis=1);torso=tidy(torso[0],torso[1][(al<.06)&(q_[:,1]>.85)|(al>=.06)&(off_<.072)])
@@ -68,9 +68,9 @@ def cloth(f,n):
     u_,i_=np.unique(v.round(4),axis=0,return_index=True);B=cKDTree(u_);h=[]
     for R_ in(.012,.03):
         d,j=B.query(p,k=160,distance_upper_bound=R_);ok=np.isfinite(d);x=np.where(ok[:,:,None],np.r_[u_,[[0,0,0]]][j]-p[:,None],0);h.append(np.einsum('ijk,ik->i',x,m)/np.maximum(ok.sum(1),1)/R_)
-    hol=ss(h[0]/.16)*.5+ss(h[1]/.20)*.5;tint=np.array([.17,.20,.17]);return p,t,m,c*TONE*(1-.10*ss((.25-m[:,1:2])/1.2))*(1-tint*hol[:,None])
+    hol=ss(h[0]/.22)*.6+ss(h[1]/.30)*.4;tint=np.array([.045,.085,.075]);return p,t,m,c*TONE*(1-np.array([.03,.06,.05])*ss((.1-m[:,1:2])/1.1))*(1-tint*hol[:,None])
 def part(k,p,t,m,c,keep,bone):a=np.unique(t[keep]);r=np.full(len(p),-1);r[a]=np.arange(len(a));add(k,p[a],m[a],c[a],r[t[keep]],bone[a],(1,))
-TONE=np.array([1.06,1.05,1.02]);p,t,m,c=cloth('plain-top.glb',9000);ax=np.abs(p)*[1,0,0]+p*[0,1,1]
+TONE=np.array([1.10,1.085,1.045]);p,t,m,c=cloth('plain-top.glb',9000);ax=np.abs(p)*[1,0,0]+p*[0,1,1]
 al=along(ax);sl=(al>-.02)&(ax[:,0]>.150)&(p[:,1]>.818+.055*ss((p[:,2]-.10)/.08));bone=np.where(sl,(64+60*ss(al/.10)*ss((ax[:,0]-.155)/.06))*np.sign(p[:,0]),0)
 right=(sl&(p[:,0]<0))[t].any(1);part('BaseTop',p,t,m,c,~right,bone);part('BaseSlv',p,t,m,c,right,bone) # the right sleeve goes with its arm, which can hang down or hold something
 # under a skirt it narrows to the waist
