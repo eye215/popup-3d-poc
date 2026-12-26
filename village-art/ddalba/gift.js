@@ -2,7 +2,7 @@
    sending it, and putting the kit on when a friend opens the link. A kit is only a short code of numbers in the link; nothing is stored. */
 window.setupGift=({S,DR,TK,SM,act,picture,still})=>{
 /* ---- settings ---- */
-const LINKS={coupon:'https://www.oliveyoung.co.kr/',kakao:''}; // coupon: where 쿠폰 받기 goes. kakao: the JavaScript key (a public one) of a Kakao app that allows this address
+const LINKS={coupon:'https://www.oliveyoung.co.kr/',kakao:'5ce09d09145161a78a6de6bd6c503200'}; // coupon: where 쿠폰 받기 goes. kakao: the JavaScript key (a public one) of a Kakao app that allows this address
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e},$=i=>document.getElementById(i);
 const css=el('style');css.textContent=`
 #near{position:fixed;left:14px;right:14px;top:84px;margin:auto;width:min(360px,calc(100vw - 28px));display:grid;gap:7px}#near[hidden],#kit[hidden],#kit [hidden],#thanks[hidden]{display:none!important}
@@ -32,19 +32,20 @@ const W=1216,H=1293,DOLL=[98,366,484,986],AT={top:[0,0],bot:[1,0],head:[2,0],bag
 let art=null,look=null,page=null,base=null,blob=null,photo=null;
 const loadArt=()=>art||(art=new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>{art=null;no(Error('art'))};i.src='kit/case-1.webp'}));
 /* where the drawing really is inside its see-through picture */
-const trim=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let a=c.width,b=c.height,x=0,y=0;for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++)if(d[(j*c.width+i)*4+3]>40){if(i<a)a=i;if(i>x)x=i;if(j<b)b=j;if(j>y)y=j}return x>a?[a,b,x-a+1,y-b+1]:null};
-const put=(g,c,box,pad,from)=>{const t=from||trim(c);if(!t)return;const[x0,y0,x1,y1]=box,k=Math.min((x1-x0-pad*2)/t[2],(y1-y0-pad*2)/t[3]),w=t[2]*k,h=t[3]*k;g.save();g.shadowColor='rgba(130,40,76,.42)';g.shadowBlur=16;g.shadowOffsetX=5;g.shadowOffsetY=10;g.drawImage(c,...t,(x0+x1-w)/2,(y0+y1-h)/2,w,h);g.restore()};
+const trim=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const w=c.width,h=c.height,X=new Uint16Array(w),Y=new Uint16Array(h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>40){X[i]++;Y[j]++}const on=v=>v>w*.012,a=X.findIndex(on),b=Y.findIndex(on),last=v=>{let i=v.length-1;while(i>0&&!on(v[i]))i--;return i},x=last(X),y=last(Y);return x>a?[a,b,x-a+1,y-b+1]:null};
+/* how much of its place a thing takes: clothes are the biggest, the small things stay small */
+const SIZE={top:1,bot:.90,shoe:.72,bag:.66,head:.56,hand:.64},sizeOf=k=>k==='head'&&look.head===4?.74:SIZE[k];
+const put=(g,c,box,pad,from,z=1)=>{const t=from||trim(c);if(!t)return;const[x0,y0,x1,y1]=box,k=Math.min((x1-x0-pad*2)/t[2],(y1-y0-pad*2)/t[3])*z,w=t[2]*k,h=t[3]*k;g.save();g.shadowColor='rgba(130,40,76,.42)';g.shadowBlur=16;g.shadowOffsetX=5;g.shadowOffsetY=10;g.drawImage(c,...t,(x0+x1-w)/2,(y0+y1-h)/2,w,h);g.restore()};
 let body=null;const loadBody=()=>body||(body=Promise.all([new Promise((ok,no)=>{const s=el('script',{src:'kit/base-2.js'});s.onload=ok;s.onerror=()=>no(Error('body'));document.head.append(s)}),new Promise((ok,no)=>{const i=new Image;i.onload=()=>{window.MODELS.BasePaint=i;ok()};i.onerror=()=>no(Error('paint'));i.src='kit/base-2.webp'})]).catch(e=>{body=null;throw e}));
 async function build(){const[back]=await Promise.all([loadArt(),loadBody()]);await document.fonts?.load('40px Jua','딸바').catch(()=>{});const c=el('canvas',{width:W,height:H}),g=c.getContext('2d');g.drawImage(back,0,0,W,H);
   put(g,picture('doll',look,900),DOLL,14);
   for(const k in AT){if(!look[k]&&['head','bag','hand'].includes(k)){const[a,b,x,y]=slot(k);g.save();g.translate((a+x)/2,(b+y)/2);g.fillStyle='#fff6';for(const[u,v,r]of[[-22,8,24],[24,-20,15],[26,30,11]]){g.beginPath();for(let i=0;i<8;i++){const q=i*Math.PI/4,m=i%2?r*.28:r;g.lineTo(u+Math.sin(q)*m,v-Math.cos(q)*m)}g.fill()}g.restore();continue}
-    const p=picture(k,look,440);let t=trim(p);if(t&&look.top===6&&(k==='top'||k==='bot'))t=k==='top'?[t[0],t[1],t[2],t[3]*.56|0]:[t[0],t[1]+(t[3]*.56|0),t[2],t[3]*.44|0];put(g,p,slot(k),22,t)}
-  /* the clear cover: soft bands of light over the things as well */
+    const p=picture(k,k==='shoe'&&look.shoe===2?{...look,top:0,bot:0}:look,440);let t=trim(p);if(t&&look.top>=6&&(k==='top'||k==='bot'))t=k==='top'?[t[0],t[1],t[2],t[3]*.56|0]:[t[0],t[1]+(t[3]*.56|0),t[2],t[3]*.44|0];put(g,p,slot(k),10,t,sizeOf(k))}
   /* the glass over the things: one thin slanted shine, at the same spot in every place */
   for(const[x,y,X,Y]of[DOLL,...Object.keys(AT).map(slot)]){const w=X-x,h=Y-y;g.save();g.beginPath();g.roundRect(x+12,y+12,w-24,h-24,w>300?84:24);g.clip();const q=(w+h*.62),n=1+.62*.62,at=t=>[x+q*t/n,y+q*t*.62/n],l=g.createLinearGradient(...at(.24),...at(.64));for(const[t,a]of[[0,0],[.2,.15],[.62,.07],[.68,0],[.8,0],[.83,.12],[.9,.10],[.93,0],[1,0]])l.addColorStop(t,`rgba(255,246,250,${a})`);g.fillStyle=l;g.fillRect(x,y,w,h);g.restore()}
   base=c}
 function name(){const g=page.getContext('2d');g.drawImage(base,0,0);const t=(K('input').value.trim()||'딸바')+' ♡';g.fillStyle='#d0487a';g.textAlign='center';g.textBaseline='middle';let z=50;do g.font=`400 ${z}px Jua,sans-serif`;while(g.measureText(t).width>200&&(z-=2)>20);g.fillText(t,332,1104)}
-const ready=()=>{blob=new Promise(r=>page.toBlob(r,'image/jpeg',.9));photo=null;if(LINKS.kakao)photo=talk().then(async k=>(await k.Share.uploadImage({file:[new File([await blob],'laneige-kit.jpg',{type:'image/jpeg'})]})).infos.original.url).catch(()=>null)};
+const ready=()=>{blob=new Promise(r=>page.toBlob(r,'image/jpeg',.9));photo=null;if(LINKS.kakao)photo=Promise.race([new Promise(r=>setTimeout(r,9000,null)),talk().then(async k=>(await k.Share.uploadImage({file:[new File([await blob],'laneige-kit.jpg',{type:'image/jpeg'})]})).infos.original.url).catch(()=>null)])};
 const code=()=>DR.codeOf(look),giftLink=()=>home()+'gift/?k='+code();
 let sdk=null;const talk=()=>sdk||(sdk=new Promise((ok,no)=>{const s=el('script',{src:'https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js',crossOrigin:'anonymous'});s.onload=()=>{Kakao.isInitialized()||Kakao.init(LINKS.kakao);ok(Kakao)};s.onerror=()=>{sdk=null;no(Error('kakao'))};document.head.append(s)}));
 const stage=ask=>{K('h2').textContent=ask?'이대로 선물하시겠습니까?':'친구에게 선물을 보내요';K('.ask').hidden=!ask;K('label').hidden=!ask;K('.ways').hidden=ask;K('small').textContent=''};
