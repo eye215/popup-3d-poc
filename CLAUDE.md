@@ -1,7 +1,8 @@
 # 작업 안내
 
 ## 맵은 한 곳에서 같이 작업합니다
-- 공통 맵: https://eye215.github.io/popup-3d-poc/village-ddalba/
+- 공통 맵: https://eye215.github.io/popup-3d-poc/
+- 맵 파일은 그대로 `village-ddalba/`에 있습니다. 배포할 때 `vite.config.ts`가 첫 주소에서 열리게 만들고, `/village-ddalba/`로 들어오면 첫 주소로 보냅니다. 그래서 배포된 `index.html`에는 저장소 파일보다 한 줄이 더 있습니다.
 - 맵을 고칠 때는 이 맵을 고칩니다. 복사본이나 별도 링크를 새로 만들지 않습니다.
 - `main`에 합치면 1분쯤 뒤 이 주소에 반영됩니다.
 

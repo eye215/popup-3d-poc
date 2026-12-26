@@ -3,7 +3,7 @@
 휴대폰 웹에서 여는 온라인 팝업 3D 맵입니다. 서버나 DB 없이 브라우저만으로 동작합니다.
 
 ## 지금 뭐가 어디 있나
-**맵은 https://eye215.github.io/popup-3d-poc/village-ddalba/ 한 곳에서 같이 작업합니다.** 첫 주소(https://eye215.github.io/popup-3d-poc/)로 들어가도 이 맵이 열립니다. 따로 복사본을 만들지 않습니다. 작업 순서는 [CLAUDE.md](CLAUDE.md)에 있습니다.
+**맵은 https://eye215.github.io/popup-3d-poc/ 한 곳에서 같이 작업합니다.** 예전 주소(`/village-ddalba/`)로 들어가도 여기로 옵니다. 따로 복사본을 만들지 않습니다. 작업 순서는 [CLAUDE.md](CLAUDE.md)에 있습니다.
 
 새로 올리거나 바꾸면 여기에 한 줄 적어 주세요.
 
