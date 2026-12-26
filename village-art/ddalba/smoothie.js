@@ -279,9 +279,9 @@ const set=(mode,g)=>{gl.uniform1i(mesh.u.mode,mode);gl.uniform1f(mesh.u.gloss,g)
 const holdSet=(m,flag)=>{m.k=0;const b=c.folk0(),d=m.d;put(m,0,0,0,0,1);d.set(b.subarray(0,20),0);d[15]=flag;d[16]=d[17]=d[18]=1;upload(m)};
 function opaque(){gl.disable(gl.CULL_FACE);set(0,.06);draw(B.plant);set(7,.05);for(const m of[B.ban,B.milk,B.handle,B.bead,B.tip,B.basket,B.straw])draw(m);set(7,.30);for(const m of[B.berry,B.raw,B.base,B.lid])draw(m);
   gl.uniform1f(mesh.u.mixk,G.on?G.step==='pour'||G.step==='cream'||G.step==='straw'?1:G.mix:1);gl.uniform1f(mesh.u.spin,G.step==='blend'?G.spin||0:0);set(6,.22);draw(B.jarLiq);draw(B.liq);if(G.step==='pour')draw(stream);
-  if(held&&!hideMe()){holdSet(held.liq,4+1/HS);holdSet(held.cream,1);holdSet(held.glass,1);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,0);draw(held.liq);set(7,.05);draw(held.cream)}
+  if(held&&!hideMe()&&!(S.g===6&&S.gk>0)){holdSet(held.liq,4+1/HS);holdSet(held.cream,1);holdSet(held.glass,1);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,0);draw(held.liq);set(7,.05);draw(held.cream)}
   if(G.mi&&!G.on&&!hideMe()){makeBag();holdSet(bag,1);set(7,.08);draw(bag)}
   if(G.step!=='pour'){set(7,.1);draw(stream)}gl.enable(gl.CULL_FACE)}
-function glass(){gl.disable(gl.CULL_FACE);set(8,0);draw(B.jar);draw(B.cup);if(held&&!hideMe())draw(held.glass)}
+function glass(){gl.disable(gl.CULL_FACE);set(8,0);draw(B.jar);draw(B.cup);if(held&&!hideMe()&&!(S.g===6&&S.gk>0))draw(held.glass)}
 G.pots=POTS;G.FRUITS=FRUITS;G.enter=enter;G.dare=dare;G.leave=leave;G.pick=pick;G.world=world;G.screen=screen;G.CUP=CUP;G.CL=CL;G.station=[bx,bz];
 return Object.assign(G,{step_:step,camera_:camera,build,opaque,glass,hideMe,near,pointer,auto,route,solidAt})};
