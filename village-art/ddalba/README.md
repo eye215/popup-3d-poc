@@ -4,7 +4,7 @@
 | --- | --- |
 | `base.html` | 바탕이 되는 온실 맵 |
 | `patch.py`, `smoothie.js` | 스무디 미션 |
-| `patch2.py`, `dress.js` | 꾸미기 화면, 땋은 머리 |
+| `patch2.py`, `dress.js` | 꾸미기 화면, 땋은 머리, 닉네임. 들어올 때마다 100가지(`dress.js`의 `WORDS`) 중 랜덤이고 직접 입력도 됩니다. 막는 말은 `RUDE`에 있습니다. |
 | `patch3.py` | 작은 광장, 색, 마블 분수, 딸바 컵 |
 | `patch4.py` | 과일 발자국, 다른 사람과 같이 보기 |
 | `patch5.py` | 버튼 정리: 지도, 꾸미기, 설정, 모션, 달리기 |
@@ -14,6 +14,7 @@
 | `patch9.py`, `landmark/` | 분수 위 본품 립마스크 통(`jar-1.js`)과 올리브영 차(`truck-1.js`). 모델을 고치려면 `npm pack @fontsource/jost`를 풀고 `python3 landmark/jar.py <글꼴 files 폴더>`, `python3 landmark/truck.py <글꼴 files 폴더>`. `build.sh`는 두 js를 다시 만들지 않음 |
 | `patch10.py` | 파자마 무늬와 테두리 색. 디자인 목록은 `dress.js`의 `PJ`에 있습니다. |
 | `patch11.py`, `prints.py` | 무늬 후드 12벌, 짝 치마, 무늬 파자마 12벌. `prints.py`가 옷감 그림을 `prints/`에 만들고(따로 돌림), 이름과 색은 `dress.js`의 `HOOD`, `SKIRT`, `NIGHT`에 있습니다. 그림은 입거나 보일 때만 받습니다. 그림을 바꾸면 파일 이름도 바꿔야 폰에 예전 그림이 안 남습니다. |
+| `patch12.py`, `gift.js`, `kit/` | 올리브영 차 앞 버튼, 의상세트 선물하기, 키트 그림(`gift-1.js`, `kit/`). 쿠폰 링크와 카카오 JavaScript 키는 `gift.js` 맨 위 `LINKS`에 적음. `kit/case.py`는 케이스 그림을 비우고(`set`을 붙이면 세트옷용 큰 칸 `set-1.webp`), `kit/jar.py`는 립마스크 그림(블렌더), `kit/base.py`는 키트 인형을 만듦 |
 | `wear/trim.py` | 파자마 테두리 선을 매끈하게 (맨 마지막에 돌림). 두 번 돌리지 말고 다듬기 전 파일에서 시작합니다. |
 | `wear/` | 소품 모델을 `wear-10.js`로 만드는 스크립트 기록. `build.sh`는 `wear-10.js`를 다시 만들지 않음 |
 | `wear/braidfix.py`, `wear/cut.py`, `wear/mask.py` | 땋은 머리의 리본 밑 구멍 메우기, 안대를 원본 프릴 그대로 만들어 앞머리에 얹기 (`gen.py` 다음에 돌림) |
@@ -27,4 +28,4 @@
 | `wear/seat.py` | 딸기, 별, 리본이 머리에 붙게 자리와 각도 맞추기. 모양은 그대로 (`gen.py`로 머리장식을 다시 만들었을 때만 돌림) |
 | `make.py`, `kit.py` | 컵, 바나나, 눈더미 모델 만들기 |
 | `build.sh` | 전부 합쳐 `public/village-ddalba/`에 넣기 |
-| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/together.cjs`, `node tests/opening.cjs full` (또는 `skip`, `reduced`) (Playwright 필요) |
+| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/together.cjs`, `node tests/gift.cjs`, `node tests/opening.cjs full` (또는 `skip`, `reduced`) (Playwright 필요) |
