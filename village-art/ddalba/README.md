@@ -16,6 +16,7 @@
 | `wear/braidfix.py`, `wear/cut.py`, `wear/mask.py` | 땋은 머리의 리본 밑 구멍 메우기, 안대를 원본 프릴 그대로 만들어 앞머리에 얹기 (`gen.py` 다음에 돌림) |
 | `wear/hood.py` | 별 후드는 `originals/hoodie.glb`로, 프릴 치마는 캐릭터 GLB로 만들기 (`mask.py` 다음에 돌리고, 끝나면 `chains.py`를 다시 돌림) |
 | `wear/pajama.py`, `wear/boots.py`, `wear/pajama_small.py` | 파자마 세트와 하트 부츠를 원본 모양대로 색을 나누고 가볍게 줄이기 (`gen.py` 전에 돌림) |
+| `wear/jarsuit.py` | 립 마스크 통 옷. 분수 위 통과 뚜껑(`jar-1.js`)을 그대로 줄여 `suit-1.js`로 만듦. 손 흔들 때 보이는 팔은 `originals/basic_body.glb`에서 자름 |
 | `wear/longhair.py` | 긴 머리에 남은 핀 그림자를 지운 색을 `long-1.js`로 만듦 |
 | `wear/tuck.py` | 프릴 치마 허리를 후드 밑단 안으로 들어가게 조이기. 프릴 모양과 길이는 그대로 (`hood.py` 다음에 돌림) |
 | `wear/chains.py` | 옷 조합마다 가방 자리를 맞추고, 어깨와 등을 한 바퀴 도는 체인 만들기 (맨 마지막에 돌림) |
