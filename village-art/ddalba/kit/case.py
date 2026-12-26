@@ -1,5 +1,5 @@
 # the empty kit: the designer's picture of the clear case, with the things in it taken out, new clear places and our own lip mask
-# python3 kit/case.py <the picture> <kitjar.png> <out.png>
+# python3 kit/case.py <the picture> <kitjar.png> <out.png> [set]
 import sys,cv2,numpy as np
 A=cv2.imread(sys.argv[1])[:,:,::-1].astype(float)/255;H,W=A.shape[:2];y,x=np.mgrid[0:H,0:W].astype(float)
 S=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1));bell=lambda v,m,w:np.exp(-((v-m)/w)**2)
@@ -7,6 +7,7 @@ def rr(x0,y0,x1,y1,r):
     qx=abs(x-(x0+x1)/2)-(x1-x0)/2+r;qy=abs(y-(y0+y1)/2)-(y1-y0)/2+r;return np.hypot(np.maximum(qx,0),np.maximum(qy,0))+np.minimum(np.maximum(qx,qy),0)-r
 def smin(a,b,k):h=np.clip(.5+.5*(b-a)/k,0,1);return b+(a-b)*h-k*h*(1-h)
 SLOTS=[(510+c*216,364+r*256,510+c*216+204,364+r*256+242) for r in range(2) for c in range(3)]
+if len(sys.argv)>4:SLOTS=[(510,364,770,862)]+[(782+c*188,364+r*256,958+c*188,364+r*256+242) for r in range(2) for c in range(2)] # 'set': one big place for a set of clothes; only this part of the picture is kept
 doll=smin(rr(98,366,482,930,96),rr(212,700,482,988,60),40);jar=rr(524,892,774,1100,30)
 drop=np.minimum(((x-1132)/76)**2+((y-350)/54)**2,((x-1078)/56)**2+((y-326)/46)**2) # the drop on the corner stays
 spoon=rr(787,892,855,1100,33)
@@ -45,4 +46,5 @@ sh=cv2.GaussianBlur(np.roll(things,(9,5),(0,1)),(0,0),7)*S(2,-2,spoon)*.34;C=C*(
 J=cv2.imread(sys.argv[2],-1).astype(float);J[:,:,:3]*=J[:,:,3:]/255;J=cv2.warpAffine(J,np.float32([[.80,0,650-640*.80],[0,.80,1090-1090*.80]]),(W,H),flags=cv2.INTER_AREA).astype(float)/255;a=J[:,:,3:];j=J[:,:,2::-1];sh=cv2.GaussianBlur(np.roll(a[:,:,0],(10,5),(0,1)),(0,0),9)*k*.42;C=C*(1-sh[...,None])+np.array([.55,.20,.29])*sh[...,None];C=C*(1-a)+j
 # --- the written name goes; the page writes its own
 box=rr(236,1070,428,1131,4)<0;ink=box&(A[:,:,0]-A[:,:,1]>.085)&(y>1072);ink=cv2.dilate(ink.astype('u1'),np.ones((9,9)));T=cv2.inpaint((C.clip(0,1)*255).astype('u1'),ink,7,cv2.INPAINT_TELEA)/255.;T=cv2.GaussianBlur(T,(0,0),5);e=cv2.GaussianBlur(ink.astype(float),(0,0),1.5)[...,None];C=C*(1-e)+T*e
+if len(sys.argv)>4:C=C[340:880,490:1170]
 cv2.imwrite(sys.argv[3],(C.clip(0,1)*255).round().astype('u1')[:,:,::-1])
