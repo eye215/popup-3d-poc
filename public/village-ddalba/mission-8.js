@@ -141,8 +141,48 @@ const STRAW=[.052,CL-.20,-.030,0,0,-.16],BEAD=1.06;
 const inBag=kind=>min(SLOTS[kind].length,G.basket[kind]-G.fly.filter(f=>f.kind===kind).length);
 function makeBag(){const n=inBag('strawberry')+'.'+inBag('banana');if(n===bagN)return;bagN=n;const k=kit(125),s=.80,P0=M4(.405,.40,.20,0,.35,0,s);bake(k,basketKit,P0,125);for(const kind in SLOTS)SLOTS[kind].slice(0,inBag(kind)).forEach(([x,y,z,a])=>bake(k,kind==='banana'?banKit:berryKit,mul(P0,M4(x,y,z,0,a,0,.8)),125));free(bag);bag=k.done()}
 const free=m=>{if(m){gl.deleteVertexArray(m.v);gl.deleteBuffer(m.b)}};
-function makeHeld(){const cr=kit(-124);G.beads.forEach((q,i)=>{if(i%2)return;bake(cr,beadKit,M4(q.x,CL+q.y,q.z,0,q.yaw,q.roll,BEAD*q.z0),-124)});bake(cr,strawKit,M4(-STRAW[0],STRAW[1],.01,.10,0,.24),-124);
-  if(held)Object.values(held).forEach(free);held={cream:toHand(cr),liq:toHand(cupLiq(kit(-124))),glass:toHand(cupGlass(kit(-124)))};G.held=held}
+function drink(beads){const cr=kit(-124);beads.forEach((q,i)=>{if(i%2)return;bake(cr,beadKit,M4(q.x,CL+q.y,q.z,0,q.yaw,q.roll,BEAD*q.z0),-124)});bake(cr,strawKit,M4(-STRAW[0],STRAW[1],.01,.10,0,.24),-124);
+  return {cream:toHand(cr),liq:toHand(cupLiq(kit(-124))),glass:toHand(cupGlass(kit(-124))) }}
+function makeHeld(beads=G.beads){
+  if(held)Object.values(held).forEach(free);
+  G.held=held=drink(beads);
+}
+// A complete brooch, independent of the triangles on the hair beneath it.
+G.berryPin=(x,y,z,s)=>{
+  const pin=kit(),pink=[251,76,125],leaf=[102,180,122];
+  const profile=[[0,-.105],[.022,-.099],[.046,-.081],[.073,-.047],[.09,-.012],[.095,.016],[.091,.043],[.08,.062],[.059,.075],[.031,.079],[0,.076]];
+  pin.lathe(profile.map(([r,h])=>[r,h,h>.055?[255,126,151]:pink]),pink,36);
+  for(const [h,r,count] of [[-.068,.057,8],[-.028,.084,11],[.012,.095,13],[.05,.088,11]]){
+    for(let i=0;i<count;i++){
+      const a=TAU*(i+(count===11?.5:0))/count;
+      pin.ball(r*sin(a),h,r*cos(a),.005,.009,.005,[255,224,151],4,6);
+    }
+  }
+  for(let i=0;i<7;i++){
+    const a=i*TAU/7;
+    pin.grid(7,4,(u,v)=>{
+      const r=.085*u,w=(v-.5)*.052*sin(PI*u),h=.088-.029*u*u+.009*sin(PI*v);
+      return {p:[sin(a)*r+cos(a)*w,h,cos(a)*r-sin(a)*w],c:leaf};
+    });
+  }
+  pin.ball(0,.099,0,.011,.023,.011,leaf);
+  const m=kit();
+  bake(m,pin,M4(x,y,z,.12,0,-.15,s),0);
+  return m.done(62);
+};
+G.receiveDrink=()=>makeHeld(SWIRL);
+let sample;
+G.pictureDrink=one=>{
+  const {liq,cream,glass}=sample||(sample=drink(SWIRL));
+  gl.disable(gl.CULL_FACE);
+  gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,0);
+  set(6,.22);one(liq,[1,1,1],4+1/HS);
+  set(7,.05);one(cream,[1,1,1],1);
+  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  set(8,0);one(glass,[1,1,1],1);
+  gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  set(0,0);
+};
 /* ---- every frame ---- */
 function step(dt){G.t+=dt;G.dt=dt;noteT-=dt;G.time=S.time;
   for(const f of FRUITS){if(f.grow<1){f.wait-=dt;if(f.wait<0)f.grow=min(1,f.grow+dt*.8)}}

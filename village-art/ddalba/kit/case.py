@@ -22,7 +22,7 @@ things=cut()
 mir=rr(864,885,1156,1112,44);own=S(3,-3,mir);inside=(rr(884,906,1136,1096,30)<0)&(cv2.dilate(things,np.ones((41,41)))<.01)&(A.min(2)<.62);PINK=np.median(A[inside],0);print('mirror pink',(PINK*255).round(),inside.sum())
 low=cv2.GaussianBlur(A.mean(2)*inside,(0,0),22)/(cv2.GaussianBlur(inside.astype(float),(0,0),22)+1e-6);print('its light, dark to bright',np.percentile(low[inside],[5,50,95]).round(3))
 tray=np.minimum(np.minimum(rr(88,354,492,934,96),rr(203,690,492,996,64)),rr(500,352,1156,1106,46));drops=S(1.0,1.12,drop);cover=S(3,-3,tray)*drops*(1-own)
-win=np.zeros((H,W));cv2.fillPoly(win,[np.int32([(84,940),(80,440),(92,392),(130,358),(430,354),(500,338),(580,322),(700,320),(1020,324),(1168,400),(1176,1040),(1150,1080),(1080,1112),(960,1128),(800,1128),(640,1116),(505,1086),(490,1010),(440,1000),(230,996),(190,950)])],1);win=cv2.GaussianBlur(win,(0,0),3)*drops*(1-own)
+win=np.zeros((H,W));cv2.fillPoly(win,[np.int32([(84,940),(80,440),(92,392),(130,358),(430,354),(500,338),(580,322),(700,320),(1020,324),(1168,400),(1176,1040),(1150,1080),(1080,1112),(960,1128),(800,1128),(640,1116),(505,1086),(490,1010),(440,1000),(230,996),(190,950)])],1);win=cv2.GaussianBlur(win,(0,0),3)*drops;floor=np.maximum(win,own*drops);win=win*(1-own)
 q=(win*(1-things))[...,None]+1e-4;low=cv2.GaussianBlur(A*q,(0,0),16)/cv2.GaussianBlur(q[:,:,0],(0,0),16)[...,None];C=A*(1-win[...,None])+np.clip(A*PINK/low,0,1)*win[...,None] # the narrow strips round the places keep their own light, in the same pink
 C=C*(1-cover[...,None])+PINK*cover[...,None]
 # --- clear plastic places: a bright double rim, soft shade inside, light caught on the corners
@@ -40,6 +40,8 @@ def glow(C,d,box,m): # the same light in every place: in from the top left, a sl
 keep=S(1.0,1.12,drop)*(1-own)
 for q in SLOTS:C=place(glow(C,rr(*q,34),q,keep),rr(*q,34),keep)
 for d,q in((doll,(96,366,484,988)),(jar,(524,892,774,1100)),(spoon,(787,892,855,1100))):C=place(glow(C,d,q,keep),d,keep)
+# --- a clear strawberry milk pink: every place is lifted by the same amount, so they stay one colour and the shines stay white
+MILK=np.array([1.,.775,.835]);C=C*(1-floor[...,None])+(1-(1-C.clip(0,1))*((1-MILK)/(1-PINK)).clip(.12,1))*floor[...,None]
 k=S(2,-2,jar)
 sh=cv2.GaussianBlur(np.roll(things,(9,5),(0,1)),(0,0),7)*S(2,-2,spoon)*.34;C=C*(1-sh[...,None])+np.array([.55,.20,.29])*sh[...,None];C=C*(1-things[...,None])+A*things[...,None]
 # --- the lip mask
