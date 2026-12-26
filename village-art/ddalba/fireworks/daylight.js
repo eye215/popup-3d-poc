@@ -1,0 +1,18 @@
+/* The sky follows the clock in Korea, whatever the phone is set to, with the sun of late January in Seoul all year round (up about 7:40, down about 17:50):
+   pale blue winter day, pink sunset, then a night with stars, a moon and lit street lamps. */
+window.setupDaylight=({gl,prog,use,night})=>{
+const RAD=Math.PI/180,LAT=37.57*RAD,DEC=-18.3*RAD,NOON=12.75; // Seoul on 28 January
+const height=h=>Math.asin(Math.sin(LAT)*Math.sin(DEC)+Math.cos(LAT)*Math.cos(DEC)*Math.cos((h-NOON)*15*RAD))/RAD;
+// sun height in degrees: sky above, sky at the horizon, light on everything, stars and lamps
+const K=[[-15,[.07,.08,.24],[.27,.23,.45],[.54,.51,.72],1],[-7,[.16,.17,.42],[.55,.38,.60],[.62,.54,.74],.65],[-1.5,[.38,.40,.70],[1.,.62,.60],[.82,.68,.77],.2],[5,[.52,.65,.92],[1.,.80,.76],[1.,.93,.91],0],[14,[.53,.72,.97],[1.,.86,.90],[1.,1.,1.],0]];
+const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+const tone=a=>{let i=0;while(i<K.length-2&&a>K[i+1][0])i++;const p=K[i],q=K[i+1],k=Math.max(0,Math.min(1,(a-p[0])/(q[0]-p[0])));return{zen:mix(p[1],q[1],k),hor:mix(p[2],q[2],k),lit:mix(p[3],q[3],k),dark:p[4]+(q[4]-p[4])*k}};
+const DAY=tone(90),SHOW=[[.31,.21,.44],[.52,.35,.55],[.60,.48,.70]]; // SHOW: the purple evening behind the fireworks in the picture
+const veil=prog(`void main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,.99998,1);}`,`out vec4 o;uniform vec3 c;void main(){o=vec4(c,1);}`),none=gl.createVertexArray();
+const D={at:null,height,tone:DAY,get hour(){return D.at??(Date.now()/36e5+9)%24},
+  // plain: indoors and in the wardrobe it is always day, so that colours can be judged
+  begin(plain){let c=plain?DAY:tone(height(D.hour));const n=plain?0:night();if(n){const[a,b,l]=SHOW,low=(x,y)=>mix(x,x.map((v,i)=>Math.min(v,y[i])),n);c={zen:low(c.zen,a),hor:low(c.hor,b),lit:low(c.lit,l),dark:Math.max(c.dark,n*.35)}}D.tone=c},
+  sky(u){const c=D.tone;gl.uniform3fv(u.zen,c.zen);gl.uniform3fv(u.hor,c.hor);gl.uniform3fv(u.lit,c.lit);gl.uniform1f(u.dark,c.dark)},
+  // everything but the sky is multiplied by the light of the hour; flash: a firework lights the village for a moment
+  shade(flash){const c=D.tone.lit;if(c[0]>.999&&c[1]>.999)return;gl.bindVertexArray(none);use(veil);gl.uniform3fv(veil.u.c,c.map((v,i)=>Math.min(1,v+[.16,.07,.12][i]*flash)));gl.depthFunc(gl.GREATER);gl.blendFunc(gl.DST_COLOR,gl.ZERO);gl.drawArrays(gl.TRIANGLES,0,3);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthFunc(gl.LESS)}};
+return D};
