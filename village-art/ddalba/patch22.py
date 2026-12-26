@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="booth-2.js"></script>','<script src="booth-2.js"></script><script src="daylight-2.js"></script>')
+r('<script src="booth-2.js"></script>','<script src="booth-2.js"></script><script src="daylight-3.js"></script>')
 r('<script src="together-6.js"></script>','<script src="together-6.js"></script><script src="fireworks-2.js"></script>')
 # --- the button above 모션; beside 달리기 where the screen is low
 r('<button class="ib" id="mv" ','<button class="ib" id="fw" aria-label="폭죽 다섯 발"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 3v3M12 9.500v.1M5 10h3M16 10h3M7 5l2 2M17 5l-2 2M7 15l2-2M17 15l-2-2"/></svg>폭죽</button><button class="ib" id="mv" ')
@@ -16,7 +16,7 @@ if(dark>.01){vec3 g=d*46.,i=floor(g),v=fract(g)-.5;vec3 e=fract(sin(vec3(dot(i,v
 float m=dot(d,normalize(vec3(.42,.50,-.76)));c=mix(c,vec3(1.,.96,.88),smoothstep(.99885,.99905,m)*dark);c+=vec3(.55,.45,.55)*pow(max(m,0.),420.)*dark*.55;}""")
 r("c=mix(c,mix(FC,vec3(.80,.78,.93),smoothstep(0.,.1,h)),g);o=vec4(mix(c,FC,smoothstep(.02,-.02,h)),1);}`);","c=mix(c,mix(FC,vec3(.80,.78,.93),smoothstep(0.,.1,h))*lit,g);o=vec4(mix(c,FC*lit,smoothstep(.02,-.02,h)),1);}`);")
 r("if(!top){use(sky,vp,e,fog);","if(!top){use(sky,vp,e,fog);SKY.sky(sky.u);")
-r("function render(){tris=0;","function render(){SKY.begin(DR.on||SM.on||S.view==='top');tris=0;")
+r("function render(){tris=0;","function render(){SKY.begin(DR.on||S.view==='top');tris=0;")
 r("if(!top)[e,t]=DR.on?","if(!top&&S.view==='walk'&&!DR.on)FW.eye(e,t,k);if(!top)[e,t]=DR.on?")
 r("gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,ns);","gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,ns);if(!top)SKY.shade(FW.flash);")
 # --- lamps: lit glass again on top of the dark, a wider glow and warm light on the ground
