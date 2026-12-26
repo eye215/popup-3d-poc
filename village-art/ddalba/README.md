@@ -21,6 +21,7 @@
 | `patch16.py`, `wear/rig.py` | 캐릭터 뼈대와 동작. `originals/body-rigged.glb`의 뼈와 동작(손인사, 만세, 브이, 볼하트, 걷기, 달리기)을 몸, 머리, 옷, 가방, 신발에 같이 심어 `rig-3.js`로 만듭니다. 꾸벅은 `patch16.py`에서 허리를 굽혀 만듭니다. **옷, 머리, 몸 모델을 고치면 `python3 village-art/ddalba/wear/rig.py`를 다시 돌려야** 뼈가 맞습니다. `build.sh`는 다시 만들지 않음 |
 | `patch17.py` | 걷는 중에 방향키를 더 누르거나 조이스틱을 다른 쪽으로 밀면 지금 화면 기준으로 방향을 다시 잡기 |
 | `patch18.py`, `landmark/booth.py` | 올리브영 차 왼쪽의 핑크 포토부스(`originals/photobooth.glb`를 모양 그대로 `booth-2.js`로)와 '사진 찍기' 버튼. 포토부스 화면은 `public/jjim/photobooth/`에 있고, 맵을 `#studio`로 몰래 열어 지금 꾸민 캐릭터를 그대로 빌려 그립니다. 포즈는 `brands/ddalba.js`에서 고칩니다. 포토부스 js를 고치면 `?v=` 번호를 올립니다. 부스가 시야를 가리면 부스를 숨기지 않고 카메라가 비켜남 |
+| `patch19.py`, `wish.js` | 분수 앞 '소원 빌고 동전 던지기'와 '사람들 소원 응원하기'(`wish-1.js`). 소원은 저장되지 않고 쓴 사람이 맵에 있는 동안만 보입니다. 공개 시험 중계를 쓰므로 내부 확인용이고, 정식 오픈 때는 저장하는 서버를 `room`에 연결합니다. 주소에 `?wish=demo`를 붙이면 예시 소원이 채워진 화면을 볼 수 있습니다 |
 | `wear/pajama_whole.py` | 파자마를 원본(`originals/pajama.glb`)에서 자르지 않고 한 벌로 만들기. 소매와 몸통이 맞닿은 곳만 떼어 팔을 들어도 안 찢어짐. `wear-10.js`를 읽어 `wear-12.js`를 만듦. 그다음 `wear/rig.py`를 돌림 |
 | `wear/trim.py` | 파자마 테두리 선을 매끈하게 (맨 마지막에 돌림). 두 번 돌리지 말고 다듬기 전 파일에서 시작합니다. |
 | `wear/` | 소품 모델을 `wear-10.js`로 만드는 스크립트 기록. `build.sh`는 `wear-10.js`를 다시 만들지 않음 |
@@ -35,4 +36,4 @@
 | `wear/seat.py` | 딸기, 별, 리본이 머리에 붙게 자리와 각도 맞추기. 모양은 그대로 (`gen.py`로 머리장식을 다시 만들었을 때만 돌림) |
 | `make.py`, `kit.py` | 컵, 바나나, 눈더미 모델 만들기 |
 | `build.sh` | 전부 합쳐 `public/village-ddalba/`에 넣기 |
-| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/dare.cjs`(10초 도전과 갈기 판정), `node tests/together.cjs`, `node tests/reward.cjs`(보상 카드, 선물받은 친구, 남에게 보이는 컵과 '만드는 중' 표시. `together.cjs`처럼 중계 서버 두 개와 8136이 필요), `node tests/gift.cjs`, `node tests/photobooth.cjs`, `node tests/booth-motion.mjs`, `node tests/opening.cjs full` (선물 링크로 비행기 탑승부터 의상 수령까지는 `gift`, 그 외 `skip`, `reduced`) (Playwright 필요) |
+| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/dare.cjs`(10초 도전과 갈기 판정), `node tests/together.cjs`, `node tests/reward.cjs`(보상 카드, 선물받은 친구, 남에게 보이는 컵과 '만드는 중' 표시. `together.cjs`처럼 중계 서버 두 개와 8136이 필요), `node tests/wish.cjs`(소원 쓰기, 걸러지는 글, 동전 던지기, 두 사람이 서로 읽고 응원하기. 중계 서버 두 개와 8136이 필요), `node tests/gift.cjs`, `node tests/photobooth.cjs`, `node tests/booth-motion.mjs`, `node tests/opening.cjs full` (선물 링크로 비행기 탑승부터 의상 수령까지는 `gift`, 그 외 `skip`, `reduced`) (Playwright 필요) |

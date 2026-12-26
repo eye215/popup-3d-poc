@@ -67,11 +67,11 @@ body.dress .top,body.dress .bar,body.dress .side,body.dress #joy,body.dress #que
 const box=document.createElement('div'),head=document.createElement('div');box.id='dr';head.id='drh';box.hidden=head.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-label','캐릭터 꾸미기');
 /* nicknames: one of 100 (10 x 10 words) at random when coming in, or typed. The same check runs on what the others send */
 const WORDS=[['달콤한','상큼한','부드러운','촉촉한','탱탱한','매끈한','말랑한','폭신한','새콤한','반짝이는'],['딸기','바나나','딸바','스무디','베리','마블','우유','젤리','크림','입술']],anyName=()=>WORDS.map(w=>w[Math.random()*w.length|0]).join(' ');
-const RUDE=/시발|씨발|시팔|씨팔|씨바|시바알|쉬발|ㅅㅂ|ㅆㅂ|병신|븅신|ㅂㅅ|새끼|쉐끼|개새|개색|ㄱㅅㄲ|좆|존나|졸라|ㅈㄴ|지랄|ㅈㄹ|닥쳐|꺼져|미친놈|미친년|썅|쌍년|쌍놈|창녀|창놈|걸레년|섹스|쎅스|섹파|야동|보지|자지|강간|성매매|조건만남|자살|애미|애비|느금|엠창|한남충|김치녀|맘충|급식충|일베|운영자|관리자|라네즈|올리브영|공식|fuck|fuk|shit|bitch|cunt|dick|pussy|porn|sex|nigg|fag|nazi|laneige|admin|official/;
+const RUDE=/시발|씨발|시팔|씨팔|씨바|시바알|쉬발|ㅅㅂ|ㅆㅂ|병신|븅신|ㅂㅅ|새끼|쉐끼|개새|개색|ㄱㅅㄲ|좆|존나|졸라|ㅈㄴ|지랄|ㅈㄹ|닥쳐|꺼져|미친놈|미친년|썅|쌍년|쌍놈|창녀|창놈|걸레년|섹스|쎅스|섹파|야동|보지|자지|강간|성매매|조건만남|자살|애미|애비|느금|엠창|한남충|김치녀|맘충|급식충|일베|fuck|fuk|shit|bitch|cunt|dick|pussy|porn|sex|nigg|fag|nazi/,FAKE=/운영자|관리자|라네즈|올리브영|공식|laneige|admin|official/; // FAKE: fine in a wish, not as a name
 /* a phone keyboard covers the bottom of the page: while the name is typed the panel sits right on top of it, with only the box and the two buttons */
 let tallest=0,wideAt=0;const keyboard=()=>{const v=window.visualViewport,on=document.activeElement?.className==='nm'&&!box.hidden;if(!v)return;if(wideAt!==innerWidth||!on){wideAt=innerWidth;if(!on)tallest=innerHeight}const up=on&&max(tallest,innerHeight)-v.height*v.scale>120;box.classList.toggle('kb',up);box.style.bottom=up?max(0,innerHeight-v.height-v.offsetTop)+'px':'';head.style.marginTop=up?v.offsetTop+'px':''};
 for(const e of['resize','scroll'])window.visualViewport?.addEventListener(e,()=>keyboard());
-const nameOk=t=>{if(typeof t!=='string'||t.length>40)return'';t=t.normalize('NFC').replace(/\s+/g,' ').trim();return/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ]{1,10}$/.test(t)&&!RUDE.test(t.toLowerCase().replace(/[0-9 ]/g,''))&&!RUDE.test(t.toLowerCase().replace(/ /g,''))&&t.replace(/\D/g,'').length<5?t:''};
+const nameBad=t=>RUDE.test(t)||FAKE.test(t),nameOk=t=>{if(typeof t!=='string'||t.length>40)return'';t=t.normalize('NFC').replace(/\s+/g,' ').trim();return/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ]{1,10}$/.test(t)&&!nameBad(t.toLowerCase().replace(/[0-9 ]/g,''))&&!nameBad(t.toLowerCase().replace(/ /g,''))&&t.replace(/\D/g,'').length<5?t:''};
 let nick=anyName();
 const title=()=>{head.innerHTML=gift?`<span>${gift.title}</span>`:`<button aria-label="닉네임 바꾸기">${nick}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button>`},setNick=t=>{nick=t;title()};
 D.giftName=t=>typeof t==='string'&&t.length<=8?nameOk(t):'';
@@ -127,6 +127,7 @@ D.camera=as=>{const r=box.getBoundingClientRect(),W=innerWidth,H=innerHeight,sid
 /* what the others get: the look, then the nickname. The name sits beside the look, not in it: a gift never brings one */
 /* the smoothie that was made is in the hand; it is not part of a gift */
 D.carry=on=>{L.hand=on||gift?1:0}; // made in the shop, or going into the picture of a gift
+D.nameOk=nameOk;D.nick=()=>nick;D.rude=t=>RUDE.test(t.replace(/[보자]지(?= ?(않|못|말|마|만|도))/g,'')); // '자지 않기' is a fair wish
 D.pack=()=>[...ORDER.map(k=>L[k]),nick];D.clean=a=>{const l=pair(Object.fromEntries(ORDER.map((k,i)=>[k,good(k,Array.isArray(a)?a[i]:null)])));Object.defineProperty(l,'nick',{value:Array.isArray(a)?nameOk(a[ORDER.length]):''});return l};
 /* nicknames at the feet, where no button covers them: mine and the nearest others */
 const plates=[];D.names=(vp,list,on,level)=>{const all=on?[{o:S,t:nick},...list.filter(o=>o.look?.nick&&Math.hypot(o.x-S.x,o.z-S.z)<22).sort((a,b)=>Math.hypot(a.x-S.x,a.z-S.z)-Math.hypot(b.x-S.x,b.z-S.z)).slice(0,14).map(o=>({o,t:o.look.nick}))]:[];

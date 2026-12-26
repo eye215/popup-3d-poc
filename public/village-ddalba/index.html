@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><title>딸바 스무디 만들기 맵 테스트</title>
 <meta name="claude:search" content="A walkable 3D winter village map with a playable smoothie game in it: walk into the greenhouse, pick strawberries and bananas, blend them with milk at the counter, pour a three-colour marble smoothie, pipe cream on top with a finger and carry the cup around. On-screen joystick or WASD, pastel pink look. A mobile 3D world prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@700&display=swap">
 <meta property="og:title" content="LANEIGE 딸바 빌리지"><meta property="og:description" content="딸기 바나나 스무디를 만들고 친구에게 의상세트를 선물해요"><meta property="og:image" content="https://eye215.github.io/popup-3d-poc/village-ddalba/kit/share-2.jpg">
 <style>
 :root{color-scheme:light;--ink:#5b2b45;--berry:#a83f6c;--soft:#f9dfe9;--card:#fffafcee}
@@ -51,7 +51,7 @@ document.body.append(f);f.onload=()=>f.contentWindow?.focus()})();
 <div id="joy" aria-label="이동 조이스틱"><div id="nub"></div></div><div id="me" hidden></div>
 <div id="map" hidden><div><canvas id="mc" width="640" height="640"></canvas><p class="go2"><button id="vf" aria-pressed="false">분수 보기</button><button id="vs" aria-pressed="false">스무디샵 보기</button><button id="vt" aria-pressed="false">위에서 보기</button><button id="home">처음 위치로</button></p><button id="mx">닫기</button></div></div>
 <div id="msg">겨울 마을 준비 중…</div>
-<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="jar-1.js"></script><script src="truck-1.js"></script><script src="booth-2.js"></script><script src="plane-2.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-4.js"></script><script src="../village/test.js"></script><script src="mission-11.js"></script><script src="wear-12.js"></script><script src="long-1.js"></script><script src="legs-1.js"></script><script src="suit-1.js"></script><script src="base-2.js"></script><script src="rig-3.js"></script><script src="dress-20.js"></script><script src="gift-7.js"></script><script src="../village/steps-3.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-5.js"></script>
+<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="jar-1.js"></script><script src="truck-1.js"></script><script src="booth-2.js"></script><script src="plane-2.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-4.js"></script><script src="../village/test.js"></script><script src="mission-11.js"></script><script src="wear-12.js"></script><script src="long-1.js"></script><script src="legs-1.js"></script><script src="suit-1.js"></script><script src="base-2.js"></script><script src="rig-3.js"></script><script src="dress-20.js"></script><script src="gift-7.js"></script><script src="wish-1.js"></script><script src="../village/steps-3.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-5.js"></script>
 <script>{
 const $=i=>document.getElementById(i),cv=$('gl'),studio=parent!==window&&location.hash==='#studio',gl=cv.getContext('webgl2',{alpha:studio,antialias:true,powerPreference:'high-performance'});
 const fail=t=>{$('msg').style.zIndex=5;$('msg').hidden=false;$('msg').textContent=t};
@@ -341,7 +341,7 @@ function solid(o,r){const d=hypot(o.x,o.z);if(d<7.1+r){const k=(7.1+r)/(d||1);o.
 let land=0;const landing=(dt,go)=>{if(!land||DR.on)return;if(land===1){if(still){land=0;return}S.yaw=0;S.face=PI;S.pitch=.1;act(S,1,2.6);land=2;lastDrag=-9}land+=dt;if(go||lastDrag>0&&S.time-lastDrag<.1||S.view!=='walk'){land=0;return}const k=clamp((land-5)/2,0,1),q=k*k*(3-2*k);S.yaw=PI*q;S.pitch=.1+.1*q;if(k===1)land=0};
 function step(dt){S.time+=dt;if(DR.on)DR.step(dt);else SM.step_(dt);const K=(...a)=>a.some(k=>keys.has(k))?1:0;let x=st.x,y=-st.y;
   if(!st.on){x=K('KeyD','ArrowRight')-K('KeyA','ArrowLeft');y=K('KeyW','ArrowUp')-K('KeyS','ArrowDown');if((x||y)&&S.view!=='walk')view(S.view)}
-if(SM.on||DR.on)x=y=0;if(!DR.on){const go=SM.auto(x,y);if(go!==null){const q=S.run||K('ShiftLeft','ShiftRight')?.53:1;basis=S.yaw;x=sin(basis-go)*q;y=cos(basis-go)*q}}  const l=min(1,hypot(x,y));
+if(SM.on||DR.on||WI?.on)x=y=0;if(!DR.on){const go=SM.auto(x,y);if(go!==null){const q=S.run||K('ShiftLeft','ShiftRight')?.53:1;basis=S.yaw;x=sin(basis-go)*q;y=cos(basis-go)*q}}  const l=min(1,hypot(x,y));
   landing(dt,l>.12);S.land=land>0;if(l>.12){if(basis===null||abs(wrap(Math.atan2(x,y)-aim))>.6){basis=S.yaw;aim=Math.atan2(x,y)} // one press keeps one frame of reference, so the turning camera never bends the path
     const a=wrap(basis-Math.atan2(x,y)),v=(S.run||K('ShiftLeft','ShiftRight')?9:4.8)*l;S.x+=sin(a)*v*dt;S.z+=cos(a)*v*dt;solid(S,.4);S.face+=wrap(a-S.face)*min(1,dt*12);S.walk+=v*dt*(v>6?1.75:2.3);pose(S,l*(v>6?2:1),dt);
     const df=wrap(a-S.yaw);if(S.time-lastDrag>1&&abs(df)<2.5)S.yaw=wrap(S.yaw+df*(1-Math.exp(-dt*1.5)))}else{basis=null;pose(S,0,dt);if(S.g)S.face+=wrap(S.yaw+PI-S.face)*min(1,dt*10)}
@@ -350,7 +350,7 @@ if(SM.on||DR.on)x=y=0;if(!DR.on){const go=SM.auto(x,y);if(go!==null){const q=S.r
     else{pose(b,0,dt);b.go=false;b.t-=dt;if(!b.g&&rnd()<dt*.12)act(b,1+(rnd()*3|0));if(b.t<0){spot(b);b.go=true;b.t=2+rnd()*4}}}
   else for(const b of bots){b.t-=dt;if(b.t<0){b.t=3+rnd()*7;b.go=rnd()>.25;b.a+=(rnd()-.5)*2}if(b.go){const ax=b.x+sin(b.a)*1.5,az=b.z+cos(b.a)*1.5;if(sdf(ax,az)>-.6||hypot(ax,az)<8.5||inShop(ax,az,.5)||posts.some(p=>hypot(p.x-ax,p.z-az)<max(1.2,p.r+.6)&&hypot(p.x-b.x,p.z-b.z)>hypot(p.x-ax,p.z-az)))b.a+=dt*3.5;else{b.x+=sin(b.a)*b.v*dt;b.z+=cos(b.a)*b.v*dt}b.w+=b.v*dt*3;pose(b,1,dt)}else{pose(b,0,dt);if(!b.g&&rnd()<dt*.12)act(b,1+(rnd()*3|0))}}
   for(const g of guests){pose(g,0,dt);if(!g.g&&rnd()<dt*.06)act(g,1+(rnd()*3|0))}
-  if(S.view==='fountain'&&!still&&S.time-lastDrag>2)S.orb+=dt*.12;DR.carry(!!SM.held);WE.step(dt);GF.step(dt);FP.step(dt,S,SM.held,SM.on||SM.fp>.3,WE.list)}
+  if(S.view==='fountain'&&!still&&S.time-lastDrag>2)S.orb+=dt*.12;DR.carry(!!SM.held);WE.step(dt);GF.step(dt);WI.step(dt);FP.step(dt,S,SM.held,SM.on||SM.fp>.3,WE.list)}
 
 /* ---- drawing ---- */
 let w=1,h=1,tris=0;function size(){const r=min(devicePixelRatio||1,S.hi?2.5:O.pr)*O.scale;w=cv.width=max(1,Math.round(innerWidth*r));h=cv.height=max(1,Math.round(innerHeight*r))}addEventListener('resize',size);size();
@@ -447,7 +447,7 @@ function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0
   AP.on=![-18,-15,-12,-9,-6,-3,0,3].some(x=>blocks({x,z:AP.z},2.4));if(AP.on)for(const[x,z,q]of[[-17,0,2],[-13.5,0,3],[-10,0,3.4],[-6.5,0,3.4],[-3,0,3.4],[.5,0,3.2],[3,0,2.2],[-6,-4,3],[-8,-7,2.4],[-6,4,3],[-8,7,2.4],[0,-3,1.4]])shade(x,AP.z+z,q);
   shade(PB.x,PB.z,2.5);
   TK.on=![-2,0,2].some(u=>blocks(TK.at(u,0),1.5));for(const u of[-2,0,2]){const q=TK.at(u,0);shade(q.x,q.z,3.1)}
-  {const x=PB.x,y=4.5,z=PB.z,cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],cx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/cw,cy=(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/cw,q=hypot(S.x-x,S.z-z),ok=!top&&S.view==='walk'&&!DR.on&&!SM.on&&!GF.open,near=ok&&q<5.2&&q<hypot(S.x-TK.x,S.z-TK.z),show=ok&&!near&&cw>1&&abs(cx)<.95&&abs(cy)<.95&&q<14;TK.quiet=near;PB.tag.hidden=!show;if(show)PB.tag.style.transform=`translate(-50%,-50%) translate(${(cx+1)*50}vw,${(1-cy)*innerHeight/2}px)`;if(PB.go.hidden===near)PB.go.hidden=!near;if(near){const e=$('quest'),b=e&&!e.hidden&&e.getBoundingClientRect(),t=b&&b.height&&innerHeight>480?b.bottom+8+'px':'';if(PB.go.style.top!==t)PB.go.style.top=t}}
+  {const x=PB.x,y=4.5,z=PB.z,cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],cx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/cw,cy=(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/cw,q=hypot(S.x-x,S.z-z),ok=!top&&S.view==='walk'&&!DR.on&&!SM.on&&!GF.open&&!WI.on,near=ok&&q<5.2&&q<hypot(S.x-TK.x,S.z-TK.z),show=ok&&!near&&cw>1&&abs(cx)<.95&&abs(cy)<.95&&q<14;TK.quiet=near;PB.tag.hidden=!show;if(show)PB.tag.style.transform=`translate(-50%,-50%) translate(${(cx+1)*50}vw,${(1-cy)*innerHeight/2}px)`;if(PB.go.hidden===near)PB.go.hidden=!near;if(near){const e=$('quest'),b=e&&!e.hidden&&e.getBoundingClientRect(),t=b&&b.height&&innerHeight>480?b.bottom+8+'px':'';if(PB.go.style.top!==t)PB.go.style.top=t}}
   {GF.step(0);DR.signs(vp,WE.list,!top&&S.view==='walk'&&!DR.on&&!SM.on&&!(SM.fp>.3),level);DR.names(vp,WE.list,!top&&S.view==='walk'&&!DR.on&&!SM.on&&!(SM.fp>.3),level);const x=TK.x,y=4.6,z=TK.z,cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],cx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/cw,cy=(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/cw,show=TK.on&&!top&&S.view==='walk'&&!DR.on&&!SM.on&&cw>1&&abs(cx)<.95&&abs(cy)<.95&&hypot(S.x-x,S.z-z)<14;TK.tag.hidden=!show;if(show)TK.tag.style.transform=`translate(-50%,-50%) translate(${(cx+1)*50}vw,${(1-cy)*innerHeight/2}px)`}
   for(const b of benches)if(seen(b.x,b.z,2)){put(bench,b.x,0,b.z,b.yaw,1.1);shade(b.x,b.z,1.5)}
   for(const l of lamps)if(seen(l.x,l.z,3)&&!blocks(l,.75)){put(lamp,l.x,0,l.z,l.yaw,1.1);put(lampLit,l.x,0,l.z,l.yaw,1.1);shade(l.x,l.z,.8)}
@@ -494,7 +494,7 @@ DR.ready=i=>{if(!has[i])fetchIt(i);return has[i]===2};DR.wait=i=>{if(i<0)return 
   WEAR[key]=tie(SM.berryPin(x,y,z,s),RIG.names.indexOf('Head'));
   wears.push(WEAR[key]);
 });
-let FP,WE,GF;
+let FP,WE,GF,WI;
 if(studio){const faces=new Map;gl.useProgram(mesh.p);gl.uniform1i(mesh.u.expressionMap,3);
 const face=im=>{gl.activeTexture(gl.TEXTURE3);if(im&&!faces.has(im)){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);faces.set(im,t)}gl.bindTexture(gl.TEXTURE_2D,faces.get(im)||chTex);gl.uniform1f(mesh.u.mood,im?1:0);gl.activeTexture(gl.TEXTURE0)};
 const all=[...folk,...wears,myArm,myNeck,myLeg,...jarArm];
@@ -509,9 +509,10 @@ gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);draw(hair);wears.forEach(d
 // the outfit goes along in the address; the booth opens beside the map so that coming back finds everything as it was
 PB.go.onclick=$('photo').onclick=()=>{window.open('../jjim/photobooth/index.html#'+DR.codeOf(DR.L),'_blank')};
 FP=window.setupSteps({gl,prog,level,still}); // glass fruit footprints, on once a smoothie is finished
-WE=window.setupTogether({S,FP,act,pose,look:DR.pack,clean:DR.clean,away:()=>DR.on,busy:()=>SM.doing(),map:'ddalba3'}); // other people who have this map open right now
+WE=window.setupTogether({S,FP,act,pose,look:DR.pack,clean:DR.clean,away:()=>DR.on,busy:()=>SM.doing(),coin:{mine:()=>WI?WI.coin():[0,0],theirs:(o,p,n)=>WI?.toss(o,p,n)},map:'ddalba3'}); // other people who have this map open right now
 window.village={booth:()=>PB.clear(),FP,WE,bots,sdf,SM,DR,S,O,M,step,render,view,crowd,gather,size,st,gl,joy};
 GF=window.setupGift({S,DR,TK,SM,act,picture,still,landGift:()=>{land=1}});window.village.GF=GF;
+WI=window.setupWish({S,DR,SM,act,still,model,put,upload,parts,room:()=>window.setupRelay?.('ddalba3-wish'),arms:({up,fore,w})=>{const a=[];if(w>0){a[RG.BEND.up[0]]={to:nrm(up),w};a[RG.BEND.fore[0]]={to:nrm(fore),w}}return w>0?a:null}});window.village.WI=WI;
 const start=d=>{if(d&&Number.isFinite(d.x)){Object.assign(S,{x:d.x,z:d.z,face:d.face,yaw:d.yaw,pitch:d.pitch,dist:d.dist})}crowd(d?.n||0);$('msg').hidden=true;if(!d&&!GF.arrive()){DR.open(true);land=1}requestAnimationFrame(loop);window.setupTest?.(window.village)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({x:S.x,z:S.z,face:S.face,yaw:S.yaw,pitch:S.pitch,dist:S.dist,n:S.n}));if(hot?.ready)hot.ready(start);else start(hot?.data);
 }
