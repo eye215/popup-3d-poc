@@ -1,9 +1,9 @@
-# the character moves with the skeleton of originals/body-rigged.glb (rig-2.js, made by wear/rig.py): body, hair, clothes and bags follow the same bones.
+# the character moves with the skeleton of originals/body-rigged.glb (rig-3.js, made by wear/rig.py): body, hair, clothes and bags follow the same bones.
 # Runs last. The test crowd and the shop's guests keep the older, lighter way of moving
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="base-2.js"></script>','<script src="base-2.js"></script><script src="rig-2.js"></script>')
+r('<script src="base-2.js"></script>','<script src="base-2.js"></script><script src="rig-3.js"></script>')
 # --- shader: gv 100 + row says which row of the bone picture this person has
 r("layout(location=8)in vec2 uv;\n","layout(location=8)in vec2 uv;layout(location=9)in vec4 bj;layout(location=10)in vec4 bw;uniform highp sampler2D bones;\n")
 r("gt=t.w;bool wd=gv>=40.;","gt=t.w;bool rg=gv>99.5;int row=int(gv-99.5);if(rg)gv=0.;bool wd=gv>=40.;")
