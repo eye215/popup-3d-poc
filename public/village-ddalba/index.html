@@ -150,7 +150,7 @@ gl_Position=vp*vec4(W,1);}`,
 vec3 plate(float x,float y){return texture(expressionMap,vec2(x,y)/vec2(800.,500.)).rgb;}
 vec3 bare(vec2 p){return mix(plate(p.x,38.),plate(p.x,130.),smoothstep(40.,130.,p.y));}
 float browAt(vec2 p){float a=abs(p.x-400.);return smoothstep(100.,112.,a)*(1.-smoothstep(322.,334.,a))*smoothstep(40.,50.,p.y)*(1.-smoothstep(118.,128.,p.y));}
-vec3 brows(vec3 c,vec2 p){if(abs(lips.y)+abs(lips.z)<.01)return c;float b=p.x<400.?lips.y:lips.z,s=1.-smoothstep(120.,300.,abs(p.x-400.));vec2 f=p+vec2(0.,b>0.?(58.+14.*s)*b:(10.+52.*s)*b);
+vec3 brows(vec3 c,vec2 p){if(abs(lips.y)+abs(lips.z)<.01)return c;float b=p.x<400.?lips.y:lips.z,s=1.-smoothstep(120.,300.,abs(p.x-400.));vec2 f=p+vec2(0.,b>0.?(38.+9.*s)*b:(7.+34.*s)*b);
 c=mix(c,bare(p),browAt(p));return c*mix(vec3(1),min(plate(f.x,f.y)/bare(f),1.),browAt(f));}
 vec3 drawnFace(vec2 uv){vec2 q=uv*vec2(800.,500.);bool r=q.x>400.;if(r)q.x=800.-q.x;float c=r?eyes.y:eyes.x,on=smoothstep(22.,44.,q.x)*(1.-smoothstep(300.,322.,q.x)),W=on*smoothstep(128.,146.,q.y)*(1.-smoothstep(368.,388.,q.y)),s=mix(1.,1.-.82*min(c/.8,1.),on),t=q.y-285.,H=t<0.?155.:98.,u=abs(t)/H,a=.92*s;if(u<1.)q.y=285.+sign(t)*H*(u<a?u/s:mix(.92,1.,(u-a)/(1.-a)));
 vec2 g=vec2(r?-eyes.z:eyes.z,-eyes.w)*vec2(22.,14.),e=(q-vec2(200.,262.)-g)/vec2(94.,92.);q-=g*(1.-smoothstep(.62,1.18,length(e)));if(r)q.x=800.-q.x;vec2 m=q-vec2(401.,424.);q=vec2(401.,424.)+m/mix(vec2(1),vec2(.78,1.5),lips.x*(1.-smoothstep(.66,1.,length(m/vec2(104.,80.)))));q.y=max(q.y,2.);

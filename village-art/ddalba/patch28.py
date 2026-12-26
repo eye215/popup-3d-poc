@@ -10,7 +10,7 @@ return brows(mix(texture(expressionMap,q/vec2(800.,500.)).rgb,texture(closedMap,
 r("vec3 drawnFace(vec2 uv){","""vec3 plate(float x,float y){return texture(expressionMap,vec2(x,y)/vec2(800.,500.)).rgb;}
 vec3 bare(vec2 p){return mix(plate(p.x,38.),plate(p.x,130.),smoothstep(40.,130.,p.y));}
 float browAt(vec2 p){float a=abs(p.x-400.);return smoothstep(100.,112.,a)*(1.-smoothstep(322.,334.,a))*smoothstep(40.,50.,p.y)*(1.-smoothstep(118.,128.,p.y));}
-vec3 brows(vec3 c,vec2 p){if(abs(lips.y)+abs(lips.z)<.01)return c;float b=p.x<400.?lips.y:lips.z,s=1.-smoothstep(120.,300.,abs(p.x-400.));vec2 f=p+vec2(0.,b>0.?(58.+14.*s)*b:(10.+52.*s)*b);
+vec3 brows(vec3 c,vec2 p){if(abs(lips.y)+abs(lips.z)<.01)return c;float b=p.x<400.?lips.y:lips.z,s=1.-smoothstep(120.,300.,abs(p.x-400.));vec2 f=p+vec2(0.,b>0.?(38.+9.*s)*b:(7.+34.*s)*b);
 c=mix(c,bare(p),browAt(p));return c*mix(vec3(1),min(plate(f.x,f.y)/bare(f),1.),browAt(f));}
 vec3 drawnFace(vec2 uv){""")
 r("gl.uniform4fv(mesh.u.eyes,a.eyes?","gl.uniform3fv(mesh.u.lips,a.lips?[a.lips[0],a.lips[2],a.lips[1]]:[0,0,0]);gl.uniform4fv(mesh.u.eyes,a.eyes?")
