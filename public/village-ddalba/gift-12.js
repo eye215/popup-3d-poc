@@ -40,9 +40,9 @@ const css=el('style');css.textContent=`
   transform:rotateX(180deg)}
 #parcel .opened .case-lid{transform:rotateX(-114deg)}
 #parcel .opened .case-lid img,#parcel .opened .name-tag{visibility:hidden}
-#parcel .case-well.has-art{inset:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transform:rotate(-5deg) scale(1.02)}
+#parcel .case-well.has-art{inset:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transform:none}
 #parcel .open-shell{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:drop-shadow(0 18px 22px #42234c45)}
-#parcel .has-art .well-content{position:absolute;inset:31% 10% 11%;width:auto;height:auto;aspect-ratio:auto;background:none;box-shadow:none}
+#parcel .has-art .well-content{position:absolute;inset:31% 8.5% 11%;width:auto;height:auto;aspect-ratio:auto;background:none;box-shadow:none}
 #parcel .has-art .kit-tray{border-radius:0;box-shadow:none;object-fit:fill}
 #parcel .present:has(.has-art) .case-lining{display:none}
 @media(orientation:landscape) and (max-height:550px){
@@ -59,7 +59,7 @@ const css=el('style');css.textContent=`
   #parcel .opening .case-lid{animation:liftLid 1.15s cubic-bezier(.3,.04,.2,1) both}
   #parcel .opening .unwrap{animation:releaseLock .34s ease-out both}
   #parcel .opening .case-well{animation:revealTray 1.15s ease-out both}
-  @keyframes floatCase{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(1deg)}}
+  @keyframes floatCase{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
   @keyframes swayTag{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(-7deg)}}
   @keyframes liftLid{0%,15%{transform:rotateX(0)}80%{transform:rotateX(-120deg)}100%{transform:rotateX(-114deg)}}
   @keyframes releaseLock{50%{filter:brightness(2);transform:translate(-50%,-50%) scale(1.16)}100%{opacity:0}}
@@ -141,7 +141,7 @@ function packSuitcase(items, label, artwork){
     mask.fillRect(0,0,silhouette.width,silhouette.height);
 
     // Leave extra room to the sides so the sloped velvet walls are visible.
-    const side=margin*1.85,upper=margin*1.48,lower=margin*.94;
+    const side=margin*2.3,upper=margin*1.51,lower=margin*1.12;
     const recess=[x-side,y-upper,width+2*side,height+upper+lower];
     g.save();
     g.filter='blur(5px)';
@@ -163,12 +163,25 @@ function packSuitcase(items, label, artwork){
     g.shadowBlur=14;
     g.drawImage(source,...crop,x,y,width,height);
     g.restore();
+    // Tint the part nearest the front wall to seat the object inside the recess.
+    mask.globalCompositeOperation='source-over';
+    mask.clearRect(0,0,silhouette.width,silhouette.height);
+    mask.drawImage(source,...crop,0,0,silhouette.width,silhouette.height);
+    mask.globalCompositeOperation='source-in';
+    const frontWall=mask.createLinearGradient(0,silhouette.height*.7,0,silhouette.height);
+    frontWall.addColorStop(0,'#6d204300');
+    frontWall.addColorStop(1,'#6d204348');
+    mask.fillStyle=frontWall;
+    mask.fillRect(0,0,silhouette.width,silhouette.height);
+    g.drawImage(silhouette,x,y,width,height);
   }
 
   items.forEach(({source,crop,x,y,width,height},index)=>{
     const isDoll=index===0;
     const scale=isDoll?1.13:1;
-    const left=x-originX-(scale-1)*width/2;
+    const center=x-originX+width/2;
+    const spread=Math.max(-24,Math.min(24,(center-534)*.075));
+    const left=Math.max(26,Math.min(tray.width-width*scale-18,center+spread-width*scale/2));
     const top=y-originY-(scale-1)*height/2+(isDoll?21:10);
     seatPiece(source,crop,left,top,width*scale,height*scale,isDoll?18:11);
   });
@@ -190,8 +203,7 @@ function packSuitcase(items, label, artwork){
 
   if(label){
     g.save();
-    g.translate(195,707);
-    g.rotate(-.055);
+    g.translate(174,707);
     g.beginPath();
     g.roundRect(-124,-29,248,58,14);
     g.fillStyle='#fff0db';
