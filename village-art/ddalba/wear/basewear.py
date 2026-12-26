@@ -7,6 +7,7 @@ s=open(V+'legs-1.js').read();m=re.search(r'"?LegBare"?\s*:\s*(?=\{)',s);o=json.J
 skin=(np.median(g('c','u1',4)[g('p','f4',3)[:,1]>.36],0)*1.08).clip(0,255);uv=g('u','f4',2)[0]
 s=trimesh.load('village-art/originals/basic_body.glb',process=False);D,k=s.graph[list(s.graph.nodes_geometry)[0]];b=s.geometry[k].copy();b.apply_transform(D)
 P,ix=np.unique((b.vertices*K).round(5),axis=0,return_inverse=True);F=ix.ravel()[b.faces];F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]
+# --- shape tools
 def cut(p,f,d): # keep where d(p)>0, cutting through the triangles
     e=d(p);R=[];p=list(p);C={}
     def mid(a,b):
@@ -27,6 +28,7 @@ def cut(p,f,d): # keep where d(p)>0, cutting through the triangles
 def tidy(p,f):a=np.unique(f);r=np.full(len(p),-1);r[a]=np.arange(len(a));return p[a],r[f]
 def norm(p,f):
     n=np.zeros_like(p);k=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]);[np.add.at(n,f[:,j],k) for j in range(3)];n[np.abs(p[:,0])<1e-4,0]=0;return n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12)
+# --- end of shape tools
 def soften(p,f,n):
     e=np.unique(np.sort(np.r_[f[:,:2],f[:,1:],f[:,[0,2]]],1),axis=0);z=np.abs(p[:,0])<1e-4
     for _ in range(n):
