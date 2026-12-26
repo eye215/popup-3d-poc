@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createRetargeter, shotOf } from '../../../public/jjim/photobooth/retarget.js';
+import { createRetargeter, shotOf, readHand } from '../../../public/jjim/photobooth/retarget.js';
 import brand from '../../../public/jjim/photobooth/brands/ddalba.js';
 
 const tracker = createRetargeter(brand);
@@ -9,8 +9,8 @@ const pose = { image:points, world:points };
 const point = (i,x,y) => Object.assign(points[i], {x,y,v:1});
 point(11,.7,.55);
 point(12,.3,.55);
-assert.equal(shotOf({face}),1.6);
-assert.equal(shotOf({face,pose}),1);
+assert.equal(shotOf({face}),1.05);
+assert.equal(shotOf({face,pose}),.7);
 point(27,.55,.9);
 assert.equal(shotOf({face,pose}),0);
 point(14,.17,.44);
@@ -29,4 +29,22 @@ assert.ok(Math.max(...sway)-Math.min(...sway)>.3, 'the forearm follows a wave');
 // A V sign moves the fingers of the hand that makes it.
 const v = tracker.solve({face,pose,hands:[{gesture:'Victory',points:[{x:points[16].x,y:points[16].y}]}]}, {now:3,mirror:true});
 assert.deepEqual(v.grip,[true,false]);
-console.log('PASS framing, blink, raised arm, lateral movement and wave');
+// The hand itself: every finger by its own bend, and the elbow below the picture does not stop the arm.
+const hand = bends => { const at=[[0,0,0],[.03,-.02,-.01],[.05,-.04,-.02],[.07,-.06,-.02],[.09,-.08,-.02]]; for (let f=0;f<4;f++) { const x=.03-.02*f; at.push([x,-.09,0]); let a=0,y=-.09,z=0; for (const b of bends[f]) { a+=b; y-=.03*Math.cos(a); z-=.03*Math.sin(a); at.push([x,y,z]); } } return at.map(([x,y,z])=>({x,y,z})); };
+const open=[0,0,0], shut=[1.4,1.5,1];
+points[14].v = .1; // hidden elbow
+let h; for (let i=0;i<30;i++) h = tracker.solve({face,pose,hands:[{gesture:'None',points:[{x:points[16].x,y:points[16].y}],world:hand([open,shut,shut,open])}]}, {now:4+i*.08,mirror:true});
+assert.ok(h.arms[0] && h.hands[0] && !h.hands[1], 'my right hand is the hand on the same side of the mirror');
+const tip = n => h.hands[0].fingers[n][2][1];
+assert.ok(tip('Index')>.9 && tip('Pinky')>.9 && tip('Middle')<.2 && tip('Ring')<.2, 'only the bent fingers bend');
+assert.ok(h.hands[0].to[1]>.9, 'the hand points up');
+for (const side of [0,1]) { const m = side?1:-1, r = readHand(hand([open,open,open,open]).map(q=>[m*q.x,-q.y,-q.z]), side); assert.ok(Math.abs(r.bends.Index[0])<.05 && r.face[0]*m>.9); const f = readHand(hand([shut,shut,shut,shut]).map(q=>[m*q.x,-q.y,-q.z]), side); assert.ok(f.bends.Index[0]>1.2, 'bends towards the palm'); }
+// The eyes: one lid at a time, half-way, and the glance; my left eye is the character's right one in the mirror.
+const eyes = createRetargeter(brand); let e, n = 0;
+const see = (o, mirror=true) => { for (let i=0;i<25;i++) e = eyes.solve({face:{...face,lookX:0,lookY:0,blinkL:.1,blinkR:.1,...o}}, {now:n+=.06,mirror}).eyes; return e; };
+assert.deepEqual(see({}).lids,[0,0]);
+assert.deepEqual(see({blinkL:.95}).lids,[0,1]);
+assert.deepEqual(see({blinkL:.95},false).lids,[1,0]);
+const half = see({blinkL:.5,blinkR:.5}).lids; assert.ok(half[0]>.2 && half[0]<.9);
+see({}); assert.ok(see({lookX:.8}).gaze[0]<-.3); assert.ok(see({lookX:-.8}).gaze[0]>.2);
+console.log('PASS framing, blink, raised arm, lateral movement, wave, fingers, eyelids and glance');

@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="rig-4.js"></script>','<script src="rig-4.js"></script><script src="cream-1.js"></script>')
+r('<script src="rig-5.js"></script>','<script src="rig-5.js"></script><script src="cream-1.js"></script>')
 r("return k in RIG.w?tie(o,RIG.w[k]):o};","const b=m.w||RIG.w[k];return b==null?o:tie(o,b)};")
 # --- models with a picture of their own: alpha 150 and a place in the picture. Their u never reaches the body's paint
 r("uniform highp sampler2D bones;\n","uniform highp sampler2D bones;out vec3 hU;\n")

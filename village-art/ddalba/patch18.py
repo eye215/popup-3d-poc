@@ -26,10 +26,14 @@ r("g.fillText('입구',X(0),X(31));","g.fillText('입구',X(0),X(31));dotAt(PB.x
 r('<button class="ib" id="st"','<button class="ib" id="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="4"/></svg>사진</button><button class="ib" id="st"')
 # --- the studio: only the renderer, clear background, no walking, nobody else
 r("cv=$('gl'),gl=","cv=$('gl'),studio=parent!==window&&location.hash==='#studio',gl=");r('alpha:false,antialias:true','alpha:studio,antialias:true')
-r('uniform float doll,me,kit;','uniform sampler2D expressionMap;uniform float mood;uniform float doll,me,kit;')
+r('uniform float doll,me,kit;','''uniform sampler2D expressionMap,closedMap;uniform vec4 eyes;uniform float mood;
+// the drawn face, with eyes that move: eyes = lids (0 open, 1 closed; picture left, right) and glance (right, up). An eye is pressed flat towards the line of its closed lashes, the last bit is the closed drawing; the iris is pushed about inside its white
+vec3 drawnFace(vec2 uv){vec2 q=uv*vec2(800.,500.);bool r=q.x>400.;if(r)q.x=800.-q.x;float c=r?eyes.y:eyes.x,on=smoothstep(22.,44.,q.x)*(1.-smoothstep(300.,322.,q.x)),W=on*smoothstep(128.,146.,q.y)*(1.-smoothstep(368.,388.,q.y)),s=mix(1.,1.-.82*min(c/.8,1.),on),t=q.y-285.,H=t<0.?155.:98.,u=abs(t)/H,a=.92*s;if(u<1.)q.y=285.+sign(t)*H*(u<a?u/s:mix(.92,1.,(u-a)/(1.-a)));
+vec2 g=vec2(r?-eyes.z:eyes.z,-eyes.w)*vec2(22.,14.),e=(q-vec2(200.,262.)-g)/vec2(94.,92.);q-=g*(1.-smoothstep(.62,1.18,length(e)));if(r)q.x=800.-q.x;return mix(texture(expressionMap,q/vec2(800.,500.)).rgb,texture(closedMap,uv).rgb,smoothstep(.70,.86,c)*W);}
+uniform float doll,me,kit;''')
 # same face projection as scripts/expressions/build.py, in village model units
 r('vec3 tx=texture(tex,T).rgb;','''vec3 tx=texture(tex,T).rgb;
-if(mood>0.&&me>.5&&T.x>=0.&&T.x<.5&&B.z>.2){vec2 uv=(vec2(465.,122.)+(B.xy*.47582-vec2(.02,.63))*vec2(3200.,-3200.))/vec2(800.,500.),edge=min(uv,1.-uv);tx=mix(tx,texture(expressionMap,uv).rgb,smoothstep(.0,.08,min(edge.x,edge.y))*(1.-smoothstep(.21,.245,abs(B.x))));}''')
+if(mood>0.&&me>.5&&T.x>=0.&&T.x<.5&&B.z>.2){vec2 uv=(vec2(465.,122.)+(B.xy*.47582-vec2(.02,.63))*vec2(3200.,-3200.))/vec2(800.,500.),edge=min(uv,1.-uv);tx=mix(tx,drawnFace(uv),smoothstep(.0,.08,min(edge.x,edge.y))*(1.-smoothstep(.248,.262,abs(B.x))));}''')
 # --- bones: o.mix adds parts of motions, o.aim turns single bones; both only come from the studio
 r("add=(c,t,W,flip,calm=1)=>{","add=(c,t,W,flip,calm=1,only)=>{");r("w=legs[j]?W*calm:W;","w=only&&!only[j]?0:legs[j]?W*calm:W;");r("const X=c.x.length;","const X=only?0:c.x.length;")
 r("const M4=['','Wave'","""const GRIP=['.L','.R'].map(e=>N.map(k=>k.endsWith(e)&&/Index|Middle|Ring|Pinky|Thumb/.test(k))),MASK={L:under('Clavicle.L'),R:under('Clavicle.R'),l:GRIP[0],r:GRIP[1]},BEND={up:[id('UpperArm.L'),id('UpperArm.R')],fore:[id('Forearm.L'),id('Forearm.R')],head:id('Head'),spine:id('Spine'),hand:[id('Hand.L'),id('Hand.R')]},HF=[[],[]];
@@ -48,16 +52,16 @@ i=s.index("// Match the clip position and thumbnail camera");j=s.index("const GF
 r("const FP=window.setupSteps",pins+"const FP=window.setupSteps")
 r("const WE=window.setupTogether","WE=window.setupTogether");r("const GF=window.setupGift","GF=window.setupGift")
 r("const FP=window.setupSteps","""let FP,WE,GF;
-if(studio){const faces=new Map;gl.useProgram(mesh.p);gl.uniform1i(mesh.u.expressionMap,3);
-const face=im=>{gl.activeTexture(gl.TEXTURE3);if(im&&!faces.has(im)){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);faces.set(im,t)}gl.bindTexture(gl.TEXTURE_2D,faces.get(im)||chTex);gl.uniform1f(mesh.u.mood,im?1:0);gl.activeTexture(gl.TEXTURE0)};
+if(studio){const faces=new Map;gl.useProgram(mesh.p);gl.uniform1i(mesh.u.expressionMap,3);gl.uniform1i(mesh.u.closedMap,9);
+const face=(im,unit=gl.TEXTURE3)=>{gl.activeTexture(unit);if(im&&!faces.has(im)){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);faces.set(im,t)}gl.bindTexture(gl.TEXTURE_2D,faces.get(im)||chTex);gl.uniform1f(mesh.u.mood,im?1:0);gl.activeTexture(gl.TEXTURE0)};
 const all=[...folk,...wears,myArm,myNeck,myLeg,...jarArm];
-/* actors: {vp,eye,expression,mix,aim:{up,fore,hand,head,spine},fwd,free: both hands are needed, so the cup is put away}. Draws them in the outfit `code` on a clear background */
+/* actors: {vp,eye,expression,closed: the picture with closed eyes,eyes: [lid left, lid right, glance to the left, up] of the character,mix,aim:{up,fore,hand,head,spine},fwd,free: both hands are needed, so the cup is put away}. Draws them in the outfit `code` on a clear background */
 window.photoRenderer=(code,actors)=>{const look=DR.lookOf(code||'');
 gl.viewport(0,0,cv.width,cv.height);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);
 for(const a of actors){if(look)Object.assign(DR.L,look);for(const m of all)m.k=0;if(a.free)DR.L.hand=0;const l=DR.L,y=foot(l),hair=[chLong,chHair,chBraid][l.hair],e=a.aim||{};
 S.x=S.z=S.m=S.g=S.gk=0;S.mix=a.mix;S.fwd=a.fwd;S.aim=[];for(const i of[0,1])for(const k of['up','fore'])if(e[k]?.[i])S.aim[RG.BEND[k][i]]=e[k][i];for(const i of[0,1]){const h=e.hand?.[i];if(h){S.aim[RG.BEND.hand[i]]={...h,of:i};for(const k in h.fingers||{})h.fingers[k].forEach((d,n)=>S.aim[RG.names.indexOf(k+'.0'+(n+1)+(i?'.R':'.L'))]={rel:d,of:i,w:h.w})}}for(const k of['head','spine'])if(e[k])S.aim[RG.BEND[k]]={ypr:e[k]};
 RG.begin();RG.set(S,0,l.hand>0,l);put(chMe,0,y,0,0,1,0,tints[3]);limbs(chMe,S,0);put(hair,0,y,0,0,1,0,DR.hue());limbs(hair,S,0);wear(S,l,chMe,hair,y,0,0,0,false);
-for(const m of all)if(m.k)upload(m);use(mesh,a.vp,a.eye,0);RG.send();gl.useProgram(mesh.p);face(a.expression);
+for(const m of all)if(m.k)upload(m);use(mesh,a.vp,a.eye,0);RG.send();gl.useProgram(mesh.p);if(a.closed)face(a.closed,gl.TEXTURE9);face(a.expression);gl.uniform4fv(mesh.u.eyes,a.eyes?[a.eyes[1],a.eyes[0],a.eyes[2],a.eyes[3]]:[0,0,0,0]);
 gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);draw(hair);wears.forEach(draw);gl.uniform1f(mesh.u.me,1);wearIt(DR.paint());draw(chMe);draw(myArm);draw(myNeck);gl.uniform4f(mesh.u.mHide,0,0,0,0);draw(myLeg);drawArms()}return cv}}else{
 // the outfit goes along in the address; the booth opens beside the map so that coming back finds everything as it was
 PB.go.onclick=$('photo').onclick=()=>{window.open('../jjim/photobooth/index.html#'+DR.codeOf(DR.L),'_blank')};
