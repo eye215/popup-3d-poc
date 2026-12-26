@@ -40,7 +40,7 @@ const css=el('style');css.textContent=`
   transform:rotateX(180deg)}
 #parcel .opened .case-lid{transform:rotateX(-114deg)}
 #parcel .opened .case-lid img,#parcel .opened .name-tag{visibility:hidden}
-#parcel .case-well.has-art{inset:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transform:none}
+#parcel .case-well.has-art{inset:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transform:rotate(-5deg) scale(1.02)}
 #parcel .open-shell{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:drop-shadow(0 18px 22px #42234c45)}
 #parcel .has-art .well-content{position:absolute;inset:31% 10% 11%;width:auto;height:auto;aspect-ratio:auto;background:none;box-shadow:none}
 #parcel .has-art .kit-tray{border-radius:0;box-shadow:none;object-fit:fill}
@@ -127,27 +127,40 @@ function packSuitcase(items, label, artwork){
   const tray=el('canvas',{width:1068,height:796});
   const g=tray.getContext('2d');
   const originX=88,originY=350;
-  for(const [left,top,right,bottom] of [DOLL,...places().map(slot)]){
-    const x=left-originX,y=top-originY,w=right-left,h=bottom-top;
-    const light=g.createLinearGradient(x,y,x,y+h);
-    light.addColorStop(0,'#8d1e4f24');
-    light.addColorStop(1,'#ffeff24a');
-    g.beginPath();
-    g.roundRect(x+3,y+3,w-6,h-6,w>300?66:32);
-    g.fillStyle=light;
-    g.fill();
-    g.lineWidth=3;
-    g.strokeStyle='#ffd6e76b';
-    g.stroke();
+  // Derive each recess from the rendered object's silhouette so alternate items fit.
+  function seatPiece(source,crop,x,y,width,height,margin){
+    const silhouette=el('canvas',{width:Math.ceil(width),height:Math.ceil(height)});
+    const mask=silhouette.getContext('2d');
+    mask.drawImage(source,...crop,0,0,silhouette.width,silhouette.height);
+    mask.globalCompositeOperation='source-in';
+    mask.fillStyle='#74254482';
+    mask.fillRect(0,0,silhouette.width,silhouette.height);
+
+    g.save();
+    g.filter='blur(3px)';
+    g.shadowColor='#ffd5e680';
+    g.shadowBlur=9;
+    g.shadowOffsetY=6;
+    g.drawImage(silhouette,x-margin,y-margin,width+2*margin,height+2*margin);
+    g.shadowColor='#70204188';
+    g.shadowOffsetY=-3;
+    g.shadowBlur=12;
+    g.drawImage(silhouette,x-margin*.77,y-margin*.77,width+1.54*margin,height+1.54*margin);
+    g.filter='none';
+    g.shadowColor='#4e143b81';
+    g.shadowOffsetY=7;
+    g.shadowBlur=10;
+    g.drawImage(source,...crop,x,y,width,height);
+    g.restore();
   }
-  g.save();
-  g.shadowColor='#71204466';
-  g.shadowBlur=17;
-  g.shadowOffsetY=12;
-  for(const {source,crop,x,y,width,height} of items){
-    g.drawImage(source,...crop,x-originX,y-originY,width,height);
-  }
-  g.restore();
+
+  items.forEach(({source,crop,x,y,width,height},index)=>{
+    const isDoll=index===0;
+    const scale=isDoll?1.13:1;
+    const left=x-originX-(scale-1)*width/2;
+    const top=y-originY-(scale-1)*height/2+(isDoll?21:10);
+    seatPiece(source,crop,left,top,width*scale,height*scale,isDoll?18:11);
+  });
 
   // Cut the lip mask, applicator and mirror out of the existing kit artwork.
   const scale=W/480;
@@ -161,24 +174,32 @@ function packSuitcase(items, label, artwork){
     context.translate(-x,-y);
     context.clip(new Path2D(outline));
     context.drawImage(artwork,0,0,480,H/scale);
-    g.save();
-    g.shadowColor='#71204460';
-    g.shadowBlur=14;
-    g.shadowOffsetY=10;
-    g.drawImage(cutout,left,top,width,width*h/w);
-    g.restore();
+    seatPiece(cutout,[0,0,w,h],left,top+22,width,width*h/w,10);
   }
 
   if(label){
+    g.save();
+    g.translate(195,707);
+    g.rotate(-.055);
     g.beginPath();
-    g.roundRect(71,661,244,61,15);
-    g.fillStyle='#ffe9f1';
+    g.roundRect(-124,-29,248,58,14);
+    g.fillStyle='#fff0db';
+    g.shadowColor='#69244577';
+    g.shadowBlur=12;
+    g.shadowOffsetY=9;
     g.fill();
-    g.fillStyle='#8f2c56';
+    g.shadowColor='transparent';
+    g.strokeStyle='#d39980';
+    g.setLineDash([5,4]);
+    g.beginPath();
+    g.roundRect(-116,-21,232,42,9);
+    g.stroke();
+    g.fillStyle='#9b3857';
     g.textAlign='center';
     g.textBaseline='middle';
-    g.font='700 37px Pretendard,sans-serif';
-    g.fillText(label+' ♡',193,692,211);
+    g.font='700 35px Pretendard,sans-serif';
+    g.fillText(label+' ♡',0,1,200);
+    g.restore();
   }
   return tray;
 }
@@ -287,7 +308,7 @@ unwrap.onclick=openAction.onclick=async()=>{
     present.classList.add('opening');
     await Promise.allSettled(present.getAnimations({subtree:true})
       .filter(animation=>animation.animationName!=='swayTag').map(animation=>animation.finished));
-    heading.textContent='친구가 고른 딸바 의상세트';
+    if(!giftName)heading.textContent='친구가 고른 딸바 의상세트';
   }catch(error){
     console.warn(error);
     heading.textContent='사진을 불러오지 못했어요. 바로 입어볼까요?';
