@@ -87,7 +87,7 @@ float b=n.w*127.,sd=sign(b),ab=abs(b),leg=ab<62.?ab/60.:0.,arm=ab>63.?min(1.,(ab
 if(leg>0.){float a=sw*sd*leg*(.50*wa+.28*ru);bend(q,nn,vec3(0,.57,.12),a,0.);q.y+=leg*max(0.,-cos(ph)*sd)*(.05*wa+.09*ru);}
 if(arm>0.&&(sd>0.||dn)){vec3 pp=p;if(dn){pp.x=-pp.x;q.x=-q.x;nn.x=-nn.x;sw=-sw;wave=0.;}vec3 sh=vec3(.18,.925,.155),p0=q,n0=nn,cu=vec3(.333,.732,.183),U=vec3(.616,-.779,.113),of=vec3(.03,.05,.10);float up=wave+cheer,wg=sin(gt*9.),k=1.+.25*arm*up;
 float ax=-sw*(.42*wa+.45*ru)*(1.-up)-ru*.35*(1.-up)-2.85*wave-(2.85+.10*wg)*cheer-.30*bow,az=(.24+.22*wg)*wave+.18*cheer-.30*bow;
-U=normalize(U);vec3 d1=U,o1=sh;bend(o1,d1,sh,ax,az);vec3 K=cross(U,d1);float sl=length(K),an=atan(sl,dot(U,d1)),ww=smoothstep(0.,.3,arm);if(sl>.002)K/=sl;else{K=normalize(cross(U,vec3(0,0,1)));}an=max(an,2e-3);vec3 n2=nn,n3=nn,cq=tube(cu,n3,sh,U,K,an,up*of,1.+.75*up);q=mix(q,tube(q,n2,sh,U,K,an,up*of,1.+.75*up),ww);nn=normalize(mix(nn,n2,ww));
+U=normalize(U);vec3 d1=U,o1=sh;bend(o1,d1,sh,ax,az);vec3 K=cross(U,d1);float sl=length(K),an=atan(sl,dot(U,d1)),ww=smoothstep(0.,.3,arm);if(sl>.002)K/=sl;else{K=normalize(cross(U,vec3(0,0,1)));}an=max(an,2e-3);vec3 n2=nn,n3=nn,cq=tube(cu,n3,sh,U,K,an,up*of,1.+up);q=mix(q,tube(q,n2,sh,U,K,an,up*of,1.+up),ww);nn=normalize(mix(nn,n2,ww));
 if(ab>125.5){ // the relaxed hand (126) is swapped for an open one (127) while the arm is up
 bool open=ab>126.5;bend(cu,U,sh,ax,az);cu=cq;if(open!=(up>.3)){q=cu;}else if(open){U=normalize(mix(U,vec3(.10,1,.05),.62));float wr=.02+.20*sin(gt*9.-.7)*wave,c=cos(wr),s=sin(wr);U=mat3(c,s,0,-s,c,0,0,0,1)*U;
 vec3 Z=normalize(vec3(0,0,1)-U*U.z),X=cross(U,Z);q=cu+(U*(pp.y-.010)+X*pp.x+Z*pp.z)*(.75+.35*up);nn=U*n.y+X*(dn?-n.x:n.x)+Z*n.z;}}if(dn){q.x=-q.x;nn.x=-nn.x;sw=-sw;}}

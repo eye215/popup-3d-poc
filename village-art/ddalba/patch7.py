@@ -62,7 +62,7 @@ v=v*c+cross(K,v)*d+K*dot(K,v)*(1.-c);n=n*c+cross(K,n)*d+K*dot(K,n)*(1.-c);return
 void main(){T=uv;""")
 r("gv=m[2].w,gt=t.w;","gv=m[2].w,gt=t.w;bool dn=gv>=20.;if(dn)gv-=20.;")
 r("if(arm>0.&&sd>0.){vec3 sh=","if(arm>0.&&(sd>0.||dn)){vec3 pp=p;if(dn){pp.x=-pp.x;q.x=-q.x;nn.x=-nn.x;sw=-sw;wave=0.;}vec3 sh=")
-r("vec3 rd=q-sh;float tt=dot(rd,U);rd-=U*tt;q=sh+U*tt*k+rd*mix(1.,mix(.66,1.08,smoothstep(.13,.24,tt)),arm*up);bend(q,nn,sh,arm*ax,arm*az);q+=arm*up*of;","U=normalize(U);vec3 d1=U,o1=sh;bend(o1,d1,sh,ax,az);vec3 K=cross(U,d1);float sl=length(K),an=atan(sl,dot(U,d1)),ww=smoothstep(0.,.3,arm);if(sl>.002)K/=sl;else{K=normalize(cross(U,vec3(0,0,1)));}an=max(an,2e-3);vec3 n2=nn,n3=nn,cq=tube(cu,n3,sh,U,K,an,up*of,1.+.75*up);q=mix(q,tube(q,n2,sh,U,K,an,up*of,1.+.75*up),ww);nn=normalize(mix(nn,n2,ww));")
+r("vec3 rd=q-sh;float tt=dot(rd,U);rd-=U*tt;q=sh+U*tt*k+rd*mix(1.,mix(.66,1.08,smoothstep(.13,.24,tt)),arm*up);bend(q,nn,sh,arm*ax,arm*az);q+=arm*up*of;","U=normalize(U);vec3 d1=U,o1=sh;bend(o1,d1,sh,ax,az);vec3 K=cross(U,d1);float sl=length(K),an=atan(sl,dot(U,d1)),ww=smoothstep(0.,.3,arm);if(sl>.002)K/=sl;else{K=normalize(cross(U,vec3(0,0,1)));}an=max(an,2e-3);vec3 n2=nn,n3=nn,cq=tube(cu,n3,sh,U,K,an,up*of,1.+up);q=mix(q,tube(q,n2,sh,U,K,an,up*of,1.+up),ww);nn=normalize(mix(nn,n2,ww));")
 r("cu=sh+(cu-sh)*k;bend(cu,U,sh,ax,az);cu+=up*of;","bend(cu,U,sh,ax,az);cu=cq;")
 r("q=cu+(U*(p.y-.010)+X*p.x+Z*p.z)*(.75+.35*up);nn=U*n.y+X*n.x+Z*n.z;}}}","q=cu+(U*(pp.y-.010)+X*pp.x+Z*pp.z)*(.75+.35*up);nn=U*n.y+X*(dn?-n.x:n.x)+Z*n.z;}}if(dn){q.x=-q.x;nn.x=-nn.x;sw=-sw;}}")
 r("if(arm>0.&&sd<0.)q+=arm","if(arm>0.&&sd<0.&&!dn)q+=arm")
