@@ -88,10 +88,12 @@ export function createRetargeter(brand) {
         roll: clamp(head.roll.filter(s * f.roll, now), -limits.roll, limits.roll)
       };
       const v = { smile: face.smile.filter(f.smile, now), jaw: face.jaw.filter(f.jaw, now), pucker: face.pucker.filter(f.pucker, now), blinkL: face.blinkL.filter(f.blinkL, now), blinkR: face.blinkR.filter(f.blinkR, now) };
+      // A blink can last a single recognition sample. Bypass expression debounce.
+      out.blink = Math.min(f.blinkL, f.blinkR) > .48;
       const next = classifyExpression(v);
       // Hysteresis: an expression must hold ~120 ms before it shows (no flicker on noise).
       if (next.id !== state.pending) { state.pending = next.id; state.exprSince = now; }
-      if (now - state.exprSince > .12) state.expression = next.id;
+      if (next.id !== 'sleepy' && now - state.exprSince > .12) state.expression = next.id;
       out.expression = state.expression; out.wink = state.expression === 'wink';
       out.faceValues = v;
     } else { Object.values(head).forEach(x => x.reset()); state.pending = null; }
@@ -116,7 +118,9 @@ export function createRetargeter(brand) {
         if (vis(si) < .5 || vis(ei) < .5 || vis(wi) < .35) { arms[k].upper.reset(); arms[k].fore.reset(); wristHistory[k].length = 0; return; }
         const upper = norm(sub(pt(ei), pt(si))), fore = norm(sub(pt(wi), pt(ei)));
         const lim = limitArm(k, upper, fore, limits);
-        out.arms[k] = { upper: norm(arms[k].upper.filter(lim.upper, now)), fore: norm(arms[k].fore.filter(lim.fore, now)) };
+        // Wrist displacement relative to elbow, in the mirrored arm's local frame.
+        const sway = clamp((k ? -1 : 1) * fore[0], -.85, .85);
+        out.arms[k] = { sway, upper: norm(arms[k].upper.filter(lim.upper, now)), fore: norm(arms[k].fore.filter(lim.fore, now)) };
         const hist = wristHistory[k]; hist.push([now, p.image[wi].x, p.image[wi].y]); while (hist.length && now - hist[0][0] > 1.2) hist.shift();
       });
       out.gesture = poseGesture(p, latest.face, wristHistory, now);
@@ -178,4 +182,15 @@ export function isFingerHeart(pts) {
   const size = d(0, 9) || .1;
   const curled = [12, 16, 20].every((tip, i) => d(tip, 0) < d([10, 14, 18][i], 0) * 1.05);
   return d(4, 8) < size * .35 && curled && d(8, 5) > size * .45;
+}
+
+export function shotOf(latest) {
+  const inView = (i, p = latest.pose?.image[i]) => p && p.v > .5 && p.y > 0 && p.y < .98 && p.x > 0 && p.x < 1;
+  if (latest.pose) {
+    if (inView(27) || inView(28)) return 0;           // ankles: whole body
+    if (inView(25) || inView(26)) return .35;         // knees
+    if (inView(23) || inView(24)) return .75;         // hips: from the thighs up
+    if (inView(11) || inView(12)) return 1;           // shoulders: waist up
+  }
+  return latest.face ? 1.6 : null;                    // face only
 }

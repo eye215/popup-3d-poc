@@ -6,24 +6,24 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#fff4ea">
   <title>AI 포토부스</title>
-  <link rel="stylesheet" href="booth.css?v=pb-3">
+  <link rel="stylesheet" href="booth.css?v=pb-5">
 </head>
 <body>
   <main id="app" data-screen="home">
     <!-- 1. Mode select -->
     <section class="screen home" data-for="home">
       <header class="home-head">
-        <p class="eyebrow" id="brand-name">찜질중</p>
+        <p class="eyebrow" id="brand-name">딸바 빌리지</p>
         <h1>AI 포토부스</h1>
-        <p class="lead">내 표정과 몸짓을 따라 하는 캐릭터와 사진을 찍어요.</p>
+        <p class="lead">빌리지에서 꾸민 내 캐릭터로 촬영해요.</p>
       </header>
       <button class="mode-card" data-mode="with" type="button">
         <span class="mode-art with" aria-hidden="true"></span>
-        <span class="mode-text"><strong>캐릭터랑 같이 찍기</strong><small>내 모습 옆에 캐릭터가 함께 나와요</small></span>
+        <span class="mode-text"><strong>함께 찍기</strong><small>내 모습 옆에 캐릭터가 함께 나와요</small></span>
       </button>
       <button class="mode-card" data-mode="as" type="button">
         <span class="mode-art as" aria-hidden="true"></span>
-        <span class="mode-text"><strong>캐릭터가 되어 찍기</strong><small>내 얼굴은 안 나오고 캐릭터만 찍혀요</small></span>
+        <span class="mode-text"><strong>캐릭터로 찍기</strong><small>내 얼굴은 안 나오고 캐릭터만 찍혀요</small></span>
       </button>
       <p class="privacy">카메라 영상은 이 기기 안에서만 처리돼요. 서버로 보내거나 저장하지 않고, 마이크는 쓰지 않아요.</p>
     </section>
@@ -38,7 +38,7 @@
         <video class="pip" id="pip" playsinline muted hidden></video>
         <div class="topbar">
           <button class="icon-btn" id="exit" type="button" aria-label="처음으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <span class="mode-chip" id="mode-chip">캐릭터랑 같이 찍기</span>
+          <span class="mode-chip" id="mode-chip">함께 찍기</span>
           <button class="toggle" id="track-toggle" type="button" aria-pressed="false"><span class="dot"></span>AI 따라하기</button>
         </div>
         <button class="icon-btn flip" id="flip" type="button" aria-label="앞뒤 카메라 바꾸기" hidden><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/></svg></button>
@@ -58,7 +58,7 @@
         </nav>
         <div class="panel" id="panel"></div>
         <div class="shoot-row">
-          <button class="side-btn" id="hud-toggle" type="button">성능</button>
+          <button class="side-btn" id="timer" type="button">타이머 3초</button>
           <button class="shutter" id="shutter" type="button" aria-label="3초 뒤 촬영"><span></span></button>
           <button class="side-btn" id="mirror" type="button" aria-pressed="true">거울 모드</button>
         </div>
@@ -76,6 +76,6 @@
     </section>
     <div class="toast" id="toast" role="status"></div>
   </main>
-  <script type="module" src="booth.js?v=pb-3"></script>
+  <script type="module" src="booth.js?v=pb-5"></script>
 </body>
 </html>
