@@ -63,4 +63,6 @@ r("const act=(o,g,s=2.6)=>{","const act=(o,g,s=[0,2.8,2.5,2.6,2.6,3.4][g])=>{");
 r('<button id="yay">만세</button>','<button id="yay">만세</button><button id="vee">브이</button><button id="heart">볼하트</button>')
 r("$('bow').onclick=greet(3);","$('bow').onclick=greet(3);$('vee').onclick=greet(4);$('heart').onclick=greet(5);")
 r('src="together-3.js"','src="together-4.js"')
+# the smoothie and the cream: a light strawberry shade in the hollows, not a grey purple one
+r("mode==9?vec3(.95,.90,.94):vec3(.74,.62,.74)","mode==9?vec3(.95,.90,.94):mode<8?vec3(.985,.885,.895):vec3(.74,.62,.74)")
 open(d+'/index.html','w').write(s)
