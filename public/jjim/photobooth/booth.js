@@ -1,11 +1,11 @@
 // Photo booth app: screens, camera / AI lifecycle, render loop, capture.
-import { createStage, MAX_ACTORS } from './village-stage.js?v=3';
-import { createTracker, openCamera, closeCamera } from './tracker.js?v=pb-3';
-import { createRetargeter, limitArm, shotOf } from './retarget.js?v=pb-6';
+import { createStage, MAX_ACTORS } from './village-stage.js?v=4';
+import { createTracker, openCamera, closeCamera } from './tracker.js?v=pb-4';
+import { createRetargeter, limitArm, shotOf } from './retarget.js?v=pb-7';
 import { createEffects, createSounds } from './effects.js?v=pb-3';
 import { createGyro } from './gyro.js?v=pb-3';
 
-import brand from './brands/ddalba.js?v=2';
+import brand from './brands/ddalba.js?v=3';
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const app = $('#app'), stageEl = $('#stage'), video = $('#video'), pip = $('#pip'), bgCanvas = $('#bg'), fxCanvas = $('#fx'), threeCanvas = $('#three');
@@ -14,7 +14,7 @@ document.documentElement.style.setProperty('--accent', brand.accent);
 $('#brand-name').textContent = brand.name;
 
 const state = {
-  mode: 'with', bg: brand.backgrounds[0].id, frame: brand.frames[1]?.id || brand.frames[0].id, expression: 'auto', pose: 'idle',
+  mode: 'with', bg: brand.backgrounds[0].id, frame: brand.frames[1]?.id || brand.frames[0].id, expression: 'auto', pose: 'auto',
   tracking: false, mirror: true, facing: 'user', autoFrame: true, people: 1, tab: 'bg', busy: false, frozen: false,
   stream: null, tracker: null, cameraError: null
 };
@@ -48,7 +48,7 @@ async function enterBooth(mode) {
   // Selfie tracking starts immediately. The camera switch still offers rear AR.
   state.facing = 'user';
   state.bg = brand.backgrounds[0].id;
-  state.expression = 'auto';
+  state.expression = 'auto'; state.pose = 'auto';
   frameGoal = framePending = 0;
   resize(); renderPanel(); applyLayers(); startLoop();
   loading('카메라 켜는 중');
@@ -107,6 +107,7 @@ async function setTracking(on) {
     catch (error) { console.error(error); loading(''); state.tracking = false; updateToggle(); toast('AI 인식을 시작하지 못했어요. 직접 고르기로 찍을 수 있어요.', 4000); return; }
   }
   loading(''); renderPanel();
+  seenAt = performance.now() / 1000;
   if (state.tracking && !state.frozen) state.tracker.start(video, onRecognition);
 }
 function resumeTracking() { if (state.tracking && state.tracker && state.stream) state.tracker.start(video, onRecognition); }
@@ -122,7 +123,7 @@ $('#timer').onclick = () => {
 if (params.has('debug')) hud.hidden = false;
 
 // ---------- Recognition → pose ----------
-let lastEffectAt = 0;
+let lastEffectAt = 0, seenAt = 0;
 // Auto framing: the character is shot like the user is (whole body, waist up, or face only),
 // read from which landmarks are inside the camera picture. Changes must hold for ~0.6 s.
 let frameGoal = 0, framePending = 0, frameSince = 0;
@@ -156,12 +157,16 @@ function onRecognition(latest) {
     if (e && e !== lastExpr[i]) { lastExpr[i] = e; const r = brand.reactions[e]; if (r && now - lastEffectAt > .8) { lastEffectAt = now; fx.emit(r, stage.headScreen(i), 8); } }
   });
   const nFaces = people.filter(p => p.face).length, nBodies = people.filter(p => p.pose).length, nHands = people.reduce((k, p) => k + (p.hands?.length || 0), 0);
-  statusEl.innerHTML = [['얼굴', nFaces], ['몸', nBodies], ['손', nHands]].map(([t, v]) => `<span class="${v ? 'on' : ''}">${t}${v > 1 && t !== '손' ? ' ' + v : ''}</span>`).join('');
+  if (nFaces || nBodies) seenAt = now;
+  const hint = now - seenAt > 1.5 ? '<span>얼굴이 보이게 맞춰 주세요</span>' : '';
+  if (statusEl.innerHTML !== hint) statusEl.innerHTML = hint;
+  if (!hud.hidden) hud.dataset.seen = `얼굴 ${nFaces} 몸 ${nBodies} 손 ${nHands}`;
 }
 function flashLabel(text) { gestureEl.textContent = text; gestureEl.classList.add('show'); clearTimeout(flashLabel.t); flashLabel.t = setTimeout(() => gestureEl.classList.remove('show'), 1200); }
 
 // Manual pose presets → the same target shape the retargeter produces.
 const norm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
+function restArm(i) { const m = v => i ? [-v[0], v[1], v[2]] : v; return limitArm(i, norm(m(brand.rest.upper)), norm(m(brand.rest.fore)), brand.bones.limits); }
 function presetTarget(id) {
   const pose = brand.poses.find(p => p.id === id) || brand.poses[0];
   const arms = [null, null];
@@ -174,6 +179,7 @@ function presetTarget(id) {
     const lim = limitArm(i, norm(a.upper), norm(a.fore), brand.bones.limits);
     arms[i] = { ...lim, swing: !!a.swing };
   });
+  [0, 1].forEach(i => { if (!arms[i] && (!pose.clip || pose.clip.side === 1 && i === 0)) arms[i] = restArm(i); });
   return { head: pose.head ? { yaw: 0, pitch: 0, roll: 0, ...pose.head } : null, spine: null, arms, hands, clip: pose.clip || null, hearts: !!pose.hearts, free: pose.id !== 'idle' };
 }
 const trackingFresh = (age = .6) => state.tracking && performance.now() / 1000 - solvedAt < age;
@@ -181,15 +187,18 @@ function currentTarget(i = 0) {
   const manual = presetTarget(state.pose), solve = solves[i];
   if (!solve || !trackingFresh()) return manual;
   const info = brand.gestures[gestureNow[i]], preset = info?.pose && presetTarget(info.pose);
-  const t = { head: solve.head || manual.head, spine: solve.spine, arms: [...solve.arms], clip: null, hands: null, grip: solve.grip };
-  // Arms out of frame: a recognised gesture (or the chosen pose) fills in.
-  if (info?.always || !t.arms[0] && !t.arms[1]) { const from = preset || manual; t.arms = from.arms; t.clip = from.clip; t.hands = from.hands; t.free = from.free; t.grip = null; }
+  const t = { head: solve.head || manual.head, spine: solve.spine, arms: [...solve.arms], clip: null, hands: [...solve.hands], eyes: solve.eyes, grip: solve.grip.map((g, k) => g && !solve.hands[k]), free: solve.arms.some(Boolean) };
+  // A pose chosen by hand stays, only the face and the head follow. On "AI 자동" the arms follow too;
+  // out of frame, a recognised gesture fills in.
+  const chosen = state.pose !== 'auto';
+  if (!chosen && !info?.always) t.arms.forEach((a, k) => { if (!a && t.arms[1 - k]) t.arms[k] = restArm(k); });
+  if (chosen || info?.always || !t.arms[0] && !t.arms[1]) { const from = chosen ? manual : preset || manual; t.arms = from.arms; t.clip = from.clip; t.hands = from.hands; t.free = from.free; t.grip = null; }
   return t;
 }
 function currentExpression(i = 0) {
-  if (trackingFresh() && solves[i]?.blink) return 'blink';
   if (state.expression !== 'auto') return state.expression;
-  return (trackingFresh() && solves[i]?.expression) || 'normal';
+  const e = trackingFresh() && solves[i]?.expression;
+  return e && e !== 'wink' && e !== 'sleepy' ? e : 'normal'; // the eyelids follow by themselves
 }
 // Characters on stage and where each stands (x in -1..1 of the stage width, plus scale).
 function characterCount() { return state.tracking && state.stream ? peopleCount : state.people; }
@@ -250,6 +259,8 @@ function resize() {
   drawBackground(0); drawFrame();
 }
 addEventListener('resize', resize);
+// Safari's bars come and go and the panel changes height without a window resize
+if ('ResizeObserver' in window) new ResizeObserver(() => { if (app.dataset.screen === 'booth') resize(); }).observe(document.querySelector('.stage'));
 function drawBackground(t) { if (state.bg === 'camera') return; const b = brand.backgrounds.find(x => x.id === state.bg) || brand.backgrounds[0]; b.draw(bgCanvas.getContext('2d'), bgCanvas.width, bgCanvas.height, t); }
 function drawFrame() { const c = frameLayer.getContext('2d'); c.clearRect(0, 0, frameLayer.width, frameLayer.height); (brand.frames.find(f => f.id === state.frame) || brand.frames[0]).draw(c, frameLayer.width, frameLayer.height); }
 // The character keeps its place in the room only over the rear camera's view.
@@ -276,7 +287,7 @@ function option(label, pressed, onClick, art) {
   b.append(label); b.addEventListener('click', () => { onClick(); renderPanel(); }); return b;
 }
 function thumb(draw) { const c = document.createElement('canvas'); c.width = 96; c.height = 128; draw(c.getContext('2d'), 96, 128); return c; }
-const FACE_ICON = { neutral:'🙂', happy:'😊', joy:'😆', surprised:'😮', sad:'😢', angry:'😠', wink:'😜', smug:'😏', bored:'😑' };
+const FACE_ICON = { auto:'✨', neutral:'🙂', happy:'😊', joy:'😆', surprised:'😮', sad:'😢', angry:'😠', wink:'😜', smug:'😏', bored:'😑' };
 const POSE_ICON = { idle: '🧍', wave: '👋', cheer: '🙌', finger: '🫰', cheek: '🥰', both: '🫶', v: '✌️', open: '🤗', shy: '☺️' };
 function renderPanel() {
   for (const tab of document.querySelectorAll('[data-tab]')) tab.setAttribute('aria-selected', String(tab.dataset.tab === state.tab));
@@ -292,14 +303,15 @@ function renderPanel() {
     for (const e of brand.expressions) panel.append(option(e.name, state.expression === e.id || (!state.tracking && state.expression === 'auto' && e.id === 'neutral'), () => { state.expression = e.id; }, FACE_ICON[e.id]));
   }
   if (state.tab === 'pose') {
-    for (const p of brand.poses) panel.append(option(p.name, state.pose === p.id, () => { state.pose = p.id; if (state.tracking) toast('AI 따라하기 중에는 팔이 화면 밖에 있을 때 이 포즈를 써요. 끄면 항상 이 포즈예요.', 3200); }, POSE_ICON[p.id]));
+    if (state.tracking) panel.append(option('AI 자동', state.pose === 'auto', () => { state.pose = 'auto'; }, '✨'));
+    for (const p of brand.poses) panel.append(option(p.name, state.pose === p.id || (!state.tracking && state.pose === 'auto' && p.id === 'idle'), () => { state.pose = p.id; }, POSE_ICON[p.id]));
   }
   if (state.tab === 'place') {
     const p = stage?.placement || { x: 0, scale: 1 };
     const box = document.createElement('div'); box.className = 'place';
     box.innerHTML = `<label for="size">크기</label><input id="size" type="range" min="0.35" max="1.3" step="0.01" value="${p.scale}">
       <label for="posx">좌우</label><input id="posx" type="range" min="-1" max="1" step="0.01" value="${p.x}">
-      <div class="row"><button data-x="-0.42">왼쪽</button><button data-x="0">가운데</button><button data-x="0.42">오른쪽</button></div><div class="row people"><span>인원</span><button data-people="1" aria-pressed="${state.people === 1}">1명</button><button data-people="2" aria-pressed="${state.people === 2}">2명 (친구랑)</button></div>${state.mode === 'as' ? `<label class="check"><input type="checkbox" data-autoframe ${state.autoFrame ? 'checked' : ''}> 내 구도 따라가기 (상반신만 찍으면 캐릭터도 상반신)</label>` : ''}${arAnchored() ? '<div class="row"><button data-recenter>폰 방향 기준 다시 맞추기</button></div>' : ''}`;
+      <div class="row"><button data-x="-0.42">왼쪽</button><button data-x="0">가운데</button><button data-x="0.42">오른쪽</button><i></i><button data-people="1" aria-pressed="${state.people === 1}">1명</button><button data-people="2" aria-pressed="${state.people === 2}">2명</button></div>${state.mode === 'as' ? `<label class="check"><input type="checkbox" data-autoframe ${state.autoFrame ? 'checked' : ''}> 내 구도 따라가기 (상반신만 찍으면 캐릭터도 상반신)</label>` : ''}${arAnchored() ? '<div class="row"><button data-recenter>폰 방향 기준 다시 맞추기</button></div>' : ''}`;
     box.querySelectorAll('[data-people]').forEach(b => b.addEventListener('click', () => { state.people = +b.dataset.people; renderPanel(); if (state.tracking) toast('AI 따라하기 중에는 화면에 잡힌 사람 수(최대 2명)만큼 캐릭터가 나와요.'); }));
     box.querySelector('[data-autoframe]')?.addEventListener('change', e => { state.autoFrame = e.target.checked; });
     box.querySelector('[data-recenter]')?.addEventListener('click', () => { gyro.recenter(); toast('지금 보는 방향 가운데에 캐릭터를 다시 세웠어요.'); });

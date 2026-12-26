@@ -27,6 +27,8 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = a => Math.hypot(a[0], a[1], a[2]);
 const norm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const angle = (a, b) => Math.acos(clamp(dot(a, b), -1, 1));
 const P = { nose: 0, lShoulder: 11, rShoulder: 12, lElbow: 13, rElbow: 14, lWrist: 15, rWrist: 16, lHip: 23, rHip: 24 };
 
 // Joint limits for a chibi body: the upper arm never swings behind the torso or through it,
@@ -67,29 +69,77 @@ export function limitArm(side, upper, fore, limits) {
   return { upper: u, fore: f };
 }
 
+// One hand, from its 21 points (already in the character's frame, `side` 0 = the character's left):
+// where the fingers point (`to`), where the thumb's side looks (`face`) and how far every finger is bent.
+const FINGERS = { Index: 5, Middle: 9, Ring: 13, Pinky: 17 };
+export function readHand(pts, side) {
+  const to = norm(sub([0, 1, 2].map(k => (pts[5][k] + pts[9][k] + pts[13][k] + pts[17][k]) / 4), pts[0]));
+  let face = sub(pts[5], pts[17]); const e = dot(face, to); face = norm(face.map((v, k) => v - e * to[k]));
+  const palm = cross(face, to).map(v => side ? v : -v), local = v => [dot(v, face), dot(v, to), dot(v, palm)];
+  const bends = {};
+  for (const [name, i] of Object.entries(FINGERS)) {
+    const [a, b, c] = [0, 1, 2].map(k => norm(sub(pts[i + k + 1], pts[i + k]))), l = local(a);
+    // Nearly straight counts as straight, so that an open hand does not look limp.
+    const loose = v => Math.max(0, v - .2) * 1.15;
+    bends[name] = [clamp(Math.atan2(l[2], l[1]), -.25, 1.6), clamp(loose(angle(a, b)), 0, 1.9), clamp(loose(angle(b, c)), 0, 1.3), clamp(l[0], -.4, .4)];
+  }
+  const thumb = [0, 1, 2].map(k => local(norm(sub(pts[k + 2], pts[k + 1]))));
+  return { to, face, bends, thumb };
+}
+// Bends → the directions the stage turns the finger bones to: [towards the thumb, along the fingers, out of the palm].
+export function fingerDirections([a, b, c, spread]) {
+  let t = 0;
+  return [a, b, c].map(v => { t += v; const x = spread * Math.max(0, Math.cos(Math.min(t, 1.57))), k = Math.sqrt(1 - x * x); return [x, Math.cos(t) * k, Math.sin(t) * k]; });
+}
+// Keeps `v` within `most` radians of `axis`.
+function near(v, axis, most) {
+  const a = angle(v, axis); if (a <= most) return v;
+  let w = v.map((x, k) => x - dot(v, axis) * axis[k]); if (len(w) < 1e-3) w = [0, 0, 1]; w = norm(w);
+  return axis.map((x, k) => x * Math.cos(most) + w[k] * Math.sin(most));
+}
+
 export function createRetargeter(brand) {
   const limits = brand.bones.limits;
-  const head = { yaw: new OneEuro(1, .05), pitch: new OneEuro(1, .05), roll: new OneEuro(1, .05) };
-  const spine = { yaw: new OneEuro(.8, .03), roll: new OneEuro(.8, .03) };
-  const arms = [0, 1].map(() => ({ upper: new Euro3(1.5, .4), fore: new Euro3(1.5, .4) }));
+  const head = { yaw: new OneEuro(2.2, 1.5), pitch: new OneEuro(2.2, 1.5), roll: new OneEuro(2.2, 1.5) };
+  const spine = { yaw: new OneEuro(1.4, .6), roll: new OneEuro(1.4, .6) };
+  const arms = [0, 1].map(() => ({ upper: new Euro3(2, 1), fore: new Euro3(2, 1) }));
   const face = { smile: new OneEuro(2, .1), jaw: new OneEuro(2.5, .1), pucker: new OneEuro(2, .1), blinkL: new OneEuro(4, .2), blinkR: new OneEuro(4, .2) };
+  const makeHand = () => ({ to: new Euro3(1.8, .8), face: new Euro3(1.8, .8), thumb: [0, 1, 2].map(() => new Euro3(1.8, .8)), bends: Object.fromEntries(Object.keys(FINGERS).map(n => [n, [0, 1, 2, 3].map(() => new OneEuro(2.2, .8))])) });
+  const fingers = [makeHand(), makeHand()], look = [new OneEuro(3, 1), new OneEuro(3, 1)];
+  let gazeRest = null;
   const wristHistory = [[], []];
   const state = { expression: 'normal', exprSince: 0 };
+  // Everybody's face at rest scores differently: full lips read as a pout, eyes looking down at the
+  // phone as half closed. The resting score is learned (down fast, up slowly) and taken off.
+  const resting = {};
+  const beyond = (key, value, cap) => {
+    const from = resting[key] ?? Math.min(value, cap);
+    resting[key] = Math.min(cap, from + (value - from) * (value < from ? .25 : .004));
+    return clamp((value - resting[key]) / (1 - resting[key]), 0, 1);
+  };
 
   // Returns { head, spine, arms[2], expression, gesture } or nulls for what is not visible.
   function solve(latest, { mirror = true, now = performance.now() / 1000 } = {}) {
-    const out = { head: null, spine: null, arms: [null, null], expression: null, gesture: null, wink: false, grip: [false, false] };
+    const out = { head: null, spine: null, arms: [null, null], expression: null, gesture: null, wink: false, grip: [false, false], hands: [null, null], eyes: null };
     const s = mirror ? -1 : 1;
     const f = latest.face;
     if (f) {
+      const shut = [beyond('blinkL', f.blinkL, .45), beyond('blinkR', f.blinkR, .45)], pout = beyond('pucker', f.pucker, .8);
       out.head = {
         yaw: clamp(head.yaw.filter(s * f.yaw, now), -limits.yaw, limits.yaw),
         pitch: clamp(head.pitch.filter(f.pitch, now), -limits.pitch, limits.pitch),
         roll: clamp(head.roll.filter(s * f.roll, now), -limits.roll, limits.roll)
       };
-      const v = { smile: face.smile.filter(f.smile, now), jaw: face.jaw.filter(f.jaw, now), pucker: face.pucker.filter(f.pucker, now), blinkL: face.blinkL.filter(f.blinkL, now), blinkR: face.blinkR.filter(f.blinkR, now) };
+      const v = { smile: face.smile.filter(f.smile, now), jaw: face.jaw.filter(f.jaw, now), pucker: face.pucker.filter(pout, now), blinkL: face.blinkL.filter(shut[0], now), blinkR: face.blinkR.filter(shut[1], now) };
       // A blink can last a single recognition sample. Bypass expression debounce.
-      out.blink = Math.min(f.blinkL, f.blinkR) > .48;
+      out.blink = Math.min(...shut) > .48;
+      // Each eye closes by itself, half-way too. The mirror image of my right eye is the character's left one.
+      const lid = shut.map(s => clamp((s - .2) / .45, 0, 1)), away = Math.max(...lid) > .4;
+      // Looking at the phone means looking a little down, for everybody by a different amount: that is straight ahead.
+      const g = [f.lookX || 0, f.lookY || 0];
+      if (!gazeRest) gazeRest = [...g]; else if (!away) gazeRest = gazeRest.map((r, k) => clamp(r + (g[k] - r) * .01, -.6, .6));
+      if (!away) state.gaze = [clamp(look[0].filter(s * (g[0] - gazeRest[0]), now), -1, 1), clamp(look[1].filter((g[1] - gazeRest[1]) * 1.4, now), -1, 1)];
+      out.eyes = { lids: mirror ? [lid[1], lid[0]] : lid, gaze: state.gaze || [0, 0] };
       const next = classifyExpression(v);
       // Hysteresis: an expression must hold ~120 ms before it shows (no flicker on noise).
       if (next.id !== state.pending) { state.pending = next.id; state.exprSince = now; }
@@ -114,11 +164,20 @@ export function createRetargeter(brand) {
           yaw: clamp(spine.yaw.filter(Math.atan2(-across[2], across[0]), now), -limits.spineYaw, limits.spineYaw)
         };
       }
+      const found = matchHands(p, latest.hands || [], sides);
       sides.forEach(([, si, ei, wi], k) => {
-        if (vis(si) < .5 || vis(ei) < .5 || vis(wi) < .35) { arms[k].upper.reset(); arms[k].fore.reset(); wristHistory[k].length = 0; return; }
+        // In a selfie the elbow is often below the picture. When the hand itself is seen, the estimate is good enough.
+        if (found[k] ? vis(si) < .3 : vis(si) < .5 || vis(ei) < .5 || vis(wi) < .35) { arms[k].upper.reset(); arms[k].fore.reset(); wristHistory[k].length = 0; return; }
         const upper = norm(sub(pt(ei), pt(si))), fore = norm(sub(pt(wi), pt(ei)));
         const lim = limitArm(k, upper, fore, limits);
         out.arms[k] = { upper: norm(arms[k].upper.filter(lim.upper, now)), fore: norm(arms[k].fore.filter(lim.fore, now)) };
+        const h = found[k];
+        if (h?.world?.length === 21) {
+          const r = readHand(h.world.map(q => [s * q.x, -q.y, -q.z]), k), F = fingers[k], bends = {};
+          for (const n in r.bends) bends[n] = r.bends[n].map((v, j) => F.bends[n][j].filter(v, now));
+          out.hands[k] = { live: true, to: near(norm(F.to.filter(r.to, now)), out.arms[k].fore, 1.2), face: norm(F.face.filter(r.face, now)), bends,
+            fingers: { ...Object.fromEntries(Object.entries(bends).map(([n, b]) => [n, fingerDirections(b)])), Thumb: r.thumb.map((v, j) => norm(F.thumb[j].filter(v, now))) } };
+        }
         const hist = wristHistory[k]; hist.push([now, p.image[wi].x, p.image[wi].y]); while (hist.length && now - hist[0][0] > 1.2) hist.shift();
       });
       out.gesture = poseGesture(p, latest.face, wristHistory, now);
@@ -134,6 +193,14 @@ export function createRetargeter(brand) {
     return out;
   }
   return { solve, state };
+}
+
+// Which seen hand belongs to the character's left (0) and right (1) arm: the nearest wrist, each hand once.
+function matchHands(p, hands, sides) {
+  const found = [null, null], pairs = [];
+  hands.forEach(h => sides.forEach(([, , , wi], k) => pairs.push([Math.hypot(p.image[wi].x - h.points[0].x, p.image[wi].y - h.points[0].y), h, k])));
+  for (const [d, h, k] of pairs.sort((a, b) => a[0] - b[0])) if (d < .25 && !found[k] && !found.includes(h)) found[k] = h;
+  return found;
 }
 
 export function classifyExpression(v) {
@@ -192,8 +259,8 @@ export function shotOf(latest) {
   if (latest.pose) {
     if (inView(27) || inView(28)) return 0;           // ankles: whole body
     if (inView(25) || inView(26)) return .35;         // knees
-    if (inView(23) || inView(24)) return .75;         // hips: from the thighs up
-    if (inView(11) || inView(12)) return 1;           // shoulders: waist up
+    if (inView(23) || inView(24)) return .5;          // hips: from the thighs up
+    if (inView(11) || inView(12)) return .7;          // shoulders: waist up
   }
-  return latest.face ? 1.6 : null;                    // face only
+  return latest.face ? 1.05 : null;                    // face only
 }
