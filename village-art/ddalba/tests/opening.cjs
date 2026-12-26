@@ -23,7 +23,11 @@ await p.waitForSelector('#thanks',{timeout:5000});
   await shot('gift');
   await b.close();process.exit(bad);
 }
-await p.waitForTimeout(800);await shot('dress');
+if(mode==='reduced')ok(await p.evaluate(()=>!village.ARR.on),'no walk for reduced motion');else{
+  ok(await p.evaluate(()=>village.ARR.on&&document.body.classList.contains('arriving')&&village.S.z>38),'the visitor comes out of the plane');
+  await p.waitForFunction(()=>village.ARR.t>2.3,null,{timeout:60000});ok(await p.evaluate(()=>village.S.g===1&&village.ARR.y>2.4),'waves at the top of the stairs');await shot('wave');
+  if(mode==='skip')await p.mouse.click(190,300);else{await p.waitForFunction(()=>village.ARR.t>6.9,null,{timeout:60000});ok(await p.evaluate(()=>village.ARR.y<.5&&village.S.z<37.3),'walks down to the carpet')}}
+await p.waitForFunction(()=>village.DR.on,null,{timeout:60000});ok(await p.waitForFunction(()=>!document.body.classList.contains('arriving')&&!document.querySelector('#fadeover')&&!village.ARR.on,null,{timeout:15000}).then(()=>true,()=>false),'the walk is over and nothing covers the screen');await p.waitForTimeout(800);await shot('dress');
 ok(await p.evaluate(()=>document.body.classList.contains('dress')&&document.querySelector('#dr .ok').textContent==='다 골랐어요'),'dress-up screen is waiting');
 await p.click('#dr .ok');await p.waitForTimeout(800);ok(await p.evaluate(()=>!document.body.classList.contains('dress')),'start goes into the map');await shot('map');
 await b.close();process.exit(bad)})().catch(e=>{console.log('FAIL',e.message);process.exit(1)});

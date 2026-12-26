@@ -103,7 +103,7 @@ export function createRetargeter(brand) {
   const head = { yaw: new OneEuro(2.2, 1.5), pitch: new OneEuro(2.2, 1.5), roll: new OneEuro(2.2, 1.5) };
   const spine = { yaw: new OneEuro(1.4, .6), roll: new OneEuro(1.4, .6) };
   const arms = [0, 1].map(() => ({ upper: new Euro3(2, 1), fore: new Euro3(2, 1) }));
-  const face = { smile: new OneEuro(2, .1), jaw: new OneEuro(2.5, .1), pucker: new OneEuro(2, .1), blinkL: new OneEuro(4, .2), blinkR: new OneEuro(4, .2) };
+  const face = { smile: new OneEuro(2, .1), jaw: new OneEuro(2.5, .1), pucker: new OneEuro(2, .1), brow: new OneEuro(2, .1), blinkL: new OneEuro(4, .2), blinkR: new OneEuro(4, .2) };
   const makeHand = () => ({ to: new Euro3(1.8, .8), face: new Euro3(1.8, .8), thumb: [0, 1, 2].map(() => new Euro3(1.8, .8)), bends: Object.fromEntries(Object.keys(FINGERS).map(n => [n, [0, 1, 2, 3].map(() => new OneEuro(2.2, .8))])) });
   const fingers = [makeHand(), makeHand()], look = [new OneEuro(3, 1), new OneEuro(3, 1)];
   let gazeRest = null;
@@ -120,11 +120,11 @@ export function createRetargeter(brand) {
 
   // Returns { head, spine, arms[2], expression, gesture } or nulls for what is not visible.
   function solve(latest, { mirror = true, now = performance.now() / 1000 } = {}) {
-    const out = { head: null, spine: null, arms: [null, null], expression: null, gesture: null, wink: false, grip: [false, false], hands: [null, null], eyes: null };
+    const out = { head: null, spine: null, arms: [null, null], expression: null, gesture: null, wink: false, grip: [false, false], hands: [null, null], eyes: null, lips: null };
     const s = mirror ? -1 : 1;
     const f = latest.face;
     if (f) {
-      const shut = [beyond('blinkL', f.blinkL, .45), beyond('blinkR', f.blinkR, .45)], pout = beyond('pucker', f.pucker, .8);
+      const shut = [beyond('blinkL', f.blinkL, .45), beyond('blinkR', f.blinkR, .45)], pout = Math.max(beyond('pucker', f.pucker, .8), beyond('pout', f.pout || 0, .3)), brow = beyond('brow', f.browUp || 0, .4);
       out.head = {
         yaw: clamp(head.yaw.filter(s * f.yaw, now), -limits.yaw, limits.yaw),
         pitch: clamp(head.pitch.filter(f.pitch, now), -limits.pitch, limits.pitch),
@@ -140,6 +140,8 @@ export function createRetargeter(brand) {
       if (!gazeRest) gazeRest = [...g]; else if (!away) gazeRest = gazeRest.map((r, k) => clamp(r + (g[k] - r) * .01, -.6, .6));
       if (!away) state.gaze = [clamp(look[0].filter(s * (g[0] - gazeRest[0]), now), -1, 1), clamp(look[1].filter((g[1] - gazeRest[1]) * 1.4, now), -1, 1)];
       out.eyes = { lids: mirror ? [lid[1], lid[0]] : lid, gaze: state.gaze || [0, 0] };
+      // The lips and brows of the drawing follow by degrees.
+      out.lips = [clamp((v.pucker - .25) / .45, 0, 1), clamp((face.brow.filter(brow, now) - .15) / .5, 0, 1)];
       const next = classifyExpression(v);
       // Hysteresis: an expression must hold ~120 ms before it shows (no flicker on noise).
       if (next.id !== state.pending) { state.pending = next.id; state.exprSince = now; }

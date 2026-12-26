@@ -48,3 +48,8 @@ assert.deepEqual(see({blinkL:.95},false).lids,[1,0]);
 const half = see({blinkL:.5,blinkR:.5}).lids; assert.ok(half[0]>.2 && half[0]<.9);
 see({}); assert.ok(see({lookX:.8}).gaze[0]<-.3); assert.ok(see({lookX:-.8}).gaze[0]>.2);
 console.log('PASS framing, blink, raised arm, lateral movement, wave, fingers, eyelids and glance');
+{ // a pout from the very first picture on, as measured on a phone: pucker 0, lips round, brows up
+  const own = createRetargeter(brand); let r, t = 1; const go = o => { for (let i=0;i<20;i++) r = own.solve({face:{...face,blinkL:.1,blinkR:.1,browUp:.1,...o}}, {now:t+=.06}); return r; };
+  go({pout:1,browUp:.87,jaw:.32}); assert.equal(r.expression,'kiss'); assert(r.lips[0]>.9&&r.lips[1]>.9);
+  go({}); assert.equal(r.expression,'normal'); assert(r.lips[0]<.05&&r.lips[1]<.05);
+}
