@@ -2,17 +2,16 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="dress-18.js"></script>','<script src="dress-18.js"></script><script src="gift-4.js"></script>')
+r('<script src="dress-19.js"></script>','<script src="dress-19.js"></script><script src="gift-5.js"></script>')
 r("function shot(c,k,l){if(","function shot(c,k,l,big){if(")
-r("N=min(176,w,h);let v=VIEW[k];","N=big?big*FINE:min(176,w,h),film=big&&reel(N,k==='head'&&l.head===1);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?(k==='top'&&l.top>4&&l.top!==10||k==='bot'&&l.bot===6?.7:k==='head'&&l.head===1?.95:1):0);/* .7: cloth, no shine; .95: the strawberry, whose dark scraps must stay dark to be found */let v=VIEW[k];")
+r("N=min(176,w,h);let v=VIEW[k];","N=big?big*FINE:min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?(k==='top'&&l.top>4&&l.top!==10||k==='bot'&&l.bot===6?.7:1):0);/* .7: cloth, no shine */let v=VIEW[k];")
 r("  const D=v[3]/2/Math.tan(.2),e=","  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=") # room for wide sleeves
 r("gl.clearColor(.992,.937,.957,1);gl.clear(","if(big)gl.clearColor(0,0,0,0);else gl.clearColor(.992,.937,.957,1);gl.clear(")
 r("const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}","gl.uniform1f(mesh.u.kit,0);if(film)return film(c);const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}\n"+"""/* a see-through square to draw into, away from the screen; the returned function copies it into a canvas */
-const FINE=3;function reel(N,scraps){const f=[gl.createFramebuffer(),gl.createFramebuffer()],b=[0,1,2].map(()=>gl.createRenderbuffer()),n=min(4,gl.getParameter(gl.MAX_SAMPLES)),R=gl.RENDERBUFFER,F=gl.FRAMEBUFFER;[gl.RGBA8,gl.DEPTH_COMPONENT24,gl.RGBA8].forEach((t,i)=>{gl.bindRenderbuffer(R,b[i]);gl.renderbufferStorageMultisample(R,i<2?n:0,t,N,N);gl.bindFramebuffer(F,f[i>>1]);gl.framebufferRenderbuffer(F,i===1?gl.DEPTH_ATTACHMENT:gl.COLOR_ATTACHMENT0,R,b[i])});gl.bindFramebuffer(F,f[0]);
+const FINE=2;function reel(N){const f=[gl.createFramebuffer(),gl.createFramebuffer()],b=[0,1,2].map(()=>gl.createRenderbuffer()),n=N>1024?0:min(4,gl.getParameter(gl.MAX_SAMPLES)),R=gl.RENDERBUFFER,F=gl.FRAMEBUFFER;[gl.RGBA8,gl.DEPTH_COMPONENT24,gl.RGBA8].forEach((t,i)=>{gl.bindRenderbuffer(R,b[i]);gl.renderbufferStorageMultisample(R,i<2?n:0,t,N,N);gl.bindFramebuffer(F,f[i>>1]);gl.framebufferRenderbuffer(F,i===1?gl.DEPTH_ATTACHMENT:gl.COLOR_ATTACHMENT0,R,b[i])});gl.bindFramebuffer(F,f[0]);
 return c=>{gl.bindFramebuffer(gl.READ_FRAMEBUFFER,f[0]);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,f[1]);gl.blitFramebuffer(0,0,N,N,0,0,N,N,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(F,f[1]);const d=new Uint8Array(N*N*4);gl.readPixels(0,0,N,N,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.bindFramebuffer(F,null);f.forEach(x=>gl.deleteFramebuffer(x));b.forEach(x=>gl.deleteRenderbuffer(x));
-  /* drawn FINE times too big: the outermost line of dots goes (its colours are off), and with scraps the dark leftovers on the edge too; then every FINE x FINE dots become one, so edges are smooth */
-  const go=[],hit=(x,y)=>{if(x<0||y<0||x>=N||y>=N)return;const i=(y*N+x)*4;if(d[i+3]&&d[i]<182&&d[i+1]<125){d[i+3]=0;go.push(x,y)}},rim=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=(y*N+x)*4+3;if(d[i]&&(!x||!y||x===N-1||y===N-1||!d[i-4]||!d[i+4]||!d[i-N*4]||!d[i+N*4]))rim.push(i)}for(const i of rim)d[i]=0;
-  if(scraps){for(const i of rim){const x=(i>>2)%N,y=(i>>2)/N|0;hit(x+1,y);hit(x-1,y);hit(x,y+1);hit(x,y-1)}while(go.length){const y=go.pop(),x=go.pop();hit(x+1,y);hit(x-1,y);hit(x,y+1);hit(x,y-1)}}
+  /* drawn FINE times too big: the outermost line of dots goes (its colours are off); then every FINE x FINE dots become one, so edges are smooth */
+  const rim=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=(y*N+x)*4+3;if(d[i]&&(!x||!y||x===N-1||y===N-1||!d[i-4]||!d[i+4]||!d[i-N*4]||!d[i+N*4]))rim.push(i)}for(const i of rim)d[i]=0;
   const M=N/FINE,g=(c.width=c.height=M,c.getContext('2d')),q=g.createImageData(M,M);for(let y=0;y<M;y++)for(let x=0;x<M;x++){let R=0,G=0,B=0,a=0;for(let v=0;v<FINE;v++)for(let u=0;u<FINE;u++){const i=((N-1-y*FINE-v)*N+x*FINE+u)*4;if(d[i+3]){R+=d[i];G+=d[i+1];B+=d[i+2];a+=d[i+3]}}if(a){const j=(y*M+x)*4;q.data[j]=min(255,R*255/a);q.data[j+1]=min(255,G*255/a);q.data[j+2]=min(255,B*255/a);q.data[j+3]=a/FINE/FINE}}g.putImageData(q,0,0);return c}}
 /* one thing of look l, or for 'doll' the chosen hair on the plain body (kit/base-2), for the gift kit */
 let plain=null,paint=null;function picture(k,l,N){const c=document.createElement('canvas');if(k!=='doll')return shot(c,k,l,N);if(!plain){plain=[load('BaseSkin',1),load('BaseWear',1)];paint=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,paint);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,MODELS.BasePaint);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}N*=FINE;const film=reel(N),hair=[chLong,chHair,chBraid][l.hair],all=[hair,...plain],o={x:0,z:0},q=DR.paint(l);
@@ -37,4 +36,13 @@ r('const one=(m,t)=>{m.k=0;', 'const one=(m,t,flag)=>{m.k=0;')
 r('limbs(m,at,0);if(k===', 'limbs(m,at,0);if(flag)m.d[15]=flag;if(k===')
 r('if(!own){one(WEAR[n]',"if(k==='hand'&&l.hand===1)SM.pictureDrink(one);else if(!own){one(WEAR[n]")
 r('hand:[-.21,.90,.35,.42]', 'hand:[-.215,.93,.36,.52]')
+r("'PinBerry0','PinBerry1','PinBerry2',",'')
+r('const GF=window.setupGift', '''// Match the clip position and thumbnail camera to each hairstyle.
+[[.31,1.59,.35,1],[.25,1.57,.41,1],[.15,1.59,.39,.84]].forEach(([x,y,z,s],i)=>{
+  const key='PinBerry'+i;
+  boxes[key]=[x,y,z,.275*s];
+  WEAR[key]=SM.berryPin(x,y,z,s);
+  wears.push(WEAR[key]);
+});
+const GF=window.setupGift''')
 open(d+'/index.html','w').write(s)

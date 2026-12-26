@@ -40,7 +40,7 @@ const flash=(b,t)=>{const o=b.dataset.t||(b.dataset.t=b.textContent);b.textConte
 const home=()=>new URL('./',location.href.split(/[?#]/)[0]).href;
 /* the phone's own share window, or a copied link where there is none */
 async function copy(t){try{await navigator.clipboard.writeText(t);return'copied'}catch{const i=el('textarea',{value:t});document.body.append(i);i.select();const ok=document.execCommand('copy');i.remove();return ok?'copied':'failed'}}
-async function send(title,text,url){if(navigator.share)try{await navigator.share({title,text,url});return'sent'}catch(e){if(e.name==='AbortError')return'closed'}return copy(url)}
+async function send(title,text,url){if(navigator.share)try{await navigator.share(title?{title,text,url}:{url});return'sent'}catch(e){if(e.name==='AbortError')return'closed'}return copy(url)}
 
 /* ---- the kit ---- */
 const kit=el('div',{id:'kit',hidden:true});kit.setAttribute('role','dialog');kit.setAttribute('aria-modal','true');kit.setAttribute('aria-label','선물 키트');
@@ -96,8 +96,15 @@ const stage=ask=>{K('h2').textContent=ask?'이대로 선물하시겠습니까?':
 function dress(){DR.open(false,{title:'친구에게 줄 의상세트를 골라요',ok:'완성하기',done:finish})}
 async function finish(l){look=l;kit.hidden=false;stage(true);K('.yes').disabled=true;K('small').textContent='키트를 포장하고 있어요';K('.pic').replaceChildren();await new Promise(r=>setTimeout(r,30));
   try{await build();page=el('canvas',{width:W,height:H});page.setAttribute('role','img');page.setAttribute('aria-label','고른 옷이 담긴 라네즈 선물 키트');name();K('.pic').replaceChildren(page);K('.yes').disabled=false;K('small').textContent=''}catch(e){console.error(e);K('small').textContent='키트를 만들지 못했어요. 아니요를 누르고 다시 해 주세요'}}
-K('input').oninput=()=>base&&page&&name();for(const t of['keydown','keyup'])kit.addEventListener(t,e=>{e.stopPropagation();if(t==='keydown'&&e.key==='Escape')kit.hidden=true});
-K('.no').onclick=()=>{kit.hidden=true};K('.yes').onclick=()=>{
+function returnToDress(){
+  K('input').blur();
+  K('.pic').replaceChildren();
+  base=page=null;
+  kit.hidden=true;
+  DR.resetCamera();
+}
+K('input').oninput=()=>base&&page&&name();for(const t of['keydown','keyup'])kit.addEventListener(t,e=>{e.stopPropagation();if(t==='keydown'&&e.key==='Escape')returnToDress()});
+K('.no').onclick=returnToDress;K('.yes').onclick=()=>{
   if(K('input').value.trim()&&!recipient()){
     K('small').textContent='사용할 수 없는 이름이에요. 한글, 영어, 숫자로 8자까지 적어 주세요.';
     K('input').focus();
@@ -106,16 +113,16 @@ K('.no').onclick=()=>{kit.hidden=true};K('.yes').onclick=()=>{
   stage(false);ready();
 };
 const leave=()=>{K('input').value='';kit.hidden=true;DR.close();base=page=null};K('.back').onclick=leave;
-K('.talk').onclick=async()=>{const url=giftLink(),title='라네즈 딸바 립마스크 의상세트가 도착했어요!',text='선물을 열면 내 캐릭터가 이 옷을 입고 나타나요';let r='';
+K('.talk').onclick=async()=>{const url=giftLink(),title='라네즈 딸바 립마스크 온라인 팝업',text='온라인 팝업에서 올리브영 할인도 받으세요';let r='';
   if(LINKS.kakao){K('small').textContent='사진을 준비하고 있어요';const img=await photo;if(img)try{Kakao.Share.sendDefault({objectType:'feed',content:{title,description:text,imageUrl:img,imageWidth:W,imageHeight:H,link:{mobileWebUrl:url,webUrl:url}},buttons:[{title:'선물 열어보기',link:{mobileWebUrl:url,webUrl:url}}]});r='sent'}catch{}}
   if(!r&&navigator.share&&navigator.canShare){
     const jpg=await blob;
     if(jpg)try{
-      const data={title,text:title+'\n'+text,url,files:[new File([jpg],'laneige-kit.jpg',{type:'image/jpeg'})]};
+      const data={url,files:[new File([jpg],'laneige-kit.jpg',{type:'image/jpeg'})]};
       if(navigator.canShare(data)){await navigator.share(data);r='sent'}
     }catch(e){if(e.name==='AbortError')r='closed'}
   }
-  if(!r)r=await send(title,title+'\n'+text,url);K('small').textContent={sent:'선물을 보냈어요',copied:'링크를 복사했어요. 카카오톡에 붙여 넣어 주세요',failed:'링크를 복사하지 못했어요',closed:''}[r]};
+  if(!r)r=await send(undefined,undefined,url);K('small').textContent={sent:'선물을 보냈어요',copied:'링크를 복사했어요. 카카오톡에 붙여 넣어 주세요',failed:'링크를 복사하지 못했어요',closed:''}[r]};
 K('.link').onclick=async()=>{K('small').textContent=await copy(giftLink())==='copied'?'선물 링크를 복사했어요':'링크를 복사하지 못했어요'};
 /* phones keep pictures through the share window; elsewhere it is a download */
 K('.save').onclick=async()=>{const f=new File([await blob],'laneige-kit.jpg',{type:'image/jpeg'});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}const a=el('a',{href:URL.createObjectURL(f),download:f.name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);K('small').textContent='사진을 저장했어요'};
