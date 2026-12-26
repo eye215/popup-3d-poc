@@ -1,4 +1,4 @@
-# the basic look: the shearling jacket over the white suit, and the arm around the drink, from originals/cream-jacket.glb. The bones are the file's own.
+# the shearling jacket (top 12), the white suit under it, and the arm around the drink, from originals/cream-jacket.glb. The bones are the file's own.
 # Run from the repository root; writes public/village-ddalba/cream-1.js and cream-1.webp. Needs xatlas and embreex
 import json,struct,io,base64,sys,numpy as np,trimesh,xatlas,fast_simplification as fs
 from PIL import Image
@@ -58,11 +58,11 @@ exec(open('village-art/ddalba/wear/basewear.py').read().split('# --- shape tools
 p,f,nn,c,w=prim(J['meshes'][0]['primitives'][0]);u,k,ix=np.unique(p.round(5),axis=0,return_index=True,return_inverse=True);g=ix.ravel()[f];g=g[(g[:,0]!=g[:,1])&(g[:,1]!=g[:,2])&(g[:,0]!=g[:,2])];w,c=w[k],c[k];n_=norm(u,g);t=cKDTree(u)
 armpit=lambda q:np.where(q[:,1]>.70,.03-((q*[0,1,1]+np.abs(q[:,:1])*[1,0,0]-shoulder)@np.array([.779,.617,0])),1)
 pale=lambda c:np.where((c.max(1)-c.min(1)<.10*c.max(1))[:,None],c,[236,232,230])
-def suit(lo,hi):
-    q,h=cut(u+n_*.004,g,lambda q:np.minimum.reduce([q[:,1]-lo,hi-q[:,1],.235-np.abs(q[:,0])-(hi>.9)*.135*np.clip((q[:,1]-.74)/.06,0,1),armpit(q)]));q,h=tidy(q,h);lab=trimesh.graph.connected_component_labels(trimesh.Trimesh(q,h,process=False).face_adjacency,node_count=len(h));h=h[lab==np.bincount(lab).argmax()];q,h=tidy(q,h)
+def suit(lo,hi,slim=0):
+    q,h=cut(u+n_*.004,g,lambda q:np.minimum.reduce([q[:,1]-lo,hi-q[:,1],.235-np.abs(q[:,0])-slim*.135*np.clip((q[:,1]-.74)/.06,0,1),armpit(q)]));q,h=tidy(q,h);lab=trimesh.graph.connected_component_labels(trimesh.Trimesh(q,h,process=False).face_adjacency,node_count=len(h));h=h[lab==np.bincount(lab).argmax()];q,h=tidy(q,h)
     d,i=t.query(q,3);x=1/(d+1e-5);x/=x.sum(1)[:,None];mix=lambda y:(y[i]*x[...,None]).sum(1);m_=norm(q,h);l=np.array([-.25,.45,.85]);l/=L(l);return q,m_,np.array([250,246,243])*(.91+.09*np.clip(m_@l+.25,0,1))[:,None]*(mix(pale(c)).mean(1)/232).clip(.94,1.03)[:,None],h,mix(w)
-tp,tn,tc,tf,tw=suit(.70,.955);bp,bn,bc,bf,bw=suit(.468,.80);no=lambda p:np.tile([-1.,0],(len(p),1))
-OUT=dict(BaseTop=model(np.r_[JP,tp],np.r_[JN,tn],np.r_[np.full(JP.shape,255.),tc],np.r_[np.full(len(JP),150),np.full(len(tp),255)],np.r_[JF,tf+len(JP)],np.r_[uv,no(tp)],np.r_[JW,tw]),BaseBot=model(bp,bn,bc,255,bf,no(bp),bw))
+tp,tn,tc,tf,tw=suit(.70,.955,1);bp,bn,bc,bf,bw=suit(.468,.80);no=lambda p:np.tile([-1.,0],(len(p),1))
+OUT=dict(Shearling=model(np.r_[JP,tp],np.r_[JN,tn],np.r_[np.full(JP.shape,255.),tc],np.r_[np.full(len(JP),150),np.full(len(tp),255)],np.r_[JF,tf+len(JP)],np.r_[uv,no(tp)],np.r_[JW,tw]),SuitBot=model(bp,bn,bc,255,bf,no(bp),bw))
 print('jacket',len(JF),'suit',len(tf),len(bf))
 # --- the arm around the drink: the file holds a posed copy of the body, each bone's move is read off its points
 Q=J['meshes'][2]['primitives'][0]['attributes'];h=acc(Q['POSITION']).astype(float)*K;p,_,_,_,w=prim(J['meshes'][0]['primitives'][0]);bones=[i for k,i in ID.items() if k.endswith('.R') and k.split('.')[0].rstrip('0123') in('Clavicle','UpperArm','Forearm','Hand','Index','Middle','Ring','Pinky','Thumb')];Y={i:np.eye(3,4) for i in range(nb)}
@@ -78,4 +78,4 @@ for i in bones:
     k=r['names'][i]
     if k=='Forearm.R':Y[i]=Y[i]+np.outer(to,np.r_[ax,-ax@el])
     elif k not in('Clavicle.R','UpperArm.R'):Y[i]=Y[i]+np.c_[np.zeros((3,3)),to]
-s='/* The basic look: shearling jacket, white suit and the arm around the drink, from originals/cream-jacket.glb. Built by village-art/ddalba/wear/cream.py */\nObject.assign(window.MODELS,'+json.dumps(OUT)+');\nwindow.HOLD='+json.dumps({r['names'][i]:Y[i].round(5).ravel().tolist() for i in bones},separators=(',',':'))+';\n';open(V+'cream-1.js','w').write(s);print(len(s)//1024,'KB')
+s='/* Shearling jacket, white suit and the arm around the drink, from originals/cream-jacket.glb. Built by village-art/ddalba/wear/cream.py */\nObject.assign(window.MODELS,'+json.dumps(OUT)+');\nwindow.HOLD='+json.dumps({r['names'][i]:Y[i].round(5).ravel().tolist() for i in bones},separators=(',',':'))+';\n';open(V+'cream-1.js','w').write(s);print(len(s)//1024,'KB')
