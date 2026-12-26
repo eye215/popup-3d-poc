@@ -40,7 +40,7 @@ for a in g['animations']:
     MO[a['name']]=dict(t=round(float(end),4),n=m,j=list(R),q=np.stack([R[j] for j in R],1),x=list(X),m=np.stack([X[j] for j in X],1) if X else np.zeros((m,0,3)));print(a['name'],end,m,'turning',len(R),'moving',[NM[j] for j in X])
 # --- the pieces and their bones
 MOD={}
-for f in ['../village/people','../village/hair2','hair3-4','wear-10','legs-1','base-2','suit-1']:
+for f in ['../village/people','../village/hair2','hair3-4','wear-11','legs-1','base-2','suit-1']:
     s=open(V+f+'.js').read()
     for m in re.finditer(r'"?(\w+)"?\s*:\s*(?=\{"?p"?:)|MODELS\.(\w+)\s*=\s*(?=\{)',s):
         try:MOD[m[1] or m[2]]=json.JSONDecoder().raw_decode(s[m.end():])[0]
@@ -82,6 +82,13 @@ def bones(k):
         u=get(o,'u','<f4',2)[:,0] if o.get('u') else np.full(len(q),-1.);m=(ab<30)&(q[:,1]>.30)&(q[:,1]<.83)&(u<0);w[m]*=.30;w[m,ID['Pelvis']]+=.70
     if k!='BaseLegs':
         for s in('.L','.R'):w[:,ID['Foot'+s]]+=w[:,ID['Toe'+s]];w[:,ID['Toe'+s]]=0 # a shoe does not bend at the toes
+    if k in('SetPj','PjUp','PjDown','BaseTop','BaseSlv'):
+        # around the armpit the cloth gives gradually, point by point along its surface
+        f=get(o,'i','<u2',3).astype(int);_,at_=np.unique((q*4000).round().astype(int),axis=0,return_inverse=True);at_=at_.ravel();m=at_.max()+1;e=at_[f];e=np.concatenate([e[:,[0,1]],e[:,[1,2]],e[:,[2,0]]]);e=np.unique(np.sort(e[e[:,0]!=e[:,1]],1),axis=0)
+        mean=lambda i,v:(lambda a:(np.add.at(a,i,v),a)[1])(np.zeros((m,)+v.shape[1:]));c=np.maximum(mean(at_,np.ones(len(q))),1);y=mean(at_,w)/c[:,None];h=mean(at_,q)/c[:,None];a=along(np.c_[np.abs(h[:,0]),h[:,1:]])
+        free=(np.abs(h[:,0])>.12)&(h[:,1]>.60)&(h[:,1]<1.07)&(a<(.10 if k[:4]!='Base' else .22));d=np.maximum(np.bincount(e.ravel(),minlength=m),1)[:,None]
+        for _ in range(24):z=np.zeros_like(y);np.add.at(z,e[:,0],y[e[:,1]]);np.add.at(z,e[:,1],y[e[:,0]]);y=np.where(free[:,None],.4*y+.6*z/d,y)
+        w=y[at_]
     return pack(w)
 RIGID={k:'Head' if re.match('ChHair|Pin|Mask|JarLid',k) else 'Spine' if k=='JarSuit' else 'Chest' for k in MOD if re.match('ChHair|Pin|Mask|JarLid|JarSuit|Bag|Chain|Hand',k)}
 SOFT=[k for k in MOD if k in('ChBody','ChFar','ShoeCloud','ShoeBoots','BootsLow','TopHood','HoodUp','HoodDown','ArmDown','BotFrill','SetPj','PjUp','PjDown','Neck','LegBare','BaseRUp','BaseLegs','BaseTop','BaseSlv','BaseTuck','BaseBot','BareL','BareR')]
