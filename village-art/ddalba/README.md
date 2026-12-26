@@ -3,7 +3,7 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `base.html` | 바탕이 되는 온실 맵 |
-| `patch.py`, `smoothie.js` | 스무디 미션 |
+| `patch.py`, `smoothie.js` | 스무디 미션. 과일을 따는 화면의 '10초 도전'은 딸기 3개와 바나나 2개를 10초 안에 따는 것이고 숫자는 `DARE`에 있습니다. 갈기는 노란 칸(`ZONE`)에서 손을 떼면 Perfect, 아니면 Good이고 둘 다 다음으로 넘어갑니다 |
 | `patch2.py`, `dress.js` | 꾸미기 화면, 땋은 머리, 닉네임. 들어올 때마다 100가지(`dress.js`의 `WORDS`) 중 랜덤이고 직접 입력도 됩니다. 막는 말은 `RUDE`에 있습니다. |
 | `patch3.py` | 작은 광장, 색, 마블 분수, 딸바 컵 |
 | `patch4.py` | 과일 발자국, 다른 사람과 같이 보기 |
@@ -33,4 +33,4 @@
 | `wear/seat.py` | 딸기, 별, 리본이 머리에 붙게 자리와 각도 맞추기. 모양은 그대로 (`gen.py`로 머리장식을 다시 만들었을 때만 돌림) |
 | `make.py`, `kit.py` | 컵, 바나나, 눈더미 모델 만들기 |
 | `build.sh` | 전부 합쳐 `public/village-ddalba/`에 넣기 |
-| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/together.cjs`, `node tests/gift.cjs`, `node tests/opening.cjs full` (선물 링크로 비행기 탑승부터 의상 수령까지는 `gift`, 그 외 `skip`, `reduced`) (Playwright 필요) |
+| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/dare.cjs`(10초 도전과 갈기 판정), `node tests/together.cjs`, `node tests/gift.cjs`, `node tests/opening.cjs full` (선물 링크로 비행기 탑승부터 의상 수령까지는 `gift`, 그 외 `skip`, `reduced`) (Playwright 필요) |
