@@ -4,7 +4,7 @@ def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
 r('<script src="dress-12.js"></script>','<script src="dress-12.js"></script><script src="gift-1.js"></script>')
 r("function shot(c,k,l){if(","function shot(c,k,l,big){if(")
-r("N=min(176,w,h);let v=VIEW[k];","N=big||min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?1:0);let v=VIEW[k];")
+r("N=min(176,w,h);let v=VIEW[k];","N=big||min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?(k==='top'&&l.top>4&&l.top!==10||k==='bot'&&l.bot===6?.7:1):0);/* .7: cloth, no shine */let v=VIEW[k];")
 r("  const D=v[3]/2/Math.tan(.2),e=","  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=") # room for wide sleeves
 r("gl.clearColor(.992,.937,.957,1);gl.clear(","if(big)gl.clearColor(0,0,0,0);else gl.clearColor(.992,.937,.957,1);gl.clear(")
 r("const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}","gl.uniform1f(mesh.u.kit,0);if(film)return film(c);const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}\n"+"""/* a see-through square to draw into, away from the screen; the returned function copies it into a canvas */
@@ -18,7 +18,7 @@ let plain=null,paint=null;function picture(k,l,N){const c=document.createElement
   gl.uniform1f(mesh.u.kit,1);gl.bindTexture(gl.TEXTURE_2D,paint);draw(hair);draw(plain[1]);gl.uniform1f(mesh.u.me,1);wearIt({...q,hide:[0,0,0,0]});draw(plain[0]);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.uniform1f(mesh.u.kit,0);all.forEach(m=>m.k=0);return film(c)}""")
 # in the kit the light comes from the top left, like on the case, and follows the shape; faces get less of it
 r("uniform float doll,me;","uniform float doll,me,kit;")
-r("c+=G*pow(max(dot(n,normalize(vec3(-.3,.75,.6)+V)),0.),26.)","if(kit>.5){vec3 m=normalize(N);if(dot(m,V)<0.)m=-m;vec3 L=normalize(vec3(-.55,.62,.56));float a=me>.5?.5:1.,e=1.-max(dot(m,V),0.),w=smoothstep(.70,.95,lum(c));c*=mix(vec3(1),mix(mix(vec3(.70,.46,.55),vec3(.74,.60,.69),w),mix(vec3(1.17,1.13,1.11),vec3(1.0,.985,.98),w),smoothstep(mix(.22,.30,w),mix(.92,1.02,w),dot(m,L)*.5+.5)),a);c+=a*(1.-.6*w)*(vec3(1.,.94,.95)*(.15*pow(max(dot(m,normalize(L+V)),0.),9.)+.26*pow(max(dot(m,normalize(L+V)),0.),70.))+vec3(1.,.90,.94)*.42*e*e*e*smoothstep(0.,.7,dot(m,normalize(vec3(-.7,.7,.1)))));}\nc+=G*pow(max(dot(n,normalize(vec3(-.3,.75,.6)+V)),0.),26.)")
+r("c+=G*pow(max(dot(n,normalize(vec3(-.3,.75,.6)+V)),0.),26.)","if(kit>.5){vec3 m=normalize(N);if(dot(m,V)<0.)m=-m;vec3 L=normalize(vec3(-.55,.62,.56));float cl=step(kit,.9),a=me>.5?.5:1.-.42*cl,e=1.-max(dot(m,V),0.),w=smoothstep(.70,.95,lum(c));c*=mix(vec3(1),mix(mix(vec3(.70,.46,.55),vec3(.74,.60,.69),w),mix(vec3(1.17,1.13,1.11),vec3(1.0,.985,.98),w),smoothstep(mix(.22,.30,w),mix(.92,1.02,w),dot(m,L)*.5+.5)),a);c+=a*(1.-.6*w)*(1.-cl)*(vec3(1.,.94,.95)*(.15*pow(max(dot(m,normalize(L+V)),0.),9.)+.26*pow(max(dot(m,normalize(L+V)),0.),70.))+vec3(1.,.90,.94)*.42*e*e*e*smoothstep(0.,.7,dot(m,normalize(vec3(-.7,.7,.1)))));}\nc+=G*pow(max(dot(n,normalize(vec3(-.3,.75,.6)+V)),0.),26.)")
 r("const start=d=>{","const GF=window.setupGift({S,DR,TK,SM,act,picture,still});window.village.GF=GF;\nconst start=d=>{")
 r("if(!d)DR.open(true);","if(!d&&!GF.arrive())DR.open(true);")
 r("  {const x=TK.x,y=4.6,","  {GF.step(0);const x=TK.x,y=4.6,")
