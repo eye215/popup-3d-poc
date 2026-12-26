@@ -11,6 +11,7 @@
 | `patch6.py` | LANEIGE 인트로 연결. 인트로 화면은 `public/jjim/minigames/smoothie-experience/`에 있음 |
 | `patch7.py` | 소품 따로 입히기, 꾸미기 카드 그림 |
 | `patch8.py`, `wear/legs.py` | 구름 슬리퍼는 양말 없이 맨발로 신기. 다리는 `originals/basic_body.glb`에서 잘라 `legs-1.js`로 만듦 |
+| `patch9.py`, `landmark/` | 분수 위 본품 립마스크 통(`jar-1.js`)과 올리브영 차(`truck-1.js`). 모델을 고치려면 `npm pack @fontsource/jost`를 풀고 `python3 landmark/jar.py <글꼴 files 폴더>`, `python3 landmark/truck.py <글꼴 files 폴더>`. `build.sh`는 두 js를 다시 만들지 않음 |
 | `wear/` | 소품 모델을 `wear-9.js`로 만드는 스크립트 기록. `build.sh`는 `wear-9.js`를 다시 만들지 않음 |
 | `wear/braidfix.py`, `wear/cut.py`, `wear/mask.py` | 땋은 머리의 리본 밑 구멍 메우기, 안대를 원본 프릴 그대로 만들어 앞머리에 얹기 (`gen.py` 다음에 돌림) |
 | `wear/hood.py` | 별 후드는 `originals/hoodie.glb`로, 프릴 치마는 캐릭터 GLB로 만들기 (`mask.py` 다음에 돌리고, 끝나면 `chains.py`를 다시 돌림) |

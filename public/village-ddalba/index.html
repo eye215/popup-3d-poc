@@ -23,6 +23,7 @@ button[aria-expanded=true]{background:var(--berry);color:#fff}
 #joy{position:fixed;right:20px;bottom:26px;width:132px;height:132px;border-radius:50%;background:#fffafc99;border:2px solid #fffc;touch-action:none}
 #nub{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--berry);pointer-events:none}
 #me{position:fixed;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--berry);border:3px solid #fff;pointer-events:none}
+#truck{position:fixed;left:0;top:0;padding:7px 14px;border-radius:99px;background:#fffafcee;color:#7a2f50;font-weight:700;font-size:14px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px #a0406033}#truck[hidden]{display:none}
 #map{z-index:4;position:fixed;inset:0;display:grid;place-items:center;background:#5b2b4566}#map[hidden],#me[hidden]{display:none}
 #map div{background:#fffafc;border-radius:22px;padding:14px;width:min(88vw,420px);text-align:center}#map canvas{width:100%;border-radius:12px;margin-bottom:10px}#map button:not([aria-pressed=true]){background:var(--soft)}#map .go2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}#map .go2 button{padding:0 6px}#mx{width:100%}
 #msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#f3e2ee;font:400 22px/1.4 Jua,sans-serif}#msg[hidden]{display:none}
@@ -48,7 +49,7 @@ document.body.append(f);f.onload=()=>f.contentWindow?.focus()})();
 <div id="joy" aria-label="이동 조이스틱"><div id="nub"></div></div><div id="me" hidden></div>
 <div id="map" hidden><div><canvas id="mc" width="640" height="640"></canvas><p class="go2"><button id="vf" aria-pressed="false">분수 보기</button><button id="vs" aria-pressed="false">스무디샵 보기</button><button id="vt" aria-pressed="false">위에서 보기</button><button id="home">처음 위치로</button></p><button id="mx">닫기</button></div></div>
 <div id="msg">겨울 마을 준비 중…</div>
-<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-4.js"></script><script src="../village/test.js"></script><script src="mission-6.js"></script><script src="wear-9.js"></script><script src="long-1.js"></script><script src="legs-1.js"></script><script src="dress-9.js"></script><script src="../village/steps-2.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-3.js"></script>
+<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="jar-1.js"></script><script src="truck-1.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-4.js"></script><script src="../village/test.js"></script><script src="mission-6.js"></script><script src="wear-9.js"></script><script src="long-1.js"></script><script src="legs-1.js"></script><script src="dress-9.js"></script><script src="../village/steps-2.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-3.js"></script>
 <script>{
 const $=i=>document.getElementById(i),cv=$('gl'),gl=cv.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
 const fail=t=>{$('msg').style.zIndex=5;$('msg').hidden=false;$('msg').textContent=t};
@@ -94,7 +95,7 @@ vec3 Z=normalize(vec3(0,0,1)-U*U.z),X=cross(U,Z);q=cu+(U*(pp.y-.010)+X*pp.x+Z*pp
 if(arm>0.&&sd<0.&&!dn)q+=arm*(vec3(-.04,.24+.03*sin(gt*9.),.05)*cheer+vec3(0,.012*sin(ph*2.)*wa+.03*ru,.02*sw*wa));
 if(c.a>.1&&c.a<.4){float lo=clamp((1.35-p.y)/.8,0.,1.);q.x+=lo*sin(ph-.7)*.03*wa;q.z-=lo*(.05*ru+.02*wa)*(1.+.5*sin(ph*2.-.8));} // long hair trails a little
 bend(q,nn,vec3(0,.57,0),.05*wa+.13*ru-.06*cheer,0.);
-if(bow>0.){bool hair=c.a>.1&&c.a<.4||ab<1.&&p.y>1.03;float up2=hair||ab>63.?1.:leg>0.&&ab>20.?0.:smoothstep(.46,.74,p.y);if(ab>61.5&&ab<62.5)q+=vec3(0,-.13,-.05)*bow;else{if(hair)bend(q,nn,vec3(0,1.05,.12),.14*bow,0.);bend(q,nn,vec3(0,.60,.12),.56*bow*up2,0.);q.z-=.08*bow*up2;}}}else if(abs(n.w*127.)>126.5&&(n.w>0.||me>.5&&uv.x>=0.))q=vec3(sign(n.w)*.333,.732,.183);
+if(bow>0.){bool hair=c.a>.1&&c.a<.4||ab<1.&&p.y>1.03;float up2=hair||ab>63.?1.:leg>0.&&ab>20.?0.:smoothstep(.46,.74,p.y);if(ab>61.5&&ab<62.5)q+=vec3(0,-.13,-.05)*bow;else{if(hair)bend(q,nn,vec3(0,1.05,.12),.14*bow,0.);bend(q,nn,vec3(0,.60,.12),.56*bow*up2,0.);q.z-=.08*bow*up2;}}}else if(abs(n.w*127.)>126.5)q=vec3(sign(n.w)*.333,.732,.183);
 if(m[3].w<0.&&m[3].w>-.75&&n.w*127.<-69.5)q=vec3(-.16,.90,.12); // standing still: keep the spare open hand inside the wrist
 if(m[3].w<-1.02&&c.a>.5&&p.y>1.2)q=vec3(0,1.2,0); // hair without its own pins
 if(m[3].w<0.&&uv.x<0.&&abs(n.w*127.+124.)<.5)q=vec3(-.27,.80,.24); // holding a home-made drink: tuck the ready-made cup away
@@ -193,8 +194,9 @@ function rework(k,f){const m=MODELS[k],b=s=>bytes(s),P=new Float32Array(b(m.p)),
   for(let i=0;i<cut.length;i++){const q=f(P[i*3],P[i*3+1],P[i*3+2],C[i*4],C[i*4+1],C[i*4+2]);if(q===0)cut[i]=1;else if(q){const l=max(C[i*4],C[i*4+1],C[i*4+2])/255;for(let j=0;j<3;j++)C[i*4+j]=min(255,q[j]*l)}}
   const J=[];for(let i=0;i<I.length;i+=3)if(!(cut[I[i]]&&cut[I[i+1]]&&cut[I[i+2]]))J.push(I[i],I[i+1],I[i+2]);m.c=pack(C);m.i=pack(new Uint16Array(J))}
 const BUN=[0,1,2,3,4,5,6,7].map(k=>(22.5+45*k+15)*PI/180),BUTTER=[255,241,204],redd=(r,g,b)=>r>130&&r-g>70;
-for(const k of['Jar','Cream'])rework(k,(x,y,z,r,g,b)=>{const l=max(r,g,b)/255,q=255*(.72+.28*l)/l;return[q,q,q]});
-const parts=[['Tier1',0,.05],['Tier2',0,.08],['Jar',10,.3],['Lid',0,.3],['Cream',10,.5],['Flowers',0,0],['Lights',3,0],['Water_Pool',1,0],['Water_Bowl',1,0],['Water_Streams',2,0]].map(([k,mode,g,y])=>{const m=load(k,1);put(m,0,y||0,0,0,1);upload(m);return{m,mode,g,two:k==='Flowers'}});
+const parts=[['Tier1',0,.05],['Tier2',0,.08],['Jar',9,.22],['JarText',3,0],['Lid',9,.2],['Cream',9,.4],['Flowers',0,0],['Lights',3,0],['Water_Pool',1,0],['Water_Bowl',1,0],['Water_Streams',2,0]].map(([k,mode,g,y])=>{const m=load(k,1);put(m,0,y||0,0,0,1);upload(m);return{m,mode,g,two:k==='Flowers'}});
+const TK={x:-13.4,z:9.6,yaw:Math.atan2(13.4,-9.6),on:true,at:(u,v)=>({x:TK.x+cos(TK.yaw)*u+sin(TK.yaw)*v,z:TK.z-sin(TK.yaw)*u+cos(TK.yaw)*v}),tag:document.createElement('div')};TK.tag.id='truck';TK.tag.textContent='올리브영 차 왔어요';TK.tag.hidden=true;document.body.append(TK.tag);
+for(const k of['OyTruck','OyGifts']){const m=load(k,1);put(m,TK.x,0,TK.z,TK.yaw,1);upload(m);parts.push({m,mode:9,g:.16,two:true,truck:k==='OyTruck'})}
 {const buns=load('JellyBanana',8);for(let k=0;k<BUN.length;k++)put(buns,sin(BUN[k])*6.25,1.12,cos(BUN[k])*6.25,BUN[k]+.3,.62);upload(buns);parts.push({m:buns,mode:0,g:.2,two:true})} // bananas beside the strawberries
 rework('GhRoof',(x,y,z,r,g,b)=>hypot(x,z)<.95&&y>5.75&&(r-g>35||y>6.15)?0:null);
 rework('Planter',(x,y,z,r,g,b)=>y<.62&&r>200&&r-g<75&&b>150&&(y>.44||y<.12)?BUTTER:null);
@@ -233,7 +235,8 @@ const guests=SHOP.cust.map(([u,v,a],i)=>{const[x,z]=toWorld(u,v);return{x,z,a:sh
 const bench=load('Bench',8),lamp=load('Lamp',24),lampLit=load('LampLight',24),benches=[],lamps=[];
 for(let k=0;k<8;k++){const a=(k+.5)*PI/4,x=sin(a)*13.3,z=cos(a)*13.3;if(!inShop(x,z,1.6)&&k!==3)benches.push({x,z,yaw:a+PI})}
 for(let k=0;k<12;k++){const q=(k+.5)*PI/6,x=sin(q)*18.4,z=cos(q)*18.4;if(!inShop(x,z,1.3))lamps.push({x,z,yaw:q+PI})}for(const z of[24.5,30.5])for(const m of[-1,1])lamps.push({x:m*4.1,z,yaw:-m*PI/2});
-const posts=[...lamps.map(l=>({...l,r:.3})),...benches.flatMap(b=>[-.75,0,.75].map(d=>({x:b.x+cos(b.yaw)*d,z:b.z-sin(b.yaw)*d,r:.5})))];
+for(const l of[benches,lamps])for(let i=l.length;i--;)if(hypot(l[i].x-TK.x,l[i].z-TK.z)<5.2)l.splice(i,1);
+const posts=[...[-2.5,-1.25,0,1.25,2.5].map(u=>({...TK.at(u,0),r:1.35})),...[[-3.1,2.2,.5],[-2.1,2.75,.6],[-1,2.35,.6],[-1.55,3.55,.4],[-2.9,3.35,.4],[.55,2.75,.45],[1.05,3.75,.35],[1.5,2.35,.55],[2.55,2.6,.6],[1.85,3.4,.5],[3.35,3.3,.4]].map(([u,v,r])=>({...TK.at(u,v),r})),...lamps.map(l=>({...l,r:.3})),...benches.flatMap(b=>[-.75,0,.75].map(d=>({x:b.x+cos(b.yaw)*d,z:b.z-sin(b.yaw)*d,r:.5})))];
 
 /* ---- placement ---- */
 const trees=[],mounds=[];
@@ -294,7 +297,7 @@ if(SM.on||DR.on)x=y=0;if(!DR.on){const go=SM.auto(x,y);if(go!==null){const q=S.r
   if(O.gather)for(const b of bots){ // everyone strolls inside one circle
     const dx=b.tx-b.x,dz=b.tz-b.z,d=hypot(dx,dz);if(b.go&&d>.3){b.a+=wrap(Math.atan2(dx,dz)-b.a)*min(1,dt*6);b.x+=sin(b.a)*b.v*dt;b.z+=cos(b.a)*b.v*dt;b.w+=b.v*dt*3;pose(b,1,dt);b.t-=dt;if(b.t<-6)b.go=false}
     else{pose(b,0,dt);b.go=false;b.t-=dt;if(!b.g&&rnd()<dt*.12)act(b,1+(rnd()*3|0));if(b.t<0){spot(b);b.go=true;b.t=2+rnd()*4}}}
-  else for(const b of bots){b.t-=dt;if(b.t<0){b.t=3+rnd()*7;b.go=rnd()>.25;b.a+=(rnd()-.5)*2}if(b.go){const ax=b.x+sin(b.a)*1.5,az=b.z+cos(b.a)*1.5;if(sdf(ax,az)>-.6||hypot(ax,az)<8.5||inShop(ax,az,.5)||posts.some(p=>abs(p.x-ax)<1&&abs(p.z-az)<1&&hypot(p.x-b.x,p.z-b.z)>hypot(p.x-ax,p.z-az)))b.a+=dt*3.5;else{b.x+=sin(b.a)*b.v*dt;b.z+=cos(b.a)*b.v*dt}b.w+=b.v*dt*3;pose(b,1,dt)}else{pose(b,0,dt);if(!b.g&&rnd()<dt*.12)act(b,1+(rnd()*3|0))}}
+  else for(const b of bots){b.t-=dt;if(b.t<0){b.t=3+rnd()*7;b.go=rnd()>.25;b.a+=(rnd()-.5)*2}if(b.go){const ax=b.x+sin(b.a)*1.5,az=b.z+cos(b.a)*1.5;if(sdf(ax,az)>-.6||hypot(ax,az)<8.5||inShop(ax,az,.5)||posts.some(p=>hypot(p.x-ax,p.z-az)<max(1.2,p.r+.6)&&hypot(p.x-b.x,p.z-b.z)>hypot(p.x-ax,p.z-az)))b.a+=dt*3.5;else{b.x+=sin(b.a)*b.v*dt;b.z+=cos(b.a)*b.v*dt}b.w+=b.v*dt*3;pose(b,1,dt)}else{pose(b,0,dt);if(!b.g&&rnd()<dt*.12)act(b,1+(rnd()*3|0))}}
   for(const g of guests){pose(g,0,dt);if(!g.g&&rnd()<dt*.06)act(g,1+(rnd()*3|0))}
   if(S.view==='fountain'&&!still&&S.time-lastDrag>2)S.orb+=dt*.12;WE.step(dt);FP.step(dt,S,SM.held,SM.on||SM.fp>.3,WE.list)}
 
@@ -343,6 +346,8 @@ function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0
   const qx=hypot(1,1/k[0]),qy=hypot(1,1/k[1]);shown=(x,z)=>{if(top||!O.cull)return true;for(const[y,r]of[[.5,.65],[1.3,.7]]){const f=i=>vp[i]*x+vp[4+i]*y+vp[8+i]*z+vp[12+i],cw=f(3);if(cw>-r&&abs(f(0))<cw+r*qx&&abs(f(1))<cw+r*qy)return true}return false};
   const blocks=(q,r)=>{if(S.view!=='walk'||top)return false;const dx=t[0]-e[0],dz=t[2]-e[2],l=dx*dx+dz*dz||1,k=clamp(((q.x-e[0])*dx+(q.z-e[2])*dz)/l,0,1);return hypot(q.x-e[0]-dx*k,q.z-e[2]-dz*k)<r}; // nothing big may stand between the camera and the player
   for(const q of trees)if(seen(q.x,q.z,4)&&!blocks(q,2.3*q.s)){put(!top&&!top&&hypot(q.x-e[0],q.z-e[2])<19?tree:far,q.x,0,q.z,q.y,q.s);shade(q.x,q.z,2.2*q.s)}
+  TK.on=![-2,0,2].some(u=>blocks(TK.at(u,0),1.5));for(const u of[-2,0,2]){const q=TK.at(u,0);shade(q.x,q.z,3.1)}
+  {const x=TK.x,y=4.6,z=TK.z,cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],cx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/cw,cy=(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/cw,show=TK.on&&!top&&S.view==='walk'&&!DR.on&&!SM.on&&cw>1&&abs(cx)<.95&&abs(cy)<.95&&hypot(S.x-x,S.z-z)<14;TK.tag.hidden=!show;if(show)TK.tag.style.transform=`translate(-50%,-50%) translate(${(cx+1)*50}vw,${(1-cy)*innerHeight/2}px)`}
   for(const b of benches)if(seen(b.x,b.z,2)){put(bench,b.x,0,b.z,b.yaw,1.1);shade(b.x,b.z,1.5)}
   for(const l of lamps)if(seen(l.x,l.z,3)&&!blocks(l,.75)){put(lamp,l.x,0,l.z,l.yaw,1.1);put(lampLit,l.x,0,l.z,l.yaw,1.1);shade(l.x,l.z,.8)}
   M.near=M.far=0;nearD=O.lod?O.lodD:1e9;if(bots.length>=O.near){const q=[];for(const b of bots)if(shown(b.x,b.z))q.push(hypot(b.x-e[0],b.z-e[2]));if(q.length>=O.near){q.sort((a,b)=>a-b);nearD=min(nearD,q[O.near-1])}}
@@ -355,7 +360,7 @@ function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0
   const partsOf=glass=>{for(const p of shopParts)if((p.mode===4)===glass&&!(p.roof&&noRoof)){gl.uniform1i(mesh.u.mode,p.mode);gl.uniform1f(mesh.u.gloss,p.g);if(p.two)gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);draw(p.m)}gl.enable(gl.CULL_FACE)};
   gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(.925,.875,.95,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   use(mesh,vp,e,fog);gl.enable(gl.CULL_FACE);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);if(shopOn)partsOf(false);
-  for(const p of parts){gl.uniform1i(mesh.u.mode,p.mode);gl.uniform1f(mesh.u.gloss,p.g);if(p.two)gl.disable(gl.CULL_FACE);draw(p.m);if(p.two)gl.enable(gl.CULL_FACE)}
+  for(const p of parts){if(p.truck&&!TK.on)continue;gl.uniform1i(mesh.u.mode,p.mode);gl.uniform1f(mesh.u.gloss,p.g);if(p.two)gl.disable(gl.CULL_FACE);draw(p.m);if(p.two)gl.enable(gl.CULL_FACE)}
   SM.opaque();gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.12);[tree,far,mound,bench,lamp].forEach(draw);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.disable(gl.CULL_FACE);gl.uniform1f(mesh.u.me,0);for(const m of folk)if(m!==chMe)draw(m);wears.forEach(draw);
   gl.uniform1f(mesh.u.me,1);wearIt(DR.paint());draw(chMe);draw(myArm);draw(myNeck);if(myLeg.k){gl.uniform4f(mesh.u.mHide,0,0,0,0);draw(myLeg)}drawPals();drawArms();gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.enable(gl.CULL_FACE);gl.uniform1i(mesh.u.mode,3);draw(lampLit);gl.disable(gl.CULL_FACE);
   gl.bindVertexArray(none);use(ground,vp,e,fog);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
