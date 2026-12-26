@@ -25,6 +25,6 @@ r("  dotAt(S.x,S.z,13,'#fff');dotAt(S.x,S.z,9,'#a83f6c')}","  for(const o of WE.
 r("+(S.n+1)+'명'","+(WE.count?'접속 '+(WE.count+1):S.n+1)+'명'")
 r("const DR=window.setupDress({S,view,still});","""const DR=window.setupDress({S,view,still});
 const FP=window.setupSteps({gl,prog,level,still}); // glass fruit footprints, on once a smoothie is finished
-const WE=window.setupTogether({S,FP,act,pose,look:DR.pack,clean:DR.clean,away:()=>DR.on,map:'ddalba'}); // other people who have this map open right now""")
+const WE=window.setupTogether({S,FP,act,pose,look:DR.pack,clean:DR.clean,away:()=>DR.on,busy:()=>SM.doing(),map:'ddalba'}); // other people who have this map open right now""")
 r("window.village={","window.village={FP,WE,")
 open(d+'/index.html','w').write(s)
