@@ -3,6 +3,7 @@
 <meta name="claude:search" content="A walkable 3D winter village map with a playable smoothie game in it: walk into the greenhouse, pick strawberries and bananas, blend them with milk at the counter, pour a three-colour marble smoothie, pipe cream on top with a finger and carry the cup around. On-screen joystick or WASD, pastel pink look. A mobile 3D world prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<meta property="og:title" content="LANEIGE 딸바 빌리지"><meta property="og:description" content="딸기 바나나 스무디를 만들고 친구에게 의상세트를 선물해요"><meta property="og:image" content="https://eye215.github.io/popup-3d-poc/village-ddalba/kit/share-1.jpg">
 <style>
 :root{color-scheme:light;--ink:#5b2b45;--berry:#a83f6c;--soft:#f9dfe9;--card:#fffafcee}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -49,7 +50,7 @@ document.body.append(f);f.onload=()=>f.contentWindow?.focus()})();
 <div id="joy" aria-label="이동 조이스틱"><div id="nub"></div></div><div id="me" hidden></div>
 <div id="map" hidden><div><canvas id="mc" width="640" height="640"></canvas><p class="go2"><button id="vf" aria-pressed="false">분수 보기</button><button id="vs" aria-pressed="false">스무디샵 보기</button><button id="vt" aria-pressed="false">위에서 보기</button><button id="home">처음 위치로</button></p><button id="mx">닫기</button></div></div>
 <div id="msg">겨울 마을 준비 중…</div>
-<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="jar-1.js"></script><script src="truck-1.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-4.js"></script><script src="../village/test.js"></script><script src="mission-6.js"></script><script src="wear-9.js"></script><script src="legs-1.js"></script><script src="dress-9.js"></script><script src="../village/steps-2.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-3.js"></script>
+<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="jar-1.js"></script><script src="truck-1.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-4.js"></script><script src="../village/test.js"></script><script src="mission-6.js"></script><script src="wear-9.js"></script><script src="legs-1.js"></script><script src="dress-10.js"></script><script src="gift-1.js"></script><script src="../village/steps-2.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-3.js"></script>
 <script>{
 const $=i=>document.getElementById(i),cv=$('gl'),gl=cv.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
 const fail=t=>{$('msg').style.zIndex=5;$('msg').hidden=false;$('msg').textContent=t};
@@ -95,11 +96,11 @@ vec3 Z=normalize(vec3(0,0,1)-U*U.z),X=cross(U,Z);q=cu+(U*(pp.y-.010)+X*pp.x+Z*pp
 if(arm>0.&&sd<0.&&!dn)q+=arm*(vec3(-.04,.24+.03*sin(gt*9.),.05)*cheer+vec3(0,.012*sin(ph*2.)*wa+.03*ru,.02*sw*wa));
 if(c.a>.1&&c.a<.4){float lo=clamp((1.35-p.y)/.8,0.,1.);q.x+=lo*sin(ph-.7)*.03*wa;q.z-=lo*(.05*ru+.02*wa)*(1.+.5*sin(ph*2.-.8));} // long hair trails a little
 bend(q,nn,vec3(0,.57,0),.05*wa+.13*ru-.06*cheer,0.);
-if(bow>0.){bool hair=c.a>.1&&c.a<.4||ab<1.&&p.y>1.03;float up2=hair||ab>63.?1.:leg>0.&&ab>20.?0.:smoothstep(.46,.74,p.y);if(ab>61.5&&ab<62.5)q+=vec3(0,-.13,-.05)*bow;else{if(hair)bend(q,nn,vec3(0,1.05,.12),.14*bow,0.);bend(q,nn,vec3(0,.60,.12),.56*bow*up2,0.);q.z-=.08*bow*up2;}}}else if(n.w*127.>126.5)q=vec3(.333,.732,.183);
+if(bow>0.){bool hair=c.a>.1&&c.a<.4||ab<1.&&p.y>1.03;float up2=hair||ab>63.?1.:leg>0.&&ab>20.?0.:smoothstep(.46,.74,p.y);if(ab>61.5&&ab<62.5)q+=vec3(0,-.13,-.05)*bow;else{if(hair)bend(q,nn,vec3(0,1.05,.12),.14*bow,0.);bend(q,nn,vec3(0,.60,.12),.56*bow*up2,0.);q.z-=.08*bow*up2;}}}else if(abs(n.w)*127.>126.5)q=vec3(sign(n.w)*.333,.732,.183);
 if(m[3].w<0.&&m[3].w>-.75&&n.w*127.<-69.5)q=vec3(-.16,.90,.12); // standing still: keep the spare open hand inside the wrist
 if(m[3].w<-1.02&&c.a>.5&&p.y>1.2)q=vec3(0,1.2,0); // hair without its own pins
 if(m[3].w<0.&&uv.x<0.&&abs(n.w*127.+124.)<.5)q=vec3(-.27,.80,.24); // holding a home-made drink: tuck the ready-made cup away
-W=(m*vec4(q,1)).xyz;N=mat3(m)*nn;vec3 hc=c.rgb;if(m[3].w<-1.1&&c.a<.4)hc=mix(hc,max(hc,vec3(.44,.42,.42)),1.-smoothstep(.16,.26,distance(p,vec3(.30,1.56,.30)))); // and so does the pin's
+W=(m*vec4(q,1)).xyz;N=mat3(m)*nn;vec3 hc=c.rgb;if(m[3].w<-1.1&&c.a<.4)hc=mix(hc,max(hc,vec3(.565,.545,.545)),1.-smoothstep(.20,.33,distance(p,vec3(.30,1.54,.30)))); // and so does the pin's
 C=c.a<.1?c.rgb*t.rgb:c.a<.4?mix(pow(t.rgb,vec3(1.+4.2*max(0.,1.-2.*dot(hc,vec3(.55,.25,.2)))))*mix(1.,2.*dot(hc,vec3(.55,.25,.2)),.6),t.rgb*2.*hc,smoothstep(.3,.42,t.r-t.g)):c.rgb; // hair: tint times baked light; only strong pink keeps the pink ombre hue
 gl_Position=vp*vec4(W,1);}`,
 `in vec3 W,N,C;in vec2 T;in vec3 E;in float G,H;in vec4 B;uniform float doll,me;uniform vec3 mSkin,mEye,mTop,mTink,mSkirt,mSink,mAcc,mShoe,mBag,mCup;uniform vec2 mPat;uniform vec4 mHide;out vec4 o;uniform float time;uniform int mode;uniform float gloss,mixk,spin;uniform sampler2D tex;${FOG}
@@ -299,7 +300,7 @@ if(SM.on||DR.on)x=y=0;if(!DR.on){const go=SM.auto(x,y);if(go!==null){const q=S.r
     else{pose(b,0,dt);b.go=false;b.t-=dt;if(!b.g&&rnd()<dt*.12)act(b,1+(rnd()*3|0));if(b.t<0){spot(b);b.go=true;b.t=2+rnd()*4}}}
   else for(const b of bots){b.t-=dt;if(b.t<0){b.t=3+rnd()*7;b.go=rnd()>.25;b.a+=(rnd()-.5)*2}if(b.go){const ax=b.x+sin(b.a)*1.5,az=b.z+cos(b.a)*1.5;if(sdf(ax,az)>-.6||hypot(ax,az)<8.5||inShop(ax,az,.5)||posts.some(p=>hypot(p.x-ax,p.z-az)<max(1.2,p.r+.6)&&hypot(p.x-b.x,p.z-b.z)>hypot(p.x-ax,p.z-az)))b.a+=dt*3.5;else{b.x+=sin(b.a)*b.v*dt;b.z+=cos(b.a)*b.v*dt}b.w+=b.v*dt*3;pose(b,1,dt)}else{pose(b,0,dt);if(!b.g&&rnd()<dt*.12)act(b,1+(rnd()*3|0))}}
   for(const g of guests){pose(g,0,dt);if(!g.g&&rnd()<dt*.06)act(g,1+(rnd()*3|0))}
-  if(S.view==='fountain'&&!still&&S.time-lastDrag>2)S.orb+=dt*.12;WE.step(dt);FP.step(dt,S,SM.held,SM.on||SM.fp>.3,WE.list)}
+  if(S.view==='fountain'&&!still&&S.time-lastDrag>2)S.orb+=dt*.12;WE.step(dt);GF.step(dt);FP.step(dt,S,SM.held,SM.on||SM.fp>.3,WE.list)}
 
 /* ---- drawing ---- */
 let w=1,h=1,tris=0;function size(){const r=min(devicePixelRatio||1,S.hi?2.5:O.pr)*O.scale;w=cv.width=max(1,Math.round(innerWidth*r));h=cv.height=max(1,Math.round(innerHeight*r))}addEventListener('resize',size);size();
@@ -316,15 +317,24 @@ function wear(o,l,b,hh,y,yaw,t,wk,busy){if(l.hair<2)hh.d[hh.k*20-5]=-1.25;else i
 const down=!l.hand&&!busy;if(l.hand!==1||busy)b.d[b.k*20-5]=down?-.5:-1;if(down){const a=b===chMe?myArm:palArm;if(a===palArm)armLook[a.k]=l;put(a,o.x,y,o.z,yaw,1,t);limbs(a,o,wk,1)}putLegs(o,l,b===chMe,y,yaw,t,wk);if(l.top===6){const a=b===chMe?myNeck:palNeck;if(a===palNeck)neckLook[a.k]=l;put(a,o.x,y,o.z,yaw,1,t);limbs(a,o,wk)}for(const k of ['top','arm','bot','head','bag','chain','shoe','hand']){const n=k==='arm'&&busy&&l.top>4?armUp(l):wearOf(k,l);if(!n||k==='hand'&&busy)continue;const m=WEAR[n],dz=k==='bag'?BAGZ[n][outfit(l)]:0;put(m,o.x+Math.sin(yaw)*dz,y,o.z+Math.cos(yaw)*dz,yaw,1,t,k==='chain'?[1,1,1]:DR.tint(k==='arm'?'top':k,l));limbs(m,o,wk,n.endsWith('Down'))}}
 /* a small picture of one item for its card, drawn in the corner of the screen just before the real frame covers it */
 const VIEW={hair:[0,1.20,0,1.42],top:[0,.89,.1,.82],bot:[0,.63,.15,.80],bag:[.155,.67,.5,.36],shoe:[0,.20,.15,.66],hand:[-.21,.90,.35,.42]},boxes={PinStar0:[.41,1.52,.3,.42],PinStar1:[.38,1.49,.3,.42],PinStar2:[.27,1.53,.3,.38],SetPj:[0,.63,.15,1.12]};
-function shot(c,k,l){if(k==='bot'&&l.bot===7)k='top'; // the set has one picture
-const n=wearOf(k==='hair'?'head':k,l),own=k==='hair'||!n,N=min(176,w,h);let v=VIEW[k];
+function shot(c,k,l,big){if(k==='bot'&&l.bot===7)k='top'; // the set has one picture
+const n=wearOf(k==='hair'?'head':k,l),own=k==='hair'||!n,N=big||min(176,w,h),film=big&&reel(N);let v=VIEW[k];
   if(!own)v=boxes[n]||(boxes[n]=(()=>{const p=new Float32Array(bytes(MODELS[n].p)),a=[9,9,9],b=[-9,-9,-9];p.forEach((q,i)=>{a[i%3]=min(a[i%3],q);b[i%3]=max(b[i%3],q)});return[...a.map((q,i)=>(q+b[i])/2),max(b[0]-a[0],b[1]-a[1])*1.16]})());
-  const D=v[3]/2/Math.tan(.2),e=[v[0]+D*.10,v[1]+D*.16,v[2]+D],vp=mul(persp(.4,1,D*.2,D*3),look(e,v.slice(0,3),[0,1,0])),q=DR.paint(l),at={x:0,z:0};
-  gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,N,N);gl.scissor(0,0,N,N);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(.992,.937,.957,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=[v[0]+D*.10,v[1]+D*.16,v[2]+D],vp=mul(persp(.4,1,D*.2,D*3),look(e,v.slice(0,3),[0,1,0])),q=DR.paint(l),at={x:0,z:0};
+  gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,N,N);gl.scissor(0,0,N,N);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);if(big)gl.clearColor(0,0,0,0);else gl.clearColor(.992,.937,.957,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   use(mesh,vp,e,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);gl.disable(gl.CULL_FACE);
   const one=(m,t)=>{m.k=0;put(m,0,0,0,0,1,0,t);limbs(m,at,0);if(k==='hair'&&l.hair<2&&m!==chMe)m.d[15]=-1.25;upload(m);draw(m);m.k=0};
   if(!own){one(WEAR[n],DR.tint(k,l));if(k==='top')one(WEAR[l.top===6?'PjDown':armUp(l)],DR.tint(k,l))}else{q.hide=[0,0,{hair:5,top:1,bot:9,shoe:2,bag:3,hand:4}[k],0];wearIt(q);gl.uniform1f(mesh.u.me,1);one(chMe,[1,1,1]);gl.uniform1f(mesh.u.me,0);if(k==='hair')one([chLong,chHair,chBraid][l.hair],DR.hue(l))}
-  gl.uniform1f(mesh.u.doll,0);gl.disable(gl.SCISSOR_TEST);const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}
+  gl.uniform1f(mesh.u.doll,0);gl.disable(gl.SCISSOR_TEST);if(film)return film(c);const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}
+/* a see-through square to draw into, away from the screen; the returned function copies it into a canvas */
+function reel(N){const f=[gl.createFramebuffer(),gl.createFramebuffer()],b=[0,1,2].map(()=>gl.createRenderbuffer()),n=min(4,gl.getParameter(gl.MAX_SAMPLES)),R=gl.RENDERBUFFER,F=gl.FRAMEBUFFER;[gl.RGBA8,gl.DEPTH_COMPONENT24,gl.RGBA8].forEach((t,i)=>{gl.bindRenderbuffer(R,b[i]);gl.renderbufferStorageMultisample(R,i<2?n:0,t,N,N);gl.bindFramebuffer(F,f[i>>1]);gl.framebufferRenderbuffer(F,i===1?gl.DEPTH_ATTACHMENT:gl.COLOR_ATTACHMENT0,R,b[i])});gl.bindFramebuffer(F,f[0]);
+return c=>{gl.bindFramebuffer(gl.READ_FRAMEBUFFER,f[0]);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,f[1]);gl.blitFramebuffer(0,0,N,N,0,0,N,N,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(F,f[1]);const d=new Uint8Array(N*N*4);gl.readPixels(0,0,N,N,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.bindFramebuffer(F,null);f.forEach(x=>gl.deleteFramebuffer(x));b.forEach(x=>gl.deleteRenderbuffer(x));
+  c.width=c.height=N;const g=c.getContext('2d'),q=g.createImageData(N,N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=((N-1-y)*N+x)*4,j=(y*N+x)*4,a=d[i+3];if(a){for(let k=0;k<3;k++)q.data[j+k]=min(255,d[i+k]*255/a);q.data[j+3]=a}}g.putImageData(q,0,0);return c}}
+/* one thing of look l, or for 'doll' the chosen hair on the plain body (kit/base-2), for the gift kit */
+let plain=null,paint=null;function picture(k,l,N){const c=document.createElement('canvas');if(k!=='doll')return shot(c,k,l,N);if(!plain){plain=[load('BaseSkin',1),load('BaseWear',1)];paint=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,paint);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,MODELS.BasePaint);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}const film=reel(N),hair=[chLong,chHair,chBraid][l.hair],all=[hair,...plain],o={x:0,z:0},q=DR.paint(l);
+  all.forEach((m,i)=>{m.k=0;put(m,0,0,0,0,1,0,i===0?DR.hue(l):undefined);limbs(m,o,0)});hair.d[15]=l.hair<2?-1.25:-1.05;all.forEach(upload);const D=1.16/Math.tan(.13),e=[0,1.35,D],vp=mul(persp(.26,1,D*.5,D*2),look(e,[0,1.0,0],[0,1,0]));
+  gl.viewport(0,0,N,N);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);use(mesh,vp,e,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);gl.disable(gl.CULL_FACE);
+  gl.bindTexture(gl.TEXTURE_2D,paint);draw(hair);draw(plain[1]);gl.uniform1f(mesh.u.me,1);wearIt({...q,hide:[0,0,0,0]});draw(plain[0]);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);all.forEach(m=>m.k=0);return film(c)}
 function pal(o,e){const far=S.view==='top'||hypot(o.x-e[0],o.z-e[2])>30?1:0,b=pals[far],l=o.look,am=o.m||0,hop=o.g===2?abs(sin((o.gt||0)*7))*.16*(o.gk||0):0,y=level(o.x,o.z)+abs(cos(o.walk))*.05*am+hop,t=sin(o.walk)*.035*min(am,1);
   palLook[far][b.k]=l;put(b,o.x,y,o.z,o.face,1,t);limbs(b,o,o.walk);const h=(far?[chLongFar,chHairFar,chLongFar]:[chLong,chHair,chBraid])[l.hair];put(h,o.x,y,o.z,o.face,1,t,DR.hue(l));limbs(h,o,o.walk);if(!far)wear(o,l,b,h,y,o.face,t,o.walk,false);else{putLegs(o,l,false,y,o.face,t,o.walk);if(l.shoe===1){const m=WEAR.ShoeCloud;put(m,o.x,y,o.z,o.face,1,t,DR.tint('shoe',l));limbs(m,o,o.walk)}if(l.hand!==1)b.d[b.k*20-5]=-1;for(const k of ['top','arm','bot']){const n=k==='arm'&&l.top>4?armUp(l):wearOf(k,l);if(n){const m=WEAR[n];put(m,o.x,y,o.z,o.face,1,t,DR.tint(k==='arm'?'top':k,l));limbs(m,o,o.walk,n.endsWith('Down'))}}}}
 const wearIt=q=>{const V=(k,v)=>gl.uniform3fv(mesh.u[k],v);V('mSkin',q.skin);V('mEye',q.eye);V('mTop',q.top);V('mTink',q.tink);V('mSkirt',q.skirt);V('mSink',q.sink);V('mAcc',q.acc);V('mShoe',q.shoe);V('mBag',q.bag);V('mCup',q.cup);gl.uniform4fv(mesh.u.mHide,q.hide);gl.uniform2fv(mesh.u.mPat,q.pat)};
@@ -347,7 +357,7 @@ function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0
   const blocks=(q,r)=>{if(S.view!=='walk'||top)return false;const dx=t[0]-e[0],dz=t[2]-e[2],l=dx*dx+dz*dz||1,k=clamp(((q.x-e[0])*dx+(q.z-e[2])*dz)/l,0,1);return hypot(q.x-e[0]-dx*k,q.z-e[2]-dz*k)<r}; // nothing big may stand between the camera and the player
   for(const q of trees)if(seen(q.x,q.z,4)&&!blocks(q,2.3*q.s)){put(!top&&!top&&hypot(q.x-e[0],q.z-e[2])<19?tree:far,q.x,0,q.z,q.y,q.s);shade(q.x,q.z,2.2*q.s)}
   TK.on=![-2,0,2].some(u=>blocks(TK.at(u,0),1.5));for(const u of[-2,0,2]){const q=TK.at(u,0);shade(q.x,q.z,3.1)}
-  {const x=TK.x,y=4.6,z=TK.z,cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],cx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/cw,cy=(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/cw,show=TK.on&&!top&&S.view==='walk'&&!DR.on&&!SM.on&&cw>1&&abs(cx)<.95&&abs(cy)<.95&&hypot(S.x-x,S.z-z)<14;TK.tag.hidden=!show;if(show)TK.tag.style.transform=`translate(-50%,-50%) translate(${(cx+1)*50}vw,${(1-cy)*innerHeight/2}px)`}
+  {GF.step(0);const x=TK.x,y=4.6,z=TK.z,cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],cx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/cw,cy=(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/cw,show=TK.on&&!top&&S.view==='walk'&&!DR.on&&!SM.on&&cw>1&&abs(cx)<.95&&abs(cy)<.95&&hypot(S.x-x,S.z-z)<14;TK.tag.hidden=!show;if(show)TK.tag.style.transform=`translate(-50%,-50%) translate(${(cx+1)*50}vw,${(1-cy)*innerHeight/2}px)`}
   for(const b of benches)if(seen(b.x,b.z,2)){put(bench,b.x,0,b.z,b.yaw,1.1);shade(b.x,b.z,1.5)}
   for(const l of lamps)if(seen(l.x,l.z,3)&&!blocks(l,.75)){put(lamp,l.x,0,l.z,l.yaw,1.1);put(lampLit,l.x,0,l.z,l.yaw,1.1);shade(l.x,l.z,.8)}
   M.near=M.far=0;nearD=O.lod?O.lodD:1e9;if(bots.length>=O.near){const q=[];for(const b of bots)if(shown(b.x,b.z))q.push(hypot(b.x-e[0],b.z-e[2]));if(q.length>=O.near){q.sort((a,b)=>a-b);nearD=min(nearD,q[O.near-1])}}
@@ -380,6 +390,7 @@ const DR=window.setupDress({S,view,still});DR.shot=shot;
 const FP=window.setupSteps({gl,prog,level,still}); // glass fruit footprints, on once a smoothie is finished
 const WE=window.setupTogether({S,FP,act,pose,look:DR.pack,clean:DR.clean,away:()=>DR.on,map:'ddalba3'}); // other people who have this map open right now
 window.village={FP,WE,bots,sdf,SM,DR,S,O,M,step,render,view,crowd,gather,size,st,gl,joy};
-const start=d=>{if(d&&Number.isFinite(d.x)){Object.assign(S,{x:d.x,z:d.z,face:d.face,yaw:d.yaw,pitch:d.pitch,dist:d.dist})}crowd(d?.n||0);$('msg').hidden=true;if(!d)DR.open(true);requestAnimationFrame(loop);window.setupTest?.(window.village)};
+const GF=window.setupGift({S,DR,TK,SM,act,picture,still});window.village.GF=GF;
+const start=d=>{if(d&&Number.isFinite(d.x)){Object.assign(S,{x:d.x,z:d.z,face:d.face,yaw:d.yaw,pitch:d.pitch,dist:d.dist})}crowd(d?.n||0);$('msg').hidden=true;if(!d&&!GF.arrive())DR.open(true);requestAnimationFrame(loop);window.setupTest?.(window.village)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({x:S.x,z:S.z,face:S.face,yaw:S.yaw,pitch:S.pitch,dist:S.dist,n:S.n}));if(hot?.ready)hot.ready(start);else start(hot?.data);
 }}</script></body></html>

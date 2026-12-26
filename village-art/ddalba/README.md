@@ -12,6 +12,7 @@
 | `patch7.py` | 소품 따로 입히기, 꾸미기 카드 그림 |
 | `patch8.py`, `wear/legs.py` | 구름 슬리퍼는 양말 없이 맨발로 신기. 다리는 `originals/basic_body.glb`에서 잘라 `legs-1.js`로 만듦 |
 | `patch9.py`, `landmark/` | 분수 위 본품 립마스크 통(`jar-1.js`)과 올리브영 차(`truck-1.js`). 모델을 고치려면 `npm pack @fontsource/jost`를 풀고 `python3 landmark/jar.py <글꼴 files 폴더>`, `python3 landmark/truck.py <글꼴 files 폴더>`. `build.sh`는 두 js를 다시 만들지 않음 |
+| `patch10.py`, `gift.js`, `kit/` | 올리브영 차 앞 버튼, 의상세트 선물하기, 키트 그림(`gift-1.js`, `kit/`). 쿠폰 링크와 카카오 JavaScript 키는 `gift.js` 맨 위 `LINKS`에 적음. `kit/case.py`는 케이스 그림을 비우고, `kit/jar.py`는 립마스크 그림(블렌더), `kit/base.py`는 키트 인형을 만듦 |
 | `wear/` | 소품 모델을 `wear-9.js`로 만드는 스크립트 기록. `build.sh`는 `wear-9.js`를 다시 만들지 않음 |
 | `wear/braidfix.py`, `wear/cut.py`, `wear/mask.py` | 땋은 머리의 리본 밑 구멍 메우기, 안대를 원본 프릴 그대로 만들어 앞머리에 얹기 (`gen.py` 다음에 돌림) |
 | `wear/hood.py` | 별 후드는 `originals/hoodie.glb`로, 프릴 치마는 캐릭터 GLB로 만들기 (`mask.py` 다음에 돌리고, 끝나면 `chains.py`를 다시 돌림) |
@@ -22,4 +23,4 @@
 | `wear/seat.py` | 딸기, 별, 리본이 머리에 붙게 자리와 각도 맞추기. 모양은 그대로 (`gen.py`로 머리장식을 다시 만들었을 때만 돌림) |
 | `make.py`, `kit.py` | 컵, 바나나, 눈더미 모델 만들기 |
 | `build.sh` | 전부 합쳐 `public/village-ddalba/`에 넣기 |
-| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/together.cjs`, `node tests/opening.cjs full` (또는 `skip`, `reduced`) (Playwright 필요) |
+| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/together.cjs`, `node tests/gift.cjs`, `node tests/opening.cjs full` (또는 `skip`, `reduced`) (Playwright 필요) |

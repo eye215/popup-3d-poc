@@ -1,0 +1,68 @@
+/* The Olive Young truck: three buttons when you walk up to it, dressing a character for a friend, the picture of the finished kit,
+   sending it, and putting the kit on when a friend opens the link. A kit is only a short code of numbers in the link; nothing is stored. */
+window.setupGift=({S,DR,TK,SM,act,picture,still})=>{
+/* ---- settings ---- */
+const LINKS={coupon:'https://www.oliveyoung.co.kr/',kakao:''}; // coupon: where 쿠폰 받기 goes. kakao: the JavaScript key (a public one) of a Kakao app that allows this address
+const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e},$=i=>document.getElementById(i);
+const css=el('style');css.textContent=`
+#near{position:fixed;left:14px;right:14px;top:84px;margin:auto;width:min(360px,calc(100vw - 28px));display:grid;gap:7px}#near[hidden],#kit[hidden],#kit [hidden],#thanks[hidden]{display:none!important}
+#near>*{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:7px 14px;border-radius:18px;font:400 16px/1.25 Jua,sans-serif;word-break:keep-all;text-decoration:none;color:var(--ink);background:#fffafcf2;box-shadow:0 2px 8px #a0406026}#near .main{background:var(--berry);color:#fff}
+#near a:focus-visible,#kit :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#kit{position:fixed;inset:0;z-index:6;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:10px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(#fbdfe9,#f8cbd9);touch-action:manipulation}
+#kit h2{font:400 24px/1.25 Jua,sans-serif;margin:4px 0 0;text-align:center;word-break:keep-all}#kit .pic{width:100%;height:100%;min-height:0;display:grid;place-items:center}#kit .pic canvas{max-width:100%;max-height:100%;border-radius:22px;box-shadow:0 8px 28px #a0406033}
+#kit .low{width:min(420px,100%);display:grid;gap:8px}#kit .ways{display:grid;gap:8px}#kit .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}#kit button{min-height:52px;font:400 19px/1.2 Jua,sans-serif;background:#fffafc}#kit .yes{background:var(--berry);color:#fff}#kit .talk{background:#fee500;color:#3c1e1e}#kit small{text-align:center;font-size:13px;min-height:18px}
+#kit label{display:flex;align-items:center;gap:10px;background:#fffafc99;border-radius:14px;padding:0 6px 0 14px;font:400 16px/1 Jua,sans-serif;white-space:nowrap}#kit input:focus{outline:0}#kit label:focus-within{outline:3px solid var(--berry)}#kit input{flex:1;height:44px;border:0;background:none;font:400 18px/1 Jua,sans-serif;color:var(--berry);user-select:text;-webkit-user-select:text}
+#thanks{position:fixed;left:14px;right:14px;top:84px;margin:auto;width:max-content;max-width:calc(100vw - 28px);background:#fffafcf2;border-radius:20px;padding:12px 20px;text-align:center;font:400 19px/1.35 Jua,sans-serif;word-break:keep-all;pointer-events:none;box-shadow:0 2px 8px #a0406026}
+@media(max-height:480px){#near{top:14px;left:14px;right:auto;margin:0}#near>*{min-height:44px}#kit{grid-template:auto 1fr/minmax(0,1fr) minmax(0,1fr);column-gap:16px}#kit h2{grid-column:2;font-size:20px}#kit .pic{grid-column:1;grid-row:1/3}#kit .low{grid-column:2;align-self:end}#kit button{min-height:44px;font-size:17px}#thanks{top:14px}}`;document.head.append(css);
+
+/* ---- at the truck ---- */
+const near=el('div',{id:'near',hidden:true},el('a',{href:LINKS.coupon,target:'_blank',rel:'noopener',textContent:'올리브영 쿠폰 받기'}),el('button',{className:'main',textContent:'친구에게 라네즈 딸바 립마스크 의상세트 선물하기'}),el('button',{textContent:'친구에게 공유하기'}));
+near.children[1].onclick=()=>dress();near.children[2].onclick=async e=>{const r=await send('LANEIGE 딸바 빌리지','라네즈 딸바 빌리지에서 같이 놀아요!',home());if(r==='copied')flash(e.target,'링크를 복사했어요')};
+const flash=(b,t)=>{const o=b.dataset.t||(b.dataset.t=b.textContent);b.textContent=t;clearTimeout(b.wait);b.wait=setTimeout(()=>b.textContent=o,2200)};
+const home=()=>new URL('./',location.href.split(/[?#]/)[0]).href;
+/* the phone's own share window, or a copied link where there is none */
+async function copy(t){try{await navigator.clipboard.writeText(t);return'copied'}catch{const i=el('textarea',{value:t});document.body.append(i);i.select();const ok=document.execCommand('copy');i.remove();return ok?'copied':'failed'}}
+async function send(title,text,url){if(navigator.share)try{await navigator.share({title,text,url});return'sent'}catch(e){if(e.name==='AbortError')return'closed'}return copy(url)}
+
+/* ---- the kit ---- */
+const kit=el('div',{id:'kit',hidden:true});kit.setAttribute('role','dialog');kit.setAttribute('aria-modal','true');kit.setAttribute('aria-label','선물 키트');
+kit.innerHTML='<h2></h2><div class="pic"></div><div class="low"><label>이름표<input maxlength="8" placeholder="받는 친구 이름" autocomplete="off"></label><div class="two ask"><button class="no">아니요</button><button class="yes">네</button></div><div class="ways" hidden><button class="talk">카카오톡으로 선물하기</button><div class="two"><button class="link">링크 복사</button><button class="save">사진 저장</button></div><button class="back">돌아가기</button></div><small aria-live="polite"></small></div>';
+const thanks=el('div',{id:'thanks',hidden:true,innerHTML:'친구가 보낸<br>라네즈 딸바 의상세트가 도착했어요!'});document.body.append(near,kit,thanks);const K=q=>kit.querySelector(q);
+const W=1216,H=1293,DOLL=[98,366,484,986],AT={top:[0,0],bot:[1,0],head:[2,0],bag:[0,1],shoe:[1,1],hand:[2,1]},slot=k=>{const[c,r]=AT[k];return[510+c*216,364+r*256,510+c*216+204,364+r*256+242]};
+let art=null,look=null,page=null,base=null,blob=null,photo=null;
+const loadArt=()=>art||(art=new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>{art=null;no(Error('art'))};i.src='kit/case-1.webp'}));
+/* where the drawing really is inside its see-through picture */
+const trim=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let a=c.width,b=c.height,x=0,y=0;for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++)if(d[(j*c.width+i)*4+3]>40){if(i<a)a=i;if(i>x)x=i;if(j<b)b=j;if(j>y)y=j}return x>a?[a,b,x-a+1,y-b+1]:null};
+const put=(g,c,box,pad,from)=>{const t=from||trim(c);if(!t)return;const[x0,y0,x1,y1]=box,k=Math.min((x1-x0-pad*2)/t[2],(y1-y0-pad*2)/t[3]),w=t[2]*k,h=t[3]*k;g.save();g.shadowColor='rgba(130,40,76,.42)';g.shadowBlur=16;g.shadowOffsetX=5;g.shadowOffsetY=10;g.drawImage(c,...t,(x0+x1-w)/2,(y0+y1-h)/2,w,h);g.restore()};
+let body=null;const loadBody=()=>body||(body=Promise.all([new Promise((ok,no)=>{const s=el('script',{src:'kit/base-2.js'});s.onload=ok;s.onerror=()=>no(Error('body'));document.head.append(s)}),new Promise((ok,no)=>{const i=new Image;i.onload=()=>{window.MODELS.BasePaint=i;ok()};i.onerror=()=>no(Error('paint'));i.src='kit/base-2.webp'})]).catch(e=>{body=null;throw e}));
+async function build(){const[back]=await Promise.all([loadArt(),loadBody()]);await document.fonts?.load('40px Jua','딸바').catch(()=>{});const c=el('canvas',{width:W,height:H}),g=c.getContext('2d');g.drawImage(back,0,0,W,H);
+  put(g,picture('doll',look,900),DOLL,14);
+  for(const k in AT){if(!look[k]&&['head','bag','hand'].includes(k)){const[a,b,x,y]=slot(k);g.save();g.translate((a+x)/2,(b+y)/2);g.fillStyle='#fff6';for(const[u,v,r]of[[-22,8,24],[24,-20,15],[26,30,11]]){g.beginPath();for(let i=0;i<8;i++){const q=i*Math.PI/4,m=i%2?r*.28:r;g.lineTo(u+Math.sin(q)*m,v-Math.cos(q)*m)}g.fill()}g.restore();continue}
+    const p=picture(k,look,440);let t=trim(p);if(t&&look.top===6&&(k==='top'||k==='bot'))t=k==='top'?[t[0],t[1],t[2],t[3]*.56|0]:[t[0],t[1]+(t[3]*.56|0),t[2],t[3]*.44|0];put(g,p,slot(k),22,t)}
+  /* the clear cover: soft bands of light over the things as well */
+  g.save();g.beginPath();for(const b of[DOLL,...Object.keys(AT).map(slot)])g.roundRect(b[0]+12,b[1]+12,b[2]-b[0]-24,b[3]-b[1]-24,b===DOLL?84:24);g.clip();for(const[x,w,a]of[[240,130,.13],[400,60,.09],[700,130,.10],[1010,150,.11]]){const n=w/(1+.62*.62),q=g.createLinearGradient(x,720,x+n,720+n*.62);for(const[t,m]of[[0,0],[.45,1],[.6,.8],[1,0]])q.addColorStop(t,`rgba(255,244,250,${a*m})`);g.fillStyle=q;g.beginPath();g.moveTo(x+260,300);g.lineTo(x+260+w,300);g.lineTo(x-260+w,1140);g.lineTo(x-260,1140);g.fill()}g.restore();
+  base=c}
+function name(){const g=page.getContext('2d');g.drawImage(base,0,0);const t=(K('input').value.trim()||'딸바')+' ♡';g.fillStyle='#d0487a';g.textAlign='center';g.textBaseline='middle';let z=50;do g.font=`400 ${z}px Jua,sans-serif`;while(g.measureText(t).width>200&&(z-=2)>20);g.fillText(t,332,1104)}
+const ready=()=>{blob=new Promise(r=>page.toBlob(r,'image/jpeg',.9));photo=null;if(LINKS.kakao)photo=talk().then(async k=>(await k.Share.uploadImage({file:[new File([await blob],'laneige-kit.jpg',{type:'image/jpeg'})]})).infos.original.url).catch(()=>null)};
+const code=()=>DR.codeOf(look),giftLink=()=>home()+'gift/?k='+code();
+let sdk=null;const talk=()=>sdk||(sdk=new Promise((ok,no)=>{const s=el('script',{src:'https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js',crossOrigin:'anonymous'});s.onload=()=>{Kakao.isInitialized()||Kakao.init(LINKS.kakao);ok(Kakao)};s.onerror=()=>{sdk=null;no(Error('kakao'))};document.head.append(s)}));
+const stage=ask=>{K('h2').textContent=ask?'이대로 선물하시겠습니까?':'친구에게 선물을 보내요';K('.ask').hidden=!ask;K('label').hidden=!ask;K('.ways').hidden=ask;K('small').textContent=''};
+function dress(){DR.open(false,{title:'친구에게 줄 의상세트를 골라요',ok:'완성하기',done:finish})}
+async function finish(l){look=l;kit.hidden=false;stage(true);K('.yes').disabled=true;K('small').textContent='키트를 포장하고 있어요';K('.pic').replaceChildren();await new Promise(r=>setTimeout(r,30));
+  try{await build();page=el('canvas',{width:W,height:H});page.setAttribute('role','img');page.setAttribute('aria-label','고른 옷이 담긴 라네즈 선물 키트');name();K('.pic').replaceChildren(page);K('.yes').disabled=false;K('small').textContent=''}catch(e){console.error(e);K('small').textContent='키트를 만들지 못했어요. 아니요를 누르고 다시 해 주세요'}}
+K('input').oninput=()=>base&&page&&name();for(const t of['keydown','keyup'])kit.addEventListener(t,e=>{e.stopPropagation();if(t==='keydown'&&e.key==='Escape')kit.hidden=true});
+K('.no').onclick=()=>{kit.hidden=true};K('.yes').onclick=()=>{stage(false);ready()};
+const leave=()=>{kit.hidden=true;DR.close();base=page=null};K('.back').onclick=leave;
+K('.talk').onclick=async()=>{const url=giftLink(),title='라네즈 딸바 립마스크 의상세트가 도착했어요!',text='선물을 열면 내 캐릭터가 이 옷을 입고 나타나요';let r='';
+  if(LINKS.kakao){K('small').textContent='사진을 준비하고 있어요';const img=await photo;if(img)try{Kakao.Share.sendDefault({objectType:'feed',content:{title,description:text,imageUrl:img,imageWidth:W,imageHeight:H,link:{mobileWebUrl:url,webUrl:url}},buttons:[{title:'선물 열어보기',link:{mobileWebUrl:url,webUrl:url}}]});r='sent'}catch{}}
+  if(!r)r=await send(title,title+'\n'+text,url);K('small').textContent={sent:'선물을 보냈어요',copied:'링크를 복사했어요. 카카오톡에 붙여 넣어 주세요',failed:'링크를 복사하지 못했어요',closed:''}[r]};
+K('.link').onclick=async()=>{K('small').textContent=await copy(giftLink())==='copied'?'선물 링크를 복사했어요':'링크를 복사하지 못했어요'};
+/* phones keep pictures through the share window; elsewhere it is a download */
+K('.save').onclick=async()=>{const f=new File([await blob],'laneige-kit.jpg',{type:'image/jpeg'});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}const a=el('a',{href:URL.createObjectURL(f),download:f.name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);K('small').textContent='사진을 저장했어요'};
+
+/* ---- a friend opens the link ---- */
+let left=0;const G={
+arrive(){const k=new URLSearchParams(location.search).get('gift'),l=k&&DR.lookOf(k);if(!l)return false;Object.assign(DR.L,l);S.face=S.yaw+Math.PI;left=7;return true},
+step(dt){if(left>0&&!window.openingOn){if(left===7){act(S,2,3);thanks.hidden=false}left-=dt;if($('mi'))$('mi').hidden=true;if(left<=0)thanks.hidden=true}
+  const on=!DR.on&&!SM.on&&kit.hidden&&S.view==='walk'&&!(left>0)&&Math.hypot(S.x-TK.x,S.z-TK.z)<8;if(near.hidden===on)near.hidden=!on;if(on){const q=$('quest'),r=q&&!q.hidden&&q.getBoundingClientRect(),y=r&&r.height&&innerHeight>480?r.bottom+8+'px':'';if(near.style.top!==y)near.style.top=y;TK.tag.hidden=true}},
+get open(){return!kit.hidden},finish,dress,code,giftLink,LINKS};return G};
