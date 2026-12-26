@@ -50,7 +50,7 @@ document.body.append(f);f.onload=()=>f.contentWindow?.focus()})();
 <div id="joy" aria-label="이동 조이스틱"><div id="nub"></div></div><div id="me" hidden></div>
 <div id="map" hidden><div><canvas id="mc" width="640" height="640"></canvas><p class="go2"><button id="vf" aria-pressed="false">분수 보기</button><button id="vs" aria-pressed="false">스무디샵 보기</button><button id="vt" aria-pressed="false">위에서 보기</button><button id="home">처음 위치로</button></p><button id="mx">닫기</button></div></div>
 <div id="msg">겨울 마을 준비 중…</div>
-<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="jar-1.js"></script><script src="truck-1.js"></script><script src="plane-1.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-4.js"></script><script src="../village/test.js"></script><script src="mission-8.js"></script><script src="wear-10.js"></script><script src="long-1.js"></script><script src="legs-1.js"></script><script src="suit-1.js"></script><script src="base-2.js"></script><script src="dress-19.js"></script><script src="gift-5.js"></script><script src="../village/steps-2.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-3.js"></script>
+<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="jar-1.js"></script><script src="truck-1.js"></script><script src="plane-2.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-4.js"></script><script src="../village/test.js"></script><script src="mission-9.js"></script><script src="wear-10.js"></script><script src="long-1.js"></script><script src="legs-1.js"></script><script src="suit-1.js"></script><script src="base-2.js"></script><script src="dress-19.js"></script><script src="gift-5.js"></script><script src="../village/steps-2.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-3.js"></script>
 <script>{
 const $=i=>document.getElementById(i),cv=$('gl'),gl=cv.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
 const fail=t=>{$('msg').style.zIndex=5;$('msg').hidden=false;$('msg').textContent=t};
@@ -334,7 +334,7 @@ let land=0;const landing=(dt,go)=>{if(!land||DR.on)return;if(land===1){if(still)
 function step(dt){S.time+=dt;if(DR.on)DR.step(dt);else SM.step_(dt);const K=(...a)=>a.some(k=>keys.has(k))?1:0;let x=st.x,y=-st.y;
   if(!st.on){x=K('KeyD','ArrowRight')-K('KeyA','ArrowLeft');y=K('KeyW','ArrowUp')-K('KeyS','ArrowDown');if((x||y)&&S.view!=='walk')view(S.view)}
 if(SM.on||DR.on)x=y=0;if(!DR.on){const go=SM.auto(x,y);if(go!==null){const q=S.run||K('ShiftLeft','ShiftRight')?.53:1;basis=S.yaw;x=sin(basis-go)*q;y=cos(basis-go)*q}}  const l=min(1,hypot(x,y));
-  landing(dt,l>.12);if(l>.12){if(basis===null)basis=S.yaw; // one press keeps one frame of reference, so the turning camera never bends the path
+  landing(dt,l>.12);S.land=land>0;if(l>.12){if(basis===null)basis=S.yaw; // one press keeps one frame of reference, so the turning camera never bends the path
     const a=wrap(basis-Math.atan2(x,y)),v=(S.run||K('ShiftLeft','ShiftRight')?9:4.8)*l;S.x+=sin(a)*v*dt;S.z+=cos(a)*v*dt;solid(S,.4);S.face+=wrap(a-S.face)*min(1,dt*12);S.walk+=v*dt*(v>6?1.75:2.3);pose(S,l*(v>6?2:1),dt);
     const df=wrap(a-S.yaw);if(S.time-lastDrag>1&&abs(df)<2.5)S.yaw=wrap(S.yaw+df*(1-Math.exp(-dt*1.5)))}else{basis=null;pose(S,0,dt);if(S.g)S.face+=wrap(S.yaw+PI-S.face)*min(1,dt*10)}
   if(O.gather)for(const b of bots){ // everyone strolls inside one circle
@@ -388,7 +388,7 @@ const drawArms=()=>{for(const[m,looks]of[[palArm,armLook],[palNeck,neckLook],[pa
 let shown=()=>true; // set each frame: is any part of a character at x,z really on screen
 function person(o,yaw,c,wk,e,long=c%2===1,hue=hairs[c]){const own=o===S,n=own||S.view!=='top'&&hypot(o.x-e[0],o.z-e[2])<nearD&&shown(o.x,o.z);n?M.near++:M.far++;const am=o.m||0,hop=o.g===2?abs(sin((o.gt||0)*7))*.16*(o.gk||0):0,y=level(o.x,o.z)+(own?foot(DR.L):0)+abs(cos(wk))*.05*am+hop,l=sin(wk)*.035*min(am,1);const bd=own?chMe:n?chBody:chFar;put(bd,o.x,y,o.z,yaw,1,l,tints[c]);limbs(bd,o,wk);if(!own&&hue[2]===.925){const q=n?chBody:chFar;q.d[q.k*20-5]=2}const h=own?[chLong,chHair,chBraid][DR.L.hair]:long?n?chLong:chLongFar:n?chHair:chHairFar;put(h,o.x,y,o.z,yaw,1,l,hue);limbs(h,o,wk);if(own)wear(o,DR.L,bd,h,y,yaw,l,wk,!!SM.held)}
 function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0,1,0],P,k=[1,1];
-  if(top){const r=as<1?36:43;P=ortho(as<1?r:r*as,as<1?r/as:r,1,300);e=[0,150,7];t=[0,0,7];up=[0,0,-1]}
+  if(top){const r=as<1?36:47;P=ortho(as<1?r:r*as,as<1?r/as:r,1,300);e=[0,150,8];t=[0,0,8];up=[0,0,-1]}
   else{const fv=as<1?1.05:.85;k=[Math.tan(fv/2)*as,Math.tan(fv/2)];P=persp(fv,as,.2,420);
     if(S.view==='fountain'){const d=max(9.5/k[0],8/k[1])*S.od;t=[0,4,0];e=[sin(S.orb)*cos(S.op)*d,4+sin(S.op)*d,cos(S.orb)*cos(S.op)*d]}
     else if(S.view==='shop'){const d=max(11.5/k[0],8/k[1])*S.od,[X,Z]=toWorld(0,2.6);t=[X,as<1?1.5:2.6,Z];e=[X+sin(S.orb)*cos(S.op)*d,t[1]+sin(S.op)*d,Z+cos(S.orb)*cos(S.op)*d]}
