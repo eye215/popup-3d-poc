@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="dress-11.js"></script>','<script src="dress-11.js"></script><script src="gift-1.js"></script>')
+r('<script src="dress-12.js"></script>','<script src="dress-12.js"></script><script src="gift-1.js"></script>')
 r("function shot(c,k,l){if(","function shot(c,k,l,big){if(")
 r("N=min(176,w,h);let v=VIEW[k];","N=big||min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?1:0);let v=VIEW[k];")
 r("  const D=v[3]/2/Math.tan(.2),e=","  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=") # room for wide sleeves
