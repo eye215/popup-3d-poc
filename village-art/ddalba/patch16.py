@@ -1,14 +1,14 @@
-# the character moves with the skeleton of originals/body-rigged.glb (rig-4.js, made by wear/rig.py): body, hair, clothes and bags follow the same bones.
+# the character moves with the skeleton of originals/body-rigged.glb (rig-5.js, made by wear/rig.py): body, hair, clothes and bags follow the same bones.
 # Runs last. The test crowd and the shop's guests keep the older, lighter way of moving
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="base-2.js"></script>','<script src="base-2.js"></script><script src="rig-4.js"></script>')
+r('<script src="base-2.js"></script>','<script src="base-2.js"></script><script src="rig-5.js"></script>')
 # --- shader: gv 100 + row says which row of the bone picture this person has
 r("layout(location=8)in vec2 uv;\n","layout(location=8)in vec2 uv;layout(location=9)in vec4 bj;layout(location=10)in vec4 bw;uniform highp sampler2D bones;\n")
 r("gt=t.w;bool wd=gv>=40.;","gt=t.w;bool rg=gv>99.5;int row=int(gv-99.5);if(rg)gv=0.;bool wd=gv>=40.;")
-# hair makes room behind a raised arm: s is the side, a the bones of the forearm and the hand
-r("void main(){T=uv;","uniform ivec2 armAt[2];vec3 bone(int k,int row,vec3 p){vec4 v=vec4(p,1);k*=3;return vec3(dot(texelFetch(bones,ivec2(k,row),0),v),dot(texelFetch(bones,ivec2(k+1,row),0),v),dot(texelFetch(bones,ivec2(k+2,row),0),v));}\nvoid part(inout vec3 q,ivec2 a,int row,float s){vec3 e=bone(a.x,row,vec3(.262*s,.822,.170)),h=bone(a.y,row,vec3(.415*s,.640,.200)),d=h-e;float up=smoothstep(.86,1.02,h.y);if(up<=0.)return;float t=clamp(dot(q.xy-e.xy,d.xy)/max(dot(d.xy,d.xy),1e-4),0.,1.);vec3 c=e+d*t;float w=up*(1.-smoothstep(.07,.19,distance(q.xy,c.xy))),b=c.z-.13;if(q.z>b)q.z=mix(q.z,b+.075*(1.-exp(-(q.z-b)/.11)),w);}\nvoid main(){T=uv;")
+# hair makes room behind a raised arm: s is the side, a the bones of the forearm and the hand. The fringe stays where it is, there is a head behind it
+r("void main(){T=uv;","uniform ivec2 armAt[2];vec3 bone(int k,int row,vec3 p){vec4 v=vec4(p,1);k*=3;return vec3(dot(texelFetch(bones,ivec2(k,row),0),v),dot(texelFetch(bones,ivec2(k+1,row),0),v),dot(texelFetch(bones,ivec2(k+2,row),0),v));}\nvoid part(inout vec3 q,ivec2 a,int row,float s){vec3 e=bone(a.x,row,vec3(.262*s,.822,.170)),h=bone(a.y,row,vec3(.415*s,.640,.200)),d=h-e;float up=smoothstep(.86,1.02,h.y);if(up<=0.)return;float t=clamp(dot(q.xy-e.xy,d.xy)/max(dot(d.xy,d.xy),1e-4),0.,1.);vec3 c=e+d*t;float w=up*(1.-smoothstep(.07,.19,distance(q.xy,c.xy)))*mix(1.,smoothstep(.25,.34,abs(q.x)),smoothstep(1.08,1.16,q.y)),b=c.z-.13;if(q.z>b)q.z=mix(q.z,b+.075*(1.-exp(-(q.z-b)/.11)),w);}\nvoid main(){T=uv;")
 r("if(am+gv>0.){ // am:","if(rg){if(abs(n.w*127.)>125.5)q=vec3(sign(n.w)*.320,.750,.180);if(c.a>.1&&c.a<.4){float lo=clamp((1.35-p.y)/.8,0.,1.),wa=min(am,1.);q.x+=lo*sin(ph-.7)*.03*wa;q.z-=lo*.03*am*(1.+.5*sin(ph*2.-.8));}}else if(am+gv>0.){ // am:")
 r("W=(m*vec4(q,1)).xyz;","if(rg){vec4 A=vec4(0),D=A,F=A;for(int i=0;i<4;i++)if(bw[i]>0.){int k=int(bj[i]+.5)*3;A+=bw[i]*texelFetch(bones,ivec2(k,row),0);D+=bw[i]*texelFetch(bones,ivec2(k+1,row),0);F+=bw[i]*texelFetch(bones,ivec2(k+2,row),0);}vec4 v=vec4(q,1);q=vec3(dot(A,v),dot(D,v),dot(F,v));nn=vec3(dot(A.xyz,nn),dot(D.xyz,nn),dot(F.xyz,nn));if(c.a>.1&&c.a<.4)for(int i=0;i<2;i++)part(q,armAt[i],row,i==0?1.:-1.);}\nW=(m*vec4(q,1)).xyz;")
 # the bare arms are whole now, hand and all; the body's own go away

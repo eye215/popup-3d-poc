@@ -62,9 +62,9 @@ export async function createTracker(want = { face: true, pose: true, hands: true
       let ts = Math.round(start); if (ts <= lastTs) ts = lastTs + 1; lastTs = ts;
       try {
         if (tasks.face) latest.faces = readFaces(tasks.face.task.detectForVideo(video, ts));
-        if (tasks.pose) latest.poses = readPoses(tasks.pose.task.detectForVideo(video, ts));
-        // Hands are the most expensive; every other tick is plenty for held gestures.
-        if (tasks.hands && tick % 2 === 0) latest.allHands = readHands(tasks.hands.task.recognizeForVideo(video, ts));
+        // The face goes every time, body and hands take turns: blinks and glances are short.
+        if (tasks.pose && (tick % 2 === 0 || !tasks.hands)) latest.poses = readPoses(tasks.pose.task.detectForVideo(video, ts));
+        if (tasks.hands && tick % 2 === 1) latest.allHands = readHands(tasks.hands.task.recognizeForVideo(video, ts));
         latest.people = groupPeople(latest.faces, latest.poses, latest.allHands || []);
         latest.face = latest.people[0]?.face || null; latest.pose = latest.people[0]?.pose || null; latest.hands = latest.people[0]?.hands || null;
       } catch (error) { console.warn('recognition failed', error); }
@@ -77,7 +77,7 @@ export async function createTracker(want = { face: true, pose: true, hands: true
       onResult(latest);
     }
     // Adaptive rate: leave the main thread ~40% idle for rendering; 15–30 Hz on most phones.
-    interval = Math.min(200, Math.max(33, stats.inferMs * 1.6));
+    interval = Math.min(200, Math.max(33, stats.inferMs * 1.4));
     timer = setTimeout(() => step(video, onResult), Math.max(4, interval - (performance.now() - start)));
   }
   return {
@@ -118,15 +118,31 @@ function readFace(result, i = 0) {
   const s = Object.fromEntries(shapes.map(c => [c.categoryName, c.score]));
   // Column-major rotation part: yaw (turn), pitch (nod), roll (tilt) in the camera's frame.
   const r00 = m[0], r10 = m[1], r20 = m[2], r21 = m[6], r22 = m[10];
+  const eyes = readEyes(result.faceLandmarks?.[i]), look = k => (s['eyeLook' + k + 'Left'] ?? 0) + (s['eyeLook' + k + 'Right'] ?? 0);
+  let left = s.eyeBlinkLeft ?? 0, right = s.eyeBlinkRight ?? 0;
+  // Which eye is which is read from the picture itself, not from the names.
+  if (eyes && Math.abs(left - right) > .12 && (left > right) !== (eyes.openL < eyes.openR)) [left, right] = [right, left];
   return {
+    lookX: eyes?.look ?? 0, lookY: (look('Up') - look('Down')) / 2,
     yaw: Math.atan2(-r20, Math.hypot(r21, r22)), pitch: Math.atan2(r21, r22), roll: Math.atan2(r10, r00),
-    blinkL: s.eyeBlinkLeft ?? 0, blinkR: s.eyeBlinkRight ?? 0,
+    blinkL: left, blinkR: right,
     smile: ((s.mouthSmileLeft ?? 0) + (s.mouthSmileRight ?? 0)) / 2,
     jaw: s.jawOpen ?? 0, pucker: s.mouthPucker ?? 0, funnel: s.mouthFunnel ?? 0,
     browUp: s.browInnerUp ?? 0, cheek: ((s.cheekSquintLeft ?? 0) + (s.cheekSquintRight ?? 0)) / 2,
     // Face box in normalised image coords (for cheek-heart detection).
     box: faceBox(result.faceLandmarks?.[i])
   };
+}
+// How open the person's left and right eye are, and where the irises sit between the corners (-1..1, + = right in the camera picture).
+export function readEyes(p) {
+  if (!p || p.length < 478) return null;
+  const d = (a, b) => Math.hypot(p[a].x - p[b].x, p[a].y - p[b].y);
+  const eye = (a, b, up, low, iris) => { // a, b: the corners, left to right in the picture
+    const x = p[b].x - p[a].x, y = p[b].y - p[a].y, l = x * x + y * y || 1e-9;
+    return { open: d(up, low) / Math.sqrt(l), look: ((p[iris].x - p[a].x) * x + (p[iris].y - p[a].y) * y) / l - .5 };
+  };
+  const r = eye(33, 133, 159, 145, 468), l = eye(362, 263, 386, 374, 473);
+  return { openL: l.open, openR: r.open, look: Math.max(-1, Math.min(1, (l.look + r.look) / 2 / .16)) };
 }
 function faceBox(points) {
   if (!points) return null; let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
@@ -142,7 +158,7 @@ function readHands(result) {
   const out = [];
   (result.landmarks || []).forEach((points, i) => {
     const g = result.gestures?.[i]?.[0];
-    out.push({ gesture: g && g.score > .55 ? g.categoryName : 'None', score: g?.score ?? 0, side: result.handedness?.[i]?.[0]?.categoryName, points: points.map(p => ({ x: p.x, y: p.y, z: p.z })) });
+    out.push({ gesture: g && g.score > .55 ? g.categoryName : 'None', score: g?.score ?? 0, side: result.handedness?.[i]?.[0]?.categoryName, points: points.map(p => ({ x: p.x, y: p.y, z: p.z })), world: result.worldLandmarks?.[i]?.map(p => ({ x: p.x, y: p.y, z: p.z })) });
   });
   return out;
 }
