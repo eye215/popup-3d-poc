@@ -61,7 +61,7 @@ export async function createTracker(want = { face: true, pose: true, hands: true
     if (video.readyState >= 2 && video.videoWidth) {
       let ts = Math.round(start); if (ts <= lastTs) ts = lastTs + 1; lastTs = ts;
       try {
-        if (tasks.face) latest.faces = readFaces(tasks.face.task.detectForVideo(video, ts));
+        if (tasks.face) latest.faces = readFaces(tasks.face.task.detectForVideo(video, ts), video.videoHeight / video.videoWidth);
         // The face goes every time, body and hands take turns: blinks and glances are short.
         if (tasks.pose && (tick % 2 === 0 || !tasks.hands)) latest.poses = readPoses(tasks.pose.task.detectForVideo(video, ts));
         if (tasks.hands && tick % 2 === 1) latest.allHands = readHands(tasks.hands.task.recognizeForVideo(video, ts));
@@ -89,7 +89,7 @@ export async function createTracker(want = { face: true, pose: true, hands: true
 }
 
 // ---- Result readers: plain numbers only, nothing kept beyond the latest frame. ----
-const readFaces = result => (result.faceLandmarks || []).map((_, i) => readFace(result, i)).filter(Boolean);
+const readFaces = (result, aspect) => (result.faceLandmarks || []).map((_, i) => readFace(result, i, aspect)).filter(Boolean);
 const readPoses = result => (result.landmarks || []).map((_, i) => readPose(result, i)).filter(Boolean);
 // Pair each body with the face nearest its nose, give each person the hands nearest them,
 // and order people left to right (camera image x).
@@ -112,7 +112,7 @@ export function groupPeople(faces, poses, hands) {
   for (const p of people) { if (!p.hands.length) p.hands = null; p.size = p.face?.box ? p.face.box.w : p.pose ? Math.abs(p.pose.image[11].x - p.pose.image[12].x) / 2 : 0; }
   return people;
 }
-function readFace(result, i = 0) {
+function readFace(result, i = 0, aspect = 1) {
   const m = result.facialTransformationMatrixes?.[i]?.data, shapes = result.faceBlendshapes?.[i]?.categories;
   if (!m || !shapes) return null;
   const s = Object.fromEntries(shapes.map(c => [c.categoryName, c.score]));
@@ -128,7 +128,8 @@ function readFace(result, i = 0) {
     blinkL: left, blinkR: right,
     smile: ((s.mouthSmileLeft ?? 0) + (s.mouthSmileRight ?? 0)) / 2,
     jaw: s.jawOpen ?? 0, pucker: s.mouthPucker ?? 0, funnel: s.mouthFunnel ?? 0,
-    browUp: s.browInnerUp ?? 0, cheek: ((s.cheekSquintLeft ?? 0) + (s.cheekSquintRight ?? 0)) / 2,
+    pout: readPout(result.faceLandmarks?.[i], aspect),
+    browUp: [s.browOuterUpLeft, s.browOuterUpRight].map(v => (s.browInnerUp ?? 0) * .35 + (v ?? 0) * .65), browDown: [s.browDownLeft ?? 0, s.browDownRight ?? 0], cheek: ((s.cheekSquintLeft ?? 0) + (s.cheekSquintRight ?? 0)) / 2,
     // Face box in normalised image coords (for cheek-heart detection).
     box: faceBox(result.faceLandmarks?.[i])
   };
@@ -143,6 +144,14 @@ export function readEyes(p) {
   };
   const r = eye(33, 133, 159, 145, 468), l = eye(362, 263, 386, 374, 473);
   return { openL: l.open, openR: r.open, look: Math.max(-1, Math.min(1, (l.look + r.look) / 2 / .16)) };
+}
+// Lips pushed out, 0..1, from their shape: about a third as tall as wide at rest, and two thirds or more in a pout, with the
+// corners pulled in. The model's own score for a pout stays at 0 for lips that are a little open.
+export function readPout(p, aspect = 1) {
+  if (!p || p.length < 468) return 0;
+  const d = (a, b) => Math.hypot(p[a].x - p[b].x, (p[a].y - p[b].y) * aspect, p[a].z - p[b].z), step = (a, b, v) => Math.max(0, Math.min(1, (v - a) / (b - a)));
+  const wide = d(61, 291) || 1e-6;
+  return step(.44, .60, d(0, 17) / wide) * (1 - step(.60, .68, wide / (d(33, 263) || 1e-6)));
 }
 function faceBox(points) {
   if (!points) return null; let x0 = 1, y0 = 1, x1 = 0, y1 = 0;

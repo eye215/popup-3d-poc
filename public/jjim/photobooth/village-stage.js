@@ -20,7 +20,7 @@ async function loadFaces() {
 }
 // Plates with open eyes: on these the lids and the irises follow. The others have eyes of their own.
 const OPEN = new Set(['neutral','happy','surprised','sad','angry']);
-const tracked = {normal:'neutral', smile:'happy', laugh:'happy', surprise:'surprised', sleepy:'blink', kiss:'blink'};
+const tracked = {normal:'neutral', smile:'happy', laugh:'happy', surprise:'surprised', sleepy:'blink', kiss:'neutral'};
 
 export const MAX_ACTORS = 2;
 
@@ -42,7 +42,7 @@ export async function createStage(canvas) {
   const placement = { x: 0, y: 0, scale: 1 };
   const actors = Array.from({length: MAX_ACTORS}, () => ({
     head: [0,0,0], spine: [0,0,0], model: new Matrix4(), vp: new Matrix4(),
-    arms: [0,1].map(() => ({ w: 0, up: [0,-1,0], fore: [0,-1,0], grip: 0, hand: null, handW: 0 })), eyes: [0,0,0,0],
+    arms: [0,1].map(() => ({ w: 0, up: [0,-1,0], fore: [0,-1,0], grip: 0, hand: null, handW: 0 })), eyes: [0,0,0,0], lips: [0,0,0],
     clip: null, clipW: 0, clipT: 0, mix: [], aim: {}
   }));
   let count = 1, slots = [], targets = [], expressions = [], zoom = 0, goal = 0, frozen = false;
@@ -68,6 +68,7 @@ export async function createStage(canvas) {
     const ease = (from, to, q = k) => from.forEach((v,j) => { from[j] += (to[j]-v)*q; });
     // A blink is over in a tenth of a second: the eyes ease the least.
     ease(a.eyes, t.eyes ? [...t.eyes.lids, ...t.eyes.gaze] : [0,0,0,0], 1 - Math.exp(-40*dt));
+    ease(a.lips, t.lips || [0,0,0]);
     const spine = [t.spine?.yaw || 0, 0, t.spine?.roll || 0];
     ease(a.spine, spine);
     // The head sits on the spine, so it only turns by what is left.
@@ -112,11 +113,13 @@ export async function createStage(canvas) {
     if (source.width !== out.width || source.height !== out.height) {
       source.width = out.width; source.height = out.height;
     }
-    const image = draw(code, actors.slice(0,count).map((a,i) => ({
+    const image = draw(code, actors.slice(0,count).map((a,i) => { const face = tracked[expressions[i]] || expressions[i]; return ({
       vp: a.vp.elements, eye: camera.position.toArray(), mix: a.mix, aim: a.aim, fwd: a.fwd, free: a.free,
-      expression: faces[tracked[expressions[i]] || expressions[i]], closed: faces.blink,
-      eyes: OPEN.has(tracked[expressions[i]] || expressions[i]) ? a.eyes : null
-    })));
+      expression: faces[face], closed: faces.blink,
+      eyes: OPEN.has(face) ? a.eyes : null,
+      // An open mouth stays as drawn, and so does an expression that was picked by hand.
+      lips: !(expressions[i] in tracked) ? null : [face === 'neutral' ? a.lips[0] : 0, ...(face === 'neutral' || face === 'happy' ? a.lips.slice(1) : [0,0])]
+    }); }));
     const c = out === canvas ? ctx : out.getContext('2d');
     c.clearRect(0,0,out.width,out.height);
     c.drawImage(image,0,0);
