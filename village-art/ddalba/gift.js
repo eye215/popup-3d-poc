@@ -42,11 +42,9 @@ const css=el('style');css.textContent=`
 #parcel .opened .case-lid img,#parcel .opened .name-tag{visibility:hidden}
 #parcel .case-well.has-art{inset:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transform:none}
 #parcel .open-shell{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:drop-shadow(0 18px 22px #42234c45)}
-#parcel .has-art .well-content{position:absolute;inset:30% 18% 9%;width:auto;height:auto;aspect-ratio:auto;background:none;box-shadow:none}
-#parcel .has-art .kit-tray{border-radius:0;box-shadow:none;clip-path:polygon(5% 16%,11% 12%,27% 10%,30% 4%,35% 1%,64% 1%,70% 5%,73% 10%,90% 12%,96% 16%,99% 23%,99% 87%,97% 92%,93% 95%,8% 95%,3% 92%,1% 86%,1% 25%)}
-#parcel .has-art .well-content{filter:drop-shadow(0 4px 5px #66133455)}
+#parcel .has-art .well-content{position:absolute;inset:31% 10% 11%;width:auto;height:auto;aspect-ratio:auto;background:none;box-shadow:none}
+#parcel .has-art .kit-tray{border-radius:0;box-shadow:none;object-fit:fill}
 #parcel .present:has(.has-art) .case-lining{display:none}
-#parcel .floating-item{position:absolute;pointer-events:none;z-index:1}
 @media(orientation:landscape) and (max-height:550px){
   #parcel .letter{width:min(94vw,790px);grid-template-columns:52% minmax(0,1fr);gap:16px}
   #parcel header{width:100%;grid-column:2;align-self:end}
@@ -61,13 +59,11 @@ const css=el('style');css.textContent=`
   #parcel .opening .case-lid{animation:liftLid 1.15s cubic-bezier(.3,.04,.2,1) both}
   #parcel .opening .unwrap{animation:releaseLock .34s ease-out both}
   #parcel .opening .case-well{animation:revealTray 1.15s ease-out both}
-  #parcel .opening .floating-item{animation:raiseItem .83s .46s ease-in-out both}
   @keyframes floatCase{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(1deg)}}
   @keyframes swayTag{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(-7deg)}}
   @keyframes liftLid{0%,15%{transform:rotateX(0)}80%{transform:rotateX(-120deg)}100%{transform:rotateX(-114deg)}}
   @keyframes releaseLock{50%{filter:brightness(2);transform:translate(-50%,-50%) scale(1.16)}100%{opacity:0}}
   @keyframes revealTray{0%,24%{opacity:0}60%{opacity:1}}
-  @keyframes raiseItem{0%,100%{opacity:0;transform:translateY(0) scale(1)}35%,65%{opacity:1;transform:translateY(-11%) scale(1.08);filter:drop-shadow(0 8px 6px #842f5755)}}
 }
 #near{position:fixed;left:14px;right:14px;top:84px;margin:auto;width:min(360px,calc(100vw - 28px));display:grid;gap:7px}#near[hidden],#kit[hidden],#kit [hidden],#thanks[hidden]{display:none!important}
 #near>*{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:7px 14px;border-radius:18px;font:400 16px/1.25 Pretendard,sans-serif;word-break:keep-all;text-decoration:none;color:var(--ink);background:#fffafcf2;box-shadow:0 2px 8px #a0406026}#near .main{background:var(--berry);color:#fff}
@@ -118,7 +114,7 @@ async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),l
   put(g,picture('doll',look,900),DOLL,14,[205,90,490,770],1,DOLL,items); // always the same part of the picture, so every doll is as tall as the next
   const jar=look.top===10; // the lip mask jar: its lid lies above it, and it goes without a bag
   for(const k of places()){if((!look[k]||jar&&k==='bag')&&['head','bag','hand'].includes(k)){const[a,b,x,y]=slot(k);g.save();g.translate((a+x)/2,(b+y)/2);g.fillStyle='#fff6';for(const[u,v,r]of[[-22,8,24],[24,-20,15],[26,30,11]]){g.beginPath();for(let i=0;i<8;i++){const q=i*Math.PI/4,m=i%2?r*.28:r;g.lineTo(u+Math.sin(q)*m,v-Math.cos(q)*m)}g.fill()}g.restore();continue}
-    let p=picture(k,k==='shoe'&&look.shoe===2?{...look,top:0,bot:0}:look,k==='top'?640:440),b=slot(k);if(k==='bag')p=strap(p,look.bag);if(jar&&k==='top'){put(g,picture('lid',look,440),[b[0],b[1]+22,b[2],b[1]+168],14,null,1,slot(k));b[1]+=162}
+    let p=picture(k,k==='shoe'&&look.shoe===2?{...look,top:0,bot:0}:look,k==='top'?640:440),b=slot(k);if(k==='bag')p=strap(p,look.bag);if(jar&&k==='top'){put(g,picture('lid',look,440),[b[0],b[1]+22,b[2],b[1]+168],14,null,1,slot(k),items);b[1]+=162}
     put(g,p,b,k==='top'||k==='bot'?9:10,null,sizeOf(k),slot(k),items)}
 
   /* light falling into the case from the top left, and a little depth at the other end */
@@ -126,6 +122,66 @@ async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),l
   /* the glass over the things: one thin slanted shine, at the same spot in every place */
   for(const[x,y,X,Y]of[DOLL,...places().map(slot)]){const w=X-x,h=Y-y;g.save();g.beginPath();g.roundRect(x+12,y+12,w-24,h-24,w>300?84:24);g.clip();const q=(w+h*.62),n=1+.62*.62,at=t=>[x+q*t/n,y+q*t*.62/n],l=g.createLinearGradient(...at(.24),...at(.64));for(const[t,a]of[[0,0],[.2,.07],[.62,.03],[.68,0],[.8,0],[.83,.05],[.9,.04],[.93,0],[1,0]])l.addColorStop(t,`rgba(255,246,250,${a})`);g.fillStyle=l;g.fillRect(x,y,w,h);g.restore()}
   base=c}
+// Lay the same rendered pieces in the suitcase instead of showing the boxed share image.
+function packSuitcase(items, label, artwork){
+  const tray=el('canvas',{width:1068,height:796});
+  const g=tray.getContext('2d');
+  const originX=88,originY=350;
+  for(const [left,top,right,bottom] of [DOLL,...places().map(slot)]){
+    const x=left-originX,y=top-originY,w=right-left,h=bottom-top;
+    const light=g.createLinearGradient(x,y,x,y+h);
+    light.addColorStop(0,'#8d1e4f24');
+    light.addColorStop(1,'#ffeff24a');
+    g.beginPath();
+    g.roundRect(x+3,y+3,w-6,h-6,w>300?66:32);
+    g.fillStyle=light;
+    g.fill();
+    g.lineWidth=3;
+    g.strokeStyle='#ffd6e76b';
+    g.stroke();
+  }
+  g.save();
+  g.shadowColor='#71204466';
+  g.shadowBlur=17;
+  g.shadowOffsetY=12;
+  for(const {source,crop,x,y,width,height} of items){
+    g.drawImage(source,...crop,x-originX,y-originY,width,height);
+  }
+  g.restore();
+
+  // Cut the lip mask, applicator and mirror out of the existing kit artwork.
+  const scale=W/480;
+  const accessories=[
+    {x:220,y:354,w:73,h:78,left:495,top:551,width:142,outline:'M224 361 Q225 354 254 354 Q287 354 290 360 L289 422 Q283 429 255 431 Q229 429 223 423Z'},
+    {x:309,y:353,w:27,h:84,left:700,top:548,width:46,outline:'M323 355 C308 355 311 383 319 390 L318 429 Q321 439 327 429 L327 390 C335 382 339 356 323 355Z'},
+    {x:365,y:350,w:69,h:84,left:810,top:548,width:125,outline:'M376 353 Q389 349 400 360 Q421 351 432 369 C441 387 418 403 392 408 L381 431 Q373 434 370 428 L379 406 C371 389 356 370 376 353Z'}
+  ];
+  for(const {x,y,w,h,left,top,width,outline} of accessories){
+    const cutout=el('canvas',{width:w,height:h}),context=cutout.getContext('2d');
+    context.translate(-x,-y);
+    context.clip(new Path2D(outline));
+    context.drawImage(artwork,0,0,480,H/scale);
+    g.save();
+    g.shadowColor='#71204460';
+    g.shadowBlur=14;
+    g.shadowOffsetY=10;
+    g.drawImage(cutout,left,top,width,width*h/w);
+    g.restore();
+  }
+
+  if(label){
+    g.beginPath();
+    g.roundRect(71,661,244,61,15);
+    g.fillStyle='#ffe9f1';
+    g.fill();
+    g.fillStyle='#8f2c56';
+    g.textAlign='center';
+    g.textBaseline='middle';
+    g.font='700 37px Pretendard,sans-serif';
+    g.fillText(label+' ♡',193,692,211);
+  }
+  return tray;
+}
 const recipient=()=>DR.giftName(K('input').value.trim());
 function drawTag(canvas,label){const g=canvas.getContext('2d');const t=(label||'딸바')+' ♡';g.fillStyle='#d0487a';g.textAlign='center';g.textBaseline='middle';let z=44;do g.font=`600 ${z}px Pretendard,sans-serif`;while(g.measureText(t).width>200&&(z-=2)>20);g.fillText(t,332,1104,200)}
 function name(){
@@ -208,33 +264,26 @@ const openShell=parcel.querySelector('.open-shell');
 let shellReady;
 const tag=parcel.querySelector('.name-tag');
 const openAction=parcel.querySelector('.open-action');
-const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 unwrap.onclick=openAction.onclick=async()=>{
   if(openAction.disabled)return;
   unwrap.disabled=openAction.disabled=true;
   openAction.textContent='선물을 열고 있어요…';
   look=incoming;
   const items=[];
-  const floating=[];
   try{
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    const [,hasShell]=await Promise.all([build(reduceMotion.matches?undefined:items),shellReady]);
+    const hasShell=await shellReady;
+    const [artwork]=await loadArt();
+    await build(hasShell?items:undefined);
     well.classList.toggle('has-art',hasShell);
     openShell.hidden=!hasShell;
-    base.className='kit-tray';
-    base.setAttribute('role','img');
-    base.setAttribute('aria-label','친구가 고른 의상 키트');
-    drawTag(base,giftName);
-    contents.prepend(base);
+    const tray=hasShell?packSuitcase(items,giftName,artwork):base;
+    if(!hasShell)drawTag(tray,giftName);
+    tray.className='kit-tray';
+    tray.setAttribute('role','img');
+    tray.setAttribute('aria-label','친구가 고른 의상 키트');
+    contents.prepend(tray);
     well.hidden=false;
-    for(const {source,crop,x,y,width,height} of items){
-      const sprite=el('canvas',{className:'floating-item',width:Math.ceil(width),height:Math.ceil(height)});
-      sprite.setAttribute('aria-hidden','true');
-      Object.assign(sprite.style,{left:x/W*100+'%',top:y/H*100+'%',width:width/W*100+'%',height:height/H*100+'%'});
-      sprite.getContext('2d').drawImage(source,...crop,0,0,sprite.width,sprite.height);
-      contents.append(sprite);
-      floating.push(sprite);
-    }
     present.classList.add('opening');
     await Promise.allSettled(present.getAnimations({subtree:true})
       .filter(animation=>animation.animationName!=='swayTag').map(animation=>animation.finished));
@@ -243,7 +292,6 @@ unwrap.onclick=openAction.onclick=async()=>{
     console.warn(error);
     heading.textContent='사진을 불러오지 못했어요. 바로 입어볼까요?';
   }
-  floating.forEach(sprite=>sprite.remove());
   present.classList.replace('opening','opened');
   lid.hidden=well.hidden||well.classList.contains('has-art');
   unwrap.hidden=openAction.hidden=true;
