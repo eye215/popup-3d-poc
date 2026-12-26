@@ -175,21 +175,23 @@ function packSuitcase(items, label, artwork){
     g.drawImage(silhouette,x,y,width,height);
   }
 
-  // Use a large figure on the left with two product columns on the right.
-  // A one-piece outfit uses the space normally occupied by both garments.
+  // Group the outfit from head to toe and reserve the right side for accessories.
   const positions={
-    doll:[10,17,409,633],
-    top:[422,11,729,222],
-    bot:[444,232,743,433],
-    head:[761,15,1038,216],
-    shoe:[759,224,1036,454],
-    bag:[475,439,746,618],
-    hand:[795,465,1010,748]
+    doll:[18,28,428,657],
+    top:[446,37,741,260],
+    bot:[465,286,721,459],
+    shoe:[505,502,684,653],
+    head:[790,65,983,198],
+    bag:[779,239,998,417],
+    hand:[817,455,961,635]
   };
-  if(isSet())positions.top=[430,11,739,432];
+  if(isSet()){
+    positions.top=[454,40,737,492];
+    positions.shoe=[505,529,684,668];
+  }
   if(look.top===10){
-    positions.lid=[466,9,726,151];
-    positions.top=[440,148,744,430];
+    positions.lid=[489,32,703,168];
+    positions.top=[453,183,734,483];
   }
 
   for(const {source,crop,kind} of items){
@@ -204,11 +206,11 @@ function packSuitcase(items, label, artwork){
   jarContext.translate(-220,-354);
   jarContext.clip(new Path2D('M224 361 Q225 354 254 354 Q287 354 290 360 L289 422 Q283 429 255 431 Q229 429 223 423Z'));
   jarContext.drawImage(artwork,0,0,480,H/W*480);
-  seatPiece(jar,[0,0,73,78],533,637,154,154*78/73,11);
+  seatPiece(jar,[0,0,73,78],824,656,127,127*78/73,10);
 
   if(label){
     g.save();
-    g.translate(212,689);
+    g.translate(219,721);
     g.beginPath();
     g.roundRect(-124,-29,248,58,14);
     g.fillStyle='#fff0db';
