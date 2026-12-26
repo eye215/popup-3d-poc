@@ -147,6 +147,29 @@ function makeHeld(beads=G.beads){
   if(held)Object.values(held).forEach(free);
   G.held=held=drink(beads);
 }
+// A complete brooch, independent of the triangles on the hair beneath it.
+G.berryPin=(x,y,z,s)=>{
+  const pin=kit(),pink=[251,76,125],leaf=[102,180,122];
+  const profile=[[0,-.105],[.022,-.099],[.046,-.081],[.073,-.047],[.09,-.012],[.095,.016],[.091,.043],[.08,.062],[.059,.075],[.031,.079],[0,.076]];
+  pin.lathe(profile.map(([r,h])=>[r,h,h>.055?[255,126,151]:pink]),pink,36);
+  for(const [h,r,count] of [[-.068,.057,8],[-.028,.084,11],[.012,.095,13],[.05,.088,11]]){
+    for(let i=0;i<count;i++){
+      const a=TAU*(i+(count===11?.5:0))/count;
+      pin.ball(r*sin(a),h,r*cos(a),.005,.009,.005,[255,224,151],4,6);
+    }
+  }
+  for(let i=0;i<7;i++){
+    const a=i*TAU/7;
+    pin.grid(7,4,(u,v)=>{
+      const r=.085*u,w=(v-.5)*.052*sin(PI*u),h=.088-.029*u*u+.009*sin(PI*v);
+      return {p:[sin(a)*r+cos(a)*w,h,cos(a)*r-sin(a)*w],c:leaf};
+    });
+  }
+  pin.ball(0,.099,0,.011,.023,.011,leaf);
+  const m=kit();
+  bake(m,pin,M4(x,y,z,.12,0,-.15,s),0);
+  return m.done(62);
+};
 G.receiveDrink=()=>makeHeld(SWIRL);
 let sample;
 G.pictureDrink=one=>{

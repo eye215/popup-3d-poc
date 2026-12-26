@@ -121,8 +121,9 @@ const after=dt=>{
   if(spin>0)spin=max(0,spin-dt*1.5);const k=1-spin;S.face=ang+(spin>0?k*k*(3-2*k)*2*PI:0)};
 D.turn=dx=>{ang+=dx*.012};
 /* stand in front; the panel covers part of the screen, so aim the camera to keep the character in the free part */
-D.camera=as=>{const r=box.getBoundingClientRect(),W=innerWidth,H=innerHeight,side=W>H,kv=tan((as<1?1.05:.85)/2),kh=kv*as,top=(side?20:74)/H,free=side?1:r.top/H,wide=side?r.left/W:1,face=tab===0,hat=face?0:.14,tall=(face?1.42:side?2.4:2.12)+hat,mid=(face?1.32:.98)+hat/2,g=max(.2,free-top-.02),d=max(tall/(2*kv*g),2.1/(2*kh*wide)),cy=1-(top+free),cx=wide-1;
-  const goal=[d,mid,cy,cx];cam=cam?cam.map((v,i)=>v+(goal[i]-v)*(still?1:.16)):goal;const[D0,m,y,x]=cam,ey=1.15,p=atan((m-ey)/D0)-atan(y*kv),w=PI+atan(x*kh),e=[S.x,ey,S.z+D0];return[e,[e[0]+sin(w)*cos(p),ey+sin(p),e[2]+cos(w)*cos(p)]]};
+D.resetCamera=()=>{cam=null};
+D.camera=as=>{const r=box.getBoundingClientRect(),W=innerWidth,H=innerHeight,side=r.left>0,kv=tan((as<1?1.05:.85)/2),kh=kv*as,top=(side?20:74)/H,free=side?1:r.top/H,wide=side?max(.2,r.left/W):1,face=tab===0,hat=face?0:.14,tall=(face?1.42:side?2.4:2.12)+hat,mid=(face?1.32:.98)+hat/2,g=max(.2,free-top-.02),d=max(tall/(2*kv*g),2.1/(2*kh*wide)),cy=1-(top+free),cx=wide-1;
+  const goal=[d,mid,cy,cx];cam=cam&&cam.every(Number.isFinite)?cam.map((v,i)=>v+(goal[i]-v)*(still?1:.16)):goal;const[D0,m,y,x]=cam,ey=1.15,p=atan((m-ey)/D0)-atan(y*kv),w=PI+atan(x*kh),e=[S.x,ey,S.z+D0];return[e,[e[0]+sin(w)*cos(p),ey+sin(p),e[2]+cos(w)*cos(p)]]};
 /* what the others get: the look, then the nickname. The name sits beside the look, not in it: a gift never brings one */
 /* the smoothie that was made is in the hand; it is not part of a gift */
 D.cup=false;D.carry=on=>{L.hand=on||gift||D.cup?1:0}; // made in the shop, going into a gift, or received as one
