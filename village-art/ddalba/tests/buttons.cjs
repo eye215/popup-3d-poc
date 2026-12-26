@@ -5,7 +5,7 @@ const T=()=>p.evaluate(()=>{for(let i=0;i<4;i++)village.step(1/30);village.rende
 await p.evaluate(()=>Object.assign(village.S,{x:0,z:17,yaw:Math.PI,face:Math.PI}));await T();await shot(0);
 ok(!await V('#hi')&&!await V('#set')&&!await V('#map')&&!await V('#back'),n+'starts folded');
 await p.tap('#mv');await shot(1);const r=await p.evaluate(()=>['yay','mv','run'].map(i=>document.getElementById(i).getBoundingClientRect()).map(r=>[r.left,r.top,r.bottom]));ok(r[0][2]<=r[1][1]&&r[1][2]<=r[2][1]&&r[1][0]<20,n+'motions open upward at the far left');
-for(const [i,g] of [['hi',1],['bow',3],['yay',2]]){if(!await V('#'+i))await p.tap('#mv');await p.tap('#'+i);ok(await p.evaluate(()=>village.S.g)===g&&!await V('#hi'),n+i)}
+for(const [i,g] of [['hi',1],['bow',3],['yay',2],['vee',4],['heart',5]]){if(!await V('#'+i))await p.tap('#mv');await p.tap('#'+i);ok(await p.evaluate(()=>village.S.g)===g&&!await V('#hi'),n+i)}
 await p.tap('#run');ok(await p.evaluate(()=>village.S.run),n+'run on');await p.tap('#run');ok(!await p.evaluate(()=>village.S.run),n+'run off');
 for(const [i,v] of [['vf','fountain'],['vs','shop'],['vt','top']]){await p.tap('#mp');if(i==='vf')await shot(2);await p.tap('#'+i);await T();ok(await p.evaluate(()=>village.S.view)===v&&!await V('#map'),n+v);await p.tap('#back');await T();ok(await p.evaluate(()=>village.S.view)==='walk'&&!await V('#back'),n+'back')}
 await p.tap('#mp');await p.tap('#home');await T();ok(await p.evaluate(()=>village.S.z)===17.5&&await p.evaluate(()=>village.S.view)==='walk',n+'home');

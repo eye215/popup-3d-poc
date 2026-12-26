@@ -48,14 +48,13 @@ torso=tidy(*cut(half,HF,lambda p:np.minimum(np.minimum(np.where(along(p)>.06,1,p
 # beyond the shoulder only the arm itself, not the hip beside it
 q_=torso[0][torso[1]].mean(1);al=along(q_);off_=np.linalg.norm(q_-sh-al[:,None]*U,axis=1);torso=tidy(torso[0],torso[1][(al<.06)&(q_[:,1]>.85)|(al>=.06)&(off_<.072)])
 hold=lambda p:64*ss((p[:,0]-.10)/.03)*(p[:,1]<1.03)+60*ss(along(p)/.10)
-def bones(p):b_=hold(p);return np.where(along(p)>.262,126,np.where((along(p)>-.05)&(p[:,0]>.13),np.maximum(b_,64),0)) # 126: the hand, swapped for the open one while the arm is up
-rosy=lambda p:ss((along(p)-.33)/.08)[:,None]
-flesh('BaseL',torso[0],torso[1],bones(torso[0]),(1,),.003,rosy(torso[0]))
-flesh('BaseR',torso[0],torso[1],bones(torso[0]),(-1,),.003,rosy(torso[0]))
-# the right arm as it is held up with something in the hand: the model's own right arm and hand
-R_=P*[-1,1,1];rg=F[:,::-1];ra=tidy(*cut(R_,rg,lambda p:np.minimum(p[:,0],np.minimum(p[:,1]-.70,1.075-p[:,1]))))
-c_=ra[0][ra[1]].mean(1);al=along(c_);d_=np.linalg.norm(c_-sh-al[:,None]*U,axis=1);ra=tidy(ra[0],ra[1][(al<.06)&(c_[:,1]>.85)|(al>=.06)&((d_<.072)|(c_[:,2]>.24))&(c_[:,0]>.17)|(c_[:,2]>.325)])
-flesh('BaseRUp',ra[0],ra[1],np.where(ra[0][:,2]>.27,124,np.minimum(bones(ra[0]),124)),(-1,),.003,ss((ra[0][:,2:]-.37)/.06))
+def bones(p):b_=hold(p);return np.where((along(p)>-.05)&(p[:,0]>.13),np.maximum(b_,64),0)
+flesh('BaseL',torso[0],torso[1],bones(torso[0]),(1,),.003)
+flesh('BaseR',torso[0],torso[1],bones(torso[0]),(-1,),.003)
+# the right arm as it is held up with something in the hand: the model's own right arm, up to the wrist
+R_=P*[-1,1,1];rg=F[:,::-1];ra=tidy(*cut(R_,rg,lambda p:np.minimum(np.minimum(p[:,0]-.0,.325-p[:,2]),np.minimum(p[:,1]-.70,1.075-p[:,1]))))
+c_=ra[0][ra[1]].mean(1);al=along(c_);d_=np.linalg.norm(c_-sh-al[:,None]*U,axis=1);ra=tidy(ra[0],ra[1][(al<.06)&(c_[:,1]>.85)|(al>=.06)&((d_<.072)|(c_[:,2]>.24))&(c_[:,0]>.17)])
+flesh('BaseRUp',ra[0],ra[1],bones(ra[0]),(-1,),.003)
 low=tidy(*cut(half,HF,lambda p:np.minimum(.53-p[:,1],.235-p[:,0])));flesh('BaseLegs',low[0],low[1],leg(low[0]),(1,-1))
 # --- cloth: originals/plain-top.glb and plain-shorts.glb, made on this body, only with fewer triangles
 import fast_simplification
