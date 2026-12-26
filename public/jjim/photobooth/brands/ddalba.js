@@ -54,7 +54,7 @@ const frames = [
 const expressions = EXPRESSIONS.map(([id,name]) => ({id,name}));
 
 // Manual poses (no camera, or tracking off). `clip` plays one of the body's own motions back and
-// forth between two moments (seconds); `front` swings the raised arm to the front of the hair.
+// forth between two moments (seconds), `side` 1 = with the right arm only; `front` swings the raised arm to the front of the hair.
 // The others give directions in the character's body frame (x = the character's left, y = up,
 // z = forward): `upper` = shoulder → elbow, `fore` = elbow → wrist, for the left arm; the right
 // arm mirrors it unless given.
@@ -63,14 +63,17 @@ const expressions = EXPRESSIONS.map(([id,name]) => ({id,name}));
 const curled = [[0, .1, 1], [0, -1, .2], [0, -.3, -.9]], arched = [[0, .95, .3], [0, .45, .9], [0, -.35, .95]];
 const FINGER_HEART = { Index: [[0, 1, .2], [.15, .85, .5], [.85, .45, .3]], Thumb: [[.9, .5, .2], [.5, .9, .1], [-.45, .9, .1]], Middle: curled, Ring: curled, Pinky: curled };
 const HALF_HEART = { Index: arched, Middle: arched, Ring: arched, Pinky: arched, Thumb: [[0, .1, 1], [0, -.35, .95], [0, -.45, .9]] };
+// How an arm hangs when a pose does not use it: a little to the front, so that the long hair does not cut it in two.
+const rest = { upper: [.5, -.8, .32], fore: [.12, -.75, .65] };
 const poses = [
+
   { id: 'idle', name: '기본', arms: null },
-  { id: 'wave', name: '손 흔들기', clip: { name: 'Wave', hold: [.7, 2.0], front: .45 } },
+  { id: 'wave', name: '손 흔들기', clip: { name: 'Wave', hold: [.7, 2.0], front: .45, side: 1 } },
   { id: 'cheer', name: '만세', clip: { name: 'Cheer', hold: [.75, 1.0], front: .45 } },
   { id: 'finger', name: '손하트', hearts: true, arms: { right: { upper: [-.9, .1, .5], fore: [0, .85, .5] } }, hands: { right: { to: [0, 1, .05], face: [1, 0, .1], fingers: FINGER_HEART } }, head: { roll: -.12 } },
-  { id: 'cheek', name: '볼하트', hearts: true, clip: { name: 'Cheek Heart', hold: [1.4, 2.2], front: .15 } },
+  { id: 'cheek', name: '볼하트', hearts: true, clip: { name: 'Cheek Heart', hold: [1.4, 2.2], front: .15, side: 1 } },
   { id: 'both', name: '양손하트', hearts: true, arms: { both: { upper: [.17, -.4, .9], fore: [-.72, .4, .57] } }, hands: { both: { to: [-.35, .95, 0], face: [0, 0, -1], fingers: HALF_HEART } } },
-  { id: 'v', name: '브이', clip: { name: 'Peace', hold: [1.0, 1.7], front: .45 } },
+  { id: 'v', name: '브이', clip: { name: 'Peace', hold: [1.0, 1.7], front: .45, side: 1 } },
   { id: 'open', name: '팔 벌리기', arms: { both: { upper: [.95, .15, .25], fore: [.9, .3, .3] } } },
   { id: 'shy', name: '수줍', arms: { both: { upper: [.25, -.7, .66], fore: [-.6, -.2, .77] } }, head: { pitch: .2, roll: .2 } }
 ];
@@ -82,7 +85,7 @@ export default {
   bones: {
     limits: { yaw: .75, pitch: .45, roll: .45, spineYaw: .4, spineRoll: .3, minArmZ: -.35, maxBend: 2.4, maxArmUp: .5 },
   },
-  backgrounds, frames, expressions, poses,
+  backgrounds, frames, expressions, poses, rest,
   // Gesture → effect and preset pose. `always` = the preset replaces the followed arms too.
   gestures: {
     Victory: { effect: 'sparkle', label: '브이', pose: 'v' },

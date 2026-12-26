@@ -1,5 +1,5 @@
 # the skeleton: bones, motions, hands and bare arms from originals/body-rigged.glb, and which bones every piece of the character follows
-# Run from the repository root, after anything that changes a character model; writes public/village-ddalba/rig-4.js
+# Run from the repository root, after anything that changes a character model; writes public/village-ddalba/rig-5.js
 import json,struct,io,re,base64,numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree
@@ -65,6 +65,7 @@ def sleeve(q,s):
         w=v
     n=spread(q,s);k=np.clip((t-.0)/.09,0,1)[:,None];k=k*k*(3-2*k);n[:,ID['Forearm.'+s]]+=n[:,[ID[NM[i][:-1]+s] for i in fi]].sum(1);n[:,[ID[NM[i][:-1]+s] for i in fi]]=0
     return n*(1-k)+w*k
+CUFF,SOFTEN=.10,140
 def pack(w,m=3):
     j=np.argsort(-w,1)[:,:4];x=np.take_along_axis(w,j,1);x/=x.sum(1,keepdims=True);x=np.floor(x*255+.5);x[:,0]+=255-x.sum(1);j=np.where(x>0,j,0);return np.c_[j,x].astype('u1')
 def bones(k):
@@ -82,32 +83,46 @@ def bones(k):
         u=get(o,'u','<f4',2)[:,0] if o.get('u') else np.full(len(q),-1.);m=(ab<30)&(q[:,1]>.30)&(q[:,1]<.83)&(u<0);w[m]*=.30;w[m,ID['Pelvis']]+=.70
     if k!='BaseLegs':
         for s in('.L','.R'):w[:,ID['Foot'+s]]+=w[:,ID['Toe'+s]];w[:,ID['Toe'+s]]=0 # a shoe does not bend at the toes
-    if k in('SetPj','BaseTop','BaseSlv'):
+    if k in('SetPj','BaseTop+'):
         # around the armpit the cloth gives gradually, point by point along its surface
         f=get(o,'i','<u2',3).astype(int);_,at_=np.unique((q*4000).round().astype(int),axis=0,return_inverse=True);at_=at_.ravel();m=at_.max()+1;e=at_[f];e=np.concatenate([e[:,[0,1]],e[:,[1,2]],e[:,[2,0]]]);e=np.unique(np.sort(e[e[:,0]!=e[:,1]],1),axis=0)
         mean=lambda i,v:(lambda a:(np.add.at(a,i,v),a)[1])(np.zeros((m,)+v.shape[1:]));c=np.maximum(mean(at_,np.ones(len(q))),1);y=mean(at_,w)/c[:,None];h=mean(at_,q)/c[:,None];a=along(np.c_[np.abs(h[:,0]),h[:,1:]])
-        free=(np.abs(h[:,0])>.12)&(h[:,1]>.60)&(h[:,1]<1.07)&(a<(.10 if k[:4]!='Base' else .22));d=np.maximum(np.bincount(e.ravel(),minlength=m),1)[:,None]
-        for _ in range(70 if k=='SetPj' else 24):z=np.zeros_like(y);np.add.at(z,e[:,0],y[e[:,1]]);np.add.at(z,e[:,1],y[e[:,0]]);y=np.where(free[:,None],.4*y+.6*z/d,y)
+        free=(np.abs(h[:,0])>.12)&(h[:,1]>.60)&(h[:,1]<1.07)&(a<(.10 if k[:4]!='Base' else CUFF));d=np.maximum(np.bincount(e.ravel(),minlength=m),1)[:,None]
+        for _ in range(70 if k=='SetPj' else SOFTEN):z=np.zeros_like(y);np.add.at(z,e[:,0],y[e[:,1]]);np.add.at(z,e[:,1],y[e[:,0]]);y=np.where(free[:,None],.4*y+.6*z/d,y)
         w=y[at_]
     return pack(w)
 RIGID={k:'Head' if re.match('ChHair|Pin|Mask|JarLid',k) else 'Spine' if k=='JarSuit' else 'Chest' for k in MOD if re.match('ChHair|Pin|Mask|JarLid|JarSuit|Bag|Chain|Hand',k)}
+# the frill top is one cloth in two pieces: its weights are found on the whole, so that the seam at the shoulder never opens
+_T,_L=MOD['BaseTop'],MOD['BaseSlv'];nt=len(get(_T,'p','<f4',3));MOD['BaseTop+']={**{a:b64(np.r_[get(_T,a,t,w),get(_L,a,t,w)]) for a,t,w in(('p','<f4',3),('n','i1',4))},'i':b64(np.r_[get(_T,'i','<u2',3),get(_L,'i','<u2',3)+nt].astype('u2'))}
+whole=bones('BaseTop+');_q=cKDTree(get(MOD['BaseTop+'],'p','<f4',3)*[1,1,1])
+def part(k):
+    if k=='BaseTop':return whole[:nt]
+    if k=='BaseSlv':return whole[nt:]
+    q=get(MOD[k],'p','<f4',3).astype(float);d,i=_q.query(q);w=bones(k).copy();m=d<1e-3;w[m]=whole[i[m]];return w # tucked in: the same sleeves, a narrower waist
 SOFT=[k for k in MOD if k in('ChBody','ChFar','ShoeCloud','ShoeBoots','BootsLow','TopHood','HoodUp','HoodDown','ArmDown','BotFrill','SetPj','PjUp','PjDown','Neck','LegBare','BaseRUp','BaseLegs','BaseTop','BaseSlv','BaseTuck','BaseBot','BareL','BareR')]
-WE={**{k:ID[b] for k,b in RIGID.items()},**{k:b64(bones(k)) for k in SOFT}}
+WE={**{k:ID[b] for k,b in RIGID.items()},**{k:b64(part(k) if k in('BaseTop','BaseSlv','BaseTuck') else bones(k)) for k in SOFT}}
 # --- hands and whole bare arms of this body, in the colours of its own picture
 o=MOD['LegBare'];skin=(np.median(get(o,'c','u1',4)[get(o,'p','<f4',3)[:,1]>.36],0)*1.08).clip(0,255)[:3];uv=get(o,'u','<f4',2)[0]
 sat=(C.max(1)-C.min(1))/np.maximum(C.max(1),1);pale=np.median(C[(sat>.12)&(P[:,1]<1)],0);tint=np.where((sat>.10)[:,None],(C/pale).clip(.55,1.06),1)
-M={}
-def piece(k,keep,thin):
-    f=F[keep[F].all(1)];a=np.unique(f);r=np.full(len(P),-1);r[a]=np.arange(len(a));q=P[a]-N[a]*thin
+M={};SLIM=(.45,.11)
+# the frill sleeve is twice as wide as the arm: with the arm to the front one would look into it like into a ring. It is taken in, the more the wider
+SNUG=.9;M_p={}
+for k in('BaseTop','BaseSlv','BaseTuck'):
+    q=get(MOD[k],'p','<f4',3).astype(float);v=part(k);A=[ID[a+b] for a in('UpperArm','Forearm') for b in('.L','.R')];t=np.clip(((np.isin(v[:,:4],A)*v[:,4:]).sum(1)/255-.35)/.45,0,1);t=t*t*(3-2*t);x=np.where(q[:,:1]<0,-1,1)*[1,0,0]+[0,1,1]
+    u=q*x;d=u-(sh+along(u)[:,None]*U);l=np.linalg.norm(d,axis=1);M_p[k]=b64(((u-d*(np.maximum(l-.055,0)/np.maximum(l,1e-6)*SNUG*t)[:,None])*x).astype('<f4'))
+def piece(k,keep,thin,move=0):
+    f=F[keep[F].all(1)];a=np.unique(f);r=np.full(len(P),-1);r[a]=np.arange(len(a));q=(P+move)[a]-N[a]*thin
     c=np.c_[(skin*tint[a]*(1-.08*np.clip(-N[a,1:2],0,1))).clip(0,255).round(),np.full(len(a),255)];M[k]=dict(p=b64(q.astype('f4')),n=b64(np.c_[(N[a]*127).round(),np.zeros(len(a))].astype('i1')),c=b64(c.astype('u1')),i=b64(r[f].astype('u2')),u=b64(np.tile(uv,(len(a),1)).astype('f4')));WE[k]=b64(pack(WT[a]));print(k,len(a),len(f),q.min(0).round(2),q.max(0).round(2))
 for s,x in(('L',1),('R',-1)):
     al=along(P*[x,1,1]);own=WT[:,arm('.'+s)].sum(1)
     piece('RigHand'+s,(own>.5)&(al>.205),.001)
-    piece('RigArm'+s,((own>.02)&(P[:,1]>.6)|(P[:,1]>.86)&(P[:,1]<1.075)&(np.abs(P[:,0])<.2)&(P[:,0]*x>-.012))&(P[:,1]<1.075),.003)
+    # under the frill sleeve the arm is thinner, or it would come through the cloth when it goes up
+    mid=(sh+al[:,None]*U)*[x,1,1];k=np.clip((SLIM[1]-al)/.05,0,1)*np.clip((np.abs(P[:,0])-.125)/.03,0,1)*np.clip(own/.5,0,1);k=k*k*(3-2*k)
+    piece('RigArm'+s,((own>.02)&(P[:,1]>.6)|(P[:,1]>.86)&(P[:,1]<1.075)&(np.abs(P[:,0])<.2)&(P[:,0]*x>-.012))&(P[:,1]<1.075),.003,(mid-P)*(SLIM[0]*k)[:,None])
 piece('RigNeck',(P[:,1]>.94)&(P[:,1]<1.075)&(np.abs(P[:,0])<.125),.003) # what shows in the open jacket
 # the soles, toes and nails keep the picture's pink
 o=MOD['BaseLegs'];q=get(o,'p','<f4',3);c=get(o,'c','u1',4).copy().astype(float);i=cKDTree(P).query(q)[1];c[:,:3]*=tint[i];M_legs=b64(c.clip(0,255).round().astype('u1'))
 cl={k:dict(t=m['t'],n=m['n'],j=m['j'],q=b64((m['q']*32767).round().astype('<i2')),x=m['x'],m=b64(m['m'].astype('<f4'))) for k,m in MO.items()}
 R=dict(names=NM,par=PAR,t=RT.round(6).tolist(),q=RQ.round(7).tolist(),ib=b64(IB[:,:3].astype('<f4')),clips=cl,w=WE)
-s='/* The skeleton and motions from originals/body-rigged.glb. Built by village-art/ddalba/wear/rig.py */\nObject.assign(window.MODELS,'+json.dumps(M)+');MODELS.BaseLegs.c='+json.dumps(M_legs)+';\nwindow.RIG='+json.dumps(R,separators=(',',':'))+';\n';open(V+'rig-4.js','w').write(s)
+s='/* The skeleton and motions from originals/body-rigged.glb. Built by village-art/ddalba/wear/rig.py */\nObject.assign(window.MODELS,'+json.dumps(M)+');MODELS.BaseLegs.c='+json.dumps(M_legs)+';'+''.join(f'MODELS.{k}.p={json.dumps(v)};' for k,v in M_p.items())+'\nwindow.RIG='+json.dumps(R,separators=(',',':'))+';\n';open(V+'rig-5.js','w').write(s)
 import gzip;print(len(s)//1024,'KB',len(gzip.compress(s.encode()))//1024,'KB sent',sorted(WE))

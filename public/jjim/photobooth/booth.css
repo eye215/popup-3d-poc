@@ -40,15 +40,14 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 .topbar { position: absolute; inset: 0 0 auto 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 10px 10px; z-index: 4; }
 .icon-btn { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.9); display: grid; place-items: center; box-shadow: var(--shadow); }
 .icon-btn svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.mode-chip { padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,.9); font-size: 13px; font-weight: 700; box-shadow: var(--shadow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.toggle { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,.9); font-size: 13px; font-weight: 800; box-shadow: var(--shadow); white-space: nowrap; }
+.mode-chip { padding: 8px 10px; min-width: 0; border-radius: 999px; background: rgba(255,255,255,.9); font-size: 12px; font-weight: 700; box-shadow: var(--shadow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toggle { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; border-radius: 999px; background: rgba(255,255,255,.9); font-size: 12px; font-weight: 800; box-shadow: var(--shadow); white-space: nowrap; }
 .toggle .dot { width: 10px; height: 10px; border-radius: 50%; background: #c9b3a6; }
 .toggle[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 .toggle[aria-pressed="true"] .dot { background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
-.flip { position: absolute; right: 10px; bottom: 10px; z-index: 4; }
-.status { position: absolute; left: 10px; bottom: 10px; z-index: 4; display: flex; gap: 4px; }
-.status span { padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(58,38,32,.55); color: #fff; }
-.status span.on { background: rgba(233,135,108,.92); }
+.flip { position: absolute; right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 48px); z-index: 4; }
+.status { position: absolute; left: 50%; top: 104px; transform: translateX(-50%); z-index: 4; pointer-events: none; }
+.status span { display: block; padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; background: rgba(58,38,32,.72); color: #fff; white-space: nowrap; }
 .gesture { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); z-index: 4; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.92); font-weight: 800; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .gesture.show { opacity: 1; }
 .countdown { position: absolute; inset: 0; display: grid; place-items: center; z-index: 5; font-size: 120px; font-weight: 900; color: #fff; text-shadow: 0 4px 24px rgba(58,38,32,.45); pointer-events: none; }
@@ -71,7 +70,7 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 .place { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; width: 100%; font-size: 13px; font-weight: 700; color: var(--sub); }
 .place input[type=range] { width: 100%; accent-color: var(--accent); }
 .place .check { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; color: var(--ink); }
-.place .people span { align-self: center; min-width: 32px; }
+.place .row i { width: 6px; }
 .place .row button[aria-pressed="true"] { outline: 2px solid var(--accent); }
 .place .row { display: flex; gap: 6px; grid-column: 1 / -1; }
 .place .row button { flex: 1; height: 36px; border-radius: 10px; background: #fff; font-weight: 700; color: var(--ink); }
@@ -118,4 +117,5 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
   .stage { max-height: calc(100dvh - 300px); min-height: 300px; width: min(100%, max(225px, calc(75dvh - 225px))); flex: none; }
   .controls { width: 100%; max-width: 540px; margin-inline: auto; }
 }
+@media (max-height: 620px) and (max-width: 859px) { .stage { min-height: 220px; } .shutter { width: 60px; height: 60px; } .shutter span { width: 46px; height: 46px; } .controls { gap: 6px; padding-top: 6px; } }
 .to-map { min-height: 48px; padding: 0 22px; border-radius: 99px; background: #fff; color: var(--accent); font-weight: 700; align-self: center; }
