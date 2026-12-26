@@ -49,5 +49,5 @@ r("$('msg').hidden=true;requestAnimationFrame(loop)","$('msg').hidden=true;if(!d
 open(d+'/index.html','w').write(s)
 
 import os
-for a,b in(('mission.js','mission-6.js'),('dress.js','dress-4.js')):os.replace(d+'/'+a,d+'/'+b);s=s.replace('src="'+a+'"','src="'+b+'"')
+for a,b in(('mission.js','mission-7.js'),('dress.js','dress-4.js')):os.replace(d+'/'+a,d+'/'+b);s=s.replace('src="'+a+'"','src="'+b+'"')
 open(d+'/index.html','w').write(s)
