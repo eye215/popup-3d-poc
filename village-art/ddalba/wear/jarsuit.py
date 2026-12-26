@@ -10,12 +10,23 @@ def add(k,p,n,c,i,u=None):
     o=dict(p=p.astype('f4'),n=n.astype('i1'),c=c.astype('u1'),i=i.astype('u2'))
     if u is not None:o['u']=u.astype('f4')
     OUT[k]={a:base64.b64encode(np.ascontiguousarray(x).tobytes()).decode() for a,x in o.items()};print(k,len(p),len(i),p.min(0).round(3),p.max(0).round(3))
+def heap(p,n,c,i): # the fountain's cream, same swirl of colours, heaped up over the rim with a soft twist and three drips
+    a=np.arctan2(p[:,0],p[:,2]);m=len(p)//26;a=np.tile(np.arange(m)/m*2*np.pi,26);q=np.repeat(np.linspace(0,1,26)**.9,m);st=lambda x:np.clip(x,0,1)**2*(3-2*np.clip(x,0,1))
+    t=q*np.radians(118);tw=np.sin(a*2+q*11)*st(q/.3)*st((1-q)/.25);r=1.84*np.sin(t)*(1+.018*np.sin(5*a+1))+.035*tw;y=8.02+.64*np.cos(t)+.05*tw
+    cup=np.exp(-(((a+.70+np.pi)%(2*np.pi)-np.pi)/.42)**2)*st(q/.45);r=r*(1-.17*cup);y=y-.42*cup*(1-q) # room for the drink in the hand
+    dr=sum(h*np.exp(-(((a-x+np.pi)%(2*np.pi)-np.pi)/w)**2) for x,w,h in((.62,.15,.42),(-.18,.17,.30),(2.7,.2,.4)));e=st((q-.80)/.2);r=r*(1-e)+np.maximum(r,1.66)*e;y=y-dr*e
+    v=np.c_[np.sin(a)*r,y,np.cos(a)*r];f=i.astype(int);k=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]);o=np.zeros_like(v);[np.add.at(o,f[:,j],k) for j in range(3)];o[:m]=[0,1,0]
+    if o[m*8:m*12,1].mean()<0:o=-o;o[:m]=[0,1,0]
+    o/=np.maximum(np.linalg.norm(o,axis=1,keepdims=True),1e-9);c=c.astype(float);lit=1-st((.45-o[:,1])/1.1)[:,None]*[.05,.25,.22]+.07*np.minimum(tw,.6)[:,None]*[.5,1,1];w=(.34*st((tw-.35)/.6)*st((o[:,1]-.45)/.4))[:,None];c[:,:3]=(c[:,:3]*lit*(1-w)+255*w).clip(0,255) # soft shade under the edge, light on the ridges
+    return v,np.c_[(o*127).round(),n[:,3]],c.round()
 # --- the jar around the body
 P,N,C,F=[],[],[],[];t=0;Y0=get(V+'jar-1.js','Jar')[0][:,1].min()
 for k in('Jar','Cream','JarText'):
-    p,n,c,i,_=get(V+'jar-1.js',k);p=(p-[0,Y0,0])*S
+    p,n,c,i,_=get(V+'jar-1.js',k)
+    if k=='Cream':p,n,c=heap(p,n,c,i)
+    p=(p-[0,Y0,0])*S
     if k=='JarText':p+=n[:,:3]/127*.003 # small letters need a little more room above the glass
-    P.append(p+MID+[0,BASE,0]);N.append(n);C.append(c);F.append(i.astype(int)+t);t+=len(p)
+    P.append(p+MID+[0,BASE,0]);n[:,3]=63;N.append(n);C.append(c);F.append(i.astype(int)+t);t+=len(p)
 add('JarSuit',*map(np.concatenate,(P,N,C,F)))
 # --- the lid as a hat: stood upright again, then set on each hair at a tilt
 p,n,c,i,_=get(V+'jar-1.js','Lid');ax=np.array([.533,.5,-.682]);ax/=np.linalg.norm(ax);u=np.cross([0,1,0],ax);u/=np.linalg.norm(u);R=np.c_[u,ax,np.cross(u,ax)]

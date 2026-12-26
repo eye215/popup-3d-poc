@@ -42,4 +42,7 @@ r("limbs(a,o,wk,1)}putLegs(","limbs(a,o,wk,1)}if(l.top===7&&o.g&&o.gk)for(let i=
 r("myLeg,palLeg])m.k=0;","myLeg,palLeg,...jarArm])m.k=0;");r("myLeg,palLeg,bench","myLeg,palLeg,...jarArm,bench")
 r("[palLeg,legLook]]){","[palLeg,legLook],...jarArm.map((m,i)=>[m,jarLook[i]])]){")
 r("if(m===palLeg)","if(m===palLeg||jarArm.includes(m))")
+# the jar (63) stays stiff in a bow
+r("float up2=hair||ab>63.?1.:","float up2=hair||ab>62.7?1.:")
+r("boxes={","boxes={JarSuit:[0,.80,.135,.86],")
 open(d+'/index.html','w').write(s)
