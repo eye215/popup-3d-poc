@@ -28,7 +28,7 @@ r("return ink(mSkirt,mSink,mPat.y,vec2(an*.35,p.y),p)*pow(clamp(lum(c)/.72,.30,1
 r("k=to*pow(clamp(lum(c)/.94,.35,1.06),.38);}","float sh=pow(clamp(lum(c)/.94,.50,1.06),.38);k=shade(to,sh)*max(sh,1.);}else k=mix(c,vec3(1.,.965,.915)*max(lum(c),.93),.65*(1.-smoothstep(.10,.22,sa)));")
 r("const start=d=>{","const GF=window.setupGift({S,DR,TK,SM,act,picture,still});window.village.GF=GF;\nconst start=d=>{")
 r("if(!d)DR.open(true);","if(!d&&!GF.arrive())DR.open(true);")
-r("  {const x=TK.x,y=4.6,","  {GF.step(0);DR.names(vp,WE.list,!top&&S.view==='walk'&&!DR.on&&!SM.on,level);const x=TK.x,y=4.6,")
+r("  {const x=TK.x,y=4.6,","  {GF.step(0);DR.names(vp,WE.list,!top&&S.view==='walk'&&!DR.on&&!SM.on&&!(SM.fp>.3),level);const x=TK.x,y=4.6,")
 r("WE.step(dt);FP.step(","WE.step(dt);GF.step(dt);FP.step(")
 r("<style>","<meta property=\"og:title\" content=\"LANEIGE 딸바 빌리지\"><meta property=\"og:description\" content=\"딸기 바나나 스무디를 만들고 친구에게 의상세트를 선물해요\"><meta property=\"og:image\" content=\"https://eye215.github.io/popup-3d-poc/village-ddalba/kit/share-2.jpg\">\n<style>")
 # Render the same finished drink as the smoothie counter.
