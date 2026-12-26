@@ -10,7 +10,7 @@ const tone=a=>{let i=0;while(i<K.length-2&&a>K[i+1][0])i++;const p=K[i],q=K[i+1]
 const DAY=tone(90),SHOW=[[.31,.21,.44],[.52,.35,.55],[.60,.48,.70]]; // SHOW: the purple evening behind the fireworks in the picture
 const veil=prog(`void main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,.99998,1);}`,`out vec4 o;uniform vec3 c;void main(){o=vec4(c,1);}`),none=gl.createVertexArray();
 const D={at:null,height,tone:DAY,get hour(){return D.at??(Date.now()/36e5+9)%24},
-  // plain: on the plan it is always day
+  // plain: in the wardrobe and on the plan it is always day, so that colours can be judged
   begin(plain){let c=plain?DAY:tone(height(D.hour));const n=plain?0:night();if(n){const[a,b,l]=SHOW,low=(x,y)=>mix(x,x.map((v,i)=>Math.min(v,y[i])),n);c={zen:low(c.zen,a),hor:low(c.hor,b),lit:low(c.lit,l),dark:Math.max(c.dark,n*.35)}}D.tone=c},
   sky(u){const c=D.tone;gl.uniform3fv(u.zen,c.zen);gl.uniform3fv(u.hor,c.hor);gl.uniform3fv(u.lit,c.lit);gl.uniform1f(u.dark,c.dark)},
   // everything but the sky is multiplied by the light of the hour; flash: a firework lights the village for a moment

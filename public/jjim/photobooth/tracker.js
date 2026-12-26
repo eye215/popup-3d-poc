@@ -129,7 +129,7 @@ function readFace(result, i = 0, aspect = 1) {
     smile: ((s.mouthSmileLeft ?? 0) + (s.mouthSmileRight ?? 0)) / 2,
     jaw: s.jawOpen ?? 0, pucker: s.mouthPucker ?? 0, funnel: s.mouthFunnel ?? 0,
     pout: readPout(result.faceLandmarks?.[i], aspect),
-    browUp: ((s.browInnerUp ?? 0) + ((s.browOuterUpLeft ?? 0) + (s.browOuterUpRight ?? 0)) / 2) / 2, cheek: ((s.cheekSquintLeft ?? 0) + (s.cheekSquintRight ?? 0)) / 2,
+    browUp: [s.browOuterUpLeft, s.browOuterUpRight].map(v => (s.browInnerUp ?? 0) * .35 + (v ?? 0) * .65), browDown: [s.browDownLeft ?? 0, s.browDownRight ?? 0], cheek: ((s.cheekSquintLeft ?? 0) + (s.cheekSquintRight ?? 0)) / 2,
     // Face box in normalised image coords (for cheek-heart detection).
     box: faceBox(result.faceLandmarks?.[i])
   };

@@ -81,5 +81,5 @@ const FW={KINDS,SHOTS,STAY,shows,queue,launch,unpack,get night(){return night},g
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);for(const s of shows){at(sprs,s);gl.uniform1i(sprs.u.tex,0);gl.uniform1f(sprs.u.on,has);gl.bindVertexArray(s.p.v);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,s.p.n);n+=s.p.n*2}
     gl.bindVertexArray(null);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);return n}};
 /* ---- the button: counts the shots while they go up ---- */
-const btn=document.getElementById('fw'),text=btn.lastChild;let told='폭죽';const label=()=>{const t=own?`${SHOTS-own.l.length}/${SHOTS}`:'폭죽';if(t!==told){told=t;text.data=t;btn.disabled=!!own}};btn.onclick=()=>FW.fire();
+const btn=document.getElementById('fw'),text=btn.appendChild(document.createTextNode(''));let told='';const label=()=>{const t=own?`${SHOTS-own.l.length}/${SHOTS}`:'';if(t!==told){told=t;text.data=t;btn.disabled=!!own}};btn.onclick=()=>FW.fire();
 return FW}})();

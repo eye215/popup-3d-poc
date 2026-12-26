@@ -103,7 +103,7 @@ export function createRetargeter(brand) {
   const head = { yaw: new OneEuro(2.2, 1.5), pitch: new OneEuro(2.2, 1.5), roll: new OneEuro(2.2, 1.5) };
   const spine = { yaw: new OneEuro(1.4, .6), roll: new OneEuro(1.4, .6) };
   const arms = [0, 1].map(() => ({ upper: new Euro3(2, 1), fore: new Euro3(2, 1) }));
-  const face = { smile: new OneEuro(2, .1), jaw: new OneEuro(2.5, .1), pucker: new OneEuro(2, .1), brow: new OneEuro(2, .1), blinkL: new OneEuro(4, .2), blinkR: new OneEuro(4, .2) };
+  const face = { smile: new OneEuro(2, .1), jaw: new OneEuro(2.5, .1), pucker: new OneEuro(2, .1), brow: [new OneEuro(2, .1), new OneEuro(2, .1)], blinkL: new OneEuro(4, .2), blinkR: new OneEuro(4, .2) };
   const makeHand = () => ({ to: new Euro3(1.8, .8), face: new Euro3(1.8, .8), thumb: [0, 1, 2].map(() => new Euro3(1.8, .8)), bends: Object.fromEntries(Object.keys(FINGERS).map(n => [n, [0, 1, 2, 3].map(() => new OneEuro(2.2, .8))])) });
   const fingers = [makeHand(), makeHand()], look = [new OneEuro(3, 1), new OneEuro(3, 1)];
   let gazeRest = null;
@@ -112,11 +112,13 @@ export function createRetargeter(brand) {
   // Everybody's face at rest scores differently: full lips read as a pout, eyes looking down at the
   // phone as half closed. The resting score is learned (down fast, up slowly) and taken off.
   const resting = {};
-  const beyond = (key, value, cap) => {
+  const beyond = (key, value, cap, learn = .004) => {
     const from = resting[key] ?? Math.min(value, cap);
-    resting[key] = Math.min(cap, from + (value - from) * (value < from ? .25 : .004));
+    resting[key] = Math.min(cap, from + (value - from) * (value < from ? .25 : learn));
     return clamp((value - resting[key]) / (1 - resting[key]), 0, 1);
   };
+
+  const soft = v => clamp((v - .06) / .32, 0, 1);
 
   // Returns { head, spine, arms[2], expression, gesture } or nulls for what is not visible.
   function solve(latest, { mirror = true, now = performance.now() / 1000 } = {}) {
@@ -124,7 +126,9 @@ export function createRetargeter(brand) {
     const s = mirror ? -1 : 1;
     const f = latest.face;
     if (f) {
-      const shut = [beyond('blinkL', f.blinkL, .45), beyond('blinkR', f.blinkR, .45)], pout = Math.max(beyond('pucker', f.pucker, .8), beyond('pout', f.pout || 0, .3)), brow = beyond('brow', f.browUp || 0, .4);
+      const shut = [beyond('blinkL', f.blinkL, .45), beyond('blinkR', f.blinkR, .45)], pout = Math.max(beyond('pucker', f.pucker, .8), beyond('pout', f.pout || 0, .3));
+      // Each brow by itself: 1 lifted, -1 pulled down in a frown.
+      const brow = [0, 1].map(k => soft(beyond('up' + k, f.browUp?.[k] || 0, .25, .001)) - soft(beyond('down' + k, f.browDown?.[k] || 0, .25, .001)));
       out.head = {
         yaw: clamp(head.yaw.filter(s * f.yaw, now), -limits.yaw, limits.yaw),
         pitch: clamp(head.pitch.filter(f.pitch, now), -limits.pitch, limits.pitch),
@@ -141,7 +145,8 @@ export function createRetargeter(brand) {
       if (!away) state.gaze = [clamp(look[0].filter(s * (g[0] - gazeRest[0]), now), -1, 1), clamp(look[1].filter((g[1] - gazeRest[1]) * 1.4, now), -1, 1)];
       out.eyes = { lids: mirror ? [lid[1], lid[0]] : lid, gaze: state.gaze || [0, 0] };
       // The lips and brows of the drawing follow by degrees.
-      out.lips = [clamp((v.pucker - .25) / .45, 0, 1), clamp((face.brow.filter(brow, now) - .15) / .5, 0, 1)];
+      const brows = brow.map((b, k) => face.brow[k].filter(b, now));
+      out.lips = [clamp((v.pucker - .25) / .45, 0, 1), ...(mirror ? brows.reverse() : brows)];
       const next = classifyExpression(v);
       // Hysteresis: an expression must hold ~120 ms before it shows (no flicker on noise).
       if (next.id !== state.pending) { state.pending = next.id; state.exprSince = now; }
