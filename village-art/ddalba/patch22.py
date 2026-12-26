@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="booth-2.js"></script>','<script src="booth-2.js"></script><script src="daylight-1.js"></script>')
+r('<script src="booth-2.js"></script>','<script src="booth-2.js"></script><script src="daylight-2.js"></script>')
 r('<script src="together-6.js"></script>','<script src="together-6.js"></script><script src="fireworks-2.js"></script>')
 # --- the button above 모션; beside 달리기 where the screen is low
 r('<button class="ib" id="mv" ','<button class="ib" id="fw" aria-label="폭죽 다섯 발"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 3v3M12 9.500v.1M5 10h3M16 10h3M7 5l2 2M17 5l-2 2M7 15l2-2M17 15l-2-2"/></svg>폭죽</button><button class="ib" id="mv" ')
@@ -22,7 +22,7 @@ r("gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,ns);","gl.drawArraysInstanced(gl
 # --- lamps: lit glass again on top of the dark, a wider glow and warm light on the ground
 r("gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,lamps.length);","const dk=SKY.tone.dark;gl.uniform1f(halo.u.dark,dk);gl.uniform1f(halo.u.pool,0);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,lamps.length);if(dk>.01){gl.uniform1f(halo.u.pool,1);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,lamps.length);use(mesh,vp,e,fog);gl.uniform1i(mesh.u.mode,3);gl.depthFunc(gl.LEQUAL);draw(lampLit);gl.depthFunc(gl.LESS)}")
 r("const halo=prog(`uniform mat4 vp;uniform vec3 eye,R,U;","const halo=prog(`uniform mat4 vp;uniform vec3 eye,R,U;uniform float dark,pool;")
-r("gl_Position=vp*vec4(s.xyz+(R*q.x+U*q.y)*s.w,1);}`,`in vec2 q;in float f;out vec4 o;void main(){float d=length(q);o=vec4(1.,.80,.50,pow(max(0.,1.-d),2.2)*.62*f);}`);","f=mix(f,1.,dark);gl_Position=vp*vec4(pool>.5?vec3(s.x+q.x*6.5,.05,s.z+q.y*6.5):s.xyz+(R*q.x+U*q.y)*s.w*(1.+dark*.9),1);}`,`in vec2 q;in float f;out vec4 o;uniform float dark,pool;void main(){float d=max(0.,1.-length(q));o=pool>.5?vec4(1.,.66,.42,d*d*.62*dark*f):vec4(1.,.80,.50,pow(d,2.2)*.62*f);}`);")
+r("gl_Position=vp*vec4(s.xyz+(R*q.x+U*q.y)*s.w,1);}`,`in vec2 q;in float f;out vec4 o;void main(){float d=length(q);o=vec4(1.,.80,.50,pow(max(0.,1.-d),2.2)*.62*f);}`);","f=mix(f,1.,dark);gl_Position=vp*vec4(pool>.5?vec3(s.x+q.x*6.5,.05,s.z+q.y*6.5):s.xyz+(R*q.x+U*q.y)*s.w*(1.+dark*.9),1);}`,`in vec2 q;in float f;out vec4 o;uniform float dark,pool;void main(){float d=max(0.,1.-length(q));o=pool>.5?vec4(1.,.66,.42,d*d*.34*dark*f):vec4(1.,.80,.50,pow(d,2.2)*.62*f);}`);")
 r("gl.drawArrays(gl.POINTS,0,420)}gl.depthMask(true);","gl.drawArrays(gl.POINTS,0,420)}if(!top&&!DR.on&&!SM.on)tris+=FW.draw(vp,as);gl.depthMask(true);")
 r("WI.step(dt);FP.step(","WI.step(dt);FW.step(dt);FP.step(")
 r("window.village={booth:","SKY=window.setupDaylight({gl,prog,use,night:()=>FW.night});\nwindow.village={FW,SKY,booth:")
