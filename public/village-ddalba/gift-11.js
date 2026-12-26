@@ -133,23 +133,34 @@ function packSuitcase(items, label, artwork){
     const mask=silhouette.getContext('2d');
     mask.drawImage(source,...crop,0,0,silhouette.width,silhouette.height);
     mask.globalCompositeOperation='source-in';
-    mask.fillStyle='#74254482';
+    const depth=mask.createLinearGradient(0,0,0,silhouette.height);
+    depth.addColorStop(0,'#561935c4');
+    depth.addColorStop(.48,'#732345a8');
+    depth.addColorStop(1,'#8f3b5e82');
+    mask.fillStyle=depth;
     mask.fillRect(0,0,silhouette.width,silhouette.height);
 
+    // Leave extra room to the sides so the sloped velvet walls are visible.
+    const side=margin*1.85,upper=margin*1.48,lower=margin*.94;
+    const recess=[x-side,y-upper,width+2*side,height+upper+lower];
     g.save();
-    g.filter='blur(3px)';
-    g.shadowColor='#ffd5e680';
-    g.shadowBlur=9;
-    g.shadowOffsetY=6;
-    g.drawImage(silhouette,x-margin,y-margin,width+2*margin,height+2*margin);
-    g.shadowColor='#70204188';
-    g.shadowOffsetY=-3;
+    g.filter='blur(5px)';
+    g.shadowColor='#fbd0e398';
     g.shadowBlur=12;
-    g.drawImage(silhouette,x-margin*.77,y-margin*.77,width+1.54*margin,height+1.54*margin);
-    g.filter='none';
-    g.shadowColor='#4e143b81';
-    g.shadowOffsetY=7;
+    g.shadowOffsetY=8;
+    g.drawImage(silhouette,...recess);
+
+    g.filter='blur(3px)';
+    g.shadowColor='#5e234a82';
+    g.shadowOffsetY=-5;
     g.shadowBlur=10;
+    g.drawImage(silhouette,
+      x-side*.73,y-upper*.85,width+1.46*side,height+upper*.85+lower*.55);
+
+    g.filter='none';
+    g.shadowColor='#4b1537a0';
+    g.shadowOffsetY=9;
+    g.shadowBlur=14;
     g.drawImage(source,...crop,x,y,width,height);
     g.restore();
   }
