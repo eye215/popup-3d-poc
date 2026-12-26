@@ -1,19 +1,17 @@
 // Photo booth app: screens, camera / AI lifecycle, render loop, capture.
-import { createStage, setExpressionTable, MAX_ACTORS } from './stage.js?v=pb-3';
+import { createStage, MAX_ACTORS } from './village-stage.js?v=3';
 import { createTracker, openCamera, closeCamera } from './tracker.js?v=pb-3';
-import { createRetargeter, limitArm } from './retarget.js?v=pb-3';
+import { createRetargeter, limitArm, shotOf } from './retarget.js?v=pb-6';
 import { createEffects, createSounds } from './effects.js?v=pb-3';
 import { createGyro } from './gyro.js?v=pb-3';
 
-const BRANDS = { jjimjiljung: () => import('./brands/jjimjiljung.js?v=pb-3') };
+import brand from './brands/ddalba.js?v=2';
 const params = new URLSearchParams(location.search);
-const brand = (await (BRANDS[params.get('brand')] || BRANDS.jjimjiljung)()).default;
 const $ = s => document.querySelector(s);
 const app = $('#app'), stageEl = $('#stage'), video = $('#video'), pip = $('#pip'), bgCanvas = $('#bg'), fxCanvas = $('#fx'), threeCanvas = $('#three');
 const hud = $('#hud'), statusEl = $('#status'), gestureEl = $('#gesture'), countdownEl = $('#countdown'), loadingEl = $('#loading');
 document.documentElement.style.setProperty('--accent', brand.accent);
 $('#brand-name').textContent = brand.name;
-setExpressionTable(brand.expressions);
 
 const state = {
   mode: 'with', bg: brand.backgrounds[0].id, frame: brand.frames[1]?.id || brand.frames[0].id, expression: 'auto', pose: 'idle',
@@ -34,21 +32,24 @@ function show(screen) { app.dataset.screen = screen; if (screen === 'booth') req
 function toast(text, ms = 2600) { const t = $('#toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), ms); }
 function loading(text) { loadingEl.hidden = !text; if (text) $('#loading-text').textContent = text; }
 
-for (const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click', () => { sounds.unlock(); if (card.dataset.mode === 'as') gyro.request(); enterBooth(card.dataset.mode); });
+for (const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click', () => { sounds.unlock(); enterBooth(card.dataset.mode); });
+// The map opened this page beside itself: closing it goes back to the map as it was left.
+$('#to-map').addEventListener('click', () => { if (window.opener) window.close(); setTimeout(() => { location.href = '../../village-ddalba/'; }, 400); });
 $('#exit').addEventListener('click', () => { leaveBooth(); show('home'); });
 $('#retake').addEventListener('click', () => { state.frozen = false; stage?.freeze(false); fx.clear(); show('booth'); resumeTracking(); });
 
 async function enterBooth(mode) {
   state.mode = mode; state.frozen = false;
-  $('#mode-chip').textContent = mode === 'with' ? '캐릭터랑 같이 찍기' : '캐릭터가 되어 찍기';
+  $('#mode-chip').textContent = mode === 'with' ? '함께 찍기' : '캐릭터로 찍기';
   show('booth'); loading('캐릭터 불러오는 중');
-  try { if (!stage) stage = await createStage(threeCanvas, brand); }
+  try { if (!stage) stage = await createStage(threeCanvas); }
   catch (error) { console.error(error); loading('3D 화면을 열 수 없어요. 최신 Safari 또는 Chrome에서 열어 주세요.'); return; }
   Object.assign(stage.placement, mode === 'with' ? { x: .55, y: 0, scale: .62 } : { x: 0, y: 0, scale: 1 });
-  // "As the character" opens like an AR camera (Pokémon GO style): the rear camera is the
-  // background and the character stands in the real place. Mode A keeps the selfie camera.
-  state.facing = mode === 'as' ? 'environment' : 'user';
-  if (mode === 'as') state.bg = 'camera';
+  // Selfie tracking starts immediately. The camera switch still offers rear AR.
+  state.facing = 'user';
+  state.bg = brand.backgrounds[0].id;
+  state.expression = 'auto';
+  frameGoal = framePending = 0;
   resize(); renderPanel(); applyLayers(); startLoop();
   loading('카메라 켜는 중');
   try {
@@ -112,7 +113,12 @@ function resumeTracking() { if (state.tracking && state.tracker && state.stream)
 function updateToggle() { $('#track-toggle').setAttribute('aria-pressed', String(state.tracking)); }
 $('#track-toggle').addEventListener('click', () => { sounds.unlock(); setTracking(!state.tracking); });
 $('#mirror').addEventListener('click', e => { state.mirror = !state.mirror; e.currentTarget.setAttribute('aria-pressed', String(state.mirror)); video.dataset.mirror = String(effectiveMirror()); toast(state.mirror ? '거울처럼 따라 해요' : '좌우 그대로 따라 해요'); });
-$('#hud-toggle').addEventListener('click', () => { hud.hidden = !hud.hidden; });
+let delay = 3;
+$('#timer').onclick = () => {
+  delay = delay === 3 ? 5 : delay === 5 ? 0 : 3;
+  $('#timer').textContent = delay ? '타이머 ' + delay + '초' : '즉시 촬영';
+  $('#shutter').setAttribute('aria-label', delay ? delay + '초 뒤 촬영' : '촬영');
+};
 if (params.has('debug')) hud.hidden = false;
 
 // ---------- Recognition → pose ----------
@@ -120,16 +126,6 @@ let lastEffectAt = 0;
 // Auto framing: the character is shot like the user is (whole body, waist up, or face only),
 // read from which landmarks are inside the camera picture. Changes must hold for ~0.6 s.
 let frameGoal = 0, framePending = 0, frameSince = 0;
-function shotOf(latest) {
-  const inView = (i, p = latest.pose?.image[i]) => p && p.v > .5 && p.y > 0 && p.y < .98 && p.x > 0 && p.x < 1;
-  if (latest.pose) {
-    if (inView(27) || inView(28)) return 0;           // ankles: whole body
-    if (inView(25) || inView(26)) return .35;         // knees
-    if (inView(23) || inView(24)) return .75;         // hips: from the thighs up
-    if (inView(11) || inView(12)) return 1;           // shoulders: waist up
-  }
-  return latest.face ? 1.6 : null;                    // face only
-}
 const gestureNow = [], gestureSince = [], lastExpr = [];
 function onRecognition(latest) {
   if (state.frozen) return;
@@ -169,6 +165,7 @@ const norm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }
 function presetTarget(id) {
   const pose = brand.poses.find(p => p.id === id) || brand.poses[0];
   const arms = [null, null];
+  const hands = [pose.hands?.left, pose.hands?.right].map((h, i) => { const b = pose.hands?.both, m = v => i ? [-v[0], v[1], v[2]] : v; return h || b && { ...b, to: m(b.to), face: m(b.face) } || null; });
   if (pose.arms) ['left', 'right'].forEach((side, i) => {
     let a = pose.arms[side];
     // `both` is given for the left arm; the right arm is its mirror image (x flipped).
@@ -177,21 +174,20 @@ function presetTarget(id) {
     const lim = limitArm(i, norm(a.upper), norm(a.fore), brand.bones.limits);
     arms[i] = { ...lim, swing: !!a.swing };
   });
-  return { head: pose.head ? { yaw: 0, pitch: 0, roll: 0, ...pose.head } : null, spine: null, arms };
+  return { head: pose.head ? { yaw: 0, pitch: 0, roll: 0, ...pose.head } : null, spine: null, arms, hands, clip: pose.clip || null, hearts: !!pose.hearts, free: pose.id !== 'idle' };
 }
 const trackingFresh = (age = .6) => state.tracking && performance.now() / 1000 - solvedAt < age;
 function currentTarget(i = 0) {
   const manual = presetTarget(state.pose), solve = solves[i];
   if (!solve || !trackingFresh()) return manual;
-  const t = { head: solve.head || manual.head, spine: solve.spine, arms: [solve.arms[0], solve.arms[1]] };
+  const info = brand.gestures[gestureNow[i]], preset = info?.pose && presetTarget(info.pose);
+  const t = { head: solve.head || manual.head, spine: solve.spine, arms: [...solve.arms], clip: null, hands: null, grip: solve.grip };
   // Arms out of frame: a recognised gesture (or the chosen pose) fills in.
-  if (!t.arms[0] && !t.arms[1]) {
-    const gp = gestureNow[i] && brand.gestures[gestureNow[i]]?.pose;
-    t.arms = gp ? presetTarget(gp).arms : manual.arms;
-  }
+  if (info?.always || !t.arms[0] && !t.arms[1]) { const from = preset || manual; t.arms = from.arms; t.clip = from.clip; t.hands = from.hands; t.free = from.free; t.grip = null; }
   return t;
 }
 function currentExpression(i = 0) {
+  if (trackingFresh() && solves[i]?.blink) return 'blink';
   if (state.expression !== 'auto') return state.expression;
   return (trackingFresh() && solves[i]?.expression) || 'normal';
 }
@@ -207,7 +203,7 @@ function slotsFor(n) {
 }
 
 // ---------- Render loop (independent of recognition) ----------
-let raf = 0, last = 0, fpsAcc = 0, fpsFrames = 0, bgTimer = 0;
+let raf = 0, last = 0, heartsAt = 0, fpsAcc = 0, fpsFrames = 0, bgTimer = 0;
 function startLoop() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 function stopLoop() { cancelAnimationFrame(raf); raf = 0; }
 function frame(t) {
@@ -225,6 +221,8 @@ function frame(t) {
   const fresh = lastSolve && trackingFresh(1.5);
   stage.setFraming(state.mode === 'as' && state.facing === 'user' && state.autoFrame && fresh ? frameGoal : 0);
   stage.update(dt); stage.render();
+  // Hearts keep rising while one of the heart poses is held.
+  if (!state.frozen && t > heartsAt && currentTarget().hearts) { heartsAt = t + 900; fx.emit('heart', stage.headScreen(0), 3); }
   fx.update(state.frozen ? 0 : dt);
   const c = fxCanvas.getContext('2d'); c.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
   fx.draw(c, fxCanvas.width, fxCanvas.height); c.drawImage(frameLayer, 0, 0);
@@ -278,8 +276,8 @@ function option(label, pressed, onClick, art) {
   b.append(label); b.addEventListener('click', () => { onClick(); renderPanel(); }); return b;
 }
 function thumb(draw) { const c = document.createElement('canvas'); c.width = 96; c.height = 128; draw(c.getContext('2d'), 96, 128); return c; }
-const FACE_ICON = { auto: '🤖', normal: '🙂', smile: '😊', laugh: '😆', surprise: '😮', kiss: '😗', wink: '😉', sleepy: '😌', dizzy: '😵' };
-const POSE_ICON = { idle: '🧍', wave: '👋', cheer: '🙌', heart: '🫶', cheek: '🥰', v: '✌️', open: '🤗', shy: '☺️' };
+const FACE_ICON = { neutral:'🙂', happy:'😊', joy:'😆', surprised:'😮', sad:'😢', angry:'😠', wink:'😜', smug:'😏', bored:'😑' };
+const POSE_ICON = { idle: '🧍', wave: '👋', cheer: '🙌', finger: '🫰', cheek: '🥰', both: '🫶', v: '✌️', open: '🤗', shy: '☺️' };
 function renderPanel() {
   for (const tab of document.querySelectorAll('[data-tab]')) tab.setAttribute('aria-selected', String(tab.dataset.tab === state.tab));
   const panel = $('#panel'); panel.replaceChildren();
@@ -288,10 +286,10 @@ function renderPanel() {
     state.bg = 'camera'; applyLayers();
   }, '📷'));
   if (state.tab === 'bg') for (const b of brand.backgrounds) panel.append(option(b.name, state.bg === b.id, () => { state.bg = b.id; applyLayers(); drawBackground(0); }, thumb((c, w, h) => b.draw(c, w, h, 0))));
-  if (state.tab === 'frame') for (const f of brand.frames) panel.append(option(f.name, state.frame === f.id, () => { state.frame = f.id; drawFrame(); }, thumb((c, w, h) => { c.fillStyle = '#e9d6c8'; c.fillRect(0, 0, w, h); f.draw(c, w, h); })));
+  if (state.tab === 'frame') for (const f of brand.frames) panel.append(option(f.name, state.frame === f.id, () => { state.frame = f.id; drawFrame(); }, thumb((c, w, h) => { c.fillStyle = '#fce4ec'; c.fillRect(0, 0, w, h); f.draw(c, w, h); })));
   if (state.tab === 'face') {
     if (state.tracking) panel.append(option('AI 자동', state.expression === 'auto', () => { state.expression = 'auto'; }, FACE_ICON.auto));
-    for (const e of brand.expressions) panel.append(option(e.name, state.expression === e.id || (!state.tracking && state.expression === 'auto' && e.id === 'normal'), () => { state.expression = e.id; }, FACE_ICON[e.id]));
+    for (const e of brand.expressions) panel.append(option(e.name, state.expression === e.id || (!state.tracking && state.expression === 'auto' && e.id === 'neutral'), () => { state.expression = e.id; }, FACE_ICON[e.id]));
   }
   if (state.tab === 'pose') {
     for (const p of brand.poses) panel.append(option(p.name, state.pose === p.id, () => { state.pose = p.id; if (state.tracking) toast('AI 따라하기 중에는 팔이 화면 밖에 있을 때 이 포즈를 써요. 끄면 항상 이 포즈예요.', 3200); }, POSE_ICON[p.id]));
@@ -328,7 +326,7 @@ stageEl.addEventListener('pointerup', endPointer); stageEl.addEventListener('poi
 // ---------- Capture ----------
 $('#shutter').addEventListener('click', async () => {
   if (state.busy || !stage) return; state.busy = true; $('#shutter').disabled = true; sounds.unlock();
-  for (const n of [3, 2, 1]) { countdownEl.textContent = n; sounds.beep(); await wait(1000); }
+  for (let n = delay; n > 0; n--) { countdownEl.textContent = n; sounds.beep(); await wait(1000); }
   countdownEl.textContent = '';
   // Freeze the pose of this instant: recognition pauses, the character holds still.
   state.frozen = true; stage.freeze(true); state.tracker?.stop();
