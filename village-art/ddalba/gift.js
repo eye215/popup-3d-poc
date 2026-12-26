@@ -40,6 +40,12 @@ const css=el('style');css.textContent=`
   transform:rotateX(180deg)}
 #parcel .opened .case-lid{transform:rotateX(-114deg)}
 #parcel .opened .case-lid img,#parcel .opened .name-tag{visibility:hidden}
+#parcel .case-well.has-art{inset:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transform:none}
+#parcel .open-shell{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:drop-shadow(0 18px 22px #42234c45)}
+#parcel .has-art .well-content{position:absolute;inset:30% 18% 9%;width:auto;height:auto;aspect-ratio:auto;background:none;box-shadow:none}
+#parcel .has-art .kit-tray{border-radius:0;box-shadow:none;clip-path:polygon(5% 16%,11% 12%,27% 10%,30% 4%,35% 1%,64% 1%,70% 5%,73% 10%,90% 12%,96% 16%,99% 23%,99% 87%,97% 92%,93% 95%,8% 95%,3% 92%,1% 86%,1% 25%)}
+#parcel .has-art .well-content{filter:drop-shadow(0 4px 5px #66133455)}
+#parcel .present:has(.has-art) .case-lining{display:none}
 #parcel .floating-item{position:absolute;pointer-events:none;z-index:1}
 @media(orientation:landscape) and (max-height:550px){
   #parcel .letter{width:min(94vw,790px);grid-template-columns:52% minmax(0,1fr);gap:16px}
@@ -60,7 +66,7 @@ const css=el('style');css.textContent=`
   @keyframes swayTag{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(-7deg)}}
   @keyframes liftLid{0%,15%{transform:rotateX(0)}80%{transform:rotateX(-120deg)}100%{transform:rotateX(-114deg)}}
   @keyframes releaseLock{50%{filter:brightness(2);transform:translate(-50%,-50%) scale(1.16)}100%{opacity:0}}
-  @keyframes revealTray{0%,10%{opacity:0;transform:rotateX(0)}45%{opacity:1}}
+  @keyframes revealTray{0%,24%{opacity:0}60%{opacity:1}}
   @keyframes raiseItem{0%,100%{opacity:0;transform:translateY(0) scale(1)}35%,65%{opacity:1;transform:translateY(-11%) scale(1.08);filter:drop-shadow(0 8px 6px #842f5755)}}
 }
 #near{position:fixed;left:14px;right:14px;top:84px;margin:auto;width:min(360px,calc(100vw - 28px));display:grid;gap:7px}#near[hidden],#kit[hidden],#kit [hidden],#thanks[hidden]{display:none!important}
@@ -178,7 +184,7 @@ const parcel=el('dialog',{id:'parcel',innerHTML:`
     <h2 tabindex="-1" aria-live="polite">친구의 선물이 도착했어요</h2>
   </header>
   <div class="present">
-    <div class="case-well" hidden><div class="well-content"></div></div>
+    <div class="case-well" hidden><img class="open-shell" alt="" hidden><div class="well-content"></div></div>
     <div class="case-lid" aria-hidden="true">
       <img alt="">
       <span class="name-tag" hidden></span>
@@ -198,6 +204,8 @@ const present=parcel.querySelector('.present');
 const lid=parcel.querySelector('.case-lid');
 const well=parcel.querySelector('.case-well');
 const contents=parcel.querySelector('.well-content');
+const openShell=parcel.querySelector('.open-shell');
+let shellReady;
 const tag=parcel.querySelector('.name-tag');
 const openAction=parcel.querySelector('.open-action');
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -210,7 +218,9 @@ unwrap.onclick=openAction.onclick=async()=>{
   const floating=[];
   try{
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    await build(reduceMotion.matches?undefined:items);
+    const [,hasShell]=await Promise.all([build(reduceMotion.matches?undefined:items),shellReady]);
+    well.classList.toggle('has-art',hasShell);
+    openShell.hidden=!hasShell;
     base.className='kit-tray';
     base.setAttribute('role','img');
     base.setAttribute('aria-label','친구가 고른 의상 키트');
@@ -235,7 +245,7 @@ unwrap.onclick=openAction.onclick=async()=>{
   }
   floating.forEach(sprite=>sprite.remove());
   present.classList.replace('opening','opened');
-  lid.hidden=well.hidden;
+  lid.hidden=well.hidden||well.classList.contains('has-art');
   unwrap.hidden=openAction.hidden=true;
   wear.hidden=false;
   wear.focus({preventScroll:true});
@@ -269,6 +279,8 @@ step(dt){
   if(incoming){
     if(!parcel.open&&!window.openingOn&&!$('opening')){
       lid.querySelector('img').src='kit/arrival-case.webp';
+      openShell.src='kit/arrival-open.webp';
+      shellReady=openShell.decode().then(()=>true,()=>false);
       parcel.showModal();
       heading.focus({preventScroll:true});
       Promise.all([loadArt(),loadBody()]).catch(()=>{}); // build retries on tap
