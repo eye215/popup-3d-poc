@@ -2,11 +2,11 @@
 # python3 prints.py ; the colours that go with them are in dress.js (HOOD, SKIRT, NIGHT), the shader is in patch11.py
 import numpy as np,math,os
 from PIL import Image,ImageDraw,ImageFilter
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../public/village-ddalba/prints/');os.makedirs(OUT,exist_ok=True);POCKET={}
+TILE={};OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../public/village-ddalba/prints/');os.makedirs(OUT,exist_ok=True);POCKET={}
 # files are numbered like the designs in dress.js
 HOODS=['b0','b1','b5','b6','b2','b7','b8','b3','b9','b10','b4'];SKIRTS={1:'s0',2:'s1',5:'s2',6:'s7',7:'s8',8:'s3',10:'s10'};NIGHTS=['berry','cherry','bunny','bear','night','cloud','sprinkle','quilt','marble','flower','bubble','tea']
 def put(a,n):
-    im=Image.fromarray(a)
+    im=Image.fromarray(a);TILE[n]=im.convert('RGB')
     if n[:2]=='e_':POCKET[n[2:]]=im;return
     if n in HOODS:k='h%d'%(HOODS.index(n)+1);im=im.resize((512,512),Image.NEAREST if n=='b2' else Image.BOX)
     elif n in SKIRTS.values():
@@ -279,3 +279,27 @@ fin(p,'tea');badge('tea',cup,27)
 row_=Image.new('RGBA',(96*12,96))
 for i,n in enumerate(NIGHTS):row_.paste(POCKET[n],(96*i,0))
 row_.save(OUT+'pocket.webp',quality=90,method=6)
+
+# --- the little pictures of the pattern row: plain first, then the designs (16 x 3 squares of 96). Another name when it changes: dress.js has it too
+S=96;sheet=Image.new('RGB',(S*16,S*3),'#fff')
+def cell(i,j,im):sheet.paste(im.resize((S,S),Image.LANCZOS),(S*i,S*j))
+def flat(c):return Image.new('RGB',(S,S),c)
+cell(0,0,flat('#ccabed'));cell(0,1,flat('#db4573'));cell(0,2,flat('#f8c3cf'))
+def cut(im,x,y,n):return im.crop((x,y,x+n,y+n))
+# x, y, size: one motif each
+CUT=dict(b0=(305,190,84),b5=(232,140,150),b8=(284,176,120),b9=(297,181,100),b4=(292,189,110),s8=(137,98,110),berry=(110,150,80),cherry=(105,147,90),bunny=(105,141,90),bear=(105,143,90),night=(95,135,110),cloud=(85,125,130),sprinkle=(0,0,150),quilt=(0,0,150),flower=(110,150,80),bubble=(265,129,110),tea=(105,149,90))
+for i,n in enumerate(HOODS):cell(i+1,0,cut(TILE[n],*CUT.get(n,(380,150,240))))
+holo=np.zeros((S,S,3));yy,xx=np.mgrid[0:S,0:S]/S
+for c,o in enumerate((.02,.36,.68)):holo[...,c]=(.86,.81,.95)[c]+(.13,.12,.02)[c]*np.cos(6.2832*(xx*.8+yy*.9+.12*np.sin(yy*7)+o))
+cell(12,0,Image.fromarray((holo*255).clip(0,255).astype('u1')))
+for k,n in SKIRTS.items():cell(k,1,cut(TILE[n],*CUT.get(n,(20,20,150))))
+for i,n in enumerate(NIGHTS):cell(4+i,2,cut(TILE[n],*CUT.get(n,(0,0,256))))
+hs=flat('#fff4ec').resize((384,384));g=ImageDraw.Draw(hs)
+for x,y in((96,96),(288,96),(192,230),(0,230),(384,230),(96,364),(288,364)):
+    t=np.linspace(0,2*np.pi,60);g.polygon([(x+3.2*16*math.sin(q)**3,y-3.2*(13*math.cos(q)-5*math.cos(2*q)-2*math.cos(3*q)-math.cos(4*q))) for q in t],fill='#f26b8c')
+cell(1,2,hs)
+st=flat('#ffdb7a');g=ImageDraw.Draw(st)
+for x in range(0,S,24):g.rectangle((x,0,x+11,S),fill='#fff4e8')
+cell(2,2,st)
+gx=np.arange(S)//12%2;m=(gx[:,None]+gx[None])/2;a,b=np.array([168,209,247]),np.array([255,250,244]);cell(3,2,Image.fromarray((b+(a-b)*m[...,None]).astype('u1')))
+sheet.save(OUT+'swatch-1.webp',quality=88,method=6)
