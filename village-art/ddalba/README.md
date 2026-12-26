@@ -14,12 +14,14 @@
 | `patch9.py`, `landmark/` | 분수 위 본품 립마스크 통(`jar-1.js`)과 올리브영 차(`truck-1.js`). 모델을 고치려면 `npm pack @fontsource/jost`를 풀고 `python3 landmark/jar.py <글꼴 files 폴더>`, `python3 landmark/truck.py <글꼴 files 폴더>`. `build.sh`는 두 js를 다시 만들지 않음 |
 | `patch10.py` | 파자마 무늬와 테두리 색. 디자인 목록은 `dress.js`의 `PJ`에 있습니다. |
 | `patch11.py`, `prints.py` | 무늬 후드 12벌, 짝 치마, 무늬 파자마 12벌. `prints.py`가 옷감 그림을 `prints/`에 만들고(따로 돌림), 이름과 색은 `dress.js`의 `HOOD`, `SKIRT`, `NIGHT`에 있습니다. 옷 모양은 카드 하나씩이고 무늬는 아래 줄에서 고릅니다. 무늬 줄 그림은 `swatch-1.webp`입니다. 색을 고르면 바탕, 테두리, 소매가 같이 바뀌는데 그 규칙은 `GROUND`와 `DYE`입니다. 그림은 입거나 보일 때만 받습니다. 그림을 바꾸면 파일 이름도 바꿔야 폰에 예전 그림이 안 남습니다. |
-| `patch12.py`, `gift.js`, `kit/` | 올리브영 차 앞 버튼, 의상세트 선물하기(이름표를 적으면 링크에 포함되어 친구 캐릭터의 닉네임이 됩니다), 키트 그림(`gift-5.js`, `kit/`). 쿠폰 링크와 카카오 JavaScript 키는 `gift.js` 맨 위 `LINKS`에 적음. `kit/case.py`는 케이스 그림을 비우고(`set`을 붙이면 세트옷용 큰 칸 `set-2.webp`), `kit/jar.py`는 립마스크 그림(블렌더), `kit/base.py`는 키트 인형을 만듦 |
+| `patch12.py`, `gift.js`, `kit/` | 올리브영 차 앞 버튼, 의상세트 선물하기(이름표를 적으면 링크에 포함되어 친구 캐릭터의 닉네임이 됩니다), 키트 그림(`gift-6.js`, `kit/`). 쿠폰 링크와 카카오 JavaScript 키는 `gift.js` 맨 위 `LINKS`에 적음. `kit/case.py`는 케이스 그림을 비우고(`set`을 붙이면 세트옷용 큰 칸 `set-2.webp`), `kit/jar.py`는 립마스크 그림(블렌더), `kit/base.py`는 키트 인형을 만듦 |
 | `patch13.py` | 립 마스크 통을 입으면 머리와 신발이 통의 코랄과 노랑이 됩니다. 벗으면 전에 고른 색으로 돌아옵니다. 색 번호는 8이고 `dress.js`의 `MASK`입니다 |
 | `patch14.py`, `wear/basewear.py` | 기본 옷(흰 프릴 상의와 호박바지, 맨발). 비행기에서 내린 직후와 상의, 하의, 신발의 '없음'에 보입니다. 옷은 `originals/plain-top.glb`, `plain-shorts.glb`, 팔다리는 `originals/basic_body.glb`에서 만들어 `base-2.js`에 넣습니다 |
 | `patch15.py`, `landmark/plane.cjs` | 길 끝에 착륙한 LANEIGE 비행기(`plane-2.js`)와 시작 위치. 비행기는 인트로의 `plane.js`를 그대로 가볍게 구운 것이고 바퀴, 열린 문, 계단, 카펫만 더했습니다. 다시 구우려면 `python3 -m http.server 8125 -d public`을 켜고 `node landmark/plane.cjs`. `build.sh`는 다시 굽지 않음 |
-| `patch16.py`, `wear/rig.py` | 캐릭터 뼈대와 동작. `originals/body-rigged.glb`의 뼈와 동작(손인사, 만세, 브이, 볼하트, 걷기, 달리기)을 몸, 머리, 옷, 가방, 신발에 같이 심어 `rig-1.js`로 만듭니다. 꾸벅은 `patch16.py`에서 허리를 굽혀 만듭니다. **옷, 머리, 몸 모델을 고치면 `python3 village-art/ddalba/wear/rig.py`를 다시 돌려야** 뼈가 맞습니다. `build.sh`는 다시 만들지 않음 |
+| `patch16.py`, `wear/rig.py` | 캐릭터 뼈대와 동작. `originals/body-rigged.glb`의 뼈와 동작(손인사, 만세, 브이, 볼하트, 걷기, 달리기)을 몸, 머리, 옷, 가방, 신발에 같이 심어 `rig-2.js`로 만듭니다. 꾸벅은 `patch16.py`에서 허리를 굽혀 만듭니다. **옷, 머리, 몸 모델을 고치면 `python3 village-art/ddalba/wear/rig.py`를 다시 돌려야** 뼈가 맞습니다. `build.sh`는 다시 만들지 않음 |
 | `patch17.py` | 걷는 중에 방향키를 더 누르거나 조이스틱을 다른 쪽으로 밀면 지금 화면 기준으로 방향을 다시 잡기 |
+| `patch18.py`, `landmark/booth.py` | 올리브영 차 왼쪽의 핑크 포토부스(`originals/photobooth.glb`를 모양 그대로 `booth-1.js`로)와 '사진 찍기' 버튼. 포토부스 화면은 `public/jjim/photobooth/`에 있고, 맵을 `#studio`로 몰래 열어 지금 꾸민 캐릭터를 그대로 빌려 그립니다. 포즈는 `brands/ddalba.js`에서 고칩니다. 포토부스 js를 고치면 `?v=` 번호를 올립니다 |
+| `wear/sleeves.py` | 파자마 소매를 촘촘하게 나누고 겨드랑이를 틔워 팔을 들어도 안 찢어지게 하기. `wear-10.js`를 읽어 `wear-11.js`를 만듦. 그다음 `wear/rig.py`를 돌림 |
 | `wear/trim.py` | 파자마 테두리 선을 매끈하게 (맨 마지막에 돌림). 두 번 돌리지 말고 다듬기 전 파일에서 시작합니다. |
 | `wear/` | 소품 모델을 `wear-10.js`로 만드는 스크립트 기록. `build.sh`는 `wear-10.js`를 다시 만들지 않음 |
 | `wear/braidfix.py`, `wear/cut.py`, `wear/mask.py` | 땋은 머리의 리본 밑 구멍 메우기, 안대를 원본 프릴 그대로 만들어 앞머리에 얹기 (`gen.py` 다음에 돌림) |
@@ -33,4 +35,4 @@
 | `wear/seat.py` | 딸기, 별, 리본이 머리에 붙게 자리와 각도 맞추기. 모양은 그대로 (`gen.py`로 머리장식을 다시 만들었을 때만 돌림) |
 | `make.py`, `kit.py` | 컵, 바나나, 눈더미 모델 만들기 |
 | `build.sh` | 전부 합쳐 `public/village-ddalba/`에 넣기 |
-| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/together.cjs`, `node tests/gift.cjs`, `node tests/opening.cjs full` (선물 링크로 비행기 탑승부터 의상 수령까지는 `gift`, 그 외 `skip`, `reduced`) (Playwright 필요) |
+| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/together.cjs`, `node tests/gift.cjs`, `node tests/photobooth.cjs`, `node tests/booth-motion.mjs`, `node tests/opening.cjs full` (선물 링크로 비행기 탑승부터 의상 수령까지는 `gift`, 그 외 `skip`, `reduced`) (Playwright 필요) |
