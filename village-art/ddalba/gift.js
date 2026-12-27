@@ -328,7 +328,7 @@ const moldSlots={
 const trayWidth=planeWidth*reliefScale,trayHeight=planeHeight*reliefScale;
 
 // how much bigger each thing lies in its well than the even margin allows
-const ZOOM={doll:1.22,top:1.07,bot:1.03,set:1.13,shoe:1.22,head:1,hand:1.20,lid:.97};
+const ZOOM={doll:1.22,top:1.07,bot:1.03,set:1.13,shoe:.95,head:1,hand:1.20,lid:.97};
 const smooth=(a,b,value)=>{
   const t=Math.max(0,Math.min(1,(value-a)/(b-a)));
   return t*t*(3-2*t);

@@ -11,7 +11,7 @@ cd "$t"; python3 sm/patch.py; python3 sm/patch2.py; python3 sm/patch3.py; python
 # the big model files are the same as the other village's, so both pages load one copy
 sed -i -E 's#src="(models|props|shop|people|hair2|test|steps-3|relay-2|together-6)\.js"#src="../village/\1.js"#g' w/make/index.html
 cp w/make/index.html w/make/mission-20.js w/make/dress-29.js w/make/hair3-4.js w/make/village-4.js "$out/"
-cp "$here/gift.js" "$out/gift-38.js"
+cp "$here/gift.js" "$out/gift-39.js"
 cp "$here/soft.js" "$out/soft-1.js"; cp "$here/cosy.js" "$out/cosy-2.js"; cp "$here/houses.js" "$out/houses-1.js"; cp "$here/shop.js" "$out/shop-1.js"; cp "$here/plump.js" "$out/plump-1.js"
 cp "$here/wish.js" "$out/wish-1.js"; cp "$here/photo.js" "$out/photo-1.js"
 ds=$root/design-system; cp "$ds/tokens.css" "$out/ds-tokens-1.css"; cp "$ds/components.css" "$out/ds-components-1.css"; cp "$ds/icons.js" "$out/ds-icons-1.js" # change the numbers here and in patch31.py when they change
