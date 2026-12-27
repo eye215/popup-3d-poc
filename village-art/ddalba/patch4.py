@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="dress-5.js"></script>','<script src="dress-6.js"></script><script src="steps-2.js"></script><script src="relay-2.js"></script><script src="together-3.js"></script>')
+r('<script src="dress-5.js"></script>','<script src="dress-6.js"></script><script src="steps-3.js"></script><script src="relay-2.js"></script><script src="together-3.js"></script>')
 __import__('os').replace(d+'/dress-5.js',d+'/dress-6.js')
 r("max(0.,cos(ph)*sd)","max(0.,-cos(ph)*sd)") # lift the foot that swings forward, not the one pushing back
 # --- other people: one model near, a light one far away, each drawn with its own clothes

@@ -1,0 +1,137 @@
+import { Matrix4, PerspectiveCamera, Vector3, Quaternion } from '../vendor/three.module.min.js';
+
+// Read the embedded JPEGs directly, without loading a second character rig.
+async function loadFaces() {
+  const response = await fetch('../assets/basic-body-expressions.glb');
+  if (!response.ok) throw Error('Could not load expression textures');
+  const bytes = await response.arrayBuffer();
+  const length = new DataView(bytes).getUint32(12, true);
+  const gltf = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, length)));
+  const faces = {};
+  await Promise.all(gltf.images.filter(i => i.name.startsWith('face_')).map(async image => {
+    const view = gltf.bufferViews[image.bufferView];
+    const data = new Uint8Array(bytes, 28 + length + view.byteOffset, view.byteLength);
+    const img = new Image();
+    img.src = URL.createObjectURL(new Blob([data], {type:image.mimeType}));
+    try { await img.decode(); faces[image.name.slice(5)] = img; }
+    finally { URL.revokeObjectURL(img.src); }
+  }));
+  return faces;
+}
+const tracked = {normal:'neutral', smile:'happy', laugh:'joy', surprise:'surprised', sleepy:'blink', kiss:'smug'};
+
+export const MAX_ACTORS = 2;
+
+// The map owns its shaders, clothes and textures. Run only its renderer in an
+// isolated document so map controls, CSS and multiplayer stay out of the booth.
+export async function createStage(canvas) {
+  const frame = document.createElement('iframe');
+  frame.hidden = true;
+  frame.src = '../../village-ddalba/index.html?intro=0#studio';
+  const ready = new Promise(resolve => frame.onload = resolve);
+  document.body.append(frame);
+  const [faces] = await Promise.all([loadFaces(), ready]);
+  const draw = frame.contentWindow.photoRenderer;
+  if (!draw) { frame.remove(); throw Error('Village renderer unavailable'); }
+  const source = frame.contentDocument.getElementById('gl');
+  const ctx = canvas.getContext('2d');
+  const code = location.hash.slice(1);
+  const camera = new PerspectiveCamera(30, .75, .1, 100);
+  const placement = { x: 0, y: 0, scale: 1 };
+  const actors = Array.from({length: MAX_ACTORS}, () => ({
+    head: [0,0,0], spine: [0,0,0], model: new Matrix4(), vp: new Matrix4(),
+    arms: [0,1].map(() => ({ w: 0, up: [0,-1,0], fore: [0,-1,0], grip: 0, hand: null, handW: 0 })),
+    clip: null, clipW: 0, clipT: 0, mix: [], aim: {}
+  }));
+  let count = 1, slots = [], targets = [], expressions = [], zoom = 0, goal = 0, frozen = false;
+  const view = new Quaternion();
+  function update(dt) {
+    if (frozen) return;
+    const k = 1 - Math.exp(-12 * dt);
+    zoom += (goal - zoom) * k;
+    const half = 1.46 / (1 + zoom);
+    camera.position.set(0, .99 + .2 * zoom, half / Math.tan(camera.fov * Math.PI / 360));
+    camera.quaternion.slerp(view, k);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    actors.slice(0,count).forEach((a,i) => {
+      const s = slots[i], scale = placement.scale * s.scale;
+      a.model.compose(new Vector3((placement.x+s.x)*half*camera.aspect, (placement.y+s.y)*1.9, 0), new Quaternion(), new Vector3(scale,scale,scale));
+      a.vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(a.model);
+      move(a, targets[i] || {}, k, dt);
+    });
+  }
+  // Target pose -> parts of the body's own motions (mix) and turned bones (aim), eased.
+  function move(a, t, k, dt) {
+    const ease = (from, to) => from.forEach((v,j) => { from[j] += (to[j]-v)*k; });
+    const spine = [t.spine?.yaw || 0, 0, t.spine?.roll || 0];
+    ease(a.spine, spine);
+    // The head sits on the spine, so it only turns by what is left.
+    ease(a.head, t.head ? [t.head.yaw-spine[0], t.head.pitch, t.head.roll-spine[2]] : [0,0,0]);
+    if (t.clip !== a.clip && a.clipW < .05) { a.clip = t.clip; a.clipT = 0; }
+    a.clipW += ((t.clip && t.clip === a.clip ? 1 : 0) - a.clipW)*k;
+    a.clipT += dt;
+    a.free = !!t.free; a.mix = []; a.aim = { up: [null,null], fore: [null,null], hand: [null,null], head: a.head, spine: a.spine };
+    let raised = 0;
+    a.arms.forEach((m,j) => {
+      const arm = t.arms?.[j];
+      if (arm) {
+        const swing = arm.swing ? .3*Math.sin(performance.now()*.011) : 0;
+        if (m.w < .05) { m.up = [...arm.upper]; m.fore = [...arm.fore]; }
+        ease(m.up, arm.upper); ease(m.fore, [arm.fore[0]+swing, arm.fore[1], arm.fore[2]]);
+      }
+      m.w += ((arm ? 1 : 0) - m.w)*k;
+      m.grip += ((t.grip?.[j] ? 1 : 0) - m.grip)*k;
+      if (m.w > .01) {
+        // Raised hands show their palm, as in the body's own cheer.
+        const lift = Math.max(0, Math.min(1, m.fore[1]*1.6+.2))*m.w;
+        raised = Math.max(raised, lift);
+        if (lift > .01) a.mix.push(['Cheer', .9, lift, false, j ? 'R' : 'L']);
+        a.aim.up[j] = { to: m.up, w: m.w }; a.aim.fore[j] = { to: m.fore, w: m.w };
+      }
+      const hand = t.hands?.[j];
+      if (hand && m.handW < .05) m.hand = hand;
+      m.handW += ((hand && String(hand.to) === String(m.hand.to) ? 1 : 0) - m.handW)*k;
+      if (m.hand && m.handW > .01) {
+        a.aim.hand[j] = { ...m.hand, w: m.handW };
+      }
+      if (m.grip > .01) a.mix.push(['Peace', 1.2, m.grip, j === 0, j ? 'r' : 'l']);
+    });
+    if (a.clip && a.clipW > .01) {
+      const [from,to] = a.clip.hold, span = to-from, p = (a.clipT/span) % 2;
+      a.mix.unshift([a.clip.name, from + span*(p > 1 ? 2-p : p), a.clipW, false]);
+    }
+    a.fwd = a.clip ? a.clip.front*a.clipW*(1-raised) : 0;
+  }
+  function paint(out) {
+    if (source.width !== out.width || source.height !== out.height) {
+      source.width = out.width; source.height = out.height;
+    }
+    const image = draw(code, actors.slice(0,count).map((a,i) => ({
+      vp: a.vp.elements, eye: camera.position.toArray(), mix: a.mix, aim: a.aim, fwd: a.fwd, free: a.free,
+      expression: faces[tracked[expressions[i]] || expressions[i]]
+    })));
+    const c = out === canvas ? ctx : out.getContext('2d');
+    c.clearRect(0,0,out.width,out.height);
+    c.drawImage(image,0,0);
+    return out;
+  }
+  return {
+    placement, update, render: () => paint(canvas),
+    resize(w,h) {
+      const ratio = Math.min(devicePixelRatio,2);
+      canvas.width = w*ratio; canvas.height = h*ratio; camera.aspect = w/h;
+    },
+    snapshot(width,height) { return paint(Object.assign(document.createElement('canvas'),{width,height})); },
+    setCount(n) { count=n; }, get count() { return count; },
+    setSlots(s) { slots=s; }, setTargets(t) { targets=t; }, setExpressions(e) { expressions=e; },
+    setFov(f) { camera.fov=f; }, setFraming(f) { goal=f; },
+    setView(q) { if(q) view.copy(q); else view.identity(); },
+    freeze(on) { frozen=on; },
+    headScreen(i) {
+      const p = new Vector3(0,1.35,0).applyMatrix4(actors[i].vp);
+      return { x:(p.x+1)/2, y:(1-p.y)/2, r:.15*placement.scale };
+    },
+    dispose() { frame.remove(); }
+  };
+}

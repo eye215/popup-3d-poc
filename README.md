@@ -14,7 +14,7 @@
 | 핑크·보라 캐릭터, 잠옷 캐릭터 소품 | `village-art/` | 핑크 캐릭터와 잠옷 소품(구름 슬리퍼, 달가방, 수면안대)은 맵에 있음. 보라 캐릭터는 아직 |
 | 팝업 인트로와 캐릭터 꾸미기 | `public/jjim/minigames/smoothie-experience/` | 합침. 딸바 맵과는 아직 연결 안 됨 |
 | 스무디 체험 (수확 → 제조 → 꾸미기) | `public/jjim/minigames/` | 합침 |
-| AI 포토부스 | `public/jjim/photobooth/` | 합침 |
+| AI 포토부스 | `public/jjim/photobooth/` | 딸바 맵의 핑크 부스나 사진 버튼으로 들어가 지금 꾸민 캐릭터로 촬영. 표정 9종, 포즈 9종(손하트·볼하트·양손하트). 폰 확인 필요 |
 | 찜질중 표정 9종 | `public/jjim/expression/` | 합침 |
 | 찜질중 렌더링 성능 테스트 | 측정 기록만 `docs/RESULTS.md`, `results/` | 테스트 프로그램은 지움. 이전 기록(커밋 `425bbc4`의 `src/`)에서 되살릴 수 있음 |
 | 찜질중 치비 모델 2개 | `public/models/` | 보관용 |

@@ -1,4 +1,7 @@
-# 찜질중 AI 포토부스 PoC (테스트 배포본)
+# 딸바 포토부스
+
+> `photobooth/`는 이제 이 저장소가 원본이에요. 딸바 맵의 캐릭터(`village-ddalba/`)를 그대로 빌려 그리고, 배경·프레임·포즈는 `photobooth/brands/ddalba.js`에 있어요. 아래는 처음 만든 찜질중 버전의 기록이에요.
+
 
 원본: eye215/jjimjiljung 브랜치 `feature/ai-photo-booth-poc` (`photobooth/`, `character.js`, `vendor/`, 캐릭터 GLB 2개).
 이 폴더는 휴대폰 HTTPS 테스트용 복사본입니다. 직접 고치지 말고 원본에서 고친 뒤 다시 복사하세요.

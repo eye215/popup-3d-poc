@@ -5,11 +5,15 @@ const T=()=>p.evaluate(()=>{for(let i=0;i<4;i++)village.step(1/30);village.rende
 await p.evaluate(()=>Object.assign(village.S,{x:0,z:17,yaw:Math.PI,face:Math.PI}));await T();await shot(0);
 ok(!await V('#hi')&&!await V('#set')&&!await V('#map')&&!await V('#back'),n+'starts folded');
 await p.tap('#mv');await shot(1);const r=await p.evaluate(()=>['yay','mv','run'].map(i=>document.getElementById(i).getBoundingClientRect()).map(r=>[r.left,r.top,r.bottom]));ok(r[0][2]<=r[1][1]&&r[1][2]<=r[2][1]&&r[1][0]<20,n+'motions open upward at the far left');
-for(const [i,g] of [['hi',1],['bow',3],['yay',2]]){if(!await V('#'+i))await p.tap('#mv');await p.tap('#'+i);ok(await p.evaluate(()=>village.S.g)===g&&!await V('#hi'),n+i)}
+for(const [i,g] of [['hi',1],['bow',3],['yay',2],['vee',4],['heart',5]]){if(!await V('#'+i))await p.tap('#mv');await p.tap('#'+i);ok(await p.evaluate(()=>village.S.g)===g&&!await V('#hi'),n+i)}
 await p.tap('#run');ok(await p.evaluate(()=>village.S.run),n+'run on');await p.tap('#run');ok(!await p.evaluate(()=>village.S.run),n+'run off');
 for(const [i,v] of [['vf','fountain'],['vs','shop'],['vt','top']]){await p.tap('#mp');if(i==='vf')await shot(2);await p.tap('#'+i);await T();ok(await p.evaluate(()=>village.S.view)===v&&!await V('#map'),n+v);await p.tap('#back');await T();ok(await p.evaluate(()=>village.S.view)==='walk'&&!await V('#back'),n+'back')}
 await p.tap('#mp');await p.tap('#home');await T();ok(await p.evaluate(()=>village.S.z)===17.5&&await p.evaluate(()=>village.S.view)==='walk',n+'home');
 await p.tap('#mp');await p.tap('#mx');ok(!await V('#map'),n+'map closes');
 await p.tap('#st');await shot(3);await p.tap('#cu');await p.tap('#q');await p.tap('[data-n="50"]');ok(await p.evaluate(()=>village.S.n)===49&&await V('#set'),n+'settings stay open');await p.tap('#sx');ok(!await V('#set'),n+'settings close');
 await p.tap('#st');await p.tap('#tt');ok(await V('#tp')&&!await V('#set'),n+'render test');await p.tap('#tx');await p.tap('#hr');ok(await V('#dr')&&!await V('#mv'),n+'dress-up');await x.close()}
+// a second arrow key goes the way it points on the screen, also after the camera has turned
+{const p=await b.newPage({viewport:{width:900,height:600}});await p.route(/googleapis/,r=>r.abort());await p.goto('http://127.0.0.1:8125/village-ddalba/index.html?intro=0');await p.waitForFunction('window.village',null,{timeout:30000});await p.evaluate(()=>{village.DR.close();villageStop=1});await p.waitForTimeout(300);await p.evaluate(()=>{for(let i=0;i<250;i++)village.step(1/30)});
+for(const [first,then,want] of [['ArrowRight','ArrowUp',1],['ArrowLeft','ArrowUp',-1],['ArrowUp','ArrowRight',1],['ArrowUp','ArrowLeft',-1]]){await p.evaluate(()=>Object.assign(village.S,{x:0,z:14,yaw:Math.PI,face:Math.PI,time:village.S.time+5}));await p.keyboard.down(first);await p.evaluate(()=>{for(let i=0;i<60;i++)village.step(1/60)});await p.keyboard.down(then);
+const d=await p.evaluate(()=>{const S=village.S,x=S.x,z=S.z,y=S.yaw;for(let i=0;i<10;i++)village.step(1/60);const a=S.x-x,b=S.z-z;return[-a*Math.cos(y)+b*Math.sin(y),a*Math.sin(y)+b*Math.cos(y)]});ok(d[0]*want>.3&&d[1]>.3,first+' then '+then+' '+d.map(v=>v.toFixed(2)));await p.keyboard.up(first);await p.keyboard.up(then);await p.evaluate(()=>village.step(1/60))}await p.close()}
 await b.close();process.exit(bad?1:0)})()

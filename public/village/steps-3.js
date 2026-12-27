@@ -1,7 +1,7 @@
 /* Glass fruit footprints: after the smoothie mission every step leaves a strawberry or a banana in a ring of light,
    with a trail of sparkles between them. Four small draw calls, at most 16 prints per person. */
 window.setupSteps=({gl,prog,level,still})=>{
-const{sin,cos,PI,min,max,hypot,abs}=Math,TAU=PI*2,LIFE=9,EACH=16,CAP=128,DUST=1400;
+const{sin,cos,PI,min,max,hypot,abs}=Math,TAU=PI*2,LIFE=2,EACH=16,CAP=128,DUST=1400;
 /* ---- glass shapes: an outline puffed up into a faceted cushion, plus gold seeds and leaves. y is up, +z is forward ---- */
 const P=[],C=[];const tri=(a,b,c,col)=>{P.push(...a,...b,...c);for(let i=0;i<3;i++)C.push(...col)}; // colour, then kind: 0 glass, 1 gold, 2 clear leaf, 3 bright edge
 const cushion=(line,mid,h,cols,kind=0)=>{const n=line.length,R=[1,.93,.66,.34],H=[0,.42,.86,1],at=(i,k,s)=>{const[x,z]=line[i%n],[mx,mz]=mid(i%n),f=k<4?R[k]:0;return[mx+(x-mx)*f,(k<4?H[k]:1.03)*h*s+h,mz+(z-mz)*f]};
@@ -25,7 +25,7 @@ const pb=buf(new Float32Array(P)),cb=buf(new Float32Array(C)),vao=(cap,geo)=>{co
 const V={berry:vao(CAP,1),ban:vao(CAP,1),ring:vao(CAP),dust:vao(DUST)};
 /* instance: a = x,y,z,yaw  b = size, opacity, age, seed */
 const IN='layout(location=2)in vec4 a;layout(location=3)in vec4 b;uniform mat4 vp;';
-const glass=prog(`layout(location=0)in vec3 p;layout(location=1)in vec4 c;${IN}uniform vec3 eye;out vec3 W;out vec4 K;out vec2 A;out float Y;void main(){float s=sin(a.w),q=cos(a.w);vec3 v=p*b.x;W=a.xyz+vec3(v.x*q+v.z*s,v.y,-v.x*s+v.z*q);vec2 cd=normalize(a.xz-eye.xz);W.y+=(dot(W.xz-a.xz,cd)+.42*b.x)*.62;K=c;A=b.yz;Y=p.z;gl_Position=vp*vec4(W,1);}`,
+const glass=prog(`layout(location=0)in vec3 p;layout(location=1)in vec4 c;${IN}uniform vec3 eye;out vec3 W;out vec4 K;out vec2 A;out float Y;void main(){float s=sin(a.w),q=cos(a.w);vec3 v=p*b.x;W=a.xyz+vec3(v.x*q+v.z*s,v.y,-v.x*s+v.z*q);vec2 cd=normalize(a.xz-eye.xz);W.y+=(dot(W.xz-a.xz,cd)+.42*b.x)*.10;K=c;A=b.yz;Y=p.z;gl_Position=vp*vec4(W,1);}`,
 `in vec3 W;in vec4 K;in vec2 A;in float Y;out vec4 o;uniform vec3 eye;uniform float time;void main(){vec3 n=normalize(cross(dFdx(W),dFdy(W))),V=normalize(eye-W);float f=pow(1.-abs(dot(n,V)),1.6),h=dot(n,V)*4.+W.x*3.+W.z*3.+time*.5;
 float k1=.5+.5*sin(h),k2=.5+.5*sin(h*1.7+1.);vec3 ir=mix(mix(vec3(1.,.62,.90),vec3(1.,.90,.62),k1),vec3(.80,.80,1.),k2*.45),c=K.rgb;float al=.62;vec3 S=normalize(vec3(-.45,.75,.5));float sp=pow(max(dot(reflect(-V,n),S),0.),18.);
 if(K.a>2.5){c=mix(c,vec3(1.,.95,.92),.62)*.96+(ir-.5)*.10;al=.95;}else if(K.a>1.5){c=mix(c,vec3(1),.35)*.72+ir*.28;al=.80;}else if(K.a>.5){c=c*(.75+.45*max(dot(n,S),0.))+sp*.8;al=1.;}else{c=c*(.92+.16*max(dot(n,S),0.));c=mix(c,ir,.20);c+=.07;c=mix(c,vec3(1.,.93,.96),f*.55);al=mix(.80,.95,f);}
@@ -41,9 +41,9 @@ const star=prog(`${IN}uniform vec3 R,U;out vec2 q;out vec4 B;void main(){q=vec2(
 /* ---- state ---- */
 const prints=[],dust=[];let on=false,had=null,clock=0;const walkers=new Map; // per person: the last step counted and the print before this one
 const spark=(x,y,z,s,wait,life,big,vy=.05)=>{if(dust.length>=DUST)dust.shift();dust.push({x,y,z,s,t:-wait,life,big,vy,w:Math.random()*6})};
-function print(x,z,yaw,kind,wk,lite){const y=level(x,z)+(level(x,z)>.2?.095:.045),prev=wk.prev;prints.push({x,y,z,yaw,kind,wk,t:0,s:Math.random()*6.28});if(prints.length>CAP)prints.shift();const mine=prints.filter(p=>p.wk===wk);if(mine.length>EACH)prints.splice(prints.indexOf(mine[0]),1);if(lite){wk.prev={x,y,z};return}
-  for(let i=0;i<9;i++){const a=i/9*TAU+Math.random()*.6,r=.55+Math.random()*.3;spark(x+sin(a)*r,y+.06+Math.random()*.22,z+cos(a)*r,i<3?.24+Math.random()*.12:.06+Math.random()*.05,Math.random()*.5,1.6+Math.random()*3.5,i<3)}
-  if(prev&&hypot(prev.x-x,prev.z-z)<3.2){const dx=x-prev.x,dz=z-prev.z,l=hypot(dx,dz)||1,b=(kind?1:-1)*.22,n=20;for(let i=1;i<n;i++){const t=i/n,k=sin(t*PI),w=k*b+(Math.random()-.5)*.09;spark(prev.x+dx*t-dz/l*w,prev.y+.05+k*.16+Math.random()*.06,prev.z+dz*t+dx/l*w,i%7===3?.20:.04+Math.random()*.04,t*.25,3+Math.random()*3,i%7===3,.03)}}
+function print(x,z,yaw,kind,wk,lite){const y=level(x,z)+(level(x,z)>.2?.085:.03),prev=wk.prev;prints.push({x,y,z,yaw,kind,wk,t:0,s:Math.random()*6.28});if(prints.length>CAP)prints.shift();const mine=prints.filter(p=>p.wk===wk);if(mine.length>EACH)prints.splice(prints.indexOf(mine[0]),1);if(lite){wk.prev={x,y,z};return}
+  for(let i=0;i<9;i++){const a=i/9*TAU+Math.random()*.6,r=.30+Math.random()*.18;spark(x+sin(a)*r,y+.03+Math.random()*.08,z+cos(a)*r,i<3?.13+Math.random()*.06:.04+Math.random()*.03,Math.random()*.5,.7+Math.random()*.8,i<3)}
+  if(prev&&hypot(prev.x-x,prev.z-z)<3.2){const dx=x-prev.x,dz=z-prev.z,l=hypot(dx,dz)||1,b=(kind?1:-1)*.22,n=20;for(let i=1;i<n;i++){const t=i/n,k=sin(t*PI),w=k*b+(Math.random()-.5)*.09;spark(prev.x+dx*t-dz/l*w,prev.y+.03+k*.05+Math.random()*.03,prev.z+dz*t+dx/l*w,i%7===3?.11:.03+Math.random()*.03,t*.25,.8+Math.random()*.8,i%7===3,.015)}}
   wk.prev={x,y,z}}
 return{get on(){return on},set on(v){on=v},prints,dust,
 /* who: the player. busy: making a drink. held: the finished drink, a new one switches the footprints on */
@@ -53,8 +53,8 @@ step(dt,me,held,busy,others=[]){clock+=dt;if(held!==had){had=held;if(held)on=tru
   const go=(who,lit)=>{const n=Math.floor(who.walk/PI+.5);let k=walkers.get(who);if(!k)walkers.set(who,k={last:n,prev:null});if(n===k.last)return;k.last=n;const m=who.m||0;if(!lit||m<=.35)return;
     const s=n%2?-1:1,f=.30+.10*min(2,m);print(who.x+sin(who.face)*f+cos(who.face)*.20*s,who.z+cos(who.face)*f-sin(who.face)*.20*s,who.face+s*.12,n&1,k,who!==me&&hypot(who.x-me.x,who.z-me.z)>32)};
   go(me,on&&!busy);for(const o of others)go(o,o.on)},
-draw(use,vp,e,F,up){if(!prints.length&&!dust.length)return 0;const fade=t=>min(1,t*6)*(1-max(0,t-LIFE+2.5)/2.5),pop=t=>still?1:t<.45?1+.22*sin(min(1,t/.45)*PI)-Math.pow(1-min(1,t/.22),3):1;for(const k in V)V[k].k=0;
-  const add=(v,...q)=>{v.d.set(q,v.k++*8)};for(const p of prints){const f=fade(p.t),s=pop(p.t);add(p.kind?V.ban:V.berry,p.x,p.y+.02,p.z,p.yaw,.70*s,f,p.t,p.s);add(V.ring,p.x,p.y,p.z,0,.82,f,still?9:p.t,p.s)}
+draw(use,vp,e,F,up){if(!prints.length&&!dust.length)return 0;const fade=t=>min(1,t*6)*(1-max(0,t-LIFE+.8)/.8),pop=t=>still?1:t<.45?1+.22*sin(min(1,t/.45)*PI)-Math.pow(1-min(1,t/.22),3):1;for(const k in V)V[k].k=0;
+  const add=(v,...q)=>{v.d.set(q,v.k++*8)};for(const p of prints){const f=fade(p.t),s=pop(p.t);add(p.kind?V.ban:V.berry,p.x,p.y,p.z,p.yaw,.40*s,f,p.t,p.s);add(V.ring,p.x,p.y,p.z,0,.46,f,still?9:p.t,p.s)}
   for(const d of dust)if(d.t>0){const k=d.t/d.life,tw=still?1:.65+.35*sin(clock*5+d.w*3);add(V.dust,d.x,d.y,d.z,0,d.s*(d.big?tw:1),min(1,d.t*5)*(1-k*k)*tw,d.t,d.big?d.w+.1:-d.w-.1)}
   for(const k in V){gl.bindBuffer(gl.ARRAY_BUFFER,V[k].b);gl.bufferSubData(gl.ARRAY_BUFFER,0,V[k].d,0,V[k].k*8)}
   gl.disable(gl.CULL_FACE);const flat=(p,v)=>{if(!v.k)return;gl.bindVertexArray(v.v);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,v.k)};use(ring,vp,e,0);flat(ring,V.ring);
