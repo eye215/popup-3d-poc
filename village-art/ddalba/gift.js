@@ -40,9 +40,9 @@ const css=el('style');css.textContent=`
   transform:rotateX(180deg)}
 #parcel .opened .case-lid{transform:rotateX(-114deg)}
 #parcel .opened .case-lid img,#parcel .opened .name-tag{visibility:hidden}
-#parcel .case-well.has-art{inset:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transform:rotateZ(-6deg) rotateX(13deg) rotateY(-8deg)}
+#parcel .case-well.has-art{inset:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transform:none;inset:2% -2% 2%}
 #parcel .open-shell{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:drop-shadow(0 18px 22px #42234c45)}
-#parcel .has-art .well-content{position:absolute;inset:31% 8.5% 11%;width:auto;height:auto;aspect-ratio:auto;background:none;box-shadow:none}
+#parcel .has-art .well-content{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;background:none;box-shadow:none}
 #parcel .has-art .kit-tray{border-radius:0;box-shadow:none;object-fit:fill}
 #parcel .present:has(.has-art) .case-lining{display:none}
 @media(orientation:landscape) and (max-height:550px){
@@ -59,10 +59,23 @@ const css=el('style');css.textContent=`
   #parcel .opening .case-lid{animation:liftLid 1.15s cubic-bezier(.3,.04,.2,1) both}
   #parcel .opening .unwrap{animation:releaseLock .34s ease-out both}
   #parcel .opening .case-well{animation:revealTray 1.15s ease-out both}
+  #parcel .opening:has(.has-art) .case-well{animation-name:revealRenderedCase}
+  #parcel .opening:has(.has-art) .case-lid{animation-name:liftRenderedLid}
   @keyframes floatCase{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
   @keyframes swayTag{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(-7deg)}}
   @keyframes liftLid{0%,15%{transform:rotateX(0)}80%{transform:rotateX(-120deg)}100%{transform:rotateX(-114deg)}}
   @keyframes releaseLock{50%{filter:brightness(2);transform:translate(-50%,-50%) scale(1.16)}100%{opacity:0}}
+  @keyframes liftRenderedLid{
+    0%,12%{transform:rotateX(0);opacity:1}
+    31%{opacity:1}
+    52%,100%{transform:rotateX(-105deg);opacity:0}
+  }
+  @keyframes revealRenderedCase{
+    0%,13%{opacity:0;clip-path:inset(32% 0 0)}
+    32%{opacity:1;clip-path:inset(32% 0 0)}
+    51%{clip-path:inset(32% 0 0)}
+    66%,100%{clip-path:inset(0)}
+  }
   @keyframes revealTray{0%,24%{opacity:0}60%{opacity:1}}
 }
 #near{position:fixed;left:14px;right:14px;top:84px;margin:auto;width:min(360px,calc(100vw - 28px));display:grid;gap:7px}#near[hidden],#kit[hidden],#kit [hidden],#thanks[hidden]{display:none!important}
@@ -122,6 +135,95 @@ async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),l
   /* the glass over the things: one thin slanted shine, at the same spot in every place */
   for(const[x,y,X,Y]of[DOLL,...places().map(slot)]){const w=X-x,h=Y-y;g.save();g.beginPath();g.roundRect(x+12,y+12,w-24,h-24,w>300?84:24);g.clip();const q=(w+h*.62),n=1+.62*.62,at=t=>[x+q*t/n,y+q*t*.62/n],l=g.createLinearGradient(...at(.24),...at(.64));for(const[t,a]of[[0,0],[.2,.07],[.62,.03],[.68,0],[.8,0],[.83,.05],[.9,.04],[.93,0],[1,0]])l.addColorStop(t,`rgba(255,246,250,${a})`);g.fillStyle=l;g.fillRect(x,y,w,h);g.restore()}
   base=c}
+// Paint the sloped wall using distance from the object's alpha silhouette.
+// A dark far wall and a narrow lit near edge make the object read as inset.
+function velvetRecess(source,crop,width,height,radius){
+  const resolution=.45;
+  const padding=Math.ceil(radius*1.65)+3;
+  const relief=el('canvas',{
+    width:Math.ceil((width+padding*2)*resolution),
+    height:Math.ceil((height+padding*2)*resolution)
+  });
+  const g=relief.getContext('2d',{willReadFrequently:true});
+  const {width:w,height:h}=relief;
+  g.drawImage(source,...crop,padding*resolution,padding*resolution,width*resolution,height*resolution);
+  const pixels=g.getImageData(0,0,w,h);
+  const distances=new Float32Array(w*h);
+  for(let i=0;i<distances.length;i++)distances[i]=pixels.data[i*4+3]>85?0:10000;
+
+  // Two chamfer passes spread the silhouette farther laterally than vertically.
+  for(const direction of [1,-1]){
+    for(let row=1;row<h-1;row++){
+      const y=direction===1?row:h-1-row;
+      for(let col=1;col<w-1;col++){
+        const x=direction===1?col:w-1-col;
+        const i=y*w+x,prev=i-direction*w;
+        distances[i]=Math.min(distances[i],distances[i-direction]+.77,
+          distances[prev]+1,distances[prev-1]+1.27,distances[prev+1]+1.27);
+      }
+    }
+  }
+
+  const smooth=v=>{
+    const x=Math.max(0,Math.min(1,v));
+    return x*x*(3-2*x);
+  };
+  const reach=radius*resolution;
+  pixels.data.fill(0);
+  for(let y=1;y<h-1;y++){
+    for(let x=1;x<w-1;x++){
+      const i=y*w+x,d=distances[i];
+      const dx=distances[i+1]-distances[i-1];
+      const dy=distances[i+w]-distances[i-w];
+      const vertical=dy/(Math.hypot(dx,dy)||1);
+      const wall=smooth(1-d/reach);
+      const edge=smooth((reach-d)/(reach*.38));
+      const lit=Math.max(0,vertical)*Math.exp(-Math.pow((d/reach-.7)*4,2));
+      const j=i*4;
+      pixels.data[j]=104+lit*112;
+      pixels.data[j+1]=40+lit*106;
+      pixels.data[j+2]=69+lit*112;
+      pixels.data[j+3]=edge*(33+wall*116+(1-vertical)*10);
+    }
+  }
+  g.putImageData(pixels,0,0);
+  return {relief,padding};
+}
+
+// Warp the flat insert to the four corners of the photographed velvet floor.
+function fitVelvetFloor(tray){
+  const fitted=el('canvas',{width:960,height:916});
+  const g=fitted.getContext('2d');
+  const src=tray.getContext('2d').getImageData(0,0,tray.width,tray.height).data;
+  const dst=g.createImageData(fitted.width,fitted.height);
+  const sw=tray.width,sh=tray.height;
+  // P(u,v) = origin + across*u + down*v + taper*u*v.
+  const ox=81,oy=322,ax=696,ay=-49,bx=74,by=467,cx=55,cy=-7;
+  const inverse=ax*by-ay*bx;
+  for(let y=271;y<791;y++){
+    for(let x=80;x<907;x++){
+      const dx=x-ox,dy=y-oy;
+      let u=(dx*by-dy*bx)/inverse,v=(ax*dy-ay*dx)/inverse;
+      for(let step=0;step<2;step++){
+        const cross=u*v;
+        u=((dx-cx*cross)*by-(dy-cy*cross)*bx)/inverse;
+        v=(ax*(dy-cy*cross)-ay*(dx-cx*cross))/inverse;
+      }
+      if(u<0||u>=1||v<0||v>=1)continue;
+      const sx=u*(sw-1),sy=v*(sh-1),ix=Math.floor(sx),iy=Math.floor(sy);
+      const fx=sx-ix,fy=sy-iy;
+      const i=(iy*sw+ix)*4,j=(y*fitted.width+x)*4;
+      const below=i+sw*4;
+      for(let channel=0;channel<4;channel++){
+        dst.data[j+channel]=(src[i+channel]*(1-fx)+src[i+4+channel]*fx)*(1-fy)
+          +(src[below+channel]*(1-fx)+src[below+4+channel]*fx)*fy;
+      }
+    }
+  }
+  g.putImageData(dst,0,0);
+  return fitted;
+}
+
 // Lay the same rendered pieces in the suitcase instead of showing the boxed share image.
 function packSuitcase(items, label, artwork){
   const tray=el('canvas',{width:1068,height:796});
@@ -131,45 +233,19 @@ function packSuitcase(items, label, artwork){
     const silhouette=el('canvas',{width:Math.ceil(width),height:Math.ceil(height)});
     const mask=silhouette.getContext('2d');
     mask.drawImage(source,...crop,0,0,silhouette.width,silhouette.height);
-    mask.globalCompositeOperation='source-in';
-    const depth=mask.createLinearGradient(0,0,0,silhouette.height);
-    depth.addColorStop(0,'#561935a8');
-    depth.addColorStop(.48,'#73234588');
-    depth.addColorStop(1,'#8f3b5e82');
-    mask.fillStyle=depth;
-    mask.fillRect(0,0,silhouette.width,silhouette.height);
-
-    // Leave extra room to the sides so the sloped velvet walls are visible.
-    const side=margin*1.5,upper=margin*1.35,lower=margin;
-    const recess=[x-side,y-upper,width+2*side,height+upper+lower];
+    const {relief,padding}=velvetRecess(source,crop,width,height,margin*1.82);
+    g.drawImage(relief,x-padding,y-padding,width+padding*2,height+padding*2);
     g.save();
-    g.filter='blur(5px)';
-    g.shadowColor='#fbd0e398';
-    g.shadowBlur=12;
-    g.shadowOffsetY=8;
-    g.drawImage(silhouette,...recess);
-
-    g.filter='blur(3px)';
-    g.shadowColor='#5e234a82';
-    g.shadowOffsetY=-5;
+    g.shadowColor='#63264870';
+    g.shadowOffsetY=4;
     g.shadowBlur=10;
-    g.drawImage(silhouette,
-      x-side*.73,y-upper*.85,width+1.46*side,height+upper*.85+lower*.55);
-
-    g.filter='none';
-    g.shadowColor='#4b1537a0';
-    g.shadowOffsetY=9;
-    g.shadowBlur=14;
     g.drawImage(source,...crop,x,y,width,height);
     g.restore();
     // Tint the part nearest the front wall to seat the object inside the recess.
-    mask.globalCompositeOperation='source-over';
-    mask.clearRect(0,0,silhouette.width,silhouette.height);
-    mask.drawImage(source,...crop,0,0,silhouette.width,silhouette.height);
     mask.globalCompositeOperation='source-in';
     const frontWall=mask.createLinearGradient(0,silhouette.height*.7,0,silhouette.height);
     frontWall.addColorStop(0,'#6d204300');
-    frontWall.addColorStop(1,'#6d204348');
+    frontWall.addColorStop(1,'#8e3d602f');
     mask.fillStyle=frontWall;
     mask.fillRect(0,0,silhouette.width,silhouette.height);
     g.drawImage(silhouette,x,y,width,height);
@@ -230,7 +306,7 @@ function packSuitcase(items, label, artwork){
     g.fillText(label+' ♡',0,1,200);
     g.restore();
   }
-  return tray;
+  return fitVelvetFloor(tray);
 }
 const recipient=()=>DR.giftName(K('input').value.trim());
 function drawTag(canvas,label){const g=canvas.getContext('2d');const t=(label||'딸바')+' ♡';g.fillStyle='#d0487a';g.textAlign='center';g.textBaseline='middle';let z=44;do g.font=`600 ${z}px Pretendard,sans-serif`;while(g.measureText(t).width>200&&(z-=2)>20);g.fillText(t,332,1104,200)}
@@ -377,7 +453,7 @@ step(dt){
   if(incoming){
     if(!parcel.open&&!window.openingOn&&!$('opening')){
       lid.querySelector('img').src='kit/arrival-case.webp';
-      openShell.src='kit/arrival-open.webp';
+      openShell.src='kit/arrival-velvet-wide.webp';
       shellReady=openShell.decode().then(()=>true,()=>false);
       parcel.showModal();
       heading.focus({preventScroll:true});
