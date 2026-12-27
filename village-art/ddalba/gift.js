@@ -173,7 +173,7 @@ function sculpt(c,kind){
   }
   // a hem: a sewn line runs just inside the lower edge, and the edge itself rolls away
   const sewn=kind==='top'||kind==='bot',hem=w*.020;
-  const soft=new Float32Array(w*h),b=kind==='doll'?4:3,force=kind==='doll'?.62:sewn?.70:.80;
+  const soft=new Float32Array(w*h),b=2,force=kind==='doll'?.92:sewn?.85:.90;
   for(let y=b;y<h-b;y++)for(let x=b;x<w-b;x++){
     const i=y*w+x;if(H[i]<-1e3)continue;
     let sum=0,n=0;
@@ -183,9 +183,15 @@ function sculpt(c,kind){
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const i=y*w+x,j=i*4;if(H[i]<-1e3)continue;
     let s=soft[i],glow=0;
-    if(sewn){let e=0;while(e<hem*2&&at(x,y+e)>-1e3)e++;const q=e/hem;s=1-(1-s)*(1-.30*Math.exp(-(((q-1)/.13)**2)));glow=.10*Math.exp(-(((q-.72)/.16)**2));if(q<.4)s=1-(1-s)*(.70+.75*q)}
+    if(sewn){let e=0;while(e<hem*2&&at(x,y+e)>-1e3)e++;const q=e/hem;s=1-(1-s)*(1-.42*Math.exp(-(((q-1)/.13)**2)));glow=.15*Math.exp(-(((q-.72)/.16)**2));if(q<.4)s=1-(1-s)*(.70+.75*q)}
     // shade keeps the colour of the thing and takes a little of the pink around it
     for(let k=0;k<3;k++){const v=d[j+k]/255;let o=Math.pow(v,1+.62*s)*(1-s*[.03,.13,.10][k]);o+=(1-o)*glow;d[j+k]=o*255}
+  }
+  // crisp: every pixel moves away from the average of its neighbours
+  const old=new Uint8ClampedArray(d);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    const i=y*w+x,j=i*4;if(H[i]<-1e3||H[i-1]<-1e3||H[i+1]<-1e3||H[i-w]<-1e3||H[i+w]<-1e3)continue;
+    for(let k=0;k<3;k++)d[j+k]=old[j+k]+.55*(old[j+k]*4-old[j+k-4]-old[j+k+4]-old[j+k-w*4]-old[j+k+w*4])/4*1.6;
   }
   g.putImageData(im,0,0);
   return c;
@@ -270,7 +276,7 @@ function paintProjectedTray(target,flat,bounds){
   const projected=resample(flat,reliefScale,480,458,reliefScale,trayProjection.toPlane,bounds);
   const ctx=target.getContext('2d');
   ctx.save();
-  ctx.scale(2,2);
+  ctx.scale(target.width/480,target.height/458);
   ctx.clip(trayRim);
   ctx.imageSmoothingQuality='high';
   ctx.drawImage(projected,0,0,480,458);
@@ -333,16 +339,16 @@ function upright(x,y){
 
 // Shadows in three layers, each thing its own: touching, near and spread. [strength, blur, how far down] in picture pixels (1280 wide)
 const SHADOWS={
-  doll:[[.62,1.2,2.4],[.32,3.6,5.5],[.16,9,10]],
-  top:[[.60,1.3,2.6],[.36,4,6.5],[.17,10,11]],
-  set:[[.60,1.3,2.6],[.36,4,6.5],[.17,10,11]],
-  bot:[[.66,1.5,3],[.38,4.5,7],[.18,11,12]],
-  shoe:[[.66,1.1,2.4],[.32,2.8,4.5],[.12,8,8]],
-  head:[[.62,1.7,3.2],[.38,4.5,7],[.17,8,10]],
-  bag:[[.60,1.4,2.6],[.32,3.6,5.5],[.14,9,9]],
-  chain:[[.62,1,2],[.28,2.2,3.4],[0,8,5]],
-  hand:[[.58,1.2,2.4],[.30,3.6,5.5],[.14,9,9]],
-  lid:[[.66,1.8,3],[.38,4.5,7],[.18,11,12]]
+  doll:[[0.74,0.86,2.4],[.32,3.6,5.5],[.16,9,10]],
+  top:[[0.72,0.94,2.6],[.36,4,6.5],[.17,10,11]],
+  set:[[0.72,0.94,2.6],[.36,4,6.5],[.17,10,11]],
+  bot:[[0.78,1.08,3],[.38,4.5,7],[.18,11,12]],
+  shoe:[[0.78,0.79,2.4],[.32,2.8,4.5],[.12,8,8]],
+  head:[[0.74,1.22,3.2],[.38,4.5,7],[.17,8,10]],
+  bag:[[0.72,1.01,2.6],[.32,3.6,5.5],[.14,9,9]],
+  chain:[[0.74,0.72,2],[.28,2.2,3.4],[0,8,5]],
+  hand:[[0.70,0.86,2.4],[.30,3.6,5.5],[.14,9,9]],
+  lid:[[0.78,1.30,3],[.38,4.5,7],[.18,11,12]]
 };
 function drawKitPart({source,crop,position,kind},trayDepth){
   const [x,y,width,height]=position;
@@ -437,7 +443,7 @@ const loadAlways=()=>alwaysIn||(alwaysIn=(async()=>{
 })().catch(error=>{alwaysIn=null;throw error}));
 
 function packSuitcase(items,always,trayDepth,selection){
-  const tray=el('canvas',{width:960,height:916});
+  const tray=el('canvas',{width:1440,height:1374});
   const flat=flatTray(),g=flat.getContext('2d');
   g.scale(reliefScale,reliefScale);
   function slotFit(key,inset=10){
@@ -456,7 +462,7 @@ function packSuitcase(items,always,trayDepth,selection){
     hand:slotFit('spare',7)
   };
   // the floor of a well lies a little below the middle of its rim, as the camera looks in from the front
-  for(const [kind,dx,dy] of [['doll',1,2],['top',1,4],['head',0,4],['bag',-1,5],['bot',1,4],['shoe',1,4],['hand',0,3]]){positions[kind][0]+=dx;positions[kind][1]+=dy}
+  for(const [kind,dx,dy] of [['doll',1,2],['top',1,4],['head',0,4],['bag',-4,7],['bot',1,4],['shoe',1,4],['hand',0,3]]){positions[kind][0]+=dx;positions[kind][1]+=dy}
   if(trayVariant(selection)==='set')positions.top=clothes;
   if(selection.top===10){
     positions.lid=slotFit('top',12);

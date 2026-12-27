@@ -16,7 +16,7 @@ function poseKitPart([x,y,z],kind){
   gl.uniform3f(mesh.u.kitPivot,x,y,z);
   gl.uniform4f(mesh.u.kitPose,pitch,roll,kind==='doll'?-.075:0,kind==='doll'?8*radians:0);
 }
-const kitRoughness={skin:.76,hair:.53,knit:.90,pajamas:.76,bag:.51,shoe:.43,jar:.34,head:.58};
+const kitRoughness={skin:.60,hair:.36,knit:.95,pajamas:.82,bag:.34,shoe:.30,jar:.30,head:.36,hand:.16};
 function setKitMaterial(material){gl.uniform1f(mesh.u.kitRoughness,kitRoughness[material]??.65)}
 function resetKitPose(){gl.uniform4f(mesh.u.kitPose,0,0,0,0)}
 function shot(c,k,l,big){""")
@@ -121,39 +121,39 @@ r("c+=G*pow(max(dot(n,normalize(vec3(-.3,.75,.6)+V)),0.),26.)", """if(kit>.5){
     if(kitWeave.x<1.5){float side=fract(q.x)-.5,v=q.y*1.25+abs(side)*1.1;g=vec2(sin(6.2832*q.x)*.9,cos(6.2832*v));thread=.90+.10*sin(6.2832*v)*(1.-smoothstep(.30,.5,abs(side)))+.02;}
     else{g=vec2(cos(6.2832*q.x),cos(6.2832*q.y));thread=.96+.03*sin(6.2832*q.x)*sin(6.2832*q.y);}
     float fine=1.-smoothstep(.35,.9,max(fwidth(q.x),fwidth(q.y)));
-    n=normalize(n+vec3(g,0.)*(kitWeave.x<1.5?.13:.07)*fine);thread=mix(1.,thread,fine);
+    n=normalize(n+vec3(g,0.)*(kitWeave.x<1.5?.22:.13)*fine);thread=mix(1.,thread,fine);
   }
   vec3 key=normalize(vec3(-.52,.64,.57));
   vec3 fill=normalize(vec3(.66,.18,.73));
   vec3 bounce=normalize(vec3(.12,-.86,.50));
-  float keyLambert=smoothstep(-.22,1.,dot(n,key));
+  float keyLambert=smoothstep(-.12,.99,dot(n,key));
   float fillLambert=smoothstep(-.38,.95,dot(n,fill));
   float bounceLambert=smoothstep(-.15,.88,dot(n,bounce));
   // The legacy texture and vertex colors reach this branch in display space.
   // Light and expose once in linear space before writing the standard canvas color.
   vec3 albedo=pow(clamp(c,0.,1.),vec3(2.2));
-  vec3 light=.09*vec3(1.,.96,.97)
-    +.80*keyLambert*vec3(1.,.935,.885)
-    +.140*fillLambert*vec3(1.,.95,.93)
+  vec3 light=.065*vec3(1.,.96,.97)
+    +1.0*keyLambert*vec3(1.,.935,.885)
+    +.085*fillLambert*vec3(1.,.95,.93)
     +.17*bounceLambert*vec3(1.,.62,.76)
     +.060*pow(1.-abs(dot(n,V)),2.)*vec3(1.,.60,.76);
   // Skin glows: the shade on it stays light and peachy, down to the feet. White things keep a clean shade.
   float top=max(c.r,max(c.g,c.b)),grey=1.-smoothstep(.34,.56,(top-min(c.r,min(c.g,c.b)))/max(top,.01));
   float butter=smoothstep(.16,.42,min(c.r,c.g)-c.b)*step(.2,c.g-.45*c.r);
   albedo=mix(albedo,vec3(1.,.77,.33)*mix(.80,1.,top),.80*butter);
-  if(me>.5){float skin=grey*smoothstep(.0,.05,c.r-c.b);albedo=mix(albedo,pow(albedo,vec3(.42))*vec3(1.,.86,.79),skin);light=mix(light,vec3(1.,.93,.92),.36*grey);}
-  else light=mix(light,vec3(.93,.88,.92),.30*grey*smoothstep(.62,.90,top));
+  if(me>.5){float skin=grey*smoothstep(.0,.05,c.r-c.b);albedo=mix(albedo,pow(albedo,vec3(.42))*vec3(1.,.86,.79),skin);light=mix(light,vec3(1.,.93,.92),.14*grey);}
+  else light=mix(light,vec3(.93,.88,.92),.14*grey*smoothstep(.62,.90,top));
   float sharpness=mix(86.,8.,kitRoughness);
   float shine=pow(max(0.,dot(n,normalize(key+V))),sharpness)
     +.17*pow(max(0.,dot(n,normalize(fill+V))),sharpness);
   // what turns away from the camera sinks into the pink of the case
   float turned=smoothstep(.05,.80,abs(dot(n,V)));
-  vec3 lit=albedo*thread*(light+.225)*mix(me>.5?vec3(.97,.82,.80):vec3(.90,.72,.78),vec3(1.),turned);
-  vec3 photo=1.10*(lit+max(vec3(0.),1.-lit)*vec3(1.,.91,.88)*shine*mix(.30,.012,kitRoughness));
+  vec3 lit=albedo*thread*(light+.165)*mix(me>.5?vec3(.97,.82,.80):vec3(.90,.72,.78),vec3(1.),turned);
+  vec3 photo=1.16*(lit+max(vec3(0.),1.-lit)*vec3(1.,.91,.88)*shine*mix(.82,.0,sqrt(kitRoughness)));
   // bring back the pastel: grey left by the shade goes, the light side stays as it is
   photo=max(vec3(0.),mix(vec3(dot(photo,vec3(.30,.59,.11))),photo,1.08));
   // a broad milky light from the top left
-  photo+=(1.-photo)*vec3(1.,.95,.93)*.13*pow(max(0.,dot(n,normalize(vec3(-.60,.62,.50)))),4.);
+  photo+=(1.-photo)*vec3(1.,.95,.93)*.12*pow(max(0.,dot(n,normalize(vec3(-.60,.62,.50)))),7.);
   float peak=max(photo.r,max(photo.g,photo.b));
   float shoulder=min(peak,.74)+.21*(1.-exp(-max(0.,peak-.74)/.21));
   o=vec4(pow(photo*(shoulder/max(peak,.0001)),vec3(1./2.2)),1.);
