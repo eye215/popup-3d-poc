@@ -245,10 +245,15 @@ function sculpt(c,kind){
     const l=1/Math.hypot(nx,ny,1);nx*=l;ny*=l;
     const key=Math.max(0,-nx*.52-ny*.60+l*.61),hi=gleam*smooth(.80,.99,key),low=bounce*smooth(.15,.95,nx*.55+ny*.75);
     const fold=far?Math.max(-1,Math.min(1,(near[i]-far[i])/(w*.012))):0;
+    // skin and the white clothes are pale and lose their shape beside the hair: what turns away from the light goes peach, what turns to it gets a soft pearl, and what looks at the camera keeps its milky colour
+    let body=0;
+    if(kind==='doll'){const lo=Math.min(d[j+1],d[j+2])/255;body=d[j]>=d[j+2]-6?smooth(.42,.62,lo):0}
+    const away=body*.72*smooth(.57,.02,key),pearl=body*.46*smooth(.66,.97,key),shine=hi*(1-body*.7);
     for(let k=0;k<3;k++){
       let v=d[j+k]/255;
+      if(body){v*=1-away*[.09,.40,.38][k];v+=(1-v)*pearl*[1,.96,.94][k]}
       if(fold)v=fold<0?v*(1+fold*[.10,.20,.17][k]):v+(1-v)*fold*.10;
-      v+=(1-v)*hi*[1,.95,.93][k];
+      v+=(1-v)*shine*[1,.95,.93][k];
       v+=([.98,.60,.74][k]-v)*low;
       d[j+k]=v*255;
     }
