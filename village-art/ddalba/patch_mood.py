@@ -87,7 +87,11 @@ r("if(!room)SM.opaque();","dye(-2);if(!room)SM.opaque();dye(0);");r("if(!room)SM
 # the dressing room picture: the same colours, its large pinks towards peach cream
 i=s.index("const backdrop=prog(");j=s.index("out vec4 o;",i);s=s[:j]+"out vec4 o;"+MOOD+s[j+11:]
 r("o=vec4(texture(pic,u).rgb,1);","vec3 pc=milky(texture(pic,u).rgb);float ph=max(pc.r,max(pc.g,pc.b)),pq=smoothstep(.06,.24,(ph-min(pc.r,min(pc.g,pc.b)))/ph)*smoothstep(-.02,.08,pc.b-pc.g+.05)*smoothstep(.0,.08,pc.r-pc.b),pl=dot(pc,vec3(.35,.5,.15));o=vec4(mix(pc,vec3(.998,.925,.895)*clamp(.74+.30*pl,0.,1.03),pq*.74),1);")
-r("daylight-5.js","daylight-6.js")
+# Carry the daytime sky colour into distant hills and cloud shadows only.
+r("vec3 c=mix(hor,zen,smoothstep(.02,.50,h));","float clearDay=smoothstep(.045,.11,hor.b-hor.r)*(1.-smoothstep(.02,.30,dark));vec3 c=mix(hor,zen,smoothstep(.02,.50,h));")
+r("mix(hor,vec3(.93,.83,.97),.55)","mix(mix(hor,vec3(.93,.83,.97),.55),hor,clearDay)")
+r("mix(vec3(.97,.80,.80),vec3(.80,.76,.92),min(dark*2.,1.))","mix(mix(vec3(.97,.80,.80),vec3(.80,.76,.92),min(dark*2.,1.)),mix(zen,hor,.65),clearDay)")
+r("daylight-5.js","daylight-7.js")
 # The long course starts from the existing sled gate and uses its own camera and height.
 r("function step(dt){S.time+=dt;", """function step(dt){S.time+=dt;
 if(SM.winter.mode){
