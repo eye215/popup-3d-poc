@@ -23,5 +23,5 @@ r("const PB={x:-8.9,","let PH={on:false};const PB={x:-8.9,")
 r("PB.eye(e,t);","if(PH.on){const y=level(S.x,S.z)+1.02;t=[S.x,y,S.z];e=[S.x-sin(S.yaw)*cos(S.pitch)*S.dist,y+sin(S.pitch)*S.dist,S.z-cos(S.yaw)*cos(S.pitch)*S.dist]}else PB.eye(e,t);")
 for q in 'bl':r(f'if(seen({q}.x,{q}.z,',f'if(!(PH.on&&PH.hides({q}))&&seen({q}.x,{q}.z,',{'b':2,'l':1}[q]) # nothing stands between the camera and the character
 r("P[9]=-.09*","P[9]=PH.on?0:-.09*")
-r('<script src="snow-2.js"></script>','<script src="snow-2.js"></script><link rel="stylesheet" href="ds-tokens-2.css"><link rel="stylesheet" href="ds-components-2.css"><script src="ds-icons-2.js"></script><script src="photo-1.js"></script>')
+r('<script src="snow-2.js"></script>','<script src="snow-2.js"></script><link rel="stylesheet" href="ds-tokens-2.css"><link rel="stylesheet" href="ds-components-2.css"><script src="ds-icons-3.js"></script><script src="photo-1.js"></script>')
 open(d+'/index.html','w').write(s)
