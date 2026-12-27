@@ -3,7 +3,8 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter,distance_transform_edt
 from scipy.spatial import cKDTree
-S='/tmp/claude-0/s/272320331633/scratchpad/';C=lambda x:np.clip(x,0,1);ss=lambda t:(lambda t:t*t*(3-2*t))(C(t));A=lambda *a:np.array(a,float)
+import os;S=os.environ['HANBOK_WORK'].rstrip('/')+'/' # the work folder, the one pack.py is given
+C=lambda x:np.clip(x,0,1);ss=lambda t:(lambda t:t*t*(3-2*t))(C(t));A=lambda *a:np.array(a,float)
 class G:
     def __init__(g,npz,pic):
         d=np.load(S+npz);g.im=np.asarray(Image.open(S+pic).convert('RGB')).astype(float);Z=g.Z=g.im.shape[0];p,n,f,u=d['p'].astype(float),d['n'].astype(float),d['f'],d['u']*Z
