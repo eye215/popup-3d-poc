@@ -13,7 +13,7 @@ const J=k==='ChHair4'?[]:skin.map(e=>at.get(e));if(k==='ChHair4'){id.length=0;co
 // outline, from the top round the back to the lobe and up the cheek: (out, up); then rings from the middle of the dish over the rim to the back: (size, how far it stands forward)
 O=[[-.012,.078],[.022,.092],[.060,.086],[.092,.058],[.104,.016],[.094,-.026],[.070,-.060],[.036,-.080],[.002,-.080],[-.026,-.060],[-.036,-.016],[-.030,.036]],R=[[0,-.030],[.22,-.029],[.42,-.023],[.60,-.010],[.74,.004],[.86,.010],[.95,.005],[1,-.007],[.98,-.022],[.88,-.036],[.66,-.050],[0,-.060]],
 cr=(a,b,d,h,f)=>b+.5*f*(d-a+f*(2*a-5*b+4*d-h+f*(3*(b-d)+h-a))),oc=(g,o)=>{const t=(g%1+1)%1*O.length,e=t|0,G=q=>O[(q+O.length)%O.length][o];return cr(G(e-1),G(e),G(e+1),G(e+2),t-e)},rc=(a,o)=>{const t=a*(R.length-1),e=min(R.length-2,t|0),G=q=>R[clamp(q,0,R.length-1)][o];return cr(G(e-1),G(e),G(e+1),G(e+2),t-e)},
-pt=(a,g)=>{const w=max(0,rc(a,0)),x=oc(g,0),y=oc(g,1),u=.030+(x-.030)*w,v=.004+(y-.004)*w,h=rc(a,1)*(rc(a,1)>0?st(-.02,.05,u):1)+.10*max(0,.02-u);return[-(.268+u*ct+h*sn),1.236+v,.090-u*sn+h*ct]};
+pt=(a,g)=>{const w=max(0,rc(a,0)),x=oc(g,0),y=oc(g,1),u=.030+(x-.030)*w,v=.004+(y-.004)*w,h=rc(a,1)*(rc(a,1)>0?st(-.02,.05,u):1)-.030*(1-st(-.02,.035,u));return[-(.236+u*ct+h*sn),1.236+v*.96,.120-u*sn+h*ct]};
 for(let i=0;i<=A;i++)for(let j=0;j<=Q;j++){const a=clamp(i/A,.004,.996),g=j/Q,q=pt(a,g),s=pt(a+.003,g),l=pt(a,g+.002),e=s.map((v,i)=>v-q[i]),f=l.map((v,i)=>v-q[i]),n=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]],m=hypot(...n)||1,k=1-st(.18,.62,a*(R.length-1)/6.2);X.push(...q);XN.push(...n.map(v=>Math.round(v/m*127)),40+60*k)}
 for(let i=0;i<A;i++)for(let j=0;j<Q;j++){const a=i*(Q+1)+j,b=a+Q+1;J.push(a,b,a+1,a+1,b,b+1)}} // the ponytail's ear was ragged: a smooth one, a round rim about a shallow dish, its root under the cheek
 const all=id.length+X.length/3,rep=(...e)=>Array(all).fill(e).flat();
@@ -30,6 +30,10 @@ MODELS[k]={...m,p:P.buffer,n:N.buffer,c:C.buffer}}else MODELS[k]={...m,i:Uint16A
 // the four beads round the ponytail were lumpy, cracked and let the hair through: smooth round ones, a little bigger, in their places (x, y, z, radius)
 {const m=MODELS.ChHair4,p=[...new Float32Array(bytes(m.p))],n=[...new Int8Array(bytes(m.n))],c=[...new Uint8Array(bytes(m.c))],u=[...new Float32Array(bytes(m.u))],a=new Uint16Array(bytes(m.i)),I=[];let e=0;for(let t=0;t<a.length;t+=3)if(c[a[t]*4+3]<90)I.push(a[t],a[t+1],a[t+2]);else e=a[t];
 for(const[x,y,z,r]of[[.256,1.212,-.232,.059],[.306,1.253,-.190,.063],[.297,1.196,.152,.058],[.362,1.232,.114,.061]]){const o=p.length/3,A=14,Q=22;for(let i=0;i<=A;i++)for(let j=0;j<=Q;j++){const f=i/A*PI,g=j/Q*TAU,d=[sin(f)*sin(g),cos(f),sin(f)*cos(g)];p.push(x+d[0]*r,y+d[1]*r,z+d[2]*r);n.push(...d.map(v=>Math.round(v*127)),0);{const l=st(-.75,.85,d[1]*.80+d[2]*.45+d[0]*-.1);c.push(238+17*l,200+46*l,190+44*l,240)}u.push(u[e*2],u[e*2+1])}for(let i=0;i<A;i++)for(let j=0;j<Q;j++){const k=o+i*(Q+1)+j,l=k+Q+1;I.push(k,l,k+1,k+1,l,l+1)}}
+{ // a flat cushion of hair right behind the ear, so no gap shows round it
+let q=0,far=9;for(let e=0;e<p.length/3;e++){const l=hypot(p[e*3]+.33,p[e*3+1]-1.20,p[e*3+2]);if(c[e*4+3]<90&&l<far){far=l;q=e}}
+const o=p.length/3,A=14,Q=26,ct=cos(.74),sn=sin(.74);for(let i=0;i<=A;i++)for(let j=0;j<=Q;j++){const f=i/A*PI,g=j/Q*TAU,a=sin(f)*sin(g),b=cos(f),h=sin(f)*cos(g),at=(U,V,H)=>[-(U*ct+H*sn),V,-U*sn+H*ct],d=at(.024+a*.100,b*.108,-.088+h*.022),k=at(a/.092,b/.108,h/.022),l=hypot(...k);p.push(d[0]-.236,d[1]+1.236,d[2]+.120);n.push(...k.map(v=>Math.round(v/l*127)),11);c.push(c[q*4],c[q*4+1],c[q*4+2],c[q*4+3]);u.push(u[q*2],u[q*2+1])}
+for(let i=0;i<A;i++)for(let j=0;j<Q;j++){const k=o+i*(Q+1)+j,l=k+Q+1;I.push(k,l,k+1,k+1,l,l+1)}}
 MODELS.ChHair4={...m,p:Float32Array.from(p).buffer,n:Int8Array.from(n).buffer,c:Uint8Array.from(c).buffer,u:Float32Array.from(u).buffer,i:Uint16Array.from(I).buffer}}
 // the ponytail, its pins and its lid: less over the lashes, and the tail stays clear of the arm
 for(const k of ['ChHair4','EarSide','PinStar3','PinBow3','JarLid3']){const m=MODELS[k];if(!m)continue;const p=new Float32Array(bytes(m.p).slice(0));for(let i=0;i<p.length;i+=3)p[i+1]-=.036*(1-.55*st(.04,-.20,p[i])*st(.05,.25,p[i+2])*(1-st(1.45,1.62,p[i+1])))*st(.90,1.12,p[i+1]);MODELS[k]={...m,p:p.buffer}}}
@@ -41,4 +45,8 @@ r(a,a+"if((l.hair===3||l.hair===5)&&hatOf(l)<0)bare(l.hair===3?10:11,o,l,b===chM
 r("if(skin&&y<1.064&&y>.94&&ax<.17)c*=","""if(skin&&(abs(B.w-1.)<.2||B.w>30.)&&y>1.08&&ax>.15){vec3 n=normalize(LN);n=faceforward(n,-V,n);float k=dot(n,normalize(.55*V+vec3(0.,.55,0.)-.45*normalize(cross(vec3(0.,1.,0.),V))));c=min(c*vec3(1.09,1.31,1.29),vec3(1.))*mix(vec3(.955,.800,.780),vec3(1.),smoothstep(.10,.95,k))*mix(vec3(1.),vec3(.965,.800,.790),smoothstep(40.,100.,B.w));} // the ear: the face's own colour, lit like the body
 if(skin&&y<1.064&&y>.94&&ax<.17)c*=""")
 r('float g=texture(strand,hU.xy).r,','float g=texture(strand,hU.xy).r;g=mix(g,max(g,.46),clamp(B.w/20.,0.,1.));float ')
+# the head has a little ear knob of its own: under the ponytail it is pressed flat into the cheek, so there is one ear and not two
+r("*(1.-smoothstep(1.060,1.172,p.y))*smoothstep(1.035,1.06,p.y);}","""*(1.-smoothstep(1.060,1.172,p.y))*smoothstep(1.035,1.06,p.y);
+if(abs(hairNo-3.)<.5&&p.x<0.&&p.y>1.08&&p.y<1.36&&p.z<.21){float t=clamp((1.25-p.y)/.12,0.,1.),f=.264-.06*t+.12*max(p.y-1.25,0.)-(.22+.8*t)*max(.15-p.z,0.),a=max(-q.x-f,0.)*(1.-smoothstep(1.30,1.35,p.y))*(1.-smoothstep(.18,.21,p.z));q.x+=a;nn=normalize(mix(nn,vec3(-.96,-.20,.20),smoothstep(.0,.012,a)));}}""")
+r("uniform vec4 kitPose;uniform vec3 kitPivot;","uniform float hairNo;uniform vec4 kitPose;uniform vec3 kitPivot;")
 open(d+'/index.html','w').write(s)
