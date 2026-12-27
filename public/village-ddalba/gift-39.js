@@ -238,6 +238,8 @@ function sculpt(c,kind){
     return a;
   };
   const near=blurred(H,wide),far=sewn?blurred(H,wide*4):null,gleam=kind==='doll'?.27:sewn?.10:.13,bounce=kind==='doll'?.20:.16;
+  let head=h,foot=0;for(let i=0;i<w*h;i++)if(H[i]>-1e3){head=Math.min(head,i/w|0);foot=i/w|0}
+  const span=foot-head,chin=head+span*.375;
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
     const i=y*w+x,j=i*4;if(H[i]<-1e3)continue;
     const L=near[i-1],R=near[i+1],U=near[i-w],D=near[i+w];
@@ -248,7 +250,8 @@ function sculpt(c,kind){
     // skin and the white clothes are pale and lose their shape beside the hair: what turns away from the light goes peach, what turns to it gets a soft pearl, and what looks at the camera keeps its milky colour
     let body=0;
     if(kind==='doll'){const lo=Math.min(d[j+1],d[j+2])/255;body=d[j]>=d[j+2]-6?smooth(.42,.62,lo):0}
-    const away=body*.72*smooth(.57,.02,key),pearl=body*.46*smooth(.66,.97,key),shine=hi*(1-body*.7);
+    const face=body?smooth(chin+span*.012,chin-span*.004,y):0; // the face more, the body lightly
+    const away=body*(.42*smooth(.57,.02,key)*(1-face)+.80*smooth(.60,.04,key)*face),pearl=body*(.26+.38*face)*smooth(.66,.97,key),shine=hi*(1-body*.7);
     for(let k=0;k<3;k++){
       let v=d[j+k]/255;
       if(body){v*=1-away*[.09,.40,.38][k];v+=(1-v)*pearl*[1,.96,.94][k]}

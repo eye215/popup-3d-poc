@@ -1,8 +1,8 @@
-# the fur cape (top 16, wear/cape.py) and the strawberry cupcake bag (bag 6, wear/cup/). Shapes and pictures come after the map has started, in cape/ and bags/, the same way as the hanbok's. Runs last
+# the fur cape (top 16, wear/cape.py) and the strawberry cupcake bag (bag 6, wear/cup/). Shapes and pictures come after the map has started, in cape/ and bags/, the same way as the hanbok's.
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:110]); s=s.replace(a,b)
-r("HB.ready=fetch('hanbok/clothes-1.bin').then(","HB.ready=Promise.all(['hanbok/clothes-1.bin','cape/cape-1.bin','bags/cup-1.bin'].map(f=>fetch(f).then(")
+r("HB.ready=fetch('hanbok/clothes-1.bin').then(","HB.ready=Promise.all(['hanbok/clothes-1.bin','cape/cape-2.bin','bags/cup-1.bin'].map(f=>fetch(f).then(")
 # c: colours of its own; plain: from there on the points have no picture; z: a bag, how far it moves for each outfit; no w: all of it follows the chest
 r("c:new Uint8Array(q.length/3*4).map((x,i)=>i%4<3?255:150).buffer","c:m.c?cut(m.c):new Uint8Array(q.length/3*4).map((x,i)=>i%4<3?255:150).buffer")
 r("u:Float32Array.from(new Uint16Array(cut(m.u)),x=>x/65535).buffer,w:cut(m.w)}","u:m.u&&Float32Array.from(new Uint16Array(cut(m.u)),(x,i)=>m.plain&&i>=m.plain*2?i%2-1:x/65535).buffer,w:m.w?cut(m.w):RIG.names.indexOf('Chest')}")

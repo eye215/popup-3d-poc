@@ -1,6 +1,7 @@
 /* 딸바 빌리지 공통 컴포넌트. tokens.css 다음에 불러옵니다. 생김새는 preview.html, 규칙은 README.md */
 .ds-icon-btn,.ds-cta,.ds-tile,.ds-swatch,.ds-pattern{box-sizing:border-box;padding:0;margin:0;border:0;font:inherit;color:var(--ds-berry-ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .ds-icon{display:block;width:var(--ds-icon);height:var(--ds-icon);fill:none;stroke:currentColor;stroke-width:var(--ds-icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+.ds-icon *{vector-effect:non-scaling-stroke;stroke-width:var(--ds-icon-stroke)} /* 크기를 바꿔도 선은 1.8px */
 .ds-icon-btn:focus-visible,.ds-cta:focus-visible,.ds-tile:focus-visible,.ds-swatch:focus-visible,.ds-pattern:focus-visible{outline:3px solid var(--ds-berry-ink);outline-offset:3px}
 
 /* 유리 */

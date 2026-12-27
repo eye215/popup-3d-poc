@@ -10,7 +10,7 @@ uniform vec3 lightTo;uniform vec4 shadeOf;vec3 sunTo(){return dot(lightTo,lightT
 vec3 fine(vec3 c,float al,vec3 n,vec3 V){float base=step(1.01,al)*step(al,1.03); // the white starting clothes: the shade of the place, never grey. All other clothes get their shade in patch_tone
 vec3 m=faceforward(n,-V,n),L=base>.5?sunTo():normalize(vec3(-.5,.68,.54)),R=reflect(-V,m);float d=dot(m,L)*.5+.5,nv=max(dot(m,V),0.),f=1.-nv,g=smoothstep(1.,.79,al),me=smoothstep(.75,.69,al),gl=smoothstep(.65,.58,al);
 vec3 deep=pow(max(c,vec3(.01)),vec3(1.22,1.30,1.26))*vec3(.86,.80,.84);
-vec3 cl=mix(mix(deep,c*mix(vec3(1.),shadeIs().rgb,.72*min(shadeIs().a,1.3))*vec3(.985,.985,1.),base*smoothstep(.70,.88,min(c.r,min(c.g,c.b)))),c*mix(1.05,.985,smoothstep(.82,.97,min(c.r,min(c.g,c.b)))),smoothstep(.18,.92,d));cl+=(c*.30+.035)*f*f*f*smoothstep(.25,.9,d);
+vec3 cl=mix(mix(deep,c*mix(vec3(1.),shadeIs().rgb*vec3(.985,.95,.95),1.02*min(shadeIs().a,1.3))*vec3(.985,.985,1.),base*smoothstep(.70,.88,min(c.r,min(c.g,c.b)))),c*mix(1.05,.985,smoothstep(.82,.97,min(c.r,min(c.g,c.b)))),smoothstep(.18+.20*base,.92+.10*base,d));cl+=(c*.30+.035)*f*f*f*smoothstep(.25,.9,d);
 float box=smoothstep(.80,.93,dot(R,L)),strip=smoothstep(.90,1.,dot(R,normalize(vec3(.80,.30,.52))));
 vec3 en=mix(deep*.92,c*1.08,smoothstep(.12,.80,d))+vec3(1.,.95,.92)*(.40*box+.10*strip+.30*f*f*f*smoothstep(-.3,.6,R.y));
 vec3 go=mix(c*.62,c*1.12,smoothstep(-.5,.55,R.y))+vec3(1.,.93,.76)*(.60*box+.22*strip);
@@ -50,10 +50,12 @@ if(head&&p.z>.2){vec2 q=vec2(p.x,p.y-1.131)*1522./vec2(86.,50.);c=mix(c,mSkin,(1
 float lid=mood>0.?(p.x>0.?eyes.y:eyes.x):0.,l=(length((vec2((abs(p.x)-.1321)*1522.,(1.2320-p.y)*1522.)-vec2(17.,-1.))/vec2(113.,93.))-1.)*100.;
 vec3 clean=vec3(mSkin.r,mix(mSkin.gb,min(c.gb/max(c.r,.01)*mSkin.r,mSkin.gb),.55));
 c=mix(c,clean,(1.-smoothstep(.08,.45,lid))*smoothstep(-2.,3.,l)*(1.-smoothstep(36.,48.,l))*max(1.-smoothstep(4.,14.,l),smoothstep(.02,.08,mSkin.r-c.r)));}
-k0=c*vec3(.992,.847,.804)/mSkin;float own=smoothstep(.03,.12,k0.r-k0.b)*smoothstep(.45,.62,k0.g),s=.62*(1.-smoothstep(.20,.80,d))+.55*smoothstep(.25,.95,f);
-if(head&&p.z>0.)s=s*.75+(.30+.42*max(sun.y,0.))*smoothstep(1.40-.17*max(sun.y,0.),1.47,p.y)+.34*smoothstep(.15,.33,a.x)+(.18+.34*max(sun.y,0.))*smoothstep(1.115,1.03,p.y);
+k0=c*vec3(.992,.847,.804)/mSkin;float own=smoothstep(.03,.12,k0.r-k0.b)*smoothstep(.45,.62,k0.g),s=(head?.95:.90)*(1.-smoothstep(.34,.94,d))+.60*smoothstep(.22,.92,f);
+if(head&&p.z>0.)s=s*.85+.46*smoothstep(.14,.32,a.x)+(.28+.42*max(sun.y,0.))*smoothstep(1.125,1.03,p.y);
 if(!head)s+=.75*smoothstep(.93,1.,p.y)*(1.-smoothstep(.10,.16,a.x))+.45*smoothstep(.30,.44,p.y)*(1.-smoothstep(.50,.56,p.y))*(1.-smoothstep(.20,.26,a.x));
-if(head&&p.z>0.){vec2 q=(p.xy-vec2(0.,1.135))/vec2(.052,.040);s=mix(s,.10,exp(-dot(q,q)*dot(q,q)));}s=clamp(s*sh.a,0.,1.15)*own;c*=mix(vec3(1.),sh.rgb,s);
+if(head&&p.z>0.){vec2 q=(p.xy-vec2(0.,1.135))/vec2(.052,.040);s=mix(s,.10,exp(-dot(q,q)*dot(q,q)));}s=clamp(s*sh.a,0.,1.25)*own*(head?1.:.74);c*=mix(vec3(1.),sh.rgb*vec3(.965,.925,.915),s);
+// the light itself: a soft pearl where the skin turns to it, on arms, legs and forehead alike
+c=mix(c,mix(mSkin*vec3(1.10,1.13,1.14),vec3(1.,.97,.95),smoothstep(.45,.80,mSkin.g)),own*(head?.42:.62)*pow(max(dot(m,normalize(sun+V)),0.),head?16.:11.)*(1.-.6*min(s,1.)));
 if(head&&p.z>.05){vec2 k=(a-vec2(.198,1.128))/vec2(.072,.046);c=mix(c,c*vec3(1.,.72,.77),.78*own*exp(-dot(k,k)));vec2 t=(p.xy-vec2(0.,1.165))/.017;
 // highlighter: a pearl on the cheekbones, the bridge and tip of the nose, the middle of the brow and the chin
 vec2 h1=a-vec2(.232,1.178);h1=vec2(dot(h1,vec2(.80,.60)),dot(h1,vec2(-.60,.80)))/vec2(.040,.013);vec2 h2=(p.xy-vec2(0.,1.205))/vec2(.0085,.036),h3=(p.xy-vec2(0.,1.345))/vec2(.085,.050),h4=(p.xy-vec2(0.,1.068))/vec2(.030,.013);t*=1.5;
@@ -83,7 +85,7 @@ function person(o,yaw,""")
 # the light of each place: a high lamp in the dressing room, the sun outside, warm glass in the greenhouse, rose at night, a soft front light in the photo booth. It eases over when one walks in
 r("function person(o,yaw,","""const SPOT={now:null,sun:[-.62,.62,.48,1,.82,.80,1.05],glass:[.15,.90,.40,1,.855,.81,.90],night:[-.35,.80,.48,.98,.80,.86,.90]};
 const placeLight=(e,inside)=>{let g;const at=[e[0]-S.x,e[2]-S.z],l=hypot(...at)||1,front=(y,z,...c)=>[at[0]/l*z,y,at[1]/l*z,...c];
-if(studio)g=front(.55,.83,1,.83,.83,.85);else if(DR.on)g=front(.90,.44,1,.77,.75,1.30);else{const k=(SKY?.tone.dark||0)*(inside?.35:1),a=inside?SPOT.glass:SPOT.sun;g=a.map((v,i)=>v+(SPOT.night[i]-v)*k)}
+if(studio)g=front(.55,.83,1,.83,.83,.85);else if(DR.on)g=front(.95,.36,1,.76,.74,1.45);else{const k=(SKY?.tone.dark||0)*(inside?.35:1),a=inside?SPOT.glass:SPOT.sun,x=at[0]/l,z=at[1]/l;g=a.map((v,i)=>v+(SPOT.night[i]-v)*k);const[u,,w]=g;g[0]=x*w+z*u;g[2]=z*w-x*u}
 SPOT.now=SPOT.now&&SPOT.room===DR.on&&!still?SPOT.now.map((v,i)=>v+(g[i]-v)*.12):g;SPOT.room=DR.on;const n=SPOT.now;gl.uniform3f(mesh.u.lightTo,n[0],n[1],n[2]);gl.uniform4f(mesh.u.shadeOf,n[3],n[4],n[5],n[6])};
 const placeOff=()=>gl.uniform4f(mesh.u.shadeOf,0,0,0,0)+gl.uniform3f(mesh.u.lightTo,0,0,0);
 function person(o,yaw,""")
