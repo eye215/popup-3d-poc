@@ -130,7 +130,7 @@ const strap=(p,n)=>{const t=trim(p);if(!t||!ENDS[n])return p;const[,,w,h]=t,u=Ma
     bagSurfaces.set(c,surface);
   }
   return c};
-let body=null;const loadBody=()=>body||(body=Promise.all([new Promise((ok,no)=>{const s=el('script',{src:'kit/base-2.js'});s.onload=ok;s.onerror=()=>no(Error('body'));document.head.append(s)}),new Promise((ok,no)=>{const i=new Image;i.onload=()=>{window.MODELS.BasePaint=i;ok()};i.onerror=()=>no(Error('paint'));i.src='kit/base-2.webp'})]).catch(e=>{body=null;throw e}));
+let body=null;const loadBody=()=>body||(body=Promise.all([new Promise((ok,no)=>{const s=el('script',{src:'kit/base-3.js'});s.onload=ok;s.onerror=()=>no(Error('body'));document.head.append(s)}),new Promise((ok,no)=>{const i=new Image;i.onload=()=>{window.MODELS.BasePaint=i;ok()};i.onerror=()=>no(Error('paint'));i.src='kit/base-2.webp'})]).catch(e=>{body=null;throw e}));
 async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),loadBody()]);for(let i=0;i<60&&DR.prints(look).some(DR.wait);i++)await new Promise(r=>setTimeout(r,100)); // pictures of printed cloth
   await document.fonts?.load('600 40px Pretendard','딸바').catch(()=>{});const c=el('canvas',{width:W,height:H}),g=c.getContext('2d');g.drawImage(back,0,0,W,H);if(isSet())g.drawImage(setPart,490,340);
   put(g,picture('doll',look,900),DOLL,14,null,1,DOLL,items,'doll');
@@ -671,17 +671,17 @@ function drawVelvetTag(canvas,label){
   const flat=flatTray(),g=flat.getContext('2d');
   g.scale(reliefScale,reliefScale);
   g.translate(...trayProjection.toPlane(150,375));
-  g.scale(.9,.9);
+  g.scale(.79,.79);
   const outline=new Path2D();
   outline.roundRect(-53,-13,106,26,7);
   g.save();
-  g.filter=`blur(${2.8*reliefScale}px)`;
+  g.filter=`blur(${2.5*reliefScale}px)`;
   g.translate(2,3.6);
   g.fillStyle='rgba(114,34,64,.36)';
   g.fill(outline);
   g.restore();
   g.save();
-  g.filter=`blur(${.85*reliefScale}px)`;
+  g.filter=`blur(${.75*reliefScale}px)`;
   g.translate(.6,1.35);
   g.fillStyle='rgba(103,32,58,.48)';
   g.fill(outline);
@@ -696,7 +696,7 @@ function drawVelvetTag(canvas,label){
   g.fillStyle='#953853';
   g.textAlign='center';
   g.textBaseline='middle';
-  g.font='700 15px Pretendard,sans-serif';
+  g.font='700 16px Pretendard,sans-serif';
   g.fillText(label+' ♡',0,1,90);
   paintProjectedTray(canvas,flat,[85,348,219,404]);
 }

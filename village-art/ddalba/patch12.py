@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="dress-19.js"></script>','<script src="dress-19.js"></script><script src="gift-34.js"></script>')
+r('<script src="dress-19.js"></script>','<script src="dress-19.js"></script><script src="gift-35.js"></script>')
 r("function shot(c,k,l){if(","function shot(c,k,l,big){if(")
 r("N=min(176,w,h);let v=VIEW[k];","N=big?big*FINE:min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?(k==='top'&&l.top>4&&l.top!==10||k==='bot'&&l.bot===6?.7:1):0);/* .7: cloth, no shine */let v=VIEW[k];")
 r("  const D=v[3]/2/Math.tan(.2),e=[v[0]+D*.10,v[1]+D*.16,v[2]+D]", "  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=big?kitEye(v,D):[v[0]+D*.10,v[1]+D*.16,v[2]+D]")
@@ -110,6 +110,8 @@ if(kit>.5){
 }""")
 
 r("c+=G*pow(max(dot(n,normalize(vec3(-.3,.75,.6)+V)),0.),26.)","if(kit>.5){vec3 m=normalize(N);if(dot(m,V)<0.)m=-m;vec3 L=normalize(vec3(-.55,.62,.56));float cl=step(kit,.9),a=me>.5?.5:1.-.42*cl,e=1.-max(dot(m,V),0.),w=smoothstep(.70,.95,lum(c));if(me<.5&&abs(kit-.95)>.01)c=mix(c,c/max(max(c.r,max(c.g,c.b)),.01),.45*(1.-smoothstep(.45,.95,max(c.r,max(c.g,c.b)))));c*=mix(vec3(1),mix(mix(vec3(.88,.62,.70),vec3(.93,.80,.85),w),mix(vec3(1.17,1.13,1.11),vec3(1.0,.985,.98),w),smoothstep(mix(.22,.30,w),mix(.92,1.02,w),dot(m,L)*.5+.5)),a);c+=a*(1.-.6*w)*(1.-cl)*(vec3(1.,.94,.95)*(.07*pow(max(dot(m,normalize(L+V)),0.),9.)+.07*pow(max(dot(m,normalize(L+V)),0.),40.))+vec3(1.,.90,.94)*.14*e*e*e*smoothstep(0.,.7,dot(m,normalize(vec3(-.7,.7,.1)))));}\nc+=G*pow(max(dot(n,normalize(vec3(-.3,.75,.6)+V)),0.),26.)")
+# The kit shows the resting sleeve even when the sender selected a carried drink.
+r("l.top>5?'PjDown':armUp(l)", "l.top>5?'PjDown':big&&l.top===5?'HoodDown':armUp(l)")
 # grey left in the painted cloth: shade keeps the cloth's own colour, and the specks at the skirt's waist go
 r("vec3 wear(vec3 c,vec3 raw){","vec3 shade(vec3 k,float s){s=min(s,1.);return pow(max(k,vec3(.001)),vec3(1.+1.1*(1.-s)))*mix(1.,s,.35);}\nvec3 wear(vec3 c,vec3 raw){")
 r("if(part==9.&&!(c.g>c.b+.03&&p.z>.3)&&mSkirt.x>=0.)","if(part==9.&&!(c.g>c.b+.03&&p.z>.3&&p.y<.66)&&mSkirt.x>=0.)")
