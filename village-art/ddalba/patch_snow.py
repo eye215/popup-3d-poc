@@ -19,4 +19,6 @@ r("k==='chain'||k==='hand'?-1:DR.variant(k,l)","k==='chain'||k==='hand'||k==='bo
 r("hatOf=l=>l.head>=HATS&&l.top!==10?","hatOf=l=>l.head>=HATS&&l.head<7&&l.top!==10?")
 r("...(hatOf(l)<0?[]:['head'])","...(l.head<HATS||l.top===10?[]:['head'])")
 r("WEAR.PinkLow.pic=WEAR.ShoePink.pic;","WEAR.PinkLow.pic=WEAR.ShoePink.pic;for(const[f,rgb,...k]of[['jeo',[252,234,230],'Jeogori','JeoSkirt','JeoBall'],['han-0',[208,186,245],'HanSkirt'],['han-1',[128,96,196],'HanDark'],['hanb',[140,94,76],'HanBoot','HanLow'],['flo',[255,208,221],'BagFlower'],['ear',[255,226,230],...[0,1,2,3,4,5,6,7].map(n=>'EarMuff'+n)]]){const pic={f:`hairs/${f}.webp`,rgb};for(const n of k)WEAR[n].pic=pic}")
+r("else gl.clearColor(.992,.937,.957,1);gl.clear(","else gl.clearColor(...(k==='head'&&l.head===7?[1,1,1]:[.992,.937,.957]),1);gl.clear(")
+r("g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}","g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height);if(k==='head'&&l.head===7){g.globalCompositeOperation='multiply';g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height);g.fillStyle='#fdeff4';g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='source-over'}}") # pale muffs on a pale card: only the picture gets deeper, on white, then the card's own pink over it
 open(d+'/index.html','w').write(s)
