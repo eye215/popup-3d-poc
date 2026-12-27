@@ -30,6 +30,6 @@ def paint(src,out,P,lo,hi,mask,stars,plain=(255,247,252)):
         s=(ss(1.15,.8,d/r)*m)[...,None];g=(.35*np.exp(-(d/r/1.6)**2)*m)[...,None];o=o*(1-g)+255*g;o=o*(1-s)+np.where(gold,[255,226,140],[255,252,255])*s
     Image.fromarray(o.clip(0,255).astype('u1')).save(V+out,quality=86,method=5);print(out,len(I),m.mean().round(2))
 red=lambda I,l:ss(26,60,I[...,0]-I[...,1])
-p,u,i,n=shape('cape/cape-1.bin','Cape');i=i[(i<n).all(1)];paint('cape/cape-0.webp','cape/cape-6.webp',place(p,u,i,1024),.70,1.02,red,True)
+p,u,i,n=shape('../../village-art/ddalba/wear/cape-1.bin','Cape');i=i[(i<n).all(1)];paint('cape/cape-0.webp','cape/cape-6.webp',place(p,u,i,1024),.70,1.02,red,True)
 p,u,i,_=shape('hanbok/clothes-1.bin','Pleat');paint('hanbok/pleat-0.webp','hanbok/pleat-8.webp',place(p,u,i,1536),.33,.78,lambda I,l:np.ones(l.shape),True)
 p,u,i,_=shape('hanbok/clothes-1.bin','Fur');P=place(p,u,i,1024);paint('hanbok/fur-0.webp','hanbok/fur-6.webp',P,-.25,.42,red,False)

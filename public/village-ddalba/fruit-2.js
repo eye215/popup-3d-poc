@@ -1,4 +1,4 @@
-/* Made by fruit.py from smoothie.js: the harvest's own strawberry and banana. FRUITS.berry / banana: {P,N,C,I}, metres; .lite: the same with few triangles */
+/* Made by fruit.py from smoothie.js: the harvest's own strawberry and banana. FRUITS.berry / banana: {P,N,C,I}, metres; .mid (berry only) and .lite: the same with fewer triangles */
 window.FRUITS=(()=>{const{sin,cos,min,max,abs,PI,hypot}=Math,atan2=Math.atan2,TAU=PI*2,clamp=(v,a,b)=>min(b,max(a,v)),ease=t=>t*t*(3-2*t),nrm=a=>{const l=hypot(...a)||1;return a.map(v=>v/l)},crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],model=()=>0;
 const kit=(bone=0,profileScale=null)=>{const P=[],N=[],C=[],I=[],K={
   grid(rows,cols,f){const o=P.length/3,pt=[];for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++)pt.push(f(i/rows,j/cols));const at=(i,j)=>pt[i*(cols+1)+j].p;
@@ -26,6 +26,12 @@ const nana=(k,way,R,T=ROWS,seg=20,far=[0,0,1])=>{const n=T.length-1,fr=T.map(t=>
   k.grid(n,seg,(u,v)=>{const x=clamp(u,0,1)*n,i=min(n-1,Math.floor(x)),f=x-i,t=T[i]+(T[i+1]-T[i])*f,m=q=>lerp3(fr[i][q],fr[i+1][q],f),p=m(0),w=m(1),U=m(2),b=v*TAU,g=t<.10?.34:t<.34?.34+.62*ease((t-.10)/.24):t<.66?.96+.04*sin((t-.34)/.32*PI):t<=.96?.96-.46*Math.pow((t-.66)/.30,1.9):t<.988?.30:.30*(1-t)/.012,q=R*g*(1+.012*cos(5*b)*min(1,g*1.3)),e=clamp((.72-cos(b))/1.45,0,1);return{p:[0,1,2].map(j=>p[j]+(w[j]*cos(b)+U[j]*sin(b))*q),flip:true,c:t>.984?[204,128,60]:lerp3(SUN,SUN2,.78*ease(e)+.20*t)}})};
 const BEND=t=>{const a=1.50-t*2.12;return[sin(a)*.225,.246-cos(a)*.195,0]},CUT=[222,170,84],banKit=kit();nana(banKit,BEND,.065);
 {const[x,y]=BEND(0);banKit.box(x+.001,y+.010,0,.023,.017,.021,[250,212,74]);banKit.box(x+.001,y+.029,0,.0205,.003,.0185,CUT)}
+const midKit=kit();midKit.lathe(BERRY.filter((_,i)=>i%3===0||i>=BERRY.length-2).map(([a,y])=>[a,y,berryC(y)]),RED,14);
+[[-.068,5],[-.036,7],[-.002,8],[.032,8]].forEach(([y,n],k)=>{for(let i=0;i<n;i++){const a=(i+(k%2)/2)/n*TAU,q=berryR(y)-.0005;midKit.ball(sin(a)*q,y,cos(a)*q,.0058,.009,.0058,[255,235,159],2,4)}});
+/* five short fat leaves, round at the tip, that stand up from the shoulder, and a stub of a stalk */
+for(let i=0;i<5;i++){const a=i/5*TAU+.35,l=[.074,.066,.076,.064,.070][i],up=[.036,.012,.026,.040,.010][i];midKit.grid(4,6,(u,v)=>{const q=clamp(u,0,1),d=.004+q*l,w=q>=1?0:.032*Math.pow(max(0,1-Math.pow(abs(q*1.12-.60)/.60,2.6)),.5),b=v*TAU,h=.081+up*q*q+.006*sin(q*PI)+(w*.50)*sin(b);return{p:[sin(a)*d+cos(a)*w*cos(b),h,cos(a)*d-sin(a)*w*cos(b)],c:lerp3(LEAF,LEAF2,.5+.5*sin(b))}})}
+midKit.tube([[0,.074,0,.013],[.002,.098,0,.0105],[.004,.106,0,.0095],[.004,.107,0,.001]],5,()=>LEAF2);
+
 const lb=kit();lb.lathe(BERRY.filter((_,i)=>i%4===0||i===BERRY.length-1).map(([a,y])=>[a,y,berryC(y)]),RED,10);for(let i=0;i<5;i++){const a=i/5*TAU+.35;lb.grid(2,5,(u,v)=>{const q=clamp(u,0,1),w=q>=1?0:.030*sin((.25+q*.6)*PI),b=v*TAU,d=.004+q*.07;return{p:[sin(a)*d+cos(a)*w*cos(b),.082+.02*q+w*.5*sin(b),cos(a)*d-sin(a)*w*cos(b)],c:LEAF2}})}
 const ln=kit();nana(ln,BEND,.065,ROWF,8);
-return{berry:berryKit.arrays,banana:banKit.arrays,lite:{berry:lb.arrays,banana:ln.arrays}}})();
+return{berry:berryKit.arrays,mid:{berry:midKit.arrays},banana:banKit.arrays,lite:{berry:lb.arrays,banana:ln.arrays}}})();
