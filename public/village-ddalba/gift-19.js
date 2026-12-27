@@ -160,10 +160,18 @@ function packSuitcase(items,label,artwork){
     g.save();
     g.translate(x,y);
     g.rotate(angle);
-    g.shadowColor='#66283e86';
-    g.shadowBlur=7;
+    const paintPiece=()=>g.drawImage(source,...crop,-width/2,-height/2,width,height);
+    // Warm pink bounced light from the velvet, with a tight contact shadow.
+    g.shadowColor='#b83b6a66';
+    g.shadowBlur=16;
+    g.shadowOffsetX=5;
+    g.shadowOffsetY=9;
+    paintPiece();
+    g.shadowColor='#a42e5baf';
+    g.shadowBlur=5;
+    g.shadowOffsetX=1;
     g.shadowOffsetY=4;
-    g.drawImage(source,...crop,-width/2,-height/2,width,height);
+    paintPiece();
     g.restore();
   }
 
@@ -179,7 +187,7 @@ function packSuitcase(items,label,artwork){
     g.save();
     g.translate(159,406);
     g.rotate(-.09);
-    g.shadowColor='#64283e65';
+    g.shadowColor='#a8325e66';
     g.shadowBlur=7;
     g.shadowOffsetY=4;
     g.beginPath();
