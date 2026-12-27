@@ -22,45 +22,15 @@ float quilt(vec2 q,float w){vec2 f=vec2(q.x+q.y,q.x-q.y)/.105,g=abs(f-floor(f+.5
 vec3 warm(float k){return pow(vec3(max(k,.01)),vec3(.62,1.04,1.10));}
 float seg(vec2 p,vec2 a,vec2 b){p-=a;b-=a;return length(p-b*clamp(dot(p,b)/dot(b,b),0.,1.));}
 float flake(vec2 p,float w){float a=atan(p.x,p.y),k=1.0472;a=abs(mod(a+k*.5,k)-k*.5);vec2 q=length(p)*vec2(sin(a),cos(a));float d=min(seg(q,vec2(0.),vec2(0.,1.)),min(seg(q,vec2(0.,.52),vec2(.27,.80)),seg(q,vec2(0.,.27),vec2(.17,.44))));return 1.-smoothstep(.075-w*.5,.075+w*.8,d);}
-// the eyes and the mouth, shaded like the figures: a full brown lash line, a shade of the lid on the white, an iris that is deep above and clear below, a soft shade round
-// the lid and under the lip. In the units of the drawn face (800 wide), from the middle of the iris, x outwards, y down; it steps aside as the lid comes down
-vec3 features(vec3 c,vec3 p,float red){bool rt=p.x>0.;float lid=mood>0.?(rt?eyes.y:eyes.x):0.,open=1.-smoothstep(.08,.45,lid);vec2 e=vec2((abs(p.x)-.1321)*1522.,(1.2320-p.y)*1522.);float w=max(fwidth(e.x),fwidth(e.y))*1.15+1.;
-vec2 g=mood>0.?vec2(rt?eyes.z:-eyes.z,-eyes.w)*vec2(22.,14.):vec2(0.),o=(e-vec2(17.,-1.))/vec2(113.,93.);float L=length(o),d=(L-1.)*100.,th=atan(-o.y,o.x),up=smoothstep(-.10,.25,th)*(1.-smoothstep(2.25,2.75,th)),ri=length((e-g)/vec2(89.,88.)),
-in0=1.-smoothstep(-w,w,d),iris=(1.-smoothstep(1.-w*.012,1.+w*.012,ri))*in0,lo=min(c.r,min(c.g,c.b)),pale=smoothstep(.42,.66,lo),v=(e.y-g.y)/88.;
-// iris
-vec3 ic=c*mix(vec3(1.),vec3(.74,.62,.68),(1.-smoothstep(-.95,.10,v))*(1.-pale));ic=mix(ic,mix(ic,vec3(1.,.93,.94),.42),smoothstep(.05,.95,v)*(1.-smoothstep(.80,1.,ri)));ic*=mix(vec3(1.),vec3(.84,.70,.74),smoothstep(.91,1.,ri)*(1.-.45*smoothstep(0.,.9,v)));c=mix(c,ic,iris*open);
-// the white of the eye
-float wh=in0*(1.-iris)*pale;c=mix(c,c*vec3(1.,.955,.94)*mix(vec3(1.),vec3(.90,.80,.80),1.-smoothstep(-80.,0.,e.y)),wh*open);
-// round the lid
-float out0=1.-in0;c*=mix(vec3(1.),vec3(.90,.62,.60),out0*open*(.07*up*exp(-max(d,0.)/3.)));
-c=mix(c,mSkin*vec3(.80,.52,.56),.12*open*(1.-up)*smoothstep(-4.-w,-3.,d)*(1.-smoothstep(-2.,w,d)));
-vec2 ic2=(e-vec2(-104.,28.))/vec2(9.,13.);c=mix(c,min(mSkin*1.18,vec3(1.,.965,.945)),.50*open*exp(-dot(ic2,ic2)));
-// lashes: one smooth line, thin at the nose, fuller outwards, with three neat tips
-vec3 tp=max(vec3(0.),1.-abs(vec3(th)-vec3(.16,.44,.74))/vec3(.13,.115,.10));tp*=tp;float th0=1.+mix(7.5,2.2,smoothstep(.30,1.60,th)),tip=dot(tp,vec3(20.,16.,11.)),lash=smoothstep(-5.-w,-5.+w,d)*(1.-smoothstep(th0+tip-w,th0+tip+w,d))*up;
-c=mix(c,vec3(.53,.325,.295),lash*open*.88);
-// the mouth
-vec2 m=vec2(p.x*1522.,(1.1256-p.y)*1522.);float sh=1.-min(mood,1.),lip=red*exp(-dot(m/vec2(50.,34.),m/vec2(50.,34.)));vec2 u=(m-vec2(0.,34.))/vec2(34.,11.),k=(vec2(abs(m.x),m.y)-vec2(40.,-2.))/vec2(13.,10.);
-c*=mix(vec3(1.),vec3(.95,.70,.68),sh*(.55*exp(-dot(u,u))+.40*exp(-dot(k,k)))*(1.-lip));c*=mix(vec3(1.),vec3(.96,.78,.82),lip*(1.-smoothstep(-22.,6.,m.y)));vec2 hl=(m-vec2(0.,13.))/vec2(13.,5.);c+=vec3(.16,.14,.14)*lip*sh*exp(-dot(hl,hl));return c;}
-// skin like a fine figure: peach under the fringe, along the cheeks and the jaw, a clear blush. The shade runs on around the eyes
-// (leaving them out drew white patches there); only what is white or drawn in the eye itself keeps its colour
+// skin like a fine figure: shade away from the light of the place, a pearl towards it. Eyes, lashes, brows, lips and blush are drawn in patch_face.py
 vec3 skin(vec3 c,vec3 n,vec3 V){vec3 m=faceforward(n,-V,n),p=B.xyz;vec3 sun=sunTo();vec4 sh=shadeIs();float d=dot(m,sun)*.5+.5,f=1.-max(dot(m,V),0.);vec2 a=vec2(abs(p.x),p.y);bool head=p.y>1.03&&abs(B.w)<50.;vec3 k0=c*vec3(.992,.847,.804)/mSkin; // the picture as it is on the palest skin, to tell skin from lips and eyes
-// the picture of the body has a stain in the skin round the mouth
-if(head&&p.z>.2){vec2 q=vec2(p.x,p.y-1.131)*1522./vec2(86.,50.);c=mix(c,mSkin,(1.-min(mood,1.))*(1.-smoothstep(.72,1.1,length(q)))*(1.-smoothstep(.20,.32,k0.r-k0.g)));
-// the thin scribbled lashes of the picture go, above and below: features() draws one clean line
-float lid=mood>0.?(p.x>0.?eyes.y:eyes.x):0.,l=(length((vec2((abs(p.x)-.1321)*1522.,(1.2320-p.y)*1522.)-vec2(17.,-1.))/vec2(113.,93.))-1.)*100.;
-vec3 clean=vec3(mSkin.r,mix(mSkin.gb,min(c.gb/max(c.r,.01)*mSkin.r,mSkin.gb),.55));
-c=mix(c,clean,(1.-smoothstep(.08,.45,lid))*smoothstep(-2.,3.,l)*(1.-smoothstep(36.,48.,l))*max(1.-smoothstep(4.,14.,l),smoothstep(.02,.08,mSkin.r-c.r)));}
-k0=c*vec3(.992,.847,.804)/mSkin;float own=smoothstep(.03,.12,k0.r-k0.b)*smoothstep(.45,.62,k0.g),s=(head?.95:.90)*(1.-smoothstep(.34,.94,d))+.60*smoothstep(.22,.92,f);
+float own=smoothstep(.03,.12,k0.r-k0.b)*smoothstep(.45,.62,k0.g),s=(head?.95:.90)*(1.-smoothstep(.34,.94,d))+.60*smoothstep(.22,.92,f);
 if(head&&p.z>0.)s=s*.85+.46*smoothstep(.14,.32,a.x)+(.28+.42*max(sun.y,0.))*smoothstep(1.125,1.03,p.y);
 if(!head)s+=.75*smoothstep(.93,1.,p.y)*(1.-smoothstep(.10,.16,a.x))+.45*smoothstep(.30,.44,p.y)*(1.-smoothstep(.50,.56,p.y))*(1.-smoothstep(.20,.26,a.x));
-if(head&&p.z>0.){vec2 q=(p.xy-vec2(0.,1.135))/vec2(.052,.040);s=mix(s,.10,exp(-dot(q,q)*dot(q,q)));}s=clamp(s*sh.a,0.,1.25)*own*(head?1.:.74);c*=mix(vec3(1.),sh.rgb*vec3(.965,.925,.915),s);
+if(head&&p.z>0.){vec2 q=(p.xy-vec2(0.,1.135))/vec2(.052,.040);s=mix(s,.10,exp(-dot(q,q)*dot(q,q)));}s=clamp(s*sh.a,0.,1.25)*own*(head?.62:.74);c*=mix(vec3(1.),sh.rgb*vec3(.965,.925,.915),s);
 // the light itself: a soft pearl where the skin turns to it, on arms, legs and forehead alike
 c=mix(c,mix(mSkin*vec3(1.10,1.13,1.14),vec3(1.,.97,.95),smoothstep(.45,.80,mSkin.g)),own*(head?.42:.62)*pow(max(dot(m,normalize(sun+V)),0.),head?16.:11.)*(1.-.6*min(s,1.)));
-if(head&&p.z>.05){vec2 k=(a-vec2(.198,1.128))/vec2(.072,.046);c=mix(c,c*vec3(1.,.72,.77),.78*own*exp(-dot(k,k)));vec2 t=(p.xy-vec2(0.,1.165))/.017;
-// highlighter: a pearl on the cheekbones, the bridge and tip of the nose, the middle of the brow and the chin
-vec2 h1=a-vec2(.232,1.178);h1=vec2(dot(h1,vec2(.80,.60)),dot(h1,vec2(-.60,.80)))/vec2(.040,.013);vec2 h2=(p.xy-vec2(0.,1.205))/vec2(.0085,.036),h3=(p.xy-vec2(0.,1.345))/vec2(.085,.050),h4=(p.xy-vec2(0.,1.068))/vec2(.030,.013);t*=1.5;
-float hi=own*(.62*exp(-dot(h1,h1))+.34*exp(-dot(h2,h2))+.72*exp(-dot(t,t))+.30*exp(-dot(h3,h3))+.34*exp(-dot(h4,h4)));c=mix(c,mix(mSkin*vec3(1.12,1.14,1.15),vec3(1.,.965,.945),smoothstep(.45,.80,mSkin.g)),min(hi,.8));if(p.z>.2)c=features(c,p,smoothstep(.16,.36,k0.r-k0.g));}
-else if(!head)c=mix(c,c*vec3(1.,.86,.86),.25*own);return c;}
+if(!head)c=mix(c,c*vec3(1.,.86,.86),.25*own);return c;}
 void main(){vec3 tx=texture(tex,T).rgb;""")
 r("if(H>0.){float q=H*64.,","if(kit<.5&&hU.z>.5&&hU.z<1.5&&me<.5)c=fine(c,texture(strand,hU.xy).a,n,V);\nif(H>0.){float q=H*64.,")
 r("shoe:'heart'}[k],v)","shoe:'patent'}[k],v)")
