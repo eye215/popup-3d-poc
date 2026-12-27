@@ -345,6 +345,7 @@ function drawKitPart({source,crop,position,kind,slot},trayDepth){
   const [x,y,width,height]=position;
   const raised=protrusion[kind],doll=kind==='doll';
   const receiver=source.kitReceiver;
+  const softFinish=receiver&&doll&&source.kitSoftFinish;
   const pad=17;
   const w=Math.ceil((width+pad*2)*reliefScale),h=Math.ceil((height+pad*2)*reliefScale);
   const tile=el('canvas',{width:w,height:h});
@@ -425,9 +426,24 @@ function drawKitPart({source,crop,position,kind,slot},trayDepth){
       }
     }
   }
+  const finishDepth=[255,255,255,255];
+  const contactRegion=(x,y)=>y>.83?3:y<.53?0:Math.abs(x-.5)>.235?2:1;
+  if(softFinish){
+    for(let row=1;row<h-1;row++){
+      const y=(row-centerY)/(height*reliefScale)+.5;
+      for(let col=1;col<w-1;col++){
+        const k=(row*w+col)*4;
+        if(underside[k+3]<245)continue;
+        const x=(col-centerX)/(width*reliefScale)+.5;
+        const zone=contactRegion(x,y);
+        finishDepth[zone]=Math.min(finishDepth[zone],underside[k]);
+      }
+    }
+  }
   const heightMap=new Float32Array(w*h);
   const contactMask=new Uint8Array(w*h),castMask=new Uint8Array(w*h);
   const supportMask=receiver&&doll?new Uint8Array(w*h):null;
+  const finishMasks=softFinish?finishDepth.map(()=>new Uint8Array(w*h)):null;
   for(let row=1;row<h-1;row++){
     const y=(row-centerY)/(height*reliefScale)+.5;
     for(let col=1;col<w-1;col++){
@@ -449,6 +465,10 @@ function drawKitPart({source,crop,position,kind,slot},trayDepth){
       if(valid(top+row,left+col)&&depthAt(top+row,left+col)>4){
         if(resting)contactMask[i]=1;
         if(supportMask&&y>.59&&underside[k+3]>190&&underside[k]<supportDepth[y>.82?1:0]+14) supportMask[i]=1;
+        if(finishMasks&&underside[k+3]>190){
+          const zone=contactRegion(x,y);
+          if(underside[k]<=finishDepth[zone]+[14,17,10,19][zone])finishMasks[zone][i]=1;
+        }
       }
       if(!projected&&lift>.24){
         const reach=(doll?.64:1)*(1.4+5.8*lift);
@@ -462,6 +482,9 @@ function drawKitPart({source,crop,position,kind,slot},trayDepth){
   const cast=squaredDistance(castMask,w,h,1);
   const castInterior=receiver?squaredDistance(castMask,w,h,0):null;
   const nearbySupport=supportMask?squaredDistance(supportMask,w,h,1):null;
+  const finishDistance=finishMasks?.map(mask=>squaredDistance(mask,w,h,1));
+  const roseBrown=softFinish?[96,36,58]:[117,35,63];
+  const shadowWeights=[.28,.35,.18,.49];
   const out=ctx.createImageData(w,h);
   for(let row=1;row<h-1;row++){
     for(let col=1;col<w-1;col++){
@@ -478,7 +501,16 @@ function drawKitPart({source,crop,position,kind,slot},trayDepth){
       const supportGap=nearbySupport?Math.sqrt(nearbySupport[contactY*w+col])/reliefScale:gap;
       const occlusion=receiver?.24*smooth(3,7,p)*Math.exp(-.5*(Math.min(gap,supportGap)/1.65)**2):0;
       const floorMask=receiver?(withinSlot(top+row,left+col)?smooth(1.2,4.5,p):0):1;
-      const shadow=floorMask*(1-(1-castAlpha)*(1-contactAlpha)*(1-occlusion));
+      let downward=0;
+      if(finishDistance){
+        const offset=Math.max(0,row-Math.round(2.5*reliefScale))*w+
+          Math.max(0,col-Math.round(.65*reliefScale));
+        for(let zone=0;zone<finishDistance.length;zone++){
+          const distance=Math.sqrt(finishDistance[zone][offset])/reliefScale;
+          downward=Math.max(downward,shadowWeights[zone]*Math.exp(-.5*(distance/1.6)**2));
+        }
+      }
+      const shadow=floorMask*(1-(1-castAlpha)*(1-contactAlpha)*(1-occlusion)*(1-downward));
 
       const alpha=smooth(4,246,rawAlpha);
       const dy=(depthAt(top+row+2,left+col)-depthAt(top+row-2,left+col))*reliefScale*.25;
@@ -490,9 +522,9 @@ function drawKitPart({source,crop,position,kind,slot},trayDepth){
       const shadowAlpha=shadow*(1-item);
       const combined=item+shadowAlpha;
       if(combined<.001)continue;
-      out.data[j]=(117*shadowAlpha+part[j]*item)/combined;
-      out.data[j+1]=(35*shadowAlpha+part[j+1]*item)/combined;
-      out.data[j+2]=(63*shadowAlpha+part[j+2]*item)/combined;
+      out.data[j]=(roseBrown[0]*shadowAlpha+part[j]*item)/combined;
+      out.data[j+1]=(roseBrown[1]*shadowAlpha+part[j+1]*item)/combined;
+      out.data[j+2]=(roseBrown[2]*shadowAlpha+part[j+2]*item)/combined;
       out.data[j+3]=combined*255;
     }
   }

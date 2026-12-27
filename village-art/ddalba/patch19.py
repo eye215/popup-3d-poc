@@ -134,8 +134,9 @@ replace('uniform float kitRoughness,kitPilotStudio;',
 replace("const c=document.createElement('canvas');if(k!=='doll')return shot(c,k,l,N,pilot);",
         """const c=document.createElement('canvas');if(k!=='doll')return shot(c,k,l,N,pilot);
   const study=pilot?new URLSearchParams(location.search).get('kitDollStudy'):null;
-  const studyLight=study==='light'||study==='both';
-  const studySatin=study==='satin'||study==='both';""")
+  const softFinish=study==='finish';
+  const studyLight=study==='light'||study==='both'||softFinish;
+  const studySatin=study==='satin'||study==='both'||softFinish;""")
 replace("setKitMaterial('hair');draw(hair);setKitMaterial('pajamas');draw(plain[1]);setKitMaterial('skin');",
         """setKitMaterial('hair');gl.uniform2f(mesh.u.kitDollStudy,studyLight?1:0,studySatin?1:0);draw(hair);
   setKitMaterial('pajamas');gl.uniform2f(mesh.u.kitDollStudy,studyLight?1:0,0);draw(plain[1]);
@@ -153,5 +154,73 @@ replace('  float luminance=dot(photo,vec3(.2126,.7152,.0722));', """  // A wide,
   float satin=pow(max(0.,dot(n,normalize(satinLight+V))),me>.5?18.:13.);
   photo+=kitDollStudy.y*max(vec3(0.),1.-photo)*vec3(1.,.94,.90)*satin*(me>.5?.085:.135);
   float luminance=dot(photo,vec3(.2126,.7152,.0722));""")
+
+replace('let plain=null,paint=null;', """// The test model shares positions, UVs and indices with the game mesh.
+const smoothKitMeshes=new Map();
+function kitSmoothedMesh(name,blend,bakedColor=0){
+  if(smoothKitMeshes.has(name))return smoothKitMeshes.get(name);
+  const source=MODELS[name];
+  const positions=new Float32Array(bytes(source.p)),normals=new Int8Array(bytes(source.n));
+  const colors=new Uint8Array(bytes(source.c)),indices=new Uint16Array(bytes(source.i));
+  const count=positions.length/3;
+  const adjacent=Array.from({length:count},()=>new Set());
+  const welds=new Map();
+  for(let v=0;v<count;v++){
+    const j=v*3,key=positions.slice(j,j+3).map(value=>Math.round(value*4000)).join('/');
+    const first=welds.get(key);
+    if(first===undefined)welds.set(key,v);
+    else{adjacent[first].add(v);adjacent[v].add(first)}
+  }
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i],b=indices[i+1],c=indices[i+2];
+    adjacent[a].add(b).add(c);adjacent[b].add(a).add(c);adjacent[c].add(a).add(b);
+  }
+  let smoothed=normals;
+  let toned=colors;
+  for(let pass=0;pass<2;pass++){
+    const next=smoothed.slice(),nextColor=toned.slice();
+    for(let v=0;v<count;v++){
+      const n=v*4,p=v*3;
+      let nx=0,ny=0,nz=0,red=0,green=0,blue=0,weight=0,colorWeight=0;
+      for(const neighbor of adjacent[v]){
+        const q=neighbor*3,m=neighbor*4;
+        if(normals[n+3]!==normals[m+3]||colors[n+3]!==colors[m+3])continue;
+        const distance=Math.hypot(positions[p]-positions[q],positions[p+1]-positions[q+1],positions[p+2]-positions[q+2]);
+        if(distance>.075)continue;
+        const dot=(normals[n]*normals[m]+normals[n+1]*normals[m+1]+normals[n+2]*normals[m+2])/16129;
+        if(dot<.76)continue;
+        const t=dot/(1+distance*20);
+        nx+=smoothed[m]*t;ny+=smoothed[m+1]*t;nz+=smoothed[m+2]*t;weight+=t;
+        if(bakedColor&&Math.max(Math.abs(colors[n]-colors[m]),Math.abs(colors[n+1]-colors[m+1]),Math.abs(colors[n+2]-colors[m+2]))<35){
+          red+=toned[m]*t;green+=toned[m+1]*t;blue+=toned[m+2]*t;colorWeight+=t;
+        }
+      }
+      if(weight){
+        nx=smoothed[n]*(1-blend)+nx/weight*blend;
+        ny=smoothed[n+1]*(1-blend)+ny/weight*blend;
+        nz=smoothed[n+2]*(1-blend)+nz/weight*blend;
+        const length=Math.hypot(nx,ny,nz)||1;
+        next[n]=Math.round(127*nx/length);next[n+1]=Math.round(127*ny/length);next[n+2]=Math.round(127*nz/length);
+      }
+      if(colorWeight){
+        nextColor[n]=Math.round(toned[n]*(1-bakedColor)+red/colorWeight*bakedColor);
+        nextColor[n+1]=Math.round(toned[n+1]*(1-bakedColor)+green/colorWeight*bakedColor);
+        nextColor[n+2]=Math.round(toned[n+2]*(1-bakedColor)+blue/colorWeight*bakedColor);
+      }
+    }
+    smoothed=next;toned=nextColor;
+  }
+  const meshPart=model(positions.buffer,smoothed.buffer,toned.buffer,indices.buffer,1,source.u?bytes(source.u):null);
+  smoothKitMeshes.set(name,meshPart);
+  return meshPart;
+}
+let plain=null,paint=null;""")
+replace("hair=[chLong,chHair,chBraid][l.hair],all=[hair,...plain],o=", """hair=softFinish?kitSmoothedMesh('ChHair3',.66,.32):[chLong,chHair,chBraid][l.hair],
+  skin=softFinish?kitSmoothedMesh('BaseSkin',.58):plain[0],
+  suit=softFinish?kitSmoothedMesh('BaseWear',.66):plain[1],
+  all=[hair,skin,suit],o=""")
+replace('draw(plain[1]);','draw(suit);')
+replace('draw(plain[0]);gl.uniform1f(mesh.u.kitArmRest,0);','draw(skin);gl.uniform1f(mesh.u.kitArmRest,0);')
+replace('  film(c,pilot?drawSubject:null,.15,21);','  film(c,pilot?drawSubject:null,.15,21);\n  c.kitSoftFinish=softFinish;')
 
 file.write_text(html)
