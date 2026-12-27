@@ -1,5 +1,5 @@
-# the plain doll for the gift kit: originals/basic_body.glb as it is, its own face and pose, with a white tank top and shorts over the underwear.
-# Run from the repository root; writes public/village-ddalba/kit/base-2.js and base-2.webp
+# The plain doll for the gift kit, with both arms in the original resting arm pose.
+# Run from the repository root; writes public/village-ddalba/kit/base-3.js and base-2.webp.
 import json,base64,io,numpy as np,trimesh
 from PIL import Image
 from scipy.spatial import cKDTree
@@ -50,5 +50,24 @@ parts=[cloth(tank,lambda y:.010+.008*S(.69,.625,y)+.030*np.exp(-((y-.755)/.055)*
 def pack(v,f,n,c,uv):return {k:base64.b64encode(np.ascontiguousarray(x).tobytes()).decode() for k,x in dict(p=v.astype('f4'),n=np.c_[(n*127).round(),np.zeros(len(v))].astype('i1'),c=np.c_[(c*255).clip(0,255).round(),np.full(len(v),255)].astype('u1'),i=f.astype('u2'),u=uv.astype('f4')).items()}
 hid=(np.maximum(tank(*V.T),short(*V.T))>.035)|(tank(*V.T)>.008)&(V[:,1]>.66);fs=F[~hid[F].all(1)];r=np.unique(fs);w=np.full(len(V),-1);w[r]=np.arange(len(r)) # what the clothes cover is never seen
 Q=np.concatenate([x[0] for x in parts]);G=np.r_[parts[0][1],parts[1][1]+len(parts[0][0])]
-M={'BaseSkin':pack(V[r],w[fs],N[r],np.full((len(r),3),128/255),UV[r]),'BaseWear':pack(Q,G,np.concatenate([x[2] for x in parts]),np.concatenate([x[3] for x in parts]),np.tile([-1.,0],(len(Q),1)))}
-out='/* The plain doll of the gift kit, from originals/basic_body.glb. Built by village-art/ddalba/kit/base.py */\nObject.assign(window.MODELS,'+json.dumps(M)+');\n';open('public/village-ddalba/kit/base-2.js','w').write(out);print(len(r),len(Q),len(out)//1024,'KB')
+# Replace the bent arm with the textured resting arm from the other side.
+# Cut only around the shoulder and arm, preserving the face, body and legs.
+skin=V[r]
+skin_faces=w[fs]
+skin_attrs=np.c_[UV[r],N[r]]
+def arm_region(points,side):
+    x,y,z=points.T
+    outside=x*side-(.172+.095*(1-S(.71,.90,y)))
+    if side<0:outside=np.maximum(outside,np.minimum(-x-.105,z-.29))
+    return np.minimum.reduce([outside,y-.545,.978-y])
+rest,rest_faces,rest_attrs=clip(skin,skin_faces,skin_attrs,arm_region(skin,1))
+retained,retained_faces,retained_attrs=clip(skin,skin_faces,skin_attrs,-arm_region(skin,-1))
+rest[:,0]*=-1
+rest_attrs[:,2]*=-1
+skin=np.concatenate([retained,rest])
+skin_faces=np.concatenate([retained_faces,rest_faces[:,::-1]+len(retained)])
+skin_attrs=np.concatenate([retained_attrs,rest_attrs])
+skin_normals=skin_attrs[:,2:]
+skin_normals/=np.maximum(np.linalg.norm(skin_normals,axis=1,keepdims=True),1e-12)
+M={'BaseSkin':pack(skin,skin_faces,skin_normals,np.full((len(skin),3),128/255),skin_attrs[:,:2]),'BaseWear':pack(Q,G,np.concatenate([x[2] for x in parts]),np.concatenate([x[3] for x in parts]),np.tile([-1.,0],(len(Q),1)))}
+out='/* The plain doll of the gift kit, from originals/basic_body.glb. Built by village-art/ddalba/kit/base.py */\nObject.assign(window.MODELS,'+json.dumps(M)+');\n';open('public/village-ddalba/kit/base-3.js','w').write(out);print(len(r),len(Q),len(out)//1024,'KB')
