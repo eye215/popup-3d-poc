@@ -17,7 +17,7 @@ function poseKitPart([x,y,z],kind){
   gl.uniform4f(mesh.u.kitPose,pitch,roll,kind==='doll'?-.075:0,kind==='doll'?8*radians:0);
 }
 const kitRoughness={skin:.62,hair:.34,knit:.95,pajamas:.84,bag:.28,shoe:.24,jar:.28,head:.24,hand:.14};
-function setKitMaterial(material){gl.uniform1f(mesh.u.kitSoft,material==='hair'?.45:material==='skin'?.25:0);gl.uniform1f(mesh.u.kitRoughness,kitRoughness[material]??.65)}
+function setKitMaterial(material){gl.uniform1f(mesh.u.kitSoft,material==='hair'?.45:material==='skin'?.70:0);gl.uniform1f(mesh.u.kitRoughness,kitRoughness[material]??.65)}
 function resetKitPose(){gl.uniform4f(mesh.u.kitPose,0,0,0,0)}
 function shot(c,k,l,big){""")
 r("gl.clearColor(.992,.937,.957,1);gl.clear(","if(big)gl.clearColor(0,0,0,0);else gl.clearColor(.992,.937,.957,1);gl.clear(")

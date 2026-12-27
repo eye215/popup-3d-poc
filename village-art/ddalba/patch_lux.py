@@ -5,9 +5,10 @@ def r(a,b,n=1):
 import re
 s=re.sub(r"'(red|mint)/(coat|plaid|cherry|bow|cape|skirt|bag)\.webp'",r"'\1/\2-2.webp'",s)
 r("['ShoePink','boot',240,110,130]","['ShoePink','boot-2',240,110,130]")
+# white cloth stays white: its shade is a breath of pink, never grey
 r("void main(){vec3 tx=texture(tex,T).rgb;","""vec3 fine(vec3 c,float al,vec3 n,vec3 V){vec3 m=faceforward(n,-V,n),L=normalize(vec3(-.5,.68,.54)),R=reflect(-V,m);float d=dot(m,L)*.5+.5,nv=max(dot(m,V),0.),f=1.-nv,g=smoothstep(1.,.79,al),me=smoothstep(.75,.69,al),gl=smoothstep(.65,.58,al);
 vec3 deep=pow(max(c,vec3(.01)),vec3(1.22,1.30,1.26))*vec3(.86,.80,.84);
-vec3 cl=mix(deep,c*mix(1.05,.985,smoothstep(.82,.97,min(c.r,min(c.g,c.b)))),smoothstep(.18,.92,d));cl+=(c*.30+.035)*f*f*f*smoothstep(.25,.9,d);
+vec3 cl=mix(mix(deep,c*vec3(.955,.915,.925),smoothstep(.70,.88,min(c.r,min(c.g,c.b)))),c*mix(1.05,.985,smoothstep(.82,.97,min(c.r,min(c.g,c.b)))),smoothstep(.18,.92,d));cl+=(c*.30+.035)*f*f*f*smoothstep(.25,.9,d);
 float box=smoothstep(.80,.93,dot(R,L)),strip=smoothstep(.90,1.,dot(R,normalize(vec3(.80,.30,.52))));
 vec3 en=mix(deep*.92,c*1.08,smoothstep(.12,.80,d))+vec3(1.,.95,.92)*(.40*box+.10*strip+.30*f*f*f*smoothstep(-.3,.6,R.y));
 vec3 go=mix(c*.62,c*1.12,smoothstep(-.5,.55,R.y))+vec3(1.,.93,.76)*(.60*box+.22*strip);
@@ -20,8 +21,10 @@ vec3 warm(float k){return pow(vec3(max(k,.01)),vec3(.62,1.04,1.10));}
 float seg(vec2 p,vec2 a,vec2 b){p-=a;b-=a;return length(p-b*clamp(dot(p,b)/dot(b,b),0.,1.));}
 float flake(vec2 p,float w){float a=atan(p.x,p.y),k=1.0472;a=abs(mod(a+k*.5,k)-k*.5);vec2 q=length(p)*vec2(sin(a),cos(a));float d=min(seg(q,vec2(0.),vec2(0.,1.)),min(seg(q,vec2(0.,.52),vec2(.27,.80)),seg(q,vec2(0.,.27),vec2(.17,.44))));return 1.-smoothstep(.075-w*.5,.075+w*.8,d);}
 vec3 skin(vec3 c,vec3 n,vec3 V){vec3 m=faceforward(n,-V,n),p=B.xyz;float d=dot(m,normalize(vec3(-.45,.72,.55)))*.5+.5,f=1.-max(dot(m,V),0.);vec2 a=vec2(abs(p.x),p.y);bool head=p.y>1.03&&abs(B.w)<50.;
-float s=.55*(1.-smoothstep(.22,.74,d))+.50*smoothstep(.30,.95,f),eye=0.;if(head&&p.z>0.){eye=1.-smoothstep(.85,1.45,length((a-vec2(.1316,1.236))/vec2(.098,.096)));s+=.34*smoothstep(1.34,1.52,p.y)+.20*smoothstep(.17,.34,a.x)+.30*smoothstep(1.075,1.03,p.y);}
-s=clamp(s*1.15,0.,.9)*(1.-eye);c*=mix(vec3(1.),vec3(.925,.735,.725),s);if(head&&p.z>.2)c+=vec3(.05,.035,.03)*(exp(-dot((p.xy-vec2(0.,1.158))/.016,(p.xy-vec2(0.,1.158))/.016))+.6*exp(-dot((a-vec2(.165,1.125))/.035,(a-vec2(.165,1.125))/.035)));return c;}
+float s=.55*(1.-smoothstep(.22,.74,d))+.50*smoothstep(.30,.95,f);
+// the face is one even milky tone up to its rim: no shade that stops around the eyes, or they sit in white patches
+if(head)s*=.45*smoothstep(.12,.34,max(a.x,(.30-p.z)*1.4));
+s=clamp(s*1.15,0.,.9);c*=mix(vec3(1.),vec3(.955,.80,.79),s);if(head&&p.z>.2)c+=vec3(.05,.035,.03)*(exp(-dot((p.xy-vec2(0.,1.158))/.016,(p.xy-vec2(0.,1.158))/.016))+.6*exp(-dot((a-vec2(.165,1.125))/.035,(a-vec2(.165,1.125))/.035)));return c;}
 void main(){vec3 tx=texture(tex,T).rgb;""")
 r("if(H>0.){float q=H*64.,","if(kit<.5&&hU.z>.5&&hU.z<1.5&&me<.5)c=fine(c,texture(strand,hU.xy).a,n,V);\nif(H>0.){float q=H*64.,")
 r("shoe:'heart'}[k],v)","shoe:'patent'}[k],v)")
