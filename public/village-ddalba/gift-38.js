@@ -132,7 +132,7 @@ const put=(g,c,box,pad,from,z=1,[a0,b0,a1,b1]=box,items,kind)=>{const t=from||tr
 };
 /* the bag with its gold chain lying slack below it: where the chain is fixed on each bag, in parts of its width and height */
 const bagBodies=new WeakMap();
-const ENDS=[0,[[.12,.34],[.88,.32]],[[.18,.07],[.685,.06]],[[.38,.05],[.70,.74]],[[.10,.42],[.90,.42]],[[.36,.07],[.66,.07]],[[.10,.36],[.90,.36]]];
+const ENDS=[0,[[.12,.34],[.88,.32]],[[.18,.07],[.685,.06]],[[.38,.05],[.70,.74]],[[.10,.42],[.90,.42]],[[.36,.07],[.66,.07]],[[.10,.36],[.90,.36]],[[.14,.50],[.86,.50]]];
 const strap=(p,n)=>{const t=trim(p);if(!t||!ENDS[n])return p;const[,,w,h]=t,u=Math.max(w,h),c=el('canvas',{width:w+u*.6|0,height:h+u*.62|0}),g=c.getContext('2d'),ox=(c.width-w)/2,oy=u*.10,[A,B]=ENDS[n].map(([x,y])=>[ox+x*w,oy+y*h]),M=[ox+w*.47,oy+h+u*.30],
   cv=[[A,[A[0]-u*.42,A[1]+u*.10],[M[0]-u*.60,M[1]],M],[M,[M[0]+u*.55,M[1]],[B[0]+u*.42,B[1]+u*.10],B]],pts=[];
   for(const q of cv)for(let i=0;i<=200;i++){const k=i/200,m=1-k;pts.push([0,1].map(d=>m*m*m*q[0][d]+3*m*m*k*q[1][d]+3*m*k*k*q[2][d]+k*k*k*q[3][d]))}
