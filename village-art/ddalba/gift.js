@@ -145,14 +145,27 @@ const strap=(p,n)=>{const t=trim(p);if(!t||!ENDS[n])return p;const[,,w,h]=t,u=Ma
     surface.getContext('2d').drawImage(p.kitSurface,...t,ox,oy,w,h);
     bagSurfaces.set(c,surface);
   }
+  if(p.kitReceiver){
+    const layer=name=>{
+      const image=el('canvas',{width:c.width,height:c.height});
+      image.getContext('2d').drawImage(p.kitReceiver[name],ox-t[0],oy-t[1]);
+      return image;
+    };
+    c.kitReceiver={underside:layer('underside'),shadow:layer('shadow'),contactLimit:p.kitReceiver.contactLimit};
+  }
   return c};
 let body=null;const loadBody=()=>body||(body=Promise.all([new Promise((ok,no)=>{const s=el('script',{src:'kit/base-3.js'});s.onload=ok;s.onerror=()=>no(Error('body'));document.head.append(s)}),new Promise((ok,no)=>{const i=new Image;i.onload=()=>{window.MODELS.BasePaint=i;ok()};i.onerror=()=>no(Error('paint'));i.src='kit/base-2.webp'})]).catch(e=>{body=null;throw e}));
+const pilotParts=new Set(['doll','top','bot','shoe','bag']);
+const kitPilot=selection=>DR.codeOf(selection)==='11126070403030200011'&&
+  new URLSearchParams(location.search).get('kitPilot')==='1';
+
 async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),loadBody()]);for(let i=0;i<60&&DR.prints(look).some(DR.wait);i++)await new Promise(r=>setTimeout(r,100)); // pictures of printed cloth
   await document.fonts?.load('600 40px Pretendard','딸바').catch(()=>{});const c=el('canvas',{width:W,height:H}),g=c.getContext('2d');g.drawImage(back,0,0,W,H);if(isSet())g.drawImage(setPart,490,340);
-  put(g,picture('doll',look,900),DOLL,14,null,1,DOLL,items,'doll');
+  const pilot=!!items&&kitPilot(look);
+  put(g,picture('doll',look,900,pilot),DOLL,14,null,1,DOLL,items,'doll');
   const jar=look.top===10; // the lip mask jar: its lid lies above it, and it goes without a bag
   for(const k of places()){if(items&&k==='hand')continue;if((!look[k]||jar&&k==='bag')&&['head','bag','hand'].includes(k)){const[a,b,x,y]=slot(k);g.save();g.translate((a+x)/2,(b+y)/2);g.fillStyle='#fff6';for(const[u,v,r]of[[-22,8,24],[24,-20,15],[26,30,11]]){g.beginPath();for(let i=0;i<8;i++){const q=i*Math.PI/4,m=i%2?r*.28:r;g.lineTo(u+Math.sin(q)*m,v-Math.cos(q)*m)}g.fill()}g.restore();continue}
-    let p=picture(k,k==='shoe'&&look.shoe===2?{...look,top:0,bot:0}:look,k==='top'?640:440),b=slot(k);if(k==='bag')p=strap(p,look.bag);if(jar&&k==='top'){put(g,picture('lid',look,440),[b[0],b[1]+22,b[2],b[1]+168],14,null,1,slot(k),items,'lid');b[1]+=162}
+    let p=picture(k,k==='shoe'&&look.shoe===2?{...look,top:0,bot:0}:look,k==='top'?640:440,pilot&&pilotParts.has(k)),b=slot(k);if(k==='bag')p=strap(p,look.bag);if(jar&&k==='top'){put(g,picture('lid',look,440),[b[0],b[1]+22,b[2],b[1]+168],14,null,1,slot(k),items,'lid');b[1]+=162}
     put(g,p,b,k==='top'||k==='bot'?9:10,null,sizeOf(k),slot(k),items,k)}
 
   /* light falling into the case from the top left, and a little depth at the other end */
@@ -328,9 +341,10 @@ function drawPocketPart(ctx,source,crop,width,height,kind,reference=source){
   ctx.drawImage(source,...crop,-width/2,-height/2,width,height);
 }
 
-function drawKitPart({source,crop,position,kind},trayDepth){
+function drawKitPart({source,crop,position,kind,slot},trayDepth){
   const [x,y,width,height]=position;
   const raised=protrusion[kind],doll=kind==='doll';
+  const receiver=source.kitReceiver;
   const pad=17;
   const w=Math.ceil((width+pad*2)*reliefScale),h=Math.ceil((height+pad*2)*reliefScale);
   const tile=el('canvas',{width:w,height:h});
@@ -348,7 +362,7 @@ function drawKitPart({source,crop,position,kind},trayDepth){
   ctx.save();
   align();
   ctx.imageSmoothingQuality='high';
-  drawPocketPart(ctx,source,crop,width,height,kind);
+  drawPocketPart(ctx,source,crop,width,height,receiver?null:kind);
   ctx.restore();
   const part=ctx.getImageData(0,0,w,h).data;
   const surface=source.kitSurface||bagSurfaces.get(source);
@@ -357,7 +371,7 @@ function drawKitPart({source,crop,position,kind},trayDepth){
   if(surface){
     ctx.save();
     align();
-    drawPocketPart(ctx,surface,crop,width,height,kind,source);
+    drawPocketPart(ctx,surface,crop,width,height,receiver?null:kind,source);
     ctx.restore();
     geometry=ctx.getImageData(0,0,w,h).data;
     const heights=[];
@@ -375,12 +389,50 @@ function drawKitPart({source,crop,position,kind},trayDepth){
     const [bx,by,bw,bh]=bagBody,[cx,cy,cw,ch]=crop;
     bodyBounds=[(bx-cx)/cw,(by-cy)/ch,(bx+bw-cx)/cw,(by+bh-cy)/ch];
   }
+  let underside,projected;
+  if(receiver){
+    ctx.save();
+    align();
+    drawPocketPart(ctx,receiver.underside,crop,width,height,null);
+    ctx.restore();
+    underside=ctx.getImageData(0,0,w,h).data;
+    ctx.clearRect(0,0,w,h);
+    ctx.save();
+    align();
+    const [sx,sy,sw,sh]=crop,scale=width/sw;
+    ctx.drawImage(receiver.shadow,-width/2-sx*scale,-height/2-sy*height/sh,
+      receiver.shadow.width*scale,receiver.shadow.height*height/sh);
+    ctx.restore();
+    projected=ctx.getImageData(0,0,w,h).data;
+    ctx.clearRect(0,0,w,h);
+  }
+  const [slotX,slotY,slotW,slotH]=moldSlots[slot];
+  const withinSlot=(row,col)=>{
+    const x=col/reliefScale,y=row/reliefScale;
+    return x>slotX&&x<slotX+slotW&&y>slotY&&y<slotY+slotH;
+  };
+  // A padded doll pocket has two broad supports. Sample proximity around
+  // the torso and heels separately for AO, while leaving the cast plane flat.
+  const supportDepth=[255,255];
+  if(underside&&doll){
+    for(let row=1;row<h-1;row++){
+      const y=(row-centerY)/(height*reliefScale)+.5;
+      if(y<.59)continue;
+      const support=y>.82?1:0;
+      for(let col=1;col<w-1;col++){
+        const k=(row*w+col)*4;
+        if(underside[k+3]>245)supportDepth[support]=Math.min(supportDepth[support],underside[k]);
+      }
+    }
+  }
   const heightMap=new Float32Array(w*h);
   const contactMask=new Uint8Array(w*h),castMask=new Uint8Array(w*h);
+  const supportMask=receiver&&doll?new Uint8Array(w*h):null;
   for(let row=1;row<h-1;row++){
     const y=(row-centerY)/(height*reliefScale)+.5;
     for(let col=1;col<w-1;col++){
       const i=row*w+col;
+      if(projected&&projected[i*4+3]>96)castMask[i]=1;
       if(part[i*4+3]<96)continue;
       const x=(col-centerX)/(width*reliefScale)+.5;
       const fallback=partHeight(kind,x,y,bodyBounds);
@@ -392,8 +444,13 @@ function drawKitPart({source,crop,position,kind},trayDepth){
       // The doll rests on its torso and legs. Only low strands supported by
       // the cavity floor contribute contact near the hair.
       const onFloor=doll?(y>.49||useSurface&&volume<.38):kind!=='bag'||volume>.53;
-      if(onFloor&&valid(top+row,left+col)&&depthAt(top+row,left+col)>4&&lift<raised+(doll?-.01:.12))contactMask[i]=1;
-      if(lift>.24){
+      const resting=underside?underside[k+3]>140&&underside[k]<=receiver.contactLimit:
+        onFloor&&lift<raised+(doll?-.01:.12);
+      if(valid(top+row,left+col)&&depthAt(top+row,left+col)>4){
+        if(resting)contactMask[i]=1;
+        if(supportMask&&y>.59&&underside[k+3]>190&&underside[k]<supportDepth[y>.82?1:0]+14) supportMask[i]=1;
+      }
+      if(!projected&&lift>.24){
         const reach=(doll?.64:1)*(1.4+5.8*lift);
         const offsetX=Math.round(reach*.59*reliefScale);
         const offsetY=Math.round(reach*reliefScale);
@@ -403,6 +460,8 @@ function drawKitPart({source,crop,position,kind},trayDepth){
   }
   const contact=squaredDistance(contactMask,w,h,1);
   const cast=squaredDistance(castMask,w,h,1);
+  const castInterior=receiver?squaredDistance(castMask,w,h,0):null;
+  const nearbySupport=supportMask?squaredDistance(supportMask,w,h,1):null;
   const out=ctx.createImageData(w,h);
   for(let row=1;row<h-1;row++){
     for(let col=1;col<w-1;col++){
@@ -410,15 +469,22 @@ function drawKitPart({source,crop,position,kind},trayDepth){
       const i=row*w+col,j=i*4,rawAlpha=part[j+3];
       const p=depthAt(top+row,left+col);
       const castGap=Math.sqrt(cast[i])/reliefScale;
-      const castAlpha=(doll?.13:.10+.13*raised)*Math.exp(-.5*(castGap/2.0)**2)*(1-smooth(4,7,castGap));
-      const contactY=Math.max(0,row-Math.round(1.25*reliefScale));
+      const castAlpha=receiver?
+        (doll?.105:.145)*smooth(-4,4,(Math.sqrt(castInterior[i])-Math.sqrt(cast[i]))/reliefScale):
+        (doll?.13:.10+.13*raised)*Math.exp(-.5*(castGap/2.0)**2)*(1-smooth(4,7,castGap));
+      const contactY=receiver?row:Math.max(0,row-Math.round(1.25*reliefScale));
       const gap=Math.sqrt(contact[contactY*w+col])/reliefScale;
-      const contactAlpha=.54*smooth(1.2,5,p)*Math.exp(-.5*(gap/1.15)**2);
-      const shadow=1-(1-castAlpha)*(1-contactAlpha);
+      const contactAlpha=(receiver?.66:.54)*smooth(1.2,5,p)*Math.exp(-.5*(gap/(receiver?.95:1.15))**2);
+      const supportGap=nearbySupport?Math.sqrt(nearbySupport[contactY*w+col])/reliefScale:gap;
+      const occlusion=receiver?.24*smooth(3,7,p)*Math.exp(-.5*(Math.min(gap,supportGap)/1.65)**2):0;
+      const floorMask=receiver?(withinSlot(top+row,left+col)?smooth(1.2,4.5,p):0):1;
+      const shadow=floorMask*(1-(1-castAlpha)*(1-contactAlpha)*(1-occlusion));
 
       const alpha=smooth(4,246,rawAlpha);
       const dy=(depthAt(top+row+2,left+col)-depthAt(top+row-2,left+col))*reliefScale*.25;
-      const frontWall=smooth(.12,.91,-dy)*(1-smooth(5,14,p))*smooth(0,2,p);
+      const lip=receiver?smooth(.7,2,p)*(1-smooth(3,5,p)):
+        (1-smooth(5,14,p))*smooth(0,2,p);
+      const frontWall=smooth(.12,.91,-dy)*lip;
       const submerged=1-smooth(.15,.65,heightMap[i]);
       const item=alpha*(1-.82*frontWall*submerged);
       const shadowAlpha=shadow*(1-item);
@@ -432,6 +498,24 @@ function drawKitPart({source,crop,position,kind},trayDepth){
   }
   ctx.putImageData(out,0,0);
   return {canvas:tile,x:left/reliefScale,y:top/reliefScale,width:w/reliefScale,height:h/reliefScale};
+}
+
+// Tint the photographed floor in the pilot, leaving the walls, lips and frame intact.
+function paintPilotFloor(flat,depth){
+  const plate=el('canvas',{width:depth.width,height:depth.height});
+  const ctx=plate.getContext('2d'),image=ctx.createImageData(plate.width,plate.height);
+  for(let i=0;i<image.data.length;i+=4){
+    const floor=depth.data[i]*.08;
+    if(floor<=3)continue;
+    const grain=((Math.imul(i+37,2654435761)>>>23)%13-6)*.9;
+    image.data[i]=145+grain;
+    image.data[i+1]=49+grain;
+    image.data[i+2]=87+grain;
+    image.data[i+3]=Math.round(35*smooth(6,13,floor)+16*smooth(3,8,floor)*(1-smooth(8,13,floor)));
+  }
+  ctx.putImageData(image,0,0);
+  const target=flat.getContext('2d');
+  target.drawImage(plate,0,0,planeWidth,planeHeight);
 }
 
 // Object positions use the same 480 by 458 coordinate space as the empty tray.
@@ -466,7 +550,7 @@ function packSuitcase(items,artwork,trayDepth,selection){
     const [, , imageWidth,imageHeight]=crop;
     const preferred=.96*(kitPartScale[kind]||1)*Math.min(maxWidth/imageWidth,maxHeight/imageHeight);
     const scale=Math.min(preferred,(slotWidth-4)/imageWidth,(slotHeight-4)/imageHeight);
-    pieces.push({source,crop,kind,position:[x,y,crop[2]*scale,crop[3]*scale]});
+    pieces.push({source,crop,kind,slot,position:[x,y,crop[2]*scale,crop[3]*scale]});
   }
 
   for(const {source,crop,kind} of items){
@@ -492,6 +576,7 @@ function packSuitcase(items,artwork,trayDepth,selection){
   placeAccessory('mirror',[361,351,75,84],
     'M373 356 C383 349 393 351 400 360 Q402 363 407 362 C420 357 432 362 434 374 C439 393 420 404 399 410 C396 416 394 425 389 431 Q383 438 374 431 Q368 428 371 420 L379 405 C370 397 364 386 363 376 Q362 364 373 356Z',8);
 
+  if(pieces.some(piece=>piece.source.kitReceiver))paintPilotFloor(flat,trayDepth);
   for(const piece of pieces){
     const tile=drawKitPart(piece,trayDepth);
     g.drawImage(tile.canvas,tile.x,tile.y,tile.width,tile.height);

@@ -1,0 +1,121 @@
+"""Render the representative gift kit with a geometric shadow receiver."""
+from pathlib import Path
+
+file = Path('w/make/index.html')
+html = file.read_text()
+
+
+def replace(before, after):
+    global html
+    assert html.count(before) == 1, before
+    html = html.replace(before, after)
+
+
+replace('function shot(c,k,l,big){', '''// Rectify the tray plane before compositing it into the reference camera.
+function kitPlaneCamera([x,y,z],span){
+  const s=2/span;
+  return new Float32Array([s,0,0,0,0,s,0,0,0,0,-.25,0,-x*s,-y*s,z*.25,1]);
+}
+const receiverHeightScale=.58;
+function shot(c,k,l,big,pilot=false){''')
+replace('vp=mul(persp(.4,1,D*.2,D*3),look(e,v.slice(0,3),[0,1,0]))',
+        'vp=pilot?kitPlaneCamera(v,v[3]*1.45):mul(persp(.4,1,D*.2,D*3),look(e,v.slice(0,3),[0,1,0]))')
+replace("gl.uniform2f(mesh.u.kitHeight,v[2],k==='shoe'?2.6:k==='head'||k==='lid'?2.1:k==='bag'?1.65:.78)",
+        "gl.uniform2f(mesh.u.kitHeight,v[2],pilot?receiverHeightScale:k==='shoe'?2.6:k==='head'||k==='lid'?2.1:k==='bag'?1.65:.78)")
+replace('  if(k===\'hand\'&&l.hand===1)SM.pictureDrink(one);else if(!own)',"  const drawSubject=()=>{if(k==='hand'&&l.hand===1)SM.pictureDrink(one);else if(!own)")
+replace('  gl.uniform1f(mesh.u.doll,0);gl.uniform1f(mesh.u.cut,0);gl.disable(gl.SCISSOR_TEST);gl.uniform1f(mesh.u.kit,0);if(film){resetKitPose();return film(c)}',
+        '''  };
+  drawSubject();
+  gl.disable(gl.SCISSOR_TEST);
+  const filmed=film&&film(c,pilot?drawSubject:null,v[2]);
+  gl.uniform1f(mesh.u.doll,0);gl.uniform1f(mesh.u.cut,0);gl.uniform1f(mesh.u.kit,0);
+  if(filmed){resetKitPose();return filmed}''')
+replace('function picture(k,l,N){const c=document.createElement(\'canvas\');if(k!==\'doll\')return shot(c,k,l,N);',
+        "function picture(k,l,N,pilot=false){const c=document.createElement('canvas');if(k!=='doll')return shot(c,k,l,N,pilot);")
+replace('vp=mul(persp(.26,1,D*.5,D*2),look(e,target,[0,1,0]))',
+        'vp=pilot?kitPlaneCamera(target,2.82):mul(persp(.26,1,D*.5,D*2),look(e,target,[0,1,0]))')
+replace('gl.uniform2f(mesh.u.kitHeight,.15,.65);',
+        'gl.uniform2f(mesh.u.kitHeight,.15,pilot?receiverHeightScale:.65);')
+replace("poseKitPart(target,'doll');", """poseKitPart(target,'doll');
+  // Rotate the body towards its rear supports. Keep the face close to level.
+  if(pilot)gl.uniform4f(mesh.u.kitPose,.16,2*radians,-.12,8*radians);""")
+replace("  gl.uniform1f(mesh.u.kit,1);gl.bindTexture(gl.TEXTURE_2D,paint);setKitMaterial('hair');",
+        "  const drawSubject=()=>{gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.kit,1);gl.bindTexture(gl.TEXTURE_2D,paint);setKitMaterial('hair');")
+replace("draw(plain[0]);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.uniform1f(mesh.u.kit,0);resetKitPose();all.forEach(m=>m.k=0);return film(c)}",
+        """draw(plain[0]);};
+  drawSubject();
+  film(c,pilot?drawSubject:null,.15,21);
+  gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.uniform1f(mesh.u.kit,0);resetKitPose();all.forEach(m=>m.k=0);
+  return c;
+}""")
+replace('  return canvas=>{\n    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,views[1]);\n    const color=resolve(gl.COLOR_ATTACHMENT0),surface=resolve(gl.COLOR_ATTACHMENT1);',
+        '''  return (canvas,drawSubject,origin,contactTolerance=9)=>{
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,views[1]);
+    const color=resolve(gl.COLOR_ATTACHMENT0),surface=resolve(gl.COLOR_ATTACHMENT1);
+    if(drawSubject){
+      // The nearest surface seen from below gives the actual resting height.
+      gl.bindFramebuffer(F,views[0]);
+      gl.drawBuffers([gl.NONE,gl.COLOR_ATTACHMENT1]);
+      gl.clearDepth(0);
+      gl.depthFunc(gl.GREATER);
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      drawSubject();
+      gl.clearDepth(1);
+      gl.depthFunc(gl.LESS);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,views[1]);
+      const underside=resolve(gl.COLOR_ATTACHMENT1);
+      const counts=new Uint32Array(256);
+      let population=0;
+      for(let i=0;i<underside.length;i+=16){
+        if(underside[i+3]<230)continue;
+        counts[underside[i]]++;
+        population++;
+      }
+      if(population){
+        let remaining=population*.025,rest=0;
+        while(rest<255&&(remaining-=counts[rest])>0)rest++;
+        const floor=origin+(rest/255-.5)/receiverHeightScale;
+        gl.bindFramebuffer(F,views[0]);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.disable(gl.DEPTH_TEST);
+        gl.uniform2f(mesh.u.kitReceiver,1,floor);
+        drawSubject();
+        gl.uniform2f(mesh.u.kitReceiver,0,0);
+        gl.enable(gl.DEPTH_TEST);
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,views[1]);
+        const shadow=resolve(gl.COLOR_ATTACHMENT1);
+        canvas.kitReceiver={
+          underside:downsample(underside,document.createElement('canvas')),
+          shadow:downsample(shadow,document.createElement('canvas')),
+          contactLimit:rest+contactTolerance
+        };
+      }
+    }''')
+replace('uniform vec4 kitPose;uniform vec3 kitPivot;', 'uniform vec4 kitPose;uniform vec3 kitPivot;uniform vec2 kitReceiver;')
+replace('\ngl_Position=vp*vec4(W,1);}`,', '''
+vec3 projected=W;
+if(kitReceiver.x>.5){
+  float height=max(0.,W.z-kitReceiver.y);
+  projected=vec3(W.xy+height*vec2(.52,-.64)/.57,kitReceiver.y);
+}
+gl_Position=vp*vec4(projected,1);}`,''')
+
+replace('uniform float kitRoughness;', 'uniform float kitRoughness,kitPilotStudio;')
+replace('  drawSubject();\n  gl.disable(gl.SCISSOR_TEST);',
+        '  if(big)gl.uniform1f(mesh.u.kitPilotStudio,pilot?1:0);\n  drawSubject();\n  gl.disable(gl.SCISSOR_TEST);')
+replace('  if(filmed){resetKitPose();return filmed}',
+        '  if(filmed){gl.uniform1f(mesh.u.kitPilotStudio,0);resetKitPose();return filmed}')
+replace('  film(c,pilot?drawSubject:null,.15,21);',
+        '  film(c,pilot?drawSubject:null,.15,21);\n  gl.uniform1f(mesh.u.kitPilotStudio,0);')
+replace('  drawSubject();\n  film(c,pilot?drawSubject:null,.15,21);',
+        '  gl.uniform1f(mesh.u.kitPilotStudio,pilot?1:0);\n  drawSubject();\n  film(c,pilot?drawSubject:null,.15,21);')
+replace('  vec3 lit=albedo*(light+.224);', """  // A broad local reflection ties the preview models to the pink tray.
+  light+=kitPilotStudio*(.064*keyLambert*vec3(1.,.95,.90)
+                        +.026*bounceLambert*vec3(1.,.61,.72));
+  vec3 lit=albedo*(light+.224);""")
+replace('shine*mix(.10,.012,kitRoughness)', 'shine*(mix(.10,.012,kitRoughness)+kitPilotStudio*.057*pow(1.-kitRoughness,2.))')
+
+replace("poseKitPart(v,n==='JarSuit'?'jar':k);",
+        "poseKitPart(v,n==='JarSuit'?'jar':k);if(pilot&&k==='shoe')gl.uniform4f(mesh.u.kitPose,-10*radians,0,0,0);")
+
+file.write_text(html)
