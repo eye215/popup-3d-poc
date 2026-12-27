@@ -31,13 +31,13 @@ r("float keep=max(in1,near*(1.-smoothstep(.06,.13,sa)));","float lid=mood>0.?(p.
 r("vec3 wear(vec3 c,vec3 raw){","""float oval(vec2 a,vec2 m,vec2 r){vec2 q=(a-m)/r;float l=length(q);return (l-1.)*l/max(length(q/r),1.);}
 float thorn(vec2 p,float g){vec2 d=vec2(cos(g),sin(g));p-=vec2(.0075,.0027)+vec2(.0342,.0319)*d;d=normalize(d+vec2(0.,.10));float t=dot(p,d),k=clamp((t+.002)/.0082,0.,1.);return max(max(abs(dot(p,vec2(-d.y,d.x))-.0016*k*k)-.0023*(1.-k),t-.0062),-.002-t);}
 // the mouth of the sheets, measured from them: deep red inside that fades outwards, an upper lip that is flat above, a line that rises twice, short corners turned up so that it pouts and does not sulk, a full pink lower lip with a glint, a glint under the nose. a: from its middle, in half widths
-vec3 mouth(vec3 c,vec2 a){float x=abs(a.x),y=a.y,line=.0+.17*smoothstep(.0,.38,x)-.17*smoothstep(.45,1.05,x)+.05*smoothstep(1.0,1.6,x),v=y-line,top=1.24-.13*(1.-smoothstep(.0,.40,x)),side=.92+.55*exp(-max(v,0.)/.30);
+vec3 mouth(vec3 c,vec2 a){float x=abs(a.x),y=a.y,line=.0+.17*smoothstep(.0,.38,x)-.17*smoothstep(.45,1.05,x)+.05*smoothstep(1.0,1.6,x),v=y-line,top=1.24-.13*(1.-smoothstep(.0,.40,x)),side=.92+.60*exp(-max(v,0.)/.30);
 vec2 g=vec2(a.x/.55,(y+.62)/.36),w=vec2(a.x/.30,(v-.62)/.42),d=vec2((x-.36)/.30,(v-.08)/.24),b=vec2(a.x/.55,(y+1.36)/.20);
 float e=pow(pow(x/mix(.84,1.10,smoothstep(-1.,.0,y)),2.3)+pow(abs(y+.02)/1.20,2.3),.4348),lo=(1.-smoothstep(.58,1.12,e))*(1.-smoothstep(-.09,.09,v))*.90;c*=1.-vec3(.05,.12,.11)*exp(-dot(b,b));
 vec3 l=mix(vec3(.985,.610,.605),vec3(.975,.450,.490),exp(-dot(g,g)));l=mix(l,vec3(.86,.42,.45),.45*smoothstep(.55,1.,e)*smoothstep(-.25,-.85,y));l=mix(l,vec3(.80,.27,.33),.70*exp(-v*v/.030)*(1.-smoothstep(.6,1.05,x)));c=mix(c,l,lo);
 float up=smoothstep(-.08,.08,v)*(1.-smoothstep(-.55,.16,y-top))*(1.-smoothstep(-.42,.20,x-side)),dark=max(exp(-dot(d,d)),.85*exp(-v*v/.020)*(1.-smoothstep(.60,1.10,x)));
 c=mix(c,mix(mix(vec3(.935,.38,.45),vec3(1.,.42,.49),exp(-dot(w,w))),vec3(.70,.05,.16),dark*.92),up*(1.-.55*smoothstep(.85,1.45,x)));
-c=mix(c,vec3(.70,.36,.36),exp(-v*v/.0075)*smoothstep(.75,1.15,x)*(1.-smoothstep(1.15,1.62,x))*.42);return mix(c,vec3(1.,.96,.92),.6*exp(-(a.x*a.x+(y-1.62)*(y-1.62))/.06));}
+c=mix(c,vec3(.70,.36,.36),exp(-v*v/.0075)*smoothstep(.75,1.15,x)*(1.-smoothstep(1.15,1.78,x))*.46);return mix(c,vec3(1.,.96,.92),.6*exp(-(a.x*a.x+(y-1.62)*(y-1.62))/.06));}
 vec3 wear(vec3 c,vec3 raw){""")
 r("in1*smoothstep(.05,.16,sa));return c*mix(sk,vec3(1),keep);","""in1*smoothstep(.05,.16,sa));
 if(p.z>.1&&abs(b)<50.&&mood<1.){float o=1.-max(mood,0.),l=length(a),px=max(length(fwidth(a))*.7,.0003),e1=oval(a,vec2(.0030,-.0004),vec2(.0335,.0305)),e2=oval(a,vec2(.0075,.0027),vec2(.0345,.0322)),up=smoothstep(-.012,.004,a.y),t=atan(a.y,a.x);
@@ -46,7 +46,7 @@ c=mix(c,vec3(.985,.835,.79),o*up*step(0.,e1)*(1.-smoothstep(.047,.052,length(a-v
 c=mix(c,vec3(1.,.93,.90),o*.6*smoothstep(.0004,.0011,e2)*(1.-smoothstep(.0015,.0026,e2))*smoothstep(.85,1.2,t)*(1.-smoothstep(1.9,2.5,t)));
 float d=max(e2,-e1);if(a.x>0.)for(int i=0;i<5;i++)d=min(d,thorn(a,-.02+.27*float(i)));
 float k=o*(1.-smoothstep(-px,px,d))*smoothstep(-.016,-.006,a.y);c=mix(c,mix(vec3(.47,.26,.25),vec3(.36,.19,.19),smoothstep(.004,.0,abs(e1))),k*.96);keep*=1.-k;
-if(part==5.){vec2 u=p.xy-vec2(0.,1.116);vec3 fl=vec3(1.004,mix(.892,.866,smoothstep(-.05,.05,u.x)),mix(.834,.812,smoothstep(-.05,.05,u.x)));c=mix(c,fl,o*smoothstep(.008,.035,length(c-fl))*(1.-smoothstep(.62,1.,length((u-vec2(0.,.016))/vec2(.088,.046)))));c=mix(c,mouth(c,u/.0195),o);}}return c*mix(sk,vec3(1),keep);""")
+if(part==5.){vec2 u=p.xy-vec2(0.,1.116);vec3 fl=vec3(1.004,mix(.892,.866,smoothstep(-.05,.05,u.x)),mix(.834,.812,smoothstep(-.05,.05,u.x)));c=mix(c,fl,o*smoothstep(.008,.035,length(c-fl))*(1.-smoothstep(.62,1.,length((u-vec2(0.,.016))/vec2(.088,.046)))));c=mix(c,mouth(c,(u-vec2(0.,.003))/.0232),o);}}return c*mix(sk,vec3(1),keep);""")
 # the light of the materials (patch_lux.py) stood still, so clothes went grey on whoever turned away from it. It comes along with the viewer too; in the wardrobe it is where it was
 r("vec3 fine(vec3 c,float al,","vec3 lit(vec3 l,vec3 V){vec3 f=normalize(vec3(V.x,0.,V.z)+vec3(0.,0.,1e-4));return normalize(vec3(0.,l.y,0.)+f*l.z+vec3(f.z,0.,-f.x)*l.x);}\nvec3 fine(vec3 c,float al,")
 r("s+=.34*smoothstep(1.34,1.52,p.y)+","s+=") # the forehead was red on every hair that leaves it open: each hair throws its own shade now
