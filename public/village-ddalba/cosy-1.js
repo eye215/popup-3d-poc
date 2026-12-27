@@ -44,26 +44,5 @@ for(let i=0;i<4;i++)k.soft(0,.455,.25-i*.175,.93,.034,.078,i%2?BABY:[255,212,222
 for(let i=0;i<3;i++)k.soft(0,.66+i*.19,-.415-i*.045,.93,.080,.032,i%2?BABY:[255,212,222],-.23,6,12);
 MODELS.Bench=k.done()}
 
-/* ---- counter: a bent bar (6 m round) with planks, cream top and posts, a puffy striped awning all the way round and a snow cushion on it */
-{const k=kit(),at=(a,d,y,c)=>[sin(a/6)*(6+d),y,cos(a/6)*(6+d)-6,c];
-/* closed outline swept along the bar, ends closed */
-const bar=(half,q,cols,bump)=>k.grid(cols+2,q.length,(u,v)=>{const i=Math.round(u*(cols+2)),e=i===0||i===cols+2,a=-half+2*half*min(cols,max(0,i-1))/cols,[d,y,c]=q[Math.round(v*q.length)%q.length];return e?at(i?half:-half,0,(q[0][1]+q[floor(q.length/2)][1])/2,c):at(a,d+(bump?bump(i-1,d):0),y,bump&&(i-1)%4===0?mix(c,DEEP,.75):c)});
-const soft=(d,y0,y1,r,c)=>[[d-r,y0,c],[d,y0+r,c],[d,y1-r,c],[d-r,y1,c],[-d+r,y1,c],[-d,y1-r,c],[-d,y0+r,c],[-d+r,y0,c]];
-bar(3.02,soft(.62,0,.14,.045,CREAM),24);
-bar(2.92,[[.47,.12,DEEP],[.47,.30,PINK],[.47,.86,PINK],[-.47,.86,PINK],[-.47,.30,PINK],[-.47,.12,DEEP]],64,(i,d)=>i%4===0?-sign(d)*.022:0);
-bar(3.05,soft(.65,.845,.966,.045,CREAM),24);
-const post=(a,d)=>{const b=at(a,d,0,CREAM);k.lathe([[0,.95,CREAM],[.12,.95,CREAM],[.125,1.03,CREAM],[.085,1.07,CREAM],[.072,1.15,CREAM],[.072,2.05,CREAM],[.11,2.20,CREAM],[.19,2.34,CREAM]],10,b[0],0,b[2])};
-for(const a of[-2.8,2.8]){post(a,.46);post(a,-.46)}for(const a of[-1.2,1.2])post(a,.50);for(const a of[-1.75,1.75])post(a,-.46);
-/* rounded outline of the roof: q goes once round, s pushes it out. Even steps along the edge */
-const EDGE=[];{const raw=q=>{const a=q*TAU,e=v=>sign(v)*abs(v)**.42;return[e(sin(a)),e(cos(a))]};let l=0,o=null;for(let i=0;i<=720;i++){const[x,z]=raw(i/720),p=[x*2.95,z*.62];if(o)l+=hypot(p[0]-o[0],p[1]-o[1]);EDGE.push([l,x,z]);o=p}for(const e of EDGE)e[0]/=l}
-const ring=q=>{q-=floor(q);let i=EDGE.findIndex(e=>e[0]>=q);if(i<1)i=1;const[a,b]=[EDGE[i-1],EDGE[i]],t=(q-a[0])/((b[0]-a[0])||1);return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
-const roof=(q,s,y,c)=>{const[x,z]=ring(q),n=hypot(x/2.95,z/.62)||1;return at(x*2.95+x*s*.95,z*.62+z*s*.95,y,c)};
-const LOBES=26;for(let i=0;i<LOBES;i++){const c=i%2?CREAM:PINK,lo=i%2?[250,208,192]:DEEP;k.grid(8,6,(v,u)=>{const e=u*2-1,b=sqrt(max(0,1-e*e*.96)),r=1-.22*abs(e)**2.6,w=v*r,s=-.12+.72*sin(min(1,w*1.25)*PI/2)+.06*b,y=2.86-.34*w-.40*w**3+.05*b;return roof((i+u)/LOBES,s,y,mix(c,lo,.45*v*v+.35*(1-b)))},1)}
-/* ceiling */k.grid(2,40,(u,v)=>{const p=roof(v,.45*u,2.45,CREAM),m=at(0,0,2.45,CREAM);const[x,z]=ring(v);return u?at(x*2.95*u+x*.3*u,z*.62*u+z*.4*u,2.42,mix(CREAM,[255,206,196],.3)):at(0,0,2.42,CREAM)},1);
-/* snow */k.grid(9,78,(u,v)=>{const a=v*TAU,w=.05*sin(a*7+.4)+.045*sin(a*11+2)+.03*sin(a*4),[x,z]=ring(v),t=min(1,u/.8),f=t,s=(.18+w)*t+(u>.8?-.05*(u-.8)/.2:0),h=2.80+.34*sqrt(max(0,1-t**4))+.05*sin(x*t*9)*t*(1-t)*3-(u>.8?.09*(u-.8)/.2:0);return at(x*2.95*f+x*s,z*.62*f+z*s,h,mix(SNOW,DUSK,u<.5?.05:min(1,(u-.5)*1.7)))},1);
-{const m=at(0,0,0);k.lathe([[0,3.02,PINK],[.92,3.02,PINK],[1.0,3.08,PINK],[1.0,3.20,PINK],[.94,3.25,PINK],[.88,3.20,DEEP],[0,3.18,DEEP]],24,0,0,m[2]);
-for(let i=0;i<3;i++){const p=[];for(let j=0;j<=8;j++){const t=j/8,a=-1.15+t*2.1;p.push([.30+sin(a)*.44+i*.03,3.76-cos(a)*(.40-i*.05)+i*.07,.86-i*.13+m[2]])}k.tube(p,t=>.025+.095*sin(min(1,.12+t*.95)*PI)**.6,t=>t<.03?[150,100,60]:t>.93?[214,170,60]:[255,212,64],8)}
-k.rod([.70,3.58,.74+m[2]],[.76,3.78,.72+m[2]],.07,[214,170,60],7)}
-MODELS.Counter=k.done()}
 window.cosy={kit,PINK,DEEP,BABY,CREAM,SNOW,DUSK,GOLD,GLOW}
 }

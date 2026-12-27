@@ -1,4 +1,4 @@
-/* The buildings, from the design boards: the glass greenhouse and the boutique. Metres, +z is the front. Needs cosy.js */
+/* The buildings, from the design boards: the glass greenhouse and the boutique. Metres, +z is the front. Needs cosy.js. The smoothie shop is in shop.js */
 {const{kit,PINK,DEEP,BABY,CREAM,SNOW,DUSK,GOLD,GLOW}=cosy,{sin,cos,abs,sign,sqrt,floor,min,max,hypot,PI}=Math,TAU=PI*2,mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),range=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n,i));
 const SHADE=[250,206,190],LEAF=[104,158,70],LEAF2=[150,196,96],RED=[240,52,72];
 /* an upright arch: up one side, round, down the other */
@@ -13,31 +13,31 @@ const lump=(k,x,z,a,b,c)=>k.ball(x,0,z,a,b,c,DUSK,SNOW,7,12);
 
 /* ---- greenhouse: pink planks below, cream frame, round glass roof, open arched doors, strawberry badge, snow along the ridge */
 {const X=4.25,Z=3.5,E=3.0,UP=2.75,k=kit(),t=kit(),h=kit(),v=(a,z,o=0)=>[(X+o)*cos(a),E+(UP+o)*sin(a),z];
-window.GH_WALLS=[[1.2,Z],[X,Z],[X,-Z],[-X,-Z],[-X,Z],[-1.2,Z]];
+window.cosy.berry=berry;window.cosy.bush=bush;window.cosy.arch=arch;window.GH_WALLS=[[1.2,Z],[X,Z],[X,-Z],[-X,-Z],[-X,Z],[-1.2,Z]];
 /* low wall: plank by plank */
 const wall=(ax,az,bx,bz)=>{const l=hypot(bx-ax,bz-az),n=Math.round(l/.42),dx=(bx-ax)/l,dz=(bz-az)/l,q=(d,y,e,c)=>[ax+dx*d+dz*e,y,az+dz*d-dx*e,c];
 for(const s of[-1,1])k.grid(4,n*4,(u,w)=>{const i=Math.round(w*n*4),e=.10-(i%4===0?.022:0);return q(w*l,.05+u*.75,e*s,i%4===0?DEEP:mix(PINK,[255,140,178],u*.5))},1);
 const cx=(ax+bx)/2,cz=(az+bz)/2,a=abs(dx)*l/2+.14,b=abs(dz)*l/2+.14;k.soft(cx,.09,cz,a,.10,b,CREAM);k.soft(cx,.84,cz,a,.075,b,CREAM)};
 wall(1.42,Z,X,Z);wall(-X,Z,-1.42,Z);wall(X,Z,X,-Z);wall(-X,-Z,-X,Z);wall(X,-Z,-X,-Z);
-const up=(x,z,r)=>k.rod([x,.85,z],[x,E,z],r,CREAM,9);for(const x of[-X,X])for(const z of[-Z,Z]){k.rod([x,0,z],[x,E+.02,z],.155,CREAM,12);k.ball(x,E+.05,z,.20,.13,.20,CREAM)}
-for(const m of[-1,1]){for(const z of[-1.75,0,1.75])up(m*X,z,.075);up(m*2.15,-Z,.075);up(m*2.85,Z,.075)}up(0,-Z,.075);
+const up=(x,z,r)=>k.rod([x,.85,z],[x,E,z],r,CREAM,9);for(const x of[-X,X])for(const z of[-Z,Z]){k.rod([x,0,z],[x,E+.02,z],.20,CREAM,12);k.ball(x,E+.05,z,.26,.15,.26,CREAM)}
+for(const m of[-1,1]){for(const z of[-1.75,0,1.75])up(m*X,z,.115);up(m*2.15,-Z,.115);up(m*2.85,Z,.115)}up(0,-Z,.115);
 for(const m of[-1,1]){k.soft(m*X,E,0,.13,.11,Z+.05,CREAM);k.soft(m*2.86,E,Z,1.42,.11,.13,CREAM);k.soft(m*X,2.35,0,.05,.045,Z,CREAM,0,6,12);k.soft(m*2.86,2.35,Z,1.38,.045,.05,CREAM,0,6,12)}k.soft(0,E,-Z,X,.11,.13,CREAM);k.soft(0,2.35,-Z,X,.045,.05,CREAM,0,6,12);
 /* door frame and the two leaves, swung open */
-t.tube(arch(0,0,Z+.03,1.36,3.42,20),.20,CREAM,12);t.tube(arch(0,0,Z+.15,1.17,3.20,20),.06,PINK,8);
+t.tube(arch(0,0,Z+.03,1.36,3.42,20),.24,CREAM,12);t.tube(arch(0,0,Z+.15,1.17,3.20,20),.06,PINK,8);
 for(const m of[-1,1]){const L=1.12,A=1.95,P=(d,y,o=0)=>[m*(1.17+cos(A)*d*-1+o*sin(A)),y,Z+.12+sin(A)*d+o*cos(A)],top=d=>1.98+sqrt(max(0,L*L-(L-d)**2)),pts=[P(.05,.08),...range(9,q=>P(.05+q*(L-.1),top(.05+q*(L-.1))-.06)),P(L-.05,.08)];k.tube(pts,.075,PINK,8,true);k.rod(P(.05,.85),P(L-.05,.85),.06,PINK,7);k.rod(P(.05,1.95),P(L-.05,1.95),.045,PINK,7);k.sheet([P(.05,.1),P(L-.05,.1)],[P(.05,.83),P(L-.05,.83)],DEEP);for(const s of[-1,1])k.ball(...P(L-.12,1.35,s*.11),.07,.07,.07,GOLD,[255,226,140],6,8);
 h.sheet(range(9,q=>P(.05+q*(L-.1),.85)),range(9,q=>P(.05+q*(L-.1),top(.05+q*(L-.1))-.06)),[255,214,226])}
 /* step */k.lathe([[0,.045,CREAM],[1.72,.045,CREAM],[1.80,.02,SHADE],[1.80,-.1,SHADE]],32,0,0,Z+.1);
 /* roof ribs */
-const N=28,rib=(z,r,o=0)=>t.tube(range(N,q=>v(q*PI,z,o)),r,CREAM,9);rib(Z,.17);rib(-Z,.17);for(const z of[-1.75,0,1.75])rib(z,.08);for(const a of[.42,.86,PI-.86,PI-.42])t.rod(v(a,-Z),v(a,Z),.055,CREAM,8);t.rod(v(PI/2,-Z,.03),v(PI/2,Z+.05,.03),.12,CREAM,10);
+const N=28,rib=(z,r,o=0)=>t.tube(range(N,q=>v(q*PI,z,o)),r,CREAM,9);rib(Z,.22);rib(-Z,.22);for(const z of[-1.75,0,1.75])rib(z,.13);for(const a of[.42,.86,PI-.86,PI-.42])t.rod(v(a,-Z),v(a,Z),.085,CREAM,8);t.rod(v(PI/2,-Z,.03),v(PI/2,Z+.05,.03),.12,CREAM,10);
 /* fan bars in both gables */
-for(const s of[-1,1]){const z=s*Z;for(const a of[.40,.80,PI-.80,PI-.40]){const e=v(a,z);t.rod([1.05*cos(a)*(s>0?1.45:1),E+(s>0?.55*sin(a):.05),z],e,.065,CREAM,8)}t.tube(range(14,q=>[(s>0?2.6:2.1)*cos(q*PI),E+(s>0?1.72:1.45)*sin(q*PI),z]),.055,CREAM,8)}
+for(const s of[-1,1]){const z=s*Z;for(const a of[.40,.80,PI-.80,PI-.40]){const e=v(a,z);t.rod([1.05*cos(a)*(s>0?1.45:1),E+(s>0?.55*sin(a):.05),z],e,.095,CREAM,8)}t.tube(range(14,q=>[(s>0?2.6:2.1)*cos(q*PI),E+(s>0?1.72:1.45)*sin(q*PI),z]),.08,CREAM,8)}
 /* badge */{const y=E+1.42,z=Z+.24;const f=(r,o)=>range(40,q=>{const a=q*TAU,s=r*(1+.055*cos(a*8));return[sin(a)*s*.92,y+cos(a)*s*1.08,z+o]}).slice(0,-1);
 t.grid(4,40,(u,w)=>{const a=w*TAU,s=.86*(1+.055*cos(a*8)),q=[0,1,1,.96,0][Math.round(u*4)],d=[-.12,-.12,.05,.12,.12][Math.round(u*4)];return[sin(a)*s*.92*q,y+cos(a)*s*1.08*q,z+d,CREAM]});t.tube(f(.82,.13),.05,PINK,7,true);berry(t,0,y-.06,z+.20,.86)}
 /* snow on the crown, wavy at its edge, hanging a little over both gables */
 t.grid(10,46,(u,w)=>{const z=(w*2-1)*(Z+.30),q=(u*2-1),e=.80+.13*sin(z*2.6+(q>0?0:2))+.06*sin(z*5.3+(q>0?1:0)),a=PI/2+q*e,o=.10+.36*sqrt(max(0,1-q**4))*sqrt(max(0,1-(w*2-1)**14));return[...v(a,z,o),mix(SNOW,DUSK,abs(q)**3*.9)]},1);
 t.lathe([[0,0,CREAM],[.20,0,CREAM],[.16,.12,CREAM],[.10,.18,CREAM],[0,.18,CREAM]],14,0,E+UP+.32,Z-.55);t.ball(0,E+UP+.72,Z-.55,.30,.30,.30,SHADE,[255,244,234],9,14);
 /* glass */
-const G=[255,236,240],side=(a,b)=>h.sheet([[a[0],.9,a[1]],[b[0],.9,b[1]]],[[a[0],E,a[1]],[b[0],E,b[1]]],G);side([X,Z],[X,-Z]);side([-X,-Z],[-X,Z]);side([X,-Z],[-X,-Z]);side([1.45,Z],[X,Z]);side([-X,Z],[-1.45,Z]);
+const G=[255,222,206],side=(a,b)=>h.sheet([[a[0],.9,a[1]],[b[0],.9,b[1]]],[[a[0],E,a[1]],[b[0],E,b[1]]],G);side([X,Z],[X,-Z]);side([-X,-Z],[-X,Z]);side([X,-Z],[-X,-Z]);side([1.45,Z],[X,Z]);side([-X,Z],[-1.45,Z]);
 const top=kit();top.grid(24,1,(u,w)=>[...v(u*PI,(w*2-1)*Z),G],1);for(const s of[-1,1])top.sheet(range(24,q=>{const a=q*PI;return s>0?[1.40*cos(a),E+.45*sin(a),Z]:[X*cos(a),E,-Z]}),range(24,q=>v(q*PI,s*Z)),G);
 /* floor */const fl=kit();fl.sheet([[-X,.055,Z],[X,.055,Z]],[[-X,.055,-Z],[X,.055,-Z]],[255,238,214]);
 for(const[x,z,a,b,c]of[[X+.1,1.2,.5,.22,.8],[-X-.1,-1.4,.5,.25,.9],[X-.4,-Z-.2,.9,.25,.5],[-2,-Z-.2,1.1,.22,.45]])lump(k,x,z,a,b,c);
