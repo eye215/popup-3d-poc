@@ -1,0 +1,67 @@
+# what red/fit.py and mint/fit.py share: reads a Meshy glb, keeps few faces, draws its picture, writes the file the map loads. Run from the top of the repository; needs xatlas and embreex
+import sys,os,json,struct,io,base64,re,numpy as np,trimesh,xatlas,fast_simplification as fs
+from PIL import Image
+from scipy.spatial import cKDTree
+from scipy.ndimage import distance_transform_edt
+from trimesh.ray.ray_pyembree import RayMeshIntersector
+V='public/village-ddalba/';L=lambda a:np.linalg.norm(a,axis=-1);A=np.array
+sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+def glb(f):
+    b=open(f,'rb').read();n=struct.unpack('<I',b[12:16])[0];J=json.loads(b[20:20+n]);B=28+n
+    def acc(i):
+        a=J['accessors'][i];v=J['bufferViews'][a['bufferView']];t=np.dtype({5126:'<f4',5125:'<u4',5123:'<u2'}[a['componentType']]);c={'SCALAR':1,'VEC2':2,'VEC3':3}[a['type']];return np.ndarray((a['count'],c),t,b,B+v.get('byteOffset',0)+a.get('byteOffset',0),(v.get('byteStride') or t.itemsize*c,t.itemsize)).copy()
+    q=J['meshes'][0]['primitives'][0];a=q['attributes'];im=J['images'][J['textures'][J['materials'][q['material']]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']];v=J['bufferViews'][im['bufferView']];o=B+v.get('byteOffset',0);T=np.asarray(Image.open(io.BytesIO(b[o:o+v['byteLength']])).convert('RGB')).astype(float);Z=len(T);uv=acc(a['TEXCOORD_0'])%1;p=acc(a['POSITION']).astype(float);f=acc(q['indices']).reshape(-1,3).astype(int);return p,f,T[(uv[:,1]*Z).astype(int).clip(0,Z-1),(uv[:,0]*Z).astype(int).clip(0,Z-1)]
+# --- the map's own clothes and bones
+def obj(f,key):
+    t=open(V+f).read();return json.JSONDecoder().raw_decode(t[t.index('{',t.index(key)):])[0]
+RIG=obj('rig-5.js','window.RIG=');NAMES=RIG['names'];ID={k:i for i,k in enumerate(NAMES)};M={}
+for f in('wear-12.js','cream-1.js','base-2.js','rig-5.js'):
+    t=open(V+f).read()
+    for x in re.finditer(r'window\.MODELS,\s*\{',t):M.update(json.JSONDecoder().raw_decode(t[x.end()-1:])[0])
+dec=lambda k,q,ty,w:np.frombuffer(base64.b64decode(M[k][q]),ty).reshape(-1,w);P=lambda k:dec(k,'p','<f4',3).astype(float)
+def W(k):
+    a=np.frombuffer(base64.b64decode(M[k].get('w') or RIG['w'][k]),'u1').reshape(-1,8);w=np.zeros((len(a),len(NAMES)))
+    for j in range(4):np.add.at(w,(np.arange(len(a)),a[:,j]),a[:,4+j]/255)
+    return w
+def bones(k,p,sel=slice(None),K=6):
+    q,w=P(k)[sel],W(k)[sel];d,i=cKDTree(q).query(p,K);x=1/(d+.004);x/=x.sum(1)[:,None];return (w[i]*x[...,None]).sum(1)
+def pack(w):
+    j=np.argsort(-w,1)[:,:4];x=np.take_along_axis(w,j,1);x/=x.sum(1,keepdims=True);x=np.floor(x*255+.5);x[:,0]+=255-x.sum(1);return np.c_[np.where(x>0,j,0),x].astype('u1')
+# --- fewer faces, only what can be seen from outside, one picture
+def light(p,f,c,faces,drop=None,open_=.03):
+    u,ix=np.unique(p.round(5),axis=0,return_inverse=True);g=ix.ravel()[f];g=g[(g[:,0]!=g[:,1])&(g[:,1]!=g[:,2])&(g[:,0]!=g[:,2])]
+    v,g=fs.simplify(u.astype('f4'),g.astype('i4'),target_count=faces*2,agg=3);m=trimesh.Trimesh(v,g,process=True);m.update_faces(m.nondegenerate_faces());rng=np.random.default_rng(1);n_=64;ry=rng.normal(size=(n_,3));ry/=L(ry)[:,None];ce=m.triangles_center+m.face_normals*.003;D=np.tile(ry,(len(ce),1));N=np.repeat(m.face_normals,n_,0);D*=np.sign((D*N).sum(1))[:,None];hit=RayMeshIntersector(m).intersects_any(np.repeat(ce,n_,0),D).reshape(-1,n_)
+    keep=(~hit).mean(1)>open_
+    if drop is not None:keep&=~drop(m)
+    m.update_faces(keep);lab=trimesh.graph.connected_component_labels(m.face_adjacency,node_count=len(m.faces));big=np.bincount(lab);m.update_faces(big[lab]>40);m.remove_unreferenced_vertices();v,g=fs.simplify(np.array(m.vertices,'f4'),np.array(m.faces,'i4'),target_count=faces,agg=3);m=trimesh.Trimesh(v,g,process=True);m.update_faces(m.nondegenerate_faces());m.remove_unreferenced_vertices();return m
+def picture(m,p,f,c,paint,Z,name,occl): # name: the whole path
+    v,g=np.array(m.vertices),np.array(m.faces);vn=np.array(m.vertex_normals);at=xatlas.Atlas();at.add_mesh(v.astype('f4'),g.astype('u4'),vn.astype('f4'));co=xatlas.ChartOptions();co.max_iterations=2;co.max_cost=6.;po=xatlas.PackOptions();po.resolution=Z;po.padding=4;at.generate(co,po);vm,ix,uv=(np.array(x) for x in at[0]);ix=ix.astype(int);vm=vm.astype(int);uv=uv.astype(float)
+    H=np.full((Z,Z),-1);BA=np.zeros((Z,Z,3));px=uv*Z
+    for k,t in enumerate(ix):
+        q=px[t];lo=np.floor(q.min(0)).astype(int);hi=np.ceil(q.max(0)).astype(int)+1;xs,ys=np.meshgrid(np.arange(max(lo[0],0),min(hi[0],Z)),np.arange(max(lo[1],0),min(hi[1],Z)));r=np.stack([xs+.5,ys+.5],-1)-q[0];e1,e2=q[1]-q[0],q[2]-q[0];dt=e1[0]*e2[1]-e1[1]*e2[0]
+        if abs(dt)<1e-9:continue
+        b1=(r[...,0]*e2[1]-r[...,1]*e2[0])/dt;b2=(e1[0]*r[...,1]-e1[1]*r[...,0])/dt;ok=(b1>=-.02)&(b2>=-.02)&(b1+b2<=1.02);H[ys[ok],xs[ok]]=k;BA[ys[ok],xs[ok]]=np.stack([1-b1-b2,b1,b2],-1)[ok]
+    yy,xx=np.where(H>=0);t=vm[ix[H[yy,xx]]];w=BA[yy,xx];q=(v[t]*w[...,None]).sum(1);dn=(vn[t]*w[...,None]).sum(1);dn/=L(dn)[:,None]+1e-9
+    N=np.zeros_like(p);cr=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]])
+    for k in range(3):
+        for a in range(3):N[:,a]+=np.bincount(f[:,k],cr[:,a],len(p))
+    N/=L(N)[:,None]+1e-12;d,i=cKDTree(p).query(q,8,workers=-1);w8=np.where((N[i]*dn[:,None]).sum(-1)>.2,1.,1e-4)/(d+.0015);w8/=w8.sum(1)[:,None];col=(c[i]*w8[...,None]).sum(1);nn=(N[i]*w8[...,None]).sum(1);nn/=L(nn)[:,None]+1e-9
+    rng=np.random.default_rng(2);n_=64;ry=rng.normal(size=(n_,3));ry/=L(ry)[:,None];D=np.tile(ry,(len(v),1));cs=(D*np.repeat(vn,n_,0)).sum(1);D=np.where(cs[:,None]<0,-D,D);o_=np.repeat(v+vn*.008,n_,0);loc,ri,_=RayMeshIntersector(m).intersects_location(o_,D,multiple_hits=False);di=np.full(len(o_),9.);di[ri]=L(loc-o_[ri]);ao=(np.clip(di/.22,0,1)*abs(cs)).reshape(-1,n_).sum(1)/abs(cs).reshape(-1,n_).sum(1);AO=(ao[t]*w).sum(1)
+    kl=A([-.35,.75,.55]);kl/=L(kl);sh=np.maximum((1-occl+occl*AO**.8)*(1+.35*((nn-dn)@kl))*(.97+.05*(dn@kl)),.55);I=np.zeros((Z,Z,3));I[yy,xx]=np.clip(paint(col,q)/255*sh[:,None]**A([.8,1.,1.]),0,1);ma=np.zeros((Z,Z),bool);ma[yy,xx]=True;j=distance_transform_edt(~ma,return_distances=False,return_indices=True);Image.fromarray((I[j[0],j[1]]*255).round().astype('u1')).save(name,quality=86,method=6);print(name,len(v),'points',len(g),'faces',os.path.getsize(name)//1024,'KB');return v,vm,ix,uv
+def normals(p,f):
+    i=np.unique(p.round(6),axis=0,return_inverse=True)[1].ravel();n=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]);a=np.zeros((i.max()+1,3))
+    for j in range(3):np.add.at(a,i[f[:,j]],n)
+    a=a[i];return a/(L(a)[:,None]+1e-12)
+blob=b'';head={}
+def add(q):
+    global blob
+    blob+=b'\0'*(-len(blob)%4);s=[len(blob),len(q)];blob+=q;return s
+def put(k,p,n,uv,f,w,c=None,plain=None):
+    assert len(p)<65536;lo=p.min(0);sz=np.ptp(p,0);head[k]={'b':[round(float(x),6) for x in(*lo,*sz)],'p':add(((p-lo)/sz*65535).round().astype('<u2').tobytes()),'n':add(n.astype('i1').tobytes()),'u':add((uv.clip(0,1)*65535).round().astype('<u2').tobytes()),'i':add(f.astype('<u2').tobytes()),'w':add(w.tobytes())}
+    if plain:head[k]['c']=add(c.tobytes());head[k]['plain']=int(plain)
+    print(k,len(p),len(f),lo.round(3),p.max(0).round(3))
+n4=lambda n:np.c_[(n*127).round(),np.zeros(len(n))]
+def thing(k,q,vm,ix,uv,bone,**x): # all of it follows one bone
+    put(k,q[vm],n4(normals(q[vm],ix)),uv,ix,pack(np.eye(len(NAMES))[np.full(len(vm),ID[bone])]));head[k].update(x)
+def save(name):
+    h=json.dumps(head,separators=(',',':')).encode();h+=b' '*(-len(h)%4);open(name,'wb').write(struct.pack('<I',len(h))+h+blob);print(name,(len(h)+len(blob))//1024,'KB')
