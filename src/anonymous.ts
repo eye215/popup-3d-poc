@@ -21,7 +21,7 @@ function message(error: any) {
   return '인증을 확인하지 못했습니다. 네트워크를 확인하고 다시 시도하세요.';
 }
 
-// Only the status below leaves this module. Never put the session on village,
+// The SDK stays within the bundled services. Never put the session on village,
 // in an event payload, or in an error message.
 export function startAuth(render: (status: Status) => void) {
   const status: Status = {
@@ -40,7 +40,7 @@ export function startAuth(render: (status: Status) => void) {
           const timer = setTimeout(() => controller.abort(), 12000);
           try {
             const response = await fetch(input, { ...init, signal: controller.signal });
-            status.response = 'HTTP ' + response.status;
+            if (response.url.includes('/auth/v1/')) status.response = 'HTTP ' + response.status;
             return response;
           } finally {
             clearTimeout(timer);
@@ -110,5 +110,14 @@ export function startAuth(render: (status: Status) => void) {
   }
   window.addEventListener('online', () => { if (status.error) void retry(); });
   void retry();
-  return retry;
+  async function authenticated() {
+    if (pending) await pending;
+    else if (status.error || status.id === '—') await retry();
+    if (!client || status.error || status.id === '—') throw Error('wish_auth');
+    const { data, error } = await client.auth.getSession();
+    if (error || !data.session || data.session.user.id !== status.id || !data.session.user.is_anonymous)
+      throw Error('wish_auth');
+    return client;
+  }
+  return { retry, authenticated };
 }

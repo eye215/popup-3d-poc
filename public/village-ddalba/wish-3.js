@@ -1,8 +1,6 @@
-/* The wish fountain: two buttons beside the cream fountain. One writes a wish on a coloured note and throws a coin, the other opens the notes
-   of everybody who is here, each with three ways to cheer. Nothing is stored: a wish is up while its writer has the map open.
-   Wishes travel in a room of their own, joined only near the fountain. For the real event give `room` something that stores them. */
-window.setupWish=({S,DR,SM,act,still,model,put,upload,parts,arms,room,say})=>{
-const {PI,sin,cos,min,max,hypot,abs}=Math,TAU=PI*2,LONG=20,COLORS=['#ffe89a','#ffc9d6','#c9ecd6','#cfe0fb','#e0d3f7','#ffd5b5'],CHEERS=['꼭 이뤄질 거예요','힘내세요','나도 응원해요'],REPORT=9,HIDE=3,KEEP=32,IDEAS=['좋은 일만 가득','촉촉한 하루 보내기','푹 자게 해 주세요','보고 싶은 사람 만나기'];
+/* The coin is local. Only the landing callback may submit a wish to the authenticated service. */
+window.setupWish=({S,DR,SM,act,still,model,put,upload,parts,arms})=>{
+const {PI,sin,cos,min,max,hypot,abs}=Math,TAU=PI*2,LONG=20,COLORS=['#ffe89a','#ffc9d6','#c9ecd6','#cfe0fb','#e0d3f7','#ffd5b5'],CHEERS=['꼭 이뤄질 거예요','힘내세요','나도 응원해요'],IDEAS=['좋은 일만 가득','촉촉한 하루 보내기','푹 자게 해 주세요','보고 싶은 사람 만나기'];
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e},$=i=>document.getElementById(i),clamp=(v,a,b)=>min(b,max(a,v)),wrap=a=>((a+PI)%TAU+TAU)%TAU-PI;
 document.head.append(el('style',{textContent:`
 #wnear{position:fixed;left:14px;right:14px;top:84px;margin:auto;width:min(380px,calc(100vw - 28px));display:grid;grid-template-columns:1fr 1fr;gap:8px}#wnear button{min-height:52px;padding:7px 8px;border-radius:18px;font:650 15px/1.25 Pretendard,sans-serif;letter-spacing:-.02em;word-break:keep-all;background:#fffafcf2;color:#5a2438;box-shadow:0 2px 8px #a0406026}#wnear .main{background:#b93463;color:#fff}
@@ -25,25 +23,20 @@ body.wishing #wnear,body.wishing .bar,body.wishing .side,body.wishing #joy,body.
 #wsay{position:fixed;z-index:7;left:16px;right:16px;top:calc(74px + env(safe-area-inset-top));margin:auto;width:max-content;max-width:calc(100vw - 32px);padding:11px 18px;border-radius:18px;background:#fffaf8f7;color:#5a2438;box-shadow:0 4px 16px #7a305033;font:650 15px/1.35 Pretendard,sans-serif;text-align:center;word-break:keep-all;pointer-events:none}#wsay.low{top:auto;bottom:calc(92px + env(safe-area-inset-bottom))}
 @media(max-height:480px){#wnear{top:14px;left:14px;right:auto;margin:0}#wnear button{min-height:44px}#wish .sheet{padding-top:14px}#wish .paper{height:104px}#wish textarea{height:64px;font-size:24px}#wish .hold{left:auto;right:28px;bottom:44px}#wish .tip{left:auto;right:16px;width:156px;bottom:12px;font-size:13px}#wish .yay{top:16px}#wsay{top:12px}}`}));
 
-/* ---- what may be written; the same check runs on what the others send ---- */
+/* Keep in sync with wish_private.clean in the database migration. */
 const words=t=>{const o=[];let run='';for(const w of t.split(' ')){if([...w].length===1){run+=w;continue}if(run){o.push(run);run=''}o.push(w)}if(run)o.push(run);return o.join(' ')};
-const check=t=>{if(typeof t!=='string'||t.length>80)return['','no'];t=t.normalize('NFC').replace(/\s+/g,' ').trim();if(!t)return['','empty'];if([...t].length>LONG||new TextEncoder().encode(t).length>84)return['','long'];
+const contact=t=>/https?|www|카톡|카카오톡|오픈채팅|인스타|텔레그램|아이디|공일공|[a-z]{3,}[0-9.]{2,}|[.](com|net|kr|co|io|me)([^a-z0-9_]|$)|[a-z0-9-]+[.][a-z]{2,}([^a-z]|$)|(^|[^a-z])id[:.a-z0-9]|(^|[^0-9])01[016789][- .]?[0-9]{3,}/.test(t.toLowerCase().replace(/[ \u200d\ufe0f]/g,''));
+const check=t=>{if(typeof t!=='string'||t.length>80)return['','no'];t=t.normalize('NFC').replace(/\s+/g,' ').trim();if(!t.replace(/[ \u200d\ufe0f]/g,''))return['','empty'];if([...t].length>LONG||new TextEncoder().encode(t).length>84)return['','long'];
   if(!/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 .,!?~()\-:;^%+♥♡\p{Extended_Pictographic}\u200d\ufe0f]+$/u.test(t))return['','sign'];const low=t.toLowerCase();
-  if(t.replace(/\D/g,'').length>6||/https?|www|\.(com|net|kr|co|io|me)\b|카톡|오픈채팅|인스타|텔레그램|아이디|공일공|[a-z]{3,}[0-9.]{2,}/.test(low))return['','contact'];
+  if(t.replace(/\D/g,'').length>6||contact(t)||/[.](com|net|kr|co|io|me)\b|[a-z]{3,}[0-9.]{2,}/.test(low))return['','contact'];
   if(DR.rude(words(low.replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-z ]/g,''))))return['','rude'];return[t,'']};
-const WHY={long:'20자까지 쓸 수 있어요.',sign:'쓸 수 없는 기호가 있어요.',contact:'전화번호, 링크, 아이디는 쓸 수 없어요.',rude:'이 말은 쓸 수 없어요. 다른 말로 바꿔 주세요.'},NOTE='지금은 나만 볼 수 있고 저장되지 않아요.';
+const WHY={empty:'소원을 적어 주세요.',long:'20자까지 쓸 수 있어요.',sign:'쓸 수 없는 기호가 있어요.',contact:'전화번호, 링크, 아이디는 쓸 수 없어요.',rude:'이 말은 쓸 수 없어요. 다른 말로 바꿔 주세요.'},NOTE='닉네임과 소원이 공개돼요. 연락처는 적지 마세요.';
 
-/* ---- everybody's wishes. Each visitor sends their own wish and the list of whom they cheered; counts are added up here ---- */
-const hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join(''),me={i:hex(3),n:'',w:'',c:0,t:0,v:new Map},others=new Map,first=()=>Date.now()/1000|0;let net=null,joined=false;
-const read=d=>{if(!d||typeof d!=='object'||!/^[0-9a-f]{6}$/.test(d.i)||d.i===me.i)return null;const v=new Map;if(typeof d.v==='string'&&/^([0-9a-f]{6}[1239])*$/.test(d.v))for(let i=0;i<d.v.length&&v.size<KEEP;i+=7)v.set(d.v.slice(i,i+6),+d.v[i+6]);
-  return{i:d.i,n:DR.nameOk(d.n)||'이름 없는 방문자',w:d.w?check(d.w)[0]:'',c:Number.isInteger(d.c)&&COLORS[d.c]?d.c:0,t:Number.isFinite(d.t)?min(d.t,first()):0,v}};
-const send=()=>{me.n=DR.nick();net?.presence({i:me.i,n:me.n,...(me.w?{w:me.w,c:me.c,t:me.t}:{}),v:[...me.v].map(([i,k])=>i+k).join('')})?.catch?.(()=>{})};
-const join=()=>{if(joined)return;joined=true;net=room?.()||null;net?.onPeers(c=>{const was=new Map([...others.values()].map(o=>[o.i,o.v.get(me.i)]));others.clear();for(const q of c.peers){const o=read(q.presence);if(o&&!others.has(o.i))others.set(o.i,o)}
-  if(me.w)for(const o of others.values()){const k=o.v.get(me.i);if(k&&k<REPORT&&was.get(o.i)!==k)tell(`${o.n} 님의 응원: ${CHEERS[k-1]}`)}if(!feed.hidden)fill()})};
-const tally=i=>{const n=[0,0,0,0];for(const o of[me,...others.values()]){const k=o.v.get(i);if(k)n[k===REPORT?3:k-1]++}return n};
-const samples=/[?&]wish=demo\b/.test(location.search)?[['폭신한 마블','할머니 건강하세요',1,[17,5,9]],['졸린 바나나','올해는 꼭 합격!',2,[7,11,4]],['달콤한 구름','보고 싶은 사람 만나기',3,[4,0,6]],['통통 딸기','하는 일 다 잘되기',4,[1,2,0]],['말랑한 우유','우리 강아지 오래오래 살기',5,[8,2,12]]].map(([n,w,c,a],k)=>({i:'00000'+k,n:n+' · 예시',w,c,t:0,v:new Map,a})):[]; // ?wish=demo shows what a full board looks like
-const list=()=>{const q=[...others.values(),...samples].filter(o=>o.w&&me.v.get(o.i)!==REPORT&&tally(o.i)[3]<HIDE),now=first();return q.map(o=>[now-o.t+40*tally(o.i).reduce((a,b)=>a+b),o]).sort((a,b)=>a[0]-b[0]).map(a=>a[1])}; // new ones and those with few cheers first
-const cheer=(i,k)=>{if(me.v.get(i)===k)me.v.delete(i);else{me.v.delete(i);me.v.set(i,k);if(me.v.size>KEEP)me.v.delete(me.v.keys().next().value)}send();fill()};
+let api,board=null,view=0,loading=false,writing=false,draft=null,feedFailed=false;
+const service=()=>{
+  if(!api)throw Error('소원 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+  return api;
+};
 
 /* ---- panels ---- */
 const X='<svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15"/></svg>';
@@ -52,33 +45,158 @@ const shut=el('button',{className:'x',innerHTML:X});shut.setAttribute('aria-labe
 const text=el('textarea',{maxLength:40,placeholder:'소원을 적어 주세요',enterKeyHint:'done'}),count=el('i'),paper=el('div',{className:'paper'},text,count),colors=el('div',{className:'colors'}),ideas=el('div',{className:'ideas'}),why=el('p',{className:'why',textContent:NOTE}),toThrow=el('button',{className:'big',textContent:'동전 던지러 가기'}),write=el('div',{className:'sheet',hidden:true},el('h2',{textContent:'어떤 소원을 빌까요?'}),paper,colors,ideas,toThrow,why);
 text.setAttribute('aria-label','소원 20자');why.setAttribute('aria-live','polite');write.setAttribute('role','dialog');write.setAttribute('aria-label','소원 쓰기');
 COLORS.forEach((c,i)=>{const b=el('button',{innerHTML:`<u style="background:${c}"></u>`,onclick:()=>paint(i)});b.setAttribute('aria-label','메모지 색 '+['노랑','분홍','연두','하늘','보라','살구'][i]);colors.append(b)});for(const t of IDEAS)ideas.append(el('button',{textContent:t,onclick:()=>{text.value=t;typed()}}));
-const paint=i=>{me.next=i;paper.style.background=COLORS[i];[...colors.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i))};
-const typed=()=>{const a=[...text.value.replace(/\n/g,' ')];if(!composing&&(a.length>LONG||text.value.includes('\n')))text.value=a.slice(0,LONG).join('');const[t,no]=check(text.value);count.textContent=min(LONG,a.length)+'/'+LONG;toThrow.disabled=!t;why.classList.toggle('no',!!WHY[no]);why.textContent=WHY[no]||NOTE;return t};let composing=false;
+let selected=0;
+const paint=i=>{selected=i;paper.style.background=COLORS[i];[...colors.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i))};
+const typed=()=>{const a=[...text.value.replace(/\n/g,' ')];if(!composing&&(a.length>LONG||text.value.includes('\n')))text.value=a.slice(0,LONG).join('');const[t,no]=check(text.value);count.textContent=min(LONG,a.length)+'/'+LONG;toThrow.disabled=!t||loading||writing||!board;why.classList.toggle('no',!!text.value&&!!WHY[no]);why.textContent=text.value&&WHY[no]||(board?.mine?'등록하면 이전 소원이 새 소원으로 바뀌어요.':NOTE);return t};let composing=false;
 text.oninput=typed;text.addEventListener('compositionstart',()=>composing=true);text.addEventListener('compositionend',()=>{composing=false;typed()});for(const k of['keydown','keyup'])text.addEventListener(k,e=>{if(e.key==='Escape')return;e.stopPropagation();if(k==='keydown'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();text.blur()}});
 /* a phone keyboard covers the bottom of the page: the sheet moves on top of it */
 const lift=()=>{const v=window.visualViewport;if(!v)return;const gap=write.hidden?0:max(0,innerHeight-v.height*v.scale-v.offsetTop),up=document.activeElement===text&&(gap>120||v.height<430);write.style.bottom=gap>60?gap+'px':'';write.classList.toggle('kb',up);write.style.maxHeight=gap>60?v.height+'px':''};for(const k of['resize','scroll'])window.visualViewport?.addEventListener(k,lift);text.addEventListener('blur',()=>setTimeout(lift,60));text.addEventListener('focus',()=>setTimeout(lift,60));
 const R=57,LEN=TAU*R,arc=(a,b,c,w)=>`<circle cx="66" cy="66" r="${R}" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="${(b-a)*LEN} ${LEN}" transform="rotate(${a*360-90} 66 66)"/>`,GOOD=[.7,.86];
 const hold=el('button',{className:'hold',innerHTML:`<svg viewBox="0 0 132 132" aria-hidden="true">${arc(0,1,'#fffaf8e6',9)}${arc(...GOOD,'#f3a5bf',9)}<circle class="pw" cx="66" cy="66" r="${R}" fill="none" stroke="#ffc02e" stroke-width="9" stroke-dasharray="0 999" transform="rotate(-90 66 66)"/></svg><span>꾹<br>누르기</span>`}),pw=hold.querySelector('.pw'),tip=el('p',{className:'tip'}),yay=el('p',{className:'yay',hidden:true}),aim=el('div',{hidden:true},hold,tip,yay);yay.setAttribute('role','status');
 const toFeed=el('button',{className:'big',textContent:'소원 보기'}),toMap=el('button',{className:'big plain',textContent:'맵으로 돌아가기'}),done=el('div',{className:'sheet',hidden:true},el('h2'),el('p',{className:'why'}),toFeed,toMap);
-const notes=el('div',{className:'notes'}),none=el('p',{className:'none',textContent:'소원 공유는 준비 중이에요.'}),again=el('button',{className:'big',textContent:'나도 소원 빌기'}),feed=el('div',{hidden:true},el('div',{className:'feed',tabIndex:-1},el('div',{className:'in'},el('h2',{textContent:'소원 모아보기'}),el('p',{textContent:'이 화면에서만 보여요. 새로고침하면 사라져요.'}),notes,none)),el('div',{className:'foot'},again));feed.setAttribute('role','dialog');feed.setAttribute('aria-label','소원 모아보기');
+const notes=el('div',{className:'notes'}),none=el('p',{className:'none',textContent:'첫 소원을 남겨 보세요.'}),again=el('button',{className:'big',textContent:'나도 소원 빌기'}),feed=el('div',{hidden:true},el('div',{className:'feed',tabIndex:-1},el('div',{className:'in'},el('h2',{textContent:'소원 모아보기'}),el('p',{textContent:'내 소원이 맨 위에 보여요. 응원과 신고는 준비 중이에요.'}),notes,none)),el('div',{className:'foot'},again));feed.setAttribute('role','dialog');feed.setAttribute('aria-label','소원 모아보기');
 box.append(write,aim,done,feed,shut);document.body.append(near,box,toast);
-const cards=new Map;let order=[];
-const card=(o,mine)=>{let c=cards.get(o.i);if(!c){const name=el('span'),side=el('button'),wish=el('p'),row=el('div',{className:'cheer'}),bs=CHEERS.map((t,k)=>{const b=el(mine?'span':'button',{},t,el('b'));if(!mine)b.onclick=()=>cheer(o.i,k+1);row.append(b);return b});side.textContent=mine?'지우기':'숨기기';side.onclick=()=>{if(mine){me.w='';send();fill()}else if(side.dataset.sure){cheer(o.i,REPORT);tell('이 화면에서 숨겼어요.')}else{side.dataset.sure=1;side.textContent='한 번 더 누르면 숨기기';setTimeout(()=>{delete side.dataset.sure;side.textContent='숨기기'},3000)}};
-    c={box:el('div',{className:'note'},el('div',{className:'top_'},name,side),wish,row),name,wish,bs};cards.set(o.i,c)}
-  c.box.style.background=COLORS[o.c];c.name.textContent=o.n+(mine?' · 내 소원':'');c.wish.textContent=o.w;const n=tally(o.i);c.bs.forEach((b,k)=>{b.lastChild.textContent=n[k]+(o.a?.[k]||0)||'';if(!mine)b.setAttribute('aria-pressed',me.v.get(o.i)===k+1)});return c.box};
-const fill=()=>{const l=list(),ids=new Set(l.map(o=>o.i)),by=new Map(l.map(o=>[o.i,o]));order=order.filter(i=>ids.has(i));const fresh=l.filter(o=>!order.includes(o.i)).map(o=>o.i);order=[...fresh,...order];const want=[...(me.w?[card({...me,n:DR.nick()},true)]:[]),...order.map(i=>card(by.get(i)))]; // cards never swap places under a finger
-  for(const e of[...notes.children])if(!want.includes(e))e.remove();want.forEach((e,k)=>{if(notes.children[k]!==e)notes.insertBefore(e,notes.children[k]||null)});for(const i of cards.keys())if(i!==me.i&&!ids.has(i))cards.delete(i);none.hidden=l.length>0;again.textContent=me.w?'소원 바꾸기':'나도 소원 빌기'};
+const retry=el('button',{className:'big plain',textContent:'다시 불러오기',hidden:true});
+const more=el('button',{className:'big plain',textContent:'더 보기',hidden:true});
+write.append(retry);notes.after(more);none.setAttribute('role','status');
+const card=(o,mine)=>{
+  const name=el('span',{textContent:mine?(o.hidden?'내 소원':o.nickname+' · 내 소원'):o.nickname});
+  const side=el('button',{textContent:mine?'지우기':'신고',disabled:!mine||writing||loading});
+  if(mine)side.onclick=()=>erase(o.id);
+  else side.title='신고 기능은 준비 중이에요.';
+  const row=el('div',{className:'cheer'});
+  for(const label of CHEERS)row.append(el('button',{disabled:true,title:'응원 기능은 준비 중이에요.'},label,el('b')));
+  const note=el('div',{className:'note'},el('div',{className:'top_'},name,side),
+    el('p',{textContent:o.hidden?'공개되지 않은 소원이에요.':o.body}),row);
+  note.style.background=COLORS[o.color??0];
+  return note;
+};
+function fill(){
+  feedFailed=false;
+  notes.replaceChildren(...(board.mine?[card(board.mine,true)]:[]),...board.items.map(o=>card(o,false)));
+  none.hidden=notes.childElementCount>0;
+  none.textContent='첫 소원을 남겨 보세요.';
+  more.hidden=!board.more;
+  more.disabled=again.disabled=loading||writing;
+  again.textContent=board.mine?'소원 바꾸기':'나도 소원 빌기';
+}
 let sayT=0;const tell=t=>{toast.textContent=t;toast.classList.toggle('low',!feed.hidden);toast.hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>toast.hidden=true,2800)};
-let mode='';const show=m=>{mode=m;for(const[k,e]of[['write',write],['aim',aim],['done',done],['feed',feed]])e.hidden=k!==m;box.hidden=!m;shut.hidden=m==='done';document.body.classList.toggle('wishing',!!m);if(m!=='aim'){S.aim=null;power=0;down=false}};
-const openWrite=()=>{join();text.value=me.w;paint(me.w?me.c:(me.next??(Math.random()*COLORS.length|0)));show('write');typed()},openFeed=()=>{join();order=[];show('feed');fill();feed.firstChild.scrollTop=0;feed.firstChild.focus({preventScroll:true})};
-near.children[0].onclick=openWrite;near.children[1].onclick=openFeed;again.onclick=openWrite;toFeed.onclick=openFeed;toMap.onclick=()=>show('');shut.onclick=()=>{if(mode==='aim'&&fly)return;show('')};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&mode&&!(mode==='aim'&&fly))show('')});
-toThrow.onclick=()=>{const t=typed();if(!t)return;text.blur();me.draft=[t,me.next];fly=0;after=0;yay.hidden=true;hold.hidden=false;tip.textContent='꾹 눌렀다가 떼면 날아가요';level();show('aim')};
+let mode='';const show=m=>{view++;mode=m;for(const[k,e]of[['write',write],['aim',aim],['done',done],['feed',feed]])e.hidden=k!==m;box.hidden=!m;shut.hidden=m==='done';document.body.classList.toggle('wishing',!!m);if(m!=='aim'){S.aim=null;power=0;down=false}};
+async function loadBoard(append=false){
+  const current=view;
+  loading=true;
+  retry.hidden=true;
+  if(mode==='write'){
+    toThrow.disabled=true;
+    why.textContent='내 소원을 확인하고 있어요.';
+  }else{
+    if(!append){notes.replaceChildren();more.hidden=true}
+    none.hidden=false;
+    none.textContent='소원을 불러오고 있어요.';
+    more.disabled=again.disabled=true;
+  }
+  try{
+    const result=await service().refresh(append);
+    if(current!==view)return;
+    board=result;
+    loading=false;
+    if(mode==='feed')fill();
+    else{
+      if(!draft&&!text.value&&board.mine&&!board.mine.hidden){
+        text.value=board.mine.body;
+        paint(board.mine.color);
+      }
+      typed();
+    }
+  }catch(e){
+    if(current!==view)return;
+    loading=false;
+    if(!append)board=null;
+    if(mode==='write'){
+      why.textContent=e.message;
+      retry.hidden=false;
+      toThrow.disabled=true;
+    }else{
+      feedFailed=true;none.textContent=e.message;
+      again.disabled=false;
+      again.textContent='다시 불러오기';
+      more.disabled=false;
+    }
+  }
+}
+function openWrite(){
+  if(writing)return;
+  board=null;
+  text.value=draft?.body??'';
+  paint(draft?.color??(Math.random()*COLORS.length|0));
+  show('write');typed();void loadBoard();
+}
+function openFeed(fresh=false){
+  if(writing)return;
+  show('feed');feed.firstChild.scrollTop=0;feed.firstChild.focus({preventScroll:true});
+  if(fresh&&board)fill();else void loadBoard();
+}
+async function erase(id){
+  if(writing||loading)return;
+  writing=true;fill();shut.hidden=true;again.textContent='지우고 있어요.';
+  try{
+    board=await service().remove(id);
+    draft=null;
+    tell('소원을 지웠어요.');
+  }catch(e){tell(e.message);board=null}
+  finally{
+    writing=false;shut.hidden=false;
+    if(board)fill();else void loadBoard();
+  }
+}
+near.children[0].onclick=openWrite;near.children[1].onclick=()=>openFeed();
+again.onclick=()=>feedFailed?loadBoard():openWrite();
+retry.onclick=()=>loadBoard();more.onclick=()=>loadBoard(true);
+toFeed.onclick=()=>openFeed(true);toMap.onclick=()=>show('');
+shut.onclick=()=>{if(!writing&&!fly)show('')};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&mode&&!writing&&!fly)show('')});
+toThrow.onclick=()=>{
+  const body=typed(),nickname=DR.nameOk(DR.nick());
+  if(!body||loading||writing||!board||mode!=='write')return;
+  if(!nickname||contact(nickname)){why.textContent='꾸미기에서 닉네임을 바꿔 주세요.';return}
+  text.blur();draft={body,nickname,color:selected};
+  fly=0;after=0;outcome=null;yay.hidden=true;hold.hidden=false;
+  tip.textContent='꾹 눌렀다가 떼면 날아가요';level();show('aim')
+};
+
+let outcome=null;
+async function landed(top){
+  yay.textContent=top?'크림 그릇에 쏙!':'퐁당!';
+  yay.hidden=false;
+  tip.textContent='소원을 저장하고 있어요.';
+  act(S,2,2.4);after=2.2;
+  writing=true;
+  const previous=board.mine?.id??null;
+  try{
+    board=await service().save(previous,draft);
+    outcome={title:previous?'소원을 바꿨어요!':'소원이 올라갔어요!'};
+    draft=null;
+  }catch(e){outcome={error:e.message}}
+  finally{writing=false}
+}
+function finish(){
+  fly=0;
+  if(outcome.error){
+    show('write');
+    text.value=draft.body;paint(draft.color);typed();
+    why.textContent=outcome.error;
+    retry.hidden=false;toThrow.disabled=true;board=null;
+    return;
+  }
+  done.children[0].textContent=outcome.title;
+  done.children[1].textContent=board?'소원 보기에서 내 소원을 확인할 수 있어요.':'소원 목록을 다시 불러와 주세요.';
+  show('done');
+}
 
 /* ---- the throw ---- */
 let holding=0,power=0,down=false,held=0,fly=0,after=0,sent=0,lastP=0;
 const level=()=>pw.setAttribute('stroke-dasharray',`${power*LEN} 999`);
-const press=()=>{if(mode!=='aim'||fly||down)return;down=true;held=0;hold.classList.add('go');tip.textContent='손을 떼면 던져요'},let_=()=>{if(!down)return;down=false;hold.classList.remove('go');lastP=max(.06,power);sent++;fly=1;hold.hidden=true;tip.textContent='';shut.hidden=true;toss(S,lastP,sent,top=>{[me.w,me.c]=me.draft;me.t=first();send();yay.textContent=top?'크림 그릇에 쏙!':'퐁당!';yay.hidden=false;act(S,2,2.4);after=2.2})};
+const press=()=>{if(mode!=='aim'||fly||down)return;down=true;held=0;hold.classList.add('go');tip.textContent='손을 떼면 던져요'},let_=()=>{if(!down)return;down=false;hold.classList.remove('go');lastP=max(.06,power);sent++;fly=1;hold.hidden=true;tip.textContent='';shut.hidden=true;toss(S,lastP,sent,landed)};
 hold.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();hold.setPointerCapture?.(e.pointerId);press()});for(const k of['pointerup','pointercancel','lostpointercapture'])hold.addEventListener(k,let_);hold.addEventListener('contextmenu',e=>e.preventDefault());hold.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!e.repeat)press()}});hold.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();let_()}});addEventListener('blur',let_);
 /* where a coin lands: too little power, near the front of the lower pool; just right, the upper bowl; too much, past the side. Always in the cream */
 const goal=(o,p,n)=>{const a=Math.atan2(o.x,o.z),s=n%2?1:-1;if(p>=GOOD[0]&&p<=GOOD[1])return{x:sin(a)*2.65,y:4.86,z:cos(a)*2.65,top:true};const r=p<GOOD[0]?5.05-p*1.2:4.5,b=a+(p<GOOD[0]?.12:.5+(p-GOOD[1])*2)*s;return{x:sin(b)*r,y:1.42,z:cos(b)*r,top:false}};
@@ -95,11 +213,12 @@ const toss=(o,p,n,cb)=>{if(live.length>=CAP)live.shift();live.push({o,t:-SWING,g
 /* the arm: up while the power builds, then forward. w: how much of it shows. palm: where the coin is held. From behind the hair hides the arm, so the body turns sideways first */
 const arm=(o,k,w)=>{o.aim=arms({up:k<0?[.7,.8,.35]:[.55,.75-.35*k,.4+.6*k],fore:k<0?[.35,1,.35]:[.2,.9-.5*k,.3+.7*k],w})},palm=o=>[o.x+cos(o.face)*.42+sin(o.face)*.34,1.42,o.z-sin(o.face)*.42+cos(o.face)*.34];let turned=0;
 const step=dt=>{
-  const r=hypot(S.x,S.z),free=!mode&&!DR.on&&!SM.on&&!SM.doing()&&S.view==='walk'&&!S.land&&!window.openingOn;if(r<14&&free)join();
+  const r=hypot(S.x,S.z),free=!mode&&!DR.on&&!SM.on&&!SM.doing()&&S.view==='walk'&&!S.land&&!window.openingOn;
   const on=free&&r<11&&$('near')?.hidden!==false&&$('snap')?.hidden!==false&&$('parcel')?.open!==true&&$('thanks')?.hidden!==false;if(near.hidden===on)near.hidden=!on;if(on){const q=$('quest'),b=q&&!q.hidden&&q.getBoundingClientRect(),y=b&&b.height&&innerHeight>480?b.bottom+8+'px':'';if(near.style.top!==y)near.style.top=y}
   if(mode==='aim'){const a=Math.atan2(-S.x,-S.z);turned+=((down?1.25:0)-turned)*min(1,dt*(down?7:16));if(!S.g){S.face+=wrap(a+turned-S.face)*min(1,dt*14);S.yaw=wrap(S.yaw+wrap(a-S.yaw)*min(1,dt*5));S.pitch+=(.13-S.pitch)*min(1,dt*4)}
     if(down){held+=dt;const q=held/1.25%2;power=q<1?q:2-q;level()}if(!fly)arm(S,-1,down?min(1,held*5):0);holding=down?min(1,held*5):0;
-    if(after>0){after-=dt;if(after<=0){done.children[0].textContent='동전을 던졌어요!';done.children[1].textContent='소원은 저장되거나 다른 사람에게 공유되지 않아요.';fly=0;show('done')}}}
+    if(after>0)after-=dt;
+    if(fly&&after<=0&&outcome)finish()}
   else holding=0;
   if(!live.length&&!pools.length&&!holding){if(busy){busy=false;for(const m of[coin,ring,drop]){m.k=0;upload(m)}}return}
   busy=true;for(const m of[coin,ring,drop])m.k=0;if(holding){const[x,y,z]=palm(S);put(coin,x,y+.3*holding,z,S.yaw+PI,.62*holding)}
@@ -109,4 +228,4 @@ const step=dt=>{
   for(let i=pools.length;i--;){const p=pools[i];p.t+=dt;if(p.t>1.5){pools.splice(i,1);continue}const big=p.top?1:1.35;for(let j=0;j<3;j++){const k=(p.t-j*.16)/1.05;if(k>0&&k<1){const s=(.15+k*.85)*big*(p.top?.55:1);put(ring,p.x,p.y+.03+j*.01,p.z,0,s,0,[1,1,1],1)}}
     const n=p.top?14:9;for(let j=0;j<n;j++){const a=j*2.4,v=(.5+j%3*.28)*(p.top?1.25:1),y=(3.4+j%4*.9)*p.t*(p.top?1.25:1)-5.5*p.t*p.t;if(y>0||p.t<.1)put(drop,p.x+sin(a)*v*p.t,p.y+max(0,y),p.z+cos(a)*v*p.t,0,(.085+j%3*.035)*min(1,(1.5-p.t)*2))}}
   for(const m of[coin,ring,drop])upload(m)};
-return{step,toss:(o,p,n)=>toss(o,p,n),coin:()=>[sent,Math.round(lastP*100)],get on(){return!!mode},me,others,check,list,tally,openWrite,openFeed,poke:send,goal,get mode(){return mode},get power(){return power},press,release:let_}};
+return{step,toss:(o,p,n)=>toss(o,p,n),coin:()=>[sent,Math.round(lastP*100)],get on(){return!!mode},connect:client=>{api=client},check,openWrite,openFeed,goal,get mode(){return mode},get power(){return power},press,release:let_}};
