@@ -47,11 +47,20 @@ def picture(m,p,f,c,paint,Z,name,occl): # name: the whole path
         for a in range(3):N[:,a]+=np.bincount(f[:,k],cr[:,a],len(p))
     N/=L(N)[:,None]+1e-12;d,i=cKDTree(p).query(q,8,workers=-1);w8=np.where((N[i]*dn[:,None]).sum(-1)>.2,1.,1e-4)/(d+.0015);w8/=w8.sum(1)[:,None];col=(c[i]*w8[...,None]).sum(1);nn=(N[i]*w8[...,None]).sum(1);nn/=L(nn)[:,None]+1e-9
     rng=np.random.default_rng(2);n_=64;ry=rng.normal(size=(n_,3));ry/=L(ry)[:,None];D=np.tile(ry,(len(v),1));cs=(D*np.repeat(vn,n_,0)).sum(1);D=np.where(cs[:,None]<0,-D,D);o_=np.repeat(v+vn*.008,n_,0);loc,ri,_=RayMeshIntersector(m).intersects_location(o_,D,multiple_hits=False);di=np.full(len(o_),9.);di[ri]=L(loc-o_[ri]);ao=(np.clip(di/.22,0,1)*abs(cs)).reshape(-1,n_).sum(1)/abs(cs).reshape(-1,n_).sum(1);AO=(ao[t]*w).sum(1)
-    kl=A([-.35,.75,.55]);kl/=L(kl);sh=np.maximum((1-occl+occl*AO**.8)*(1+.35*((nn-dn)@kl))*(.97+.05*(dn@kl)),.55);I=np.zeros((Z,Z,3));I[yy,xx]=np.clip(paint(col,q)/255*sh[:,None]**A([.8,1.,1.]),0,1);ma=np.zeros((Z,Z),bool);ma[yy,xx]=True;j=distance_transform_edt(~ma,return_distances=False,return_indices=True);Image.fromarray((I[j[0],j[1]]*255).round().astype('u1')).save(name,quality=86,method=6);print(name,len(v),'points',len(g),'faces',os.path.getsize(name)//1024,'KB');return v,vm,ix,uv
+    kl=A([-.35,.75,.55]);kl/=L(kl);sh=np.maximum((1-occl+occl*AO**.8)*(1+.35*((nn-dn)@kl))*(.97+.05*(dn@kl)),.55);r_=paint(col,q);I=np.ones((Z,Z,4));I[yy,xx,:3]=np.clip(r_[:,:3]/255*sh[:,None]**A([.8,1.,1.]),0,1);I[yy,xx,3]=r_[:,3] if r_.shape[1]>3 else 1;ma=np.zeros((Z,Z),bool);ma[yy,xx]=True;j=distance_transform_edt(~ma,return_distances=False,return_indices=True);Image.fromarray((I[j[0],j[1]]*255).round().astype('u1')).save(name,quality=86,method=6,exact=True);print(name,len(v),'points',len(g),'faces',os.path.getsize(name)//1024,'KB');return v,vm,ix,uv
 def normals(p,f):
     i=np.unique(p.round(6),axis=0,return_inverse=True)[1].ravel();n=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]);a=np.zeros((i.max()+1,3))
     for j in range(3):np.add.at(a,i[f[:,j]],n)
     a=a[i];return a/(L(a)[:,None]+1e-12)
+# what the picture is made of goes into its alpha: cloth 1, satin .9, patent leather .78, metal .68, glass .56 (patch_lux.py reads it)
+CLOTH,SATIN,PATENT,METAL,GLASS=1.,.9,.78,.68,.56
+def grain(q,f,a,seed=1): # wool: soft uneven threads, 1 +- a
+    from scipy.ndimage import map_coordinates
+    g=np.random.default_rng(seed).normal(size=(64,64,64));o=sum(map_coordinates(g,(q*f*k%64).T,order=1,mode='grid-wrap') for k in(1,2.3));return 1+a*np.clip(o/1.1,-1.6,1.6)
+def made(o,*parts): # colour and, for each (mask, material), its alpha
+    a=np.full(len(o),CLOTH)
+    for m,v in parts:a=a*(1-m)+v*m
+    return np.c_[o,a]
 blob=b'';head={}
 def add(q):
     global blob
