@@ -20,7 +20,7 @@ r("float d=distance(w,eye);return mix(c,FC,","""float wo=1.;
 #ifdef PEOPLE
 wo=1.-step(.5,doll);
 #endif
-if(wo>.5&&abs(upal)<.5)c=milky(c);float d=distance(w,eye);return mix(c,FC,""")
+if(wo>.5&&abs(upal)<.5)c=mix(milky(c),c,.5*smoothstep(8.5,7.5,length(w.xz))); /* the fountain keeps half of its own clear colours: water, leaves */float d=distance(w,eye);return mix(c,FC,""")
 # floor: rose stones, each a soft cushion: cream light on the sides towards the sun, peach shade on the others, no hard line between them. Far away only the mean colour is left
 r("mix(vec3(1.,.82,.80),vec3(1.,.905,.86),mix(.5,hash(id),det))","mix(vec3(.955,.845,.822),vec3(.992,.905,.878),mix(.5,hash(id),det));br=mix(br,mix(vec3(1.),zone(W.xz),zone(W.xz).b<.6?.36:.55)*vec3(.985,.96,.95),step(.86,hash(id+7.3))*(1.-smoothstep(.2,.9,w)))",2)
 r("br=mix(br,mix(vec3(.965,.705,.71),br,j)+vec3(.049,.041,.031)*bevel,det);","""det=1.-smoothstep(.05,.42,w);{vec4 q=vec4(f.x*.62,(1.-f.x)*.62,(1.-f.y)*.31,f.y*.31),up=smoothstep(.075,.022,q);br*=1.+.045*((1.-f.x)+f.y-1.)*det;
@@ -30,12 +30,14 @@ r("o=vec4(.42,.25,.45,","o=vec4(.60,.34,.33,") # the shadow under feet and trees
 WORLD="""centroid in vec3 Q;uniform mediump sampler3D seams;uniform vec4 seamAt;uniform vec3 seamLo,seamSize;
 float wall(){return upal>.5&&upal<1.5||upal>4.5&&upal<5.5||upal>7.5&&upal<8.5?1.:0.;}
 // joints and folds, wide and soft on buildings, narrow on benches and tables: how near the next surface is, a little way out from this one. seamSize.x 0: nothing baked for this thing
-float seam(vec3 w,vec3 n,vec3 V){if(seamSize.x<.01)return 0.;n=faceforward(n,-V,n);vec2 a=w.xz-seamAt.xy;vec3 q=vec3(a.x*seamAt.z-a.y*seamAt.w,w.y,a.x*seamAt.w+a.y*seamAt.z),m=vec3(n.x*seamAt.z-n.z*seamAt.w,n.y,n.x*seamAt.w+n.z*seamAt.z);if(seamAt.w>9.){q=B.xyz*seamAt.z;m=normalize(Q)*(dot(n,N)<0.?-1.:1.);} // things that stand in many places: their own box, around their own middle
-float s=0.,big=seamAt.w>9.&&seamSize.x<4.8?.6:1.15;for(int i=0;i<4;i++){float h=big*(i==0?.09:i==1?.19:i==2?.38:.76),d=texture(seams,(q+m*h-seamLo)/seamSize).r*.9;s+=(i==0?.40:i==3?.34:.42)*smoothstep(.10,.82,1.-d/h);}return min(s,1.);}
-vec3 grooves(vec3 k,vec3 n,vec3 V){float s=seam(W,n,V);return mix(k,pow(max(k,vec3(.01)),vec3(1.45))*vec3(.92,.79,.76),s*.88);}
+float seam(vec3 w,vec3 n,vec3 V){if(seamSize.x<.01)return 0.;float D=distance(w,eye);if(D>34.)return 0.; // far off it is too small to see, a little nearer two looks do
+n=faceforward(n,-V,n);vec2 a=w.xz-seamAt.xy;vec3 q=vec3(a.x*seamAt.z-a.y*seamAt.w,w.y,a.x*seamAt.w+a.y*seamAt.z),m=vec3(n.x*seamAt.z-n.z*seamAt.w,n.y,n.x*seamAt.w+n.z*seamAt.z);if(seamAt.w>9.){q=B.xyz*seamAt.z;m=normalize(Q)*(dot(n,N)<0.?-1.:1.);} // things that stand in many places: their own box, around their own middle
+float s=0.,big=seamAt.w>9.&&seamSize.x<4.8?.6:1.15,near=D<13.?1.:2.;for(int i=0;i<4;i++){if(near>1.5&&(i==0||i==2))continue;float h=big*(i==0?.09:i==1?.19:i==2?.38:.76),d=textureLod(seams,(q+m*h-seamLo)/seamSize,0.).r*.9;s+=(i==0?.40:i==3?.34:.42)*near*smoothstep(.10,.82,1.-d/h);}return min(s,1.)*smoothstep(34.,26.,D);}
+vec3 grooves(vec3 k,vec3 n,vec3 V){float s=seam(W,n,V);return mix(k,pow(max(k,vec3(.01)),vec3(1.45))*vec3(.92,.79,.76),s*.88*(upal>5.5&&upal<6.5?mix(.62,.12,smoothstep(.9,1.7,W.y)):1.));} // the folds of the fountain's bowl are many and uneven: shade in all of them looks like dirt
 // as much form as a figure's face has: its side keeps .98 of the red and .79 of the green and blue (it warms, it does not darken), under the hair .80 and .60
 vec3 vinyl(vec3 c,vec3 n,vec3 V,vec3 k){c=min(c,1.);vec3 m=faceforward(n,-V,n);float d=dot(m,normalize(vec3(-.42,.74,.52)))*.5+.5,f=1.-max(dot(m,V),0.),hi=max(c.r,max(c.g,c.b)),sa=(hi-min(c.r,min(c.g,c.b)))/max(hi,.01);
 float sh=(1.-smoothstep(.16,.88,d))*.78+f*f*.20+max(-m.y,0.)*.18;if(wall()>.5)sh=(1.-smoothstep(.02,.62,d))*.8+max(-m.y,0.)*.3; // a large wall stays cream, its shade lies under the eaves and in the corners
+if(upal>5.5&&upal<6.5)sh*=mix(.9,.5,smoothstep(.9,1.7,W.y));
 vec3 own=pow(max(c,vec3(.01)),vec3(1.36,1.46,1.50))*vec3(.95,.87,.865),milk=c*mix(vec3(.955,.880,.872),vec3(.970,.790,.785),step(.5,upal));
 vec3 v=mix(c,mix(milk,own,smoothstep(.08,.26,sa)),min(sh,.92));
 // the light on it: a wide cream glow, a small clear window as on a vinyl figure, and a thin edge on the side of the sun. The colour under it stays below white, or none of this would show
