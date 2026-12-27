@@ -2,21 +2,25 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="dress-19.js"></script>','<script src="dress-19.js"></script><script src="gift-32.js"></script>')
+r('<script src="dress-19.js"></script>','<script src="dress-19.js"></script><script src="gift-33.js"></script>')
 r("function shot(c,k,l){if(","function shot(c,k,l,big){if(")
 r("N=min(176,w,h);let v=VIEW[k];","N=big?big*FINE:min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?(k==='top'&&l.top>4&&l.top!==10||k==='bot'&&l.bot===6?.7:1):0);/* .7: cloth, no shine */let v=VIEW[k];")
-r("  const D=v[3]/2/Math.tan(.2),e=[v[0]+D*.10,v[1]+D*.16,v[2]+D]", "  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=big?kitEye(v,D,n==='JarSuit'?'jar':k):[v[0]+D*.10,v[1]+D*.16,v[2]+D]")
-r("function shot(c,k,l,big){", """// Negative pitch moves the camera toward the feet of the upright model.
-const kitPitch=-15;
-function kitEye([x,y,z],distance,kind){
-  const partPitch=kind==='bag'?-5:kind==='lid'||kind==='jar'?-7:kitPitch;
-  const pitch=partPitch*Math.PI/180,yaw=-8*Math.PI/180,horizontal=distance*Math.cos(pitch);
-  return [x+horizontal*Math.sin(yaw),y+distance*Math.sin(pitch),z+horizontal*Math.cos(yaw)];
+r("  const D=v[3]/2/Math.tan(.2),e=[v[0]+D*.10,v[1]+D*.16,v[2]+D]", "  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=big?kitEye(v,D):[v[0]+D*.10,v[1]+D*.16,v[2]+D]")
+r("function shot(c,k,l,big){", """// The studio camera and lights are shared. Pose parts around their own center.
+const radians=Math.PI/180;
+const kitPitch={top:-7,bot:-8,shoe:-15,lid:5,jar:6};
+function kitEye([x,y,z],distance){return [x,y,z+distance]}
+function poseKitPart([x,y,z],kind){
+  const pitch=(kitPitch[kind]||0)*radians;
+  const roll=(kind==='doll'||kind==='head'?2:0)*radians;
+  gl.uniform3f(mesh.u.kitPivot,x,y,z);
+  gl.uniform4f(mesh.u.kitPose,pitch,roll,kind==='doll'?-.075:0,kind==='doll'?8*radians:0);
 }
+function resetKitPose(){gl.uniform4f(mesh.u.kitPose,0,0,0,0)}
 function shot(c,k,l,big){""")
 r("gl.clearColor(.992,.937,.957,1);gl.clear(","if(big)gl.clearColor(0,0,0,0);else gl.clearColor(.992,.937,.957,1);gl.clear(")
-r("  gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,N,N);","  if(big)gl.uniform2f(mesh.u.kitHeight,v[2],k==='shoe'?2.6:k==='head'||k==='lid'?2.1:k==='bag'?1.65:.78);\n  gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,N,N);")
-r("const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}","gl.uniform1f(mesh.u.kit,0);if(film)return film(c);const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}\n"+"""/* Render color and packed surface data from the same visible fragments. */
+r("  gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,N,N);","  if(big){poseKitPart(v,n==='JarSuit'?'jar':k);gl.uniform2f(mesh.u.kitHeight,v[2],k==='shoe'?2.6:k==='head'||k==='lid'?2.1:k==='bag'?1.65:.78);}\n  gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,N,N);")
+r("const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}","gl.uniform1f(mesh.u.kit,0);if(film){resetKitPose();return film(c)}const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}\n"+"""/* Render color and packed surface data from the same visible fragments. */
 const FINE=2;
 function reel(N){
   const F=gl.FRAMEBUFFER,R=gl.RENDERBUFFER,views=[gl.createFramebuffer(),gl.createFramebuffer()];
@@ -76,20 +80,22 @@ function reel(N){
 /* one thing of look l, or for 'doll' the chosen hair on the plain body (kit/base-2), for the gift kit */
 let plain=null,paint=null;function picture(k,l,N){const c=document.createElement('canvas');if(k!=='doll')return shot(c,k,l,N);if(!plain){plain=[load('BaseSkin',1),load('BaseWear',1)];paint=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,paint);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,MODELS.BasePaint);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}N*=FINE;const film=reel(N),hair=[chLong,chHair,chBraid][l.hair],all=[hair,...plain],o={x:0,z:0},q=DR.paint(l);
   all.forEach((m,i)=>{m.k=0;put(m,0,0,0,0,1,0,i===0?DR.hue(l):undefined);limbs(m,o,0)});hair.d[15]=l.hair<2?-1.25:-1.05;all.forEach(upload);const D=1.16/Math.tan(.13),target=[0,1.03,0],e=kitEye(target,D),vp=mul(persp(.26,1,D*.5,D*2),look(e,target,[0,1,0]));
-  gl.viewport(0,0,N,N);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);use(mesh,vp,e,0);gl.uniform2f(mesh.u.kitHeight,.15,.65);gl.uniform1f(mesh.u.kitPose,1);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);gl.disable(gl.CULL_FACE);
-  gl.uniform1f(mesh.u.kit,.7);gl.bindTexture(gl.TEXTURE_2D,paint);draw(hair);draw(plain[1]);gl.uniform1f(mesh.u.kit,1);gl.uniform1f(mesh.u.me,1);wearIt({...q,hide:[0,0,0,0]});draw(plain[0]);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.uniform1f(mesh.u.kit,0);gl.uniform1f(mesh.u.kitPose,0);all.forEach(m=>m.k=0);return film(c)}""")
-# Roll the lying character as one model, with a small independent head tilt.
-r("uniform mat4 vp;uniform float me,cut;","uniform mat4 vp;uniform float me,cut;uniform float kitPose;")
-r("W=(m*vec4(q,1)).xyz;N=mat3(m)*nn;", """if(kitPose>.5){
-  vec3 neck=vec3(0.,1.06,.13);
-  vec3 bodyAxis=vec3(0.,0.,.13);
+  gl.viewport(0,0,N,N);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);use(mesh,vp,e,0);gl.uniform2f(mesh.u.kitHeight,.15,.65);poseKitPart(target,'doll');gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);gl.disable(gl.CULL_FACE);
+  gl.uniform1f(mesh.u.kit,.7);gl.bindTexture(gl.TEXTURE_2D,paint);draw(hair);draw(plain[1]);gl.uniform1f(mesh.u.kit,1);gl.uniform1f(mesh.u.me,1);wearIt({...q,hide:[0,0,0,0]});draw(plain[0]);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.uniform1f(mesh.u.kit,0);resetKitPose();all.forEach(m=>m.k=0);return film(c)}""")
+# Transform the same vertices and normals for color, height and the shadow masks.
+r("uniform mat4 vp;uniform float me,cut;","uniform mat4 vp;uniform float me,cut;uniform vec4 kitPose;uniform vec3 kitPivot;")
+r("W=(m*vec4(q,1)).xyz;N=mat3(m)*nn;", """if(kitPose.z!=0.){
   float head=smoothstep(.98,1.19,p.y);
-  bend(q,nn,neck,-.17*head,.10*head);
-  float turn=-.57,c=cos(turn),s=sin(turn);
-  mat3 yaw=mat3(c,0.,-s,0.,1.,0.,s,0.,c);
-  q=bodyAxis+yaw*(q-bodyAxis);
-  nn=yaw*nn;
+  bend(q,nn,vec3(0.,1.06,.13),kitPose.z*head,0.);
 }
+if(kitPose.w!=0.){
+  float c=cos(kitPose.w),s=sin(kitPose.w);
+  mat3 turn=mat3(c,0.,-s,0.,1.,0.,s,0.,c);
+  vec3 axis=vec3(0.,0.,.13);
+  q=axis+turn*(q-axis);
+  nn=turn*nn;
+}
+if(kitPose.x!=0.||kitPose.y!=0.)bend(q,nn,kitPivot,kitPose.x,kitPose.y);
 W=(m*vec4(q,1)).xyz;N=mat3(m)*nn;""")
 # in the kit the light comes from the top left, like on the case, and follows the shape; faces get less of it
 r("uniform float doll,me;","uniform float doll,me,kit;uniform vec2 kitHeight;")
