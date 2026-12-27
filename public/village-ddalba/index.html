@@ -182,7 +182,7 @@ return brows(mix(texture(expressionMap,q/vec2(800.,500.)).rgb,texture(closedMap,
 #define PEOPLE
 uniform float doll,me,kit,fab;float PT=-1.;uniform float kitRoughness,kitSoft;uniform vec2 kitHeight,kitWeave;uniform vec3 mSkin,mEye,mTop,mTink,mSkirt,mSink,mAcc,mShoe,mBag,mCup;uniform vec2 mPat;uniform vec4 mHide;layout(location=0) out vec4 o;layout(location=1) out vec4 kitSurface;uniform float time;uniform int mode;uniform float gloss,mixk,spin;uniform sampler2D tex,strand,coat;in vec3 hU,hT;${FOG}
 vec3 locks(vec3 n,vec3 V){float g=texture(strand,hU.xy).r,l=dot(hT,vec3(.3,.59,.11)),pale=smoothstep(.55,.9,l);vec3 a=max(hT,vec3(.02)),deep=pow(a,vec3(mix(1.62,2.5,pale)))*mix(.84,.86,pale)*vec3(1.05,.96,.97),hi=mix(a,vec3(1.,.95,.90),mix(.12,.42,l));
-deep=mix(deep,deep*vec3(1.13,1.0,1.06)+vec3(.05,.0,.012),smoothstep(.05,.16,a.g-a.b)*step(a.g,a.r)*smoothstep(.5,.8,a.r));deep*=mix(.74,.80,pale);vec3 c=g<.55?mix(deep,a,smoothstep(-.06,.55,g)):mix(a,hi,.62*smoothstep(.55,1.,g));float e=1.-max(dot(n,V),0.),s=max(dot(n,normalize(normalize(vec3(-.35,.95,.45))+V)),0.);
+deep=mix(deep,deep*vec3(1.13,1.0,1.06)+vec3(.05,.0,.012),smoothstep(.05,.16,a.g-a.b)*step(a.g,a.r)*smoothstep(.5,.8,a.r));deep*=mix(.60,.68,pale);vec3 c=g<.55?mix(deep,a,smoothstep(-.06,.55,g)):mix(a,hi,.62*smoothstep(.55,1.,g));float e=1.-max(dot(n,V),0.),s=max(dot(n,normalize(normalize(vec3(-.35,.95,.45))+V)),0.);
 c*=mix(.985,1.02,smoothstep(-.5,.7,n.y));c=c*vec3(1.02,1.03,1.02)+vec3(.008,.012,.008);return c+mix(vec3(1.,.93,.88),a,.45)*(.095*pow(s,8.)*smoothstep(.40,.85,g))+a*.08*e*e*e;}
 float lum(vec3 c){return dot(c,vec3(.3,.5,.2));}
 uniform sampler2D faces;uniform float hairNo;
