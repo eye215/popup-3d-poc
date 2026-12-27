@@ -113,7 +113,7 @@ async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),l
   await document.fonts?.load('600 40px Pretendard','딸바').catch(()=>{});const c=el('canvas',{width:W,height:H}),g=c.getContext('2d');g.drawImage(back,0,0,W,H);if(isSet())g.drawImage(setPart,490,340);
   put(g,picture('doll',look,900),DOLL,14,[205,90,490,770],1,DOLL,items,'doll'); // always the same part of the picture, so every doll is as tall as the next
   const jar=look.top===10; // the lip mask jar: its lid lies above it, and it goes without a bag
-  for(const k of places()){if((!look[k]||jar&&k==='bag')&&['head','bag','hand'].includes(k)){const[a,b,x,y]=slot(k);g.save();g.translate((a+x)/2,(b+y)/2);g.fillStyle='#fff6';for(const[u,v,r]of[[-22,8,24],[24,-20,15],[26,30,11]]){g.beginPath();for(let i=0;i<8;i++){const q=i*Math.PI/4,m=i%2?r*.28:r;g.lineTo(u+Math.sin(q)*m,v-Math.cos(q)*m)}g.fill()}g.restore();continue}
+  for(const k of places()){if(items&&k==='hand')continue;if((!look[k]||jar&&k==='bag')&&['head','bag','hand'].includes(k)){const[a,b,x,y]=slot(k);g.save();g.translate((a+x)/2,(b+y)/2);g.fillStyle='#fff6';for(const[u,v,r]of[[-22,8,24],[24,-20,15],[26,30,11]]){g.beginPath();for(let i=0;i<8;i++){const q=i*Math.PI/4,m=i%2?r*.28:r;g.lineTo(u+Math.sin(q)*m,v-Math.cos(q)*m)}g.fill()}g.restore();continue}
     let p=picture(k,k==='shoe'&&look.shoe===2?{...look,top:0,bot:0}:look,k==='top'?640:440),b=slot(k);if(k==='bag')p=strap(p,look.bag);if(jar&&k==='top'){put(g,picture('lid',look,440),[b[0],b[1]+22,b[2],b[1]+168],14,null,1,slot(k),items,'lid');b[1]+=162}
     put(g,p,b,k==='top'||k==='bot'?9:10,null,sizeOf(k),slot(k),items,k)}
 
@@ -182,8 +182,7 @@ function packSuitcase(items, label, artwork){
     bot:[465,286,721,459],
     shoe:[505,502,684,653],
     head:[790,65,983,198],
-    bag:[779,239,998,417],
-    hand:[817,455,961,635]
+    bag:[779,239,998,417]
   };
   if(isSet()){
     positions.top=[454,40,737,492];
@@ -206,7 +205,7 @@ function packSuitcase(items, label, artwork){
   jarContext.translate(-220,-354);
   jarContext.clip(new Path2D('M224 361 Q225 354 254 354 Q287 354 290 360 L289 422 Q283 429 255 431 Q229 429 223 423Z'));
   jarContext.drawImage(artwork,0,0,480,H/W*480);
-  seatPiece(jar,[0,0,73,78],824,656,127,127*78/73,10);
+  seatPiece(jar,[0,0,73,78],815,520,145,145*78/73,10);
 
   if(label){
     g.save();
@@ -325,7 +324,7 @@ unwrap.onclick=openAction.onclick=async()=>{
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const hasShell=await shellReady;
     const [artwork]=await loadArt();
-    await build(hasShell?items:undefined);
+    await build(items);
     well.classList.toggle('has-art',hasShell);
     openShell.hidden=!hasShell;
     const tray=hasShell?packSuitcase(items,giftName,artwork):base;
