@@ -3,9 +3,8 @@
 const SHADE=[250,206,190],LEAF=[104,158,70],LEAF2=[150,196,96],RED=[240,52,72];
 /* an upright arch: up one side, round, down the other */
 const arch=(x,y,z,w,h,n=12)=>[[x-w,y,z],...range(n,t=>[x-w*cos(t*PI),y+h-w+w*sin(t*PI),z]),[x+w,y,z]];
-const berry=(k,x,y,z,s,rz=0)=>{const t=(a,b,c,col)=>[x+(a*cos(rz)-b*sin(rz))*s,y+(a*sin(rz)+b*cos(rz))*s,z+c*s,col];k.grid(10,14,(u,v)=>{const p=u*PI,q=v*TAU,r=sin(p)**.8*(.62+.30*cos(p)*.9);return t(sin(q)*r,cos(p)*.62-.05,cos(q)*r*.55,mix(RED,[255,96,110],.5+.5*cos(p)))});
-for(const[a,b]of[[-.25,.22],[.24,.24],[0,.02],[-.30,-.05],[.30,-.04],[-.14,-.26],[.15,-.25],[0,.40]])k.ball(...t(a,b,.32*sqrt(max(.05,1-(a/.75)**2))).slice(0,3),.030*s,.045*s,.02*s,[255,220,120],[255,220,120],4,6);
-for(let i=0;i<6;i++){const a=i/6*TAU;k.ball(...t(sin(a)*.30,.52+.06*cos(a),cos(a)*.17+.05).slice(0,3),.20*s,.07*s,.13*s,LEAF,LEAF2,5,8)}k.rod(t(0,.5,0).slice(0,3),t(.04,.80,0).slice(0,3),.05*s,LEAF,6)};
+/* the harvest's strawberry */
+const berry=(k,x,y,z,s,rz=0)=>k.raw(FRUITS.berry,x,y-.02*s,z,5.6*s,0,rz);
 /* snow-capped bush with berries and flowers in a cream box */
 const bush=(k,x,z,w=.42,y=0)=>{k.soft(x,y+.24,z,w,.24,w*.8,CREAM);k.soft(x,y+.47,z,w*1.1,.05,w*.9,[255,240,226]);for(let i=0;i<9;i++){const a=i*2.4,r=i?w*.62:0;k.ball(x+sin(a)*r,y+.62+(i%3)*.06,z+cos(a)*r*.8,w*.42,.15,w*.40,LEAF,LEAF2,5,8)}k.ball(x,y+.88,z-.02,w*.62,.13,w*.5,DUSK,SNOW,6,10);
 for(let i=0;i<7;i++){const a=i*.95-1.4,r=w*.86;k.ball(x+sin(a)*r,y+.63+.07*(i%2),z+cos(a)*r*.86,.062,.062,.062,i%3===1?[255,250,244]:RED,i%3===1?[255,250,244]:[255,110,120],5,7)}};
