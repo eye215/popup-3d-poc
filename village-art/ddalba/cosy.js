@@ -20,6 +20,8 @@ tube:(p,rad,col,cols=8,closed=false)=>{const n=p.length,m=closed?n:n-1,d=i=>{con
 const R=typeof rad==='function'?rad:()=>rad,cap=closed?0:1;grid(m+2*cap,cols,(u,v)=>{const g=Math.round(u*(m+2*cap)),i=closed?g%n:min(n-1,max(0,g-1)),z=cap&&(g===0||g===m+2)?0:1,[a,b]=fr[i],q=v*TAU;return[...p[i].map((x,k)=>x+(a[k]*sin(q)+b[k]*cos(q))*R(i/(n-1))*z),typeof col==='function'?col(i/(n-1)):col]})},
 /* flat sheet between two lists of points */
 sheet:(a,b,col,rows=1)=>grid(rows,a.length-1,(u,v)=>{const i=Math.round(v*(a.length-1));return[...a[i].map((x,k)=>x+(b[i][k]-x)*u),typeof col==='function'?col(u):col]},1),
+/* a finished shape {P,N,C,I} at x,y,z, k times as big, turned by yaw, then rolled by rz */
+raw:(m,x,y,z,k=1,yaw=0,rz=0)=>{const o=P.length/3,c=cos(yaw),s=sin(yaw),d=cos(rz),e=sin(rz),t=(a,b,q)=>{const X=a*c+q*s,Z=-a*s+q*c;return[X*d-b*e,X*e+b*d,Z]};for(let i=0;i<m.P.length;i+=3){const p=t(m.P[i],m.P[i+1],m.P[i+2]);P.push(x+p[0]*k,y+p[1]*k,z+p[2]*k)}for(let i=0;i<m.N.length;i+=4)N.push(...t(m.N[i],m.N[i+1],m.N[i+2]),0);C.push(...m.C);for(const i of m.I)I.push(o+i)},
 tris:()=>I.length/3,done:()=>({p:new Float32Array(P).buffer,n:new Int8Array(N).buffer,c:new Uint8Array(C).buffer,i:new Uint16Array(I).buffer})}};
 
 /* ---- street lamp: 4.1 m, the glass (its own mesh, always lit) between 3.0 and 3.6 */

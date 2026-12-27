@@ -32,14 +32,14 @@ const g=2.4;for(let i=0;i<34;i++){const t=.06+i/34*.8,a=i*g,r=.74*(1-t)**.85+.20
 berry(k,.52,b0+1.78,CW+.62,.52,-.25);
 /* striped straw */{const A=[.28,b0+1.5,CW-.1],B2=[.95,b0+2.95,CW-.25],n=14;for(let i=0;i<n;i++)k.rod(mix(A,B2,i/n),mix(A,B2,(i+1)/n),.115,i%2?[255,250,246]:[244,84,138],12)}
 /* bananas leaning on the cup */
-for(let i=0;i<4;i++){const p=[],f=i*.12;for(let j=0;j<=12;j++){const t=j/12,a=-1.35+t*2.25;p.push([.42+sin(a)*(.80-f*.3)+f*.25,b0+1.02-cos(a)*(.86-f*.9)+f*.5,CW+1.30-f*1.3+.10*sin(t*PI)-.42*t*t])}k.tube(p,t=>.05+.145*sin(min(1,.10+t*.9)*PI)**.55,t=>t<.05?[146,104,66]:t>.93?[226,176,60]:mix(BAN,[255,226,110],sin(t*PI)),10)}k.rod([1.08,b0+.50,CW+.80],[1.24,b0+.86,CW+.66],.12,[226,176,60],9);
+for(let i=0;i<4;i++){const f=i*.12,s=3.9*(1-f*.45);k.raw(FRUITS.banana,.40+f*.35,b0+1.0+f*.55-.246*s,CW+1.12-f*1.25,s,PI+.12,-.10+f*.25)}
 /* back: shelf in two steps with cups and fruit, its planked back is the wall */
 const planks=(x0,x1,y0,y1,z,c)=>{const n=Math.round((x1-x0)/.32);k.grid(3,n*4,(u,v)=>{const i=Math.round(v*n*4);return[x0+(x1-x0)*v,y0+(y1-y0)*u,z+(i%4===0?-.02*Math.sign(z+.9):0),i%4===0?DEEP:c]},1)};
 planks(-2.35,2.35,0,1.55,-1.22,PINK);planks(-1.75,1.75,.05,1.12,-.30,[246,96,150]);planks(-1.75,1.75,1.1,1.58,-.78,[246,96,150]);
 k.soft(0,.08,-.72,2.42,.10,.55,CREAM);k.soft(0,1.16,-.60,1.86,.06,.40,CREAM);k.soft(0,1.62,-1.0,2.42,.065,.30,CREAM);for(const m of[-1,1]){k.soft(m*2.30,.8,-1.02,.12,.86,.24,CREAM);k.sheet([[m*1.75,.05,-.3],[m*1.75,.05,-1.2]],[[m*1.75,1.12,-.3],[m*1.75,1.12,-1.2]],DEEP)}
 const stack=(x,y,z,n)=>{for(let i=0;i<n;i++)k.lathe([[0,0,PINK],[.085,0,PINK],[.10,.10,[255,150,186]],[.115,.11,[255,236,232]],[.115,.14,[255,236,232]],[0,.14,PINK]],10,x,y+i*.13,z)};for(const m of[-1,1])for(let i=0;i<3;i++){stack(m*(1.0+i*.27),1.22,-.52,3);stack(m*(1.5+i*.26),1.68,-1.0,3)}
-const bowl=(k,x,y,z,s,c,kind)=>{k.lathe([[0,0,c],[.10,0,c],[.19,.07,c],[.23,.15,c],[.21,.155,c],[.15,.09,c],[0,.08,c]].map(q=>[q[0]*s,q[1]*s,q[2]]),14,x,y,z);if(kind!==1)for(let i=0;i<5;i++){const a=i*TAU/5+.4,r=i<4?.10:0;k.ball(x+sin(a)*r*s,y+(i<4?.17:.25)*s,z+cos(a)*r*s,.082*s,.092*s,.082*s,[226,34,60],[255,92,104],6,8);k.ball(x+sin(a)*r*s,y+(i<4?.255:.335)*s,z+cos(a)*r*s,.05*s,.018*s,.05*s,[104,158,70],[150,196,96],3,6)}
-if(kind!==0)for(let i=0;i<3;i++){const p=[];for(let j=0;j<=7;j++){const a=-1.2+j/7*2.2;p.push([x+(kind===2?.12:0)*s+sin(a)*.20*s,y+(.36-cos(a)*.17+i*.03)*s,z+(.09-i*.07)*s])}k.tube(p,t=>(.012+.04*sin(min(1,.12+t*.88)*PI)**.6)*s,t=>t<.05?[146,104,66]:BAN,7)}};
+const bowl=(k,x,y,z,s,c,kind)=>{k.lathe([[0,0,c],[.10,0,c],[.19,.07,c],[.23,.15,c],[.21,.155,c],[.15,.09,c],[0,.08,c]].map(q=>[q[0]*s,q[1]*s,q[2]]),14,x,y,z);if(kind!==1)for(let i=0;i<5;i++){const a=i*TAU/5+.4,r=i<4?.10:0;k.raw(FRUITS.lite.berry,x+sin(a)*r*s,y+(i<4?.17:.26)*s,z+cos(a)*r*s,.95*s,a,.3)}
+if(kind!==0)for(let i=0;i<3;i++)k.raw(FRUITS.lite.banana,x+(kind===2?.12:0)*s,y+(.10+i*.03)*s,z+(.09-i*.07)*s,1.05*s,i*.12)};
 bowl(k,-.45,1.22,-.50,1.35,[255,226,150],1);bowl(k,.45,1.22,-.50,1.35,[255,176,196],0);bowl(k,-.75,1.68,-.98,1.25,[255,226,150],1);bowl(k,0,1.68,-.98,1.25,[255,176,196],0);bowl(k,.75,1.68,-.98,1.25,[255,226,150],1);
 /* bushes at both ends */for(const m of[-1,1]){const t=m*1.86;bush(k,sin(t)*3.72,cos(t)*3.72,.44)}
 MODELS.Store=k.done();

@@ -56,7 +56,7 @@ r("b=p/vec2(1.,.5)","b=p/vec2(.62,.31)");r("b=W.xz/vec2(1.,.5)","b=W.xz/vec2(.62
 # pinker paving, and a night that stays pink and lavender
 r("mix(vec3(.955,.765,.79),vec3(.975,.83,.835)","mix(vec3(.935,.70,.80),vec3(.965,.765,.85)",2)
 r("vec3(.40,.37,.62),vec3(.84,.66,.60)","vec3(.62,.54,.76),vec3(.97,.80,.76)")
-r('<script src="hairs-1.js"></script>','<script src="hairs-1.js"></script><script src="soft-1.js"></script><script src="cosy-1.js"></script><script src="houses-1.js"></script><script src="shop-1.js"></script>') # round snowy trees: soft.js
+r('<script src="hairs-1.js"></script>','<script src="hairs-1.js"></script><script src="soft-1.js"></script><script src="cosy-2.js"></script><script src="houses-2.js"></script><script src="shop-2.js"></script>') # round snowy trees: soft.js
 r('q.z-e[2])<19?tree:far','q.z-e[2])<12?tree:far')
 # Soft directional key, cool fill and a narrow reflection along clear edges.
 r("vec3(.985,.885,.895)","vec3(.83,.69,.79)")
