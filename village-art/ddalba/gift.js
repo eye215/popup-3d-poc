@@ -386,7 +386,7 @@ const moldSlots={
 const trayWidth=planeWidth*reliefScale,trayHeight=planeHeight*reliefScale;
 
 // how much bigger each thing lies in its well than the even margin allows
-const ZOOM={doll:1.04,set:.98,top:1.13,shoe:1.12,bot:1.06,head:.68,hand:.93};
+const ZOOM={doll:1.04,set:1.12,top:1.13,shoe:.97,bag:.88,bot:1.06,head:.68,hand:.86};
 const smooth=(a,b,value)=>{
   const t=Math.max(0,Math.min(1,(value-a)/(b-a)));
   return t*t*(3-2*t);
@@ -429,7 +429,7 @@ function shortStraw(source,[sx,sy,sw,sh]){
   };
   let straw=0;
   while(straw<sh*.6){const [a,b]=row(straw);if(b-a>sw*.34)break;straw++}
-  const cut=Math.round(straw*.66);
+  const cut=Math.round(straw*.9);
   let left=sw,right=0,low=sw,high=0;
   for(let y=cut;y<sh;y++){
     const [a,b]=row(y);
@@ -603,7 +603,7 @@ function packSuitcase(items,trayDepth,selection){
     hand:slotFit('spare',2)
   };
   // the floor of a well lies a little below the middle of its rim, as the camera looks in from the front
-  for(const [kind,dx,dy] of [['doll',0,moldSlots.doll[3]*.02],['top',1,4],['head',0,4],['bag',0,5],['bot',1,4],['shoe',1,3],['hand',0,-1]]){positions[kind][0]+=dx;positions[kind][1]+=dy}
+  for(const [kind,dx,dy] of [['doll',0,moldSlots.doll[3]*.02],['top',1,4],['head',0,4],['bag',-4,4],['bot',1,4],['shoe',1,3],['hand',0,-1]]){positions[kind][0]+=dx;positions[kind][1]+=dy}
   if(trayVariant(selection)==='set')positions.top=clothes;
   if(selection.top===10){
     positions.lid=slotFit('top',12);
