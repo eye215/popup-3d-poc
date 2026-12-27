@@ -1,4 +1,4 @@
-# python3 village-art/ddalba/wear/shoes.py Meshy_AI_Custom_boots_3D_model.glb   from the top of the repository -> public/village-ddalba/shoes-1.js
+# python3 village-art/ddalba/wear/shoes.py Meshy_AI_Custom_boots_3D_model.glb   from the top of the repository -> public/village-ddalba/shoes-2.js
 # the white heart boots again from their full model: the first ones had been made so light that the sides crumpled and a hole opened at the ankle. Same size, same place, same bones. Needs numpy, scipy, trimesh, scikit-image, fast-simplification
 import numpy as np,trimesh,fast_simplification as fs,json,base64,sys
 from scipy import ndimage
@@ -46,7 +46,9 @@ for (a,b,n),k in((body,0),(trim,1)):
     P_.append(a);N_.append(n);C_.append(np.clip((np.array([1.,.985,.985]) if not k else 1)*SH(n),0,1));F_.append(b+o);fr.append(np.full(len(a),bool(k)));o+=len(a)
 P_,N_,C_,F_,fr=map(np.concatenate,(P_,N_,C_,F_,fr))
 P2=np.r_[P_,P_*[-1,1,1]];N2=np.r_[N_,N_*[-1,1,1]];C2=np.r_[C_,C_];F2=np.r_[F_,F_[:,::-1]+len(P_)];fr=np.r_[fr,fr];s=np.sign(P2[:,0])
-OLD=D(M['ShoeBoots']['p'],'<f4',3);near=cKDTree(OLD).query(P2)[1];W=D(R['ShoeBoots'],'u1',8)[near]
+OLD=D(M['ShoeBoots']['p'],'<f4',3);near=np.zeros(len(P2),int)
+for g in(1,-1):i_=np.where(OLD[:,0]*g>0)[0];near[s==g]=i_[cKDTree(OLD[i_]).query(P2[s==g])[1]] # a point may only follow its own leg
+W=D(R['ShoeBoots'],'u1',8)[near]
 def pack(p,n,c,free,i,bone):return dict(p=b64(p.astype('<f4')),n=b64(np.c_[(n*127).round(),bone].astype('i1')),c=b64(np.c_[(c*255).round(),np.where(free,0,255)].astype('u1')),i=b64(i.astype('<u2')))
 OUT={'ShoeBoots':pack(P2,N2,C2,fr,F2,s*60)};WE={'ShoeBoots':b64(W)}
 # the ones that fit inside the pajama legs: narrower above, cut at .30, white all over (gen.py)
@@ -55,4 +57,4 @@ OUT['BootsLow']=pack(L[j],N2[j],C2[j],np.zeros(len(j),bool),r[e],s[j]*60);WE['Bo
 print(len(P2),len(F2),P2.min(0).round(3),P2.max(0).round(3),'low',len(j),len(e),'coloured',fr.mean().round(2))
 # the cloud slippers: the bare foot stood on them with its toes over the edge. The rim is higher now and the front climbs over the toes
 q=D(M['ShoeCloud']['p'],'<f4',3).copy();q[:,1]=q[:,1]*1.24+.030*np.exp(-((q[:,2]-.215)/.045)**2)*np.clip((q[:,1]-.09)/.05,0,1)
-js='/* The white heart boots. Built by village-art/ddalba/wear/shoes.py */\nObject.assign(window.MODELS,'+json.dumps(OUT)+');Object.assign(RIG.w,'+json.dumps(WE)+');MODELS.ShoeCloud.p="'+b64(q)+'";\n';open(V+'shoes-1.js','w').write(js);print(len(js)//1024,'KB')
+js='/* The white heart boots. Built by village-art/ddalba/wear/shoes.py */\nObject.assign(window.MODELS,'+json.dumps(OUT)+');Object.assign(RIG.w,'+json.dumps(WE)+');MODELS.ShoeCloud.p="'+b64(q)+'";\n';open(V+'shoes-2.js','w').write(js);print(len(js)//1024,'KB')

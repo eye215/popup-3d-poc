@@ -18,7 +18,7 @@ const wearOf=(k,l)=>{const v=k==='lid'||k==='arm'||k==='chain'||k==='hand'?-1:DR
 if(k==='top'&&l.top>12)return HB.ok?colourOf(l.top===13?'Jeog':'Jeor',l.top===13?'jeog':'jeor',v):'Shearling';
 if(k==='bot'&&l.bot>12){const u=l.top===5||l.top>11;return HB.ok?colourOf((l.bot===13?'Pleat':'Wrap')+(u?'U':''),l.bot===13?'pleat':'wrap',v):u?'SuitBot':'BaseBot'}
 if(k==='shoe'&&l.shoe===5){const low=l.top>5&&l.top<10;return HB.ok?colourOf(low?'FurL':'Fur','fur',v):low?'BootsLow':'ShoeBoots'}
-const n=wear0(k,l);if(k==='top')return n;return v||n==='HatBon'?colourOf(n,{head:l.head===5?'bon':'win',bag:'bun',shoe:'heart'}[k],v):n};
+const n=wear0(k,l);if(k==='top')return n;return v||n==='HatBon'?colourOf(n,{head:l.head===5?'bon':'win2',bag:'bun',shoe:'heart'}[k],v):n};
 /* puts on what body b and hair hh, both just placed,""")
 r("DRpics=l=>Promise.all([HAIR[l.hair],","DRpics=l=>(l.top>12||l.bot>12||l.shoe===5?HB.load():Promise.resolve()).then(()=>Promise.all([HAIR[l.hair],WEAR[wearOf('top',l)],WEAR[wearOf('bot',l)],");r("WEAR[wearOf('shoe',l)]].map(m=>m?.pic&&picOf(m.pic)))","WEAR[wearOf('shoe',l)]].map(m=>m?.pic&&picOf(m.pic))))")
 # what the jacket and the plain skirt need from the rest of the character, the hanbok needs too
