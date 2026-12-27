@@ -38,7 +38,7 @@ replace('gl.uniform2f(mesh.u.kitHeight,.15,.65);',
         'gl.uniform2f(mesh.u.kitHeight,.15,pilot?receiverHeightScale:.65);')
 replace("poseKitPart(target,'doll');", """poseKitPart(target,'doll');
   // Rotate the body towards its rear supports. Keep the face close to level.
-  if(pilot)gl.uniform4f(mesh.u.kitPose,.16,2*radians,-.12,8*radians);""")
+  if(pilot)gl.uniform4f(mesh.u.kitPose,.12,2*radians,-.11,2*radians);""")
 replace("  gl.uniform1f(mesh.u.kit,1);gl.bindTexture(gl.TEXTURE_2D,paint);setKitMaterial('hair');",
         "  const drawSubject=()=>{gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.kit,1);gl.bindTexture(gl.TEXTURE_2D,paint);setKitMaterial('hair');")
 replace("draw(plain[0]);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.uniform1f(mesh.u.kit,0);resetKitPose();all.forEach(m=>m.k=0);return film(c)}",
@@ -117,5 +117,15 @@ replace('shine*mix(.10,.012,kitRoughness)', 'shine*(mix(.10,.012,kitRoughness)+k
 
 replace("poseKitPart(v,n==='JarSuit'?'jar':k);",
         "poseKitPart(v,n==='JarSuit'?'jar':k);if(pilot&&k==='shoe')gl.uniform4f(mesh.u.kitPose,-10*radians,0,0,0);")
+
+replace('uniform vec2 kitReceiver;','uniform vec2 kitReceiver;uniform float kitArmRest;')
+replace('if(kitPose.z!=0.){', """if(kitArmRest>.5){
+  float side=sign(q.x);
+  float arm=smoothstep(.18,.31,abs(q.x))
+    *smoothstep(.52,.60,q.y)*(1.-smoothstep(.88,.99,q.y));
+  bend(q,nn,vec3(side*.18,.94,.16),0.,-side*.16*arm);
+}
+if(kitPose.z!=0.){""")
+replace("draw(plain[0]);};","gl.uniform1f(mesh.u.kitArmRest,pilot?1:0);draw(plain[0]);gl.uniform1f(mesh.u.kitArmRest,0);};")
 
 file.write_text(html)

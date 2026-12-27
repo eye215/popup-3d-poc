@@ -156,7 +156,7 @@ const strap=(p,n)=>{const t=trim(p);if(!t||!ENDS[n])return p;const[,,w,h]=t,u=Ma
   return c};
 let body=null;const loadBody=()=>body||(body=Promise.all([new Promise((ok,no)=>{const s=el('script',{src:'kit/base-3.js'});s.onload=ok;s.onerror=()=>no(Error('body'));document.head.append(s)}),new Promise((ok,no)=>{const i=new Image;i.onload=()=>{window.MODELS.BasePaint=i;ok()};i.onerror=()=>no(Error('paint'));i.src='kit/base-2.webp'})]).catch(e=>{body=null;throw e}));
 const pilotParts=new Set(['doll','top','bot','shoe','bag']);
-const kitPilot=selection=>DR.codeOf(selection)==='11126070403030200011'&&
+const kitPilot=selection=>DR.codeOf(selection)==='233760702020141000a9'&&
   new URLSearchParams(location.search).get('kitPilot')==='1';
 
 async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),loadBody()]);for(let i=0;i<60&&DR.prints(look).some(DR.wait);i++)await new Promise(r=>setTimeout(r,100)); // pictures of printed cloth
