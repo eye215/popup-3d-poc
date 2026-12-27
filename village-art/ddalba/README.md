@@ -34,7 +34,12 @@
 | `patch30.py`, `soft.js` | 과일 따기와 스무디 만들기를 분홍 온실 그림에 맞춘 것. 화분, 잎, 바나나 나무, 바구니, 블렌더 모양은 `smoothie.js`가 만들고 카메라는 `scene()`의 `SHOT`(도는 각도, 눈높이, 보는 높이)에 있음. 온실 화분은 높이 `STEP`인 단 위에 있음. `soft.js` → `soft-1.js`는 맵의 둥근 눈 나무로, `models.js`의 `Tree`, `TreeFar` 자리에 들어감. `cosy.js`는 가로등·벤치·매다는 등, `shop.js`는 온실 문 양옆 스무디샵 두 채(자리·손님·등 위치는 `STORE`), `houses.js`는 온실과 부티크를 시안대로 만드는 코드(모델 파일 없이 화면이 열릴 때 만들어짐, 온실 벽 자리는 `GH_WALLS`). 스무디 마블링은 `marble()` 하나로 블렌더, 컵, 지붕 컵에 같이 쓰고, 와인색 소품은 `berry`가 딸기 핑크로 바꿈 |
 | `patch_boutique.py`, `landmark/boutique.py` | 입구에서 시계방향으로 첫 번째 집인 딸기 부티크와 문 앞 '꾸미기' 버튼. 위치와 크기는 `BQ`에서 고칩니다. 모델(`boutique-1.js`, `boutique-1.webp`)은 맵이 뜬 다음에 받습니다. 받은 원본 `딸기-부티크.glb`는 97MB라 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
 | `patch_hanbok.py`, `wear/hanbok/` | 한복: 꽃 저고리·체크 저고리·주름치마·겹치마·털부츠, 그리고 보닛·방한모·토끼 가방·분홍 하트 부츠의 색. 색 이름과 순서는 `dress.js`의 `VAR`. 모양은 `hanbok/clothes-1.bin`에 묶여 맵이 뜬 다음에 받고, 색 그림은 입을 때 하나씩 받습니다. 여자 한복 옷고름은 고리를 캐릭터 기준 왼쪽 하나만 둡니다(`one_loop.py`). `colours.py`·`hats.py`·`heart.py`가 색 그림을, `pack.py`가 묶음을 만듦. 원본 GLB와 중간 파일은 커서 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
-| `patch_snow.py`, `wear/snow/` | 눈꽃 한복: 저고리(노리개 포함)·치마·부츠·꽃 가방·귀도리(`snow-1.js`, 그림은 `hairs/{jeo,han-0,han-1,hanb,flo,ear}.webp`). 치마는 연보라와 진보라 두 색이고, 나머지는 한 가지 색이라 색상 줄이 없습니다. `bake.py`가 원본 GLB를 줄이고 색을 옮긴 뒤, `fit.py`가 색을 밝게 바꾸고 캐릭터에 맞춥니다. 원본 GLB는 커서 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
+| `patch_snow.py`, `wear/snow/` | 눈꽃 한복: 저고리(노리개 포함)·치마·부츠·꽃 가방·귀도리(`snow-2.js`, 그림은 `hairs/{jeo,han-0,han-1,hanb,flo,ear}.webp`). 치마는 연보라와 진보라 두 색이고, 나머지는 한 가지 색이라 색상 줄이 없습니다. `bake.py`가 원본 GLB를 줄이고 색을 옮긴 뒤, `fit.py`가 색을 밝게 바꾸고 캐릭터에 맞춥니다. 원본 GLB는 커서 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
+| `wear/goreum.py` | 세 저고리의 옷고름. 눈꽃 저고리는 캐릭터 오른쪽 고리를 옷감에 눌러 넣어 왼쪽 하나만 남기고(`snow-2.js`), 꽃 저고리는 옷감 색이던 끈 절반과 고리 안쪽을 고름 색으로 칠함. 처음 파일(커밋 `5f5dfbd`의 `snow-1.js`, `hairs/jeo.webp`, `hanbok/jeog-*.webp`, `hanbok/jeor-*.webp`)을 넣고 돌립니다. 결과를 다시 넣지 않습니다. `build.sh`는 돌리지 않음 |
+| `patch_hair.py` | 머릿결 사이 어두운 색을 옅게, 머리 리본과 별핀의 갈색 그늘을 밝게, 귀와 귀 밑·턱 옆 피부의 갈색 얼룩을 깨끗하게. 맵에서도 꾸미기 방과 같은 머리색으로 보임 |
+| `patch_tone.py`, `wear/tone.py` | 나중에 그림으로 만든 옷(한복, 무스탕, 부츠, 모자, 가방)의 색을 처음 옷들과 맞춤. 베이지는 우유색, 주황은 딸기 살구색, 진초록은 민트, 갈색은 밀크 초코. 무늬 줄의 작은 그림(`hanbok/swatch-2.webp`)은 `wear/tone.py`가 같은 식으로 만듦. 한쪽을 고치면 다른 쪽도 고침 |
+| `patch_view.py` | 걷는 카메라 높이와 보는 곳(`LOOK`). 위에서 내려다보지 않고 발이 버튼에 가리지 않게 함 |
+| `patch_icons.py` | 모든 선 아이콘의 굵기를 화면에서 1.8px로. 맨 마지막에 돌림 |
 | `wear/pajama_whole.py` | 파자마를 원본(`originals/pajama.glb`)에서 자르지 않고 한 벌로 만들기. 소매와 몸통이 맞닿은 곳만 떼어 팔을 들어도 안 찢어짐. `wear-10.js`를 읽어 `wear-12.js`를 만듦. 그다음 `wear/rig.py`를 돌림 |
 | `wear/trim.py` | 파자마 테두리 선을 매끈하게 (맨 마지막에 돌림). 두 번 돌리지 말고 다듬기 전 파일에서 시작합니다. |
 | `wear/` | 소품 모델을 `wear-10.js`로 만드는 스크립트 기록. `build.sh`는 `wear-10.js`를 다시 만들지 않음 |

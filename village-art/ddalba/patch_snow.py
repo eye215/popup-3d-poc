@@ -1,8 +1,8 @@
-# the snow hanbok: jacket (top 15, with its tassel), skirt (bottom 15), boots, flower bag and ear muffs. snow-1.js, made by wear/snow/, and pictures in hairs/. Runs after patch_hanbok.py
+# the snow hanbok: jacket (top 15, with its tassel), skirt (bottom 15), boots, flower bag and ear muffs. snow-2.js, made by wear/snow/, and pictures in hairs/. Runs after patch_hanbok.py
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="boots-1.js"></script>','<script src="boots-1.js"></script><script src="snow-1.js"></script>')
+r('<script src="boots-1.js"></script>','<script src="boots-1.js"></script><script src="snow-2.js"></script>')
 r("'ShoePink','PinkLow','PinStar0'","'ShoePink','PinkLow','Jeogori','JeoSkirt','JeoBall','HanSkirt','HanDark','HanBoot','HanLow','BagFlower',...[0,1,2,3,4,5,6,7].map(n=>'EarMuff'+n),...[1,2,3,4,5].flatMap(b=>['ChainJ'+b+0,'ChainJ'+b+1]),'PinStar0'")
 r("...[1,2,3,4].flatMap(b=>[0,1,2,3,4]","...[1,2,3,4,5].flatMap(b=>[0,1,2,3,4]")
 r("'HatBon','HatWin'],bag:['','BagLips','BagHeart','BagMoon','BagBunny']","'HatBon','HatWin','EarMuff'+l.hair],bag:['','BagLips','BagHeart','BagMoon','BagBunny','BagFlower']")

@@ -1,5 +1,5 @@
 # python3 village-art/ddalba/wear/hanbok/pack.py <work folder>   from the top of the repository
-# -> public/village-ddalba/hanbok/: clothes-1.bin (the shapes), one picture per colour, swatch-1.webp (the small pictures in the pattern row)
+# -> public/village-ddalba/hanbok/: clothes-1.bin (the shapes), one picture per colour, swatch-1.webp (then wear/tone.py makes swatch-2 of it; the small pictures in the pattern row)
 # the work folder has the finished shapes (json) and the pictures colours.py makes; both come from the GLB files, which are too big for the repository
 import sys,json,base64,struct,re,numpy as np,trimesh,os,shutil
 from PIL import Image
