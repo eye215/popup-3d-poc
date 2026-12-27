@@ -1,11 +1,13 @@
 # the world in the colours of the figures: cream with a breath of pink nearly everywhere, and one touch of colour on each thing. Matte vinyl with wide soft light,
 # shade that turns to peach rose and never to violet, light that is cream, a soft shade baked into joints and folds (shade/bake.py).
-# People, clothes, fruit, drinks, the product and the Olive Young truck keep their own colours. Runs last
+# The four corners of the village have a colour each (zone), on a few stones, bench seats and the foot and collar of the lamps. People, clothes, fruit, drinks, the product and the Olive Young truck keep their own colours. Runs last
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:110]); s=s.replace(a,b)
 # upal says whose colours a thing takes: -2 its own, but the strawberry planters cream, -1 its own, 0 the calmer world, 1 boutique, 2 bench, 3 street lamp, 4 greenhouse, 5 photo booth, 6 fountain, 7 smoothie shop, 8 the cosmetics booth: its own, only the snow on it less violet, 9 planters: all cream
-MOOD="""vec3 milky(vec3 c){c=max(c,0.);float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),ch=hi-lo,sa=ch/max(hi,.01),l=dot(c,vec3(.35,.50,.15)),e=max(ch,.02);
+MOOD="""// the four corners of the village, each with its colour: banana at the greenhouse, strawberry at the boutique, lavender at the photo booth, mint at the sled run
+vec3 zone(vec2 p){vec4 d=vec4(distance(p,vec2(20.,-20.)),distance(p,vec2(10.6,21.)),distance(p,vec2(-8.9,13.2)),distance(p,vec2(-20.6,-12.5)));float m=min(min(d.x,d.y),min(d.z,d.w));return m==d.x?vec3(.995,.835,.520):m==d.y?vec3(.965,.600,.640):m==d.z?vec3(.800,.720,.930):vec3(.640,.845,.765);}
+vec3 milky(vec3 c){c=max(c,0.);float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),ch=hi-lo,sa=ch/max(hi,.01),l=dot(c,vec3(.35,.50,.15)),e=max(ch,.02);
 float grn=smoothstep(.0,.35,(c.g-c.r)/e)*smoothstep(.05,.15,ch)*smoothstep(.0,.3,(c.g-c.b)/e),pin=smoothstep(.08,.18,(c.b-c.g)/e)*smoothstep(.0,.4,(c.r-c.b)/e)*smoothstep(.12,.62,sa),yel=smoothstep(.45,.75,(min(c.r,c.g)-c.b)/e)*(1.-grn)*smoothstep(.2,.45,sa),pur=smoothstep(.0,.3,(c.b-c.r)/e)*smoothstep(.0,.3,(c.r-c.g)/e);
 c=mix(c,mix(vec3(l),c,.52)*vec3(1.05,.97,.88),grn);
 c.b=mix(c.b,c.g+.13*(c.r-c.g),.92*smoothstep(.0,.25,pin));c=mix(vec3(l),c,1.-.40*pin)+vec3(.150,.115,.115)*pin*smoothstep(.95,.62,l)*mix(.45,1.,smoothstep(.42,.60,l));
@@ -20,7 +22,7 @@ wo=1.-step(.5,doll);
 #endif
 if(wo>.5&&abs(upal)<.5)c=milky(c);float d=distance(w,eye);return mix(c,FC,""")
 # floor: rose stones, each a soft cushion: cream light on the sides towards the sun, peach shade on the others, no hard line between them. Far away only the mean colour is left
-r("mix(vec3(1.,.82,.80),vec3(1.,.905,.86),mix(.5,hash(id),det))","mix(vec3(.955,.845,.822),vec3(.992,.905,.878),mix(.5,hash(id),det))",2)
+r("mix(vec3(1.,.82,.80),vec3(1.,.905,.86),mix(.5,hash(id),det))","mix(vec3(.955,.845,.822),vec3(.992,.905,.878),mix(.5,hash(id),det));br=mix(br,mix(vec3(1.),zone(W.xz),zone(W.xz).b<.6?.36:.55)*vec3(.985,.96,.95),step(.86,hash(id+7.3))*(1.-smoothstep(.2,.9,w)))",2)
 r("br=mix(br,mix(vec3(.965,.705,.71),br,j)+vec3(.049,.041,.031)*bevel,det);","""det=1.-smoothstep(.05,.42,w);{vec4 q=vec4(f.x*.62,(1.-f.x)*.62,(1.-f.y)*.31,f.y*.31),up=smoothstep(.075,.022,q);br*=1.+.045*((1.-f.x)+f.y-1.)*det;
 br=mix(br,mix(br*vec3(.965,.835,.815),br*vec3(1.012,1.028,1.024)+.022,clamp(.5+.5*max(up.x,up.z)-.5*max(up.y,up.w),0.,1.)),max(max(up.x,up.y),max(up.z,up.w))*.85*det);br=mix(br,mix(vec3(.900,.735,.712),br,j),det*.8);}""",2)
 r("mix(vec3(.975,.885,.90),vec3(1.,.965,.955),nn+.15)","mix(vec3(.955,.888,.875),vec3(1.,.980,.968),nn+.15)");r("mix(sn*vec3(.98,.91,.92),sn,smoothstep(0.,1.1,s))","mix(sn*vec3(.955,.865,.845),sn,smoothstep(0.,.9,s))") # snow: whiter, and shade where it meets the stones
@@ -47,8 +49,8 @@ c=mix(c,vec3(.945,.920,.918)*clamp(.72+.32*l,0.,1.),smoothstep(.72,.82,l)*step(c
 if(upal<.5||upal>7.5&&upal<8.5)return c;float q=smoothstep(.05,.16,ch)*smoothstep(.09,.20,(c.b-c.g)/max(ch,.02))*step(c.b,c.r)*(upal>4.5&&upal<5.5||upal>8.5?1.:smoothstep(.25,.30,c.g))*(upal>3.5&&upal<4.5?smoothstep(.21,.25,(c.b-c.g)/max(ch,.02)):1.),deep=smoothstep(.76,.68,l),keep=0.;
 vec2 a=W.xz-seamAt.xy;vec3 p=vec3(a.x*seamAt.z-a.y*seamAt.w,W.y,a.x*seamAt.w+a.y*seamAt.z),t=vec3(.945,.560,.620);
 if(upal<1.5)keep=max(step(abs(p.x),.78)*step(p.y,3.5)*step(1.2,p.z)*(1.-smoothstep(.455,.485,c.g)),step(2.95,p.x)); // boutique: ribbon, door, sign
-else if(upal<2.5){keep=1.-deep;t=vec3(.985,.775,.770);} // bench: the seat
-else if(upal<3.5)q=max(q,smoothstep(.10,.2,ch)*step(c.g,c.r)*step(c.g-.08,c.b));
+else if(upal<2.5){keep=1.-deep;t=zone(W.xz);} // bench: the seat
+else if(upal<3.5)q=max(q,smoothstep(.10,.2,ch)*step(c.g,c.r)*step(c.g-.08,c.b)),keep=max(step(B.y,.50),step(2.25,B.y)*step(B.y,2.62)),t=zone(W.xz); // street lamp: foot and collar
 else if(upal<4.5){keep=deep;t=vec3(.990,.825,.505);} // greenhouse: door, panels, ring of the sign
 else if(upal<5.5){keep=deep;t=vec3(.815,.715,.925);q=max(q,smoothstep(.62,.74,l)*smoothstep(.05,.12,ch)*step(c.b,c.r)*(1.-deep));} // photo booth: curtain
 else if(upal<6.5)q=smoothstep(.04,.14,ch)*step(c.g,c.r)*step(c.g-.06,c.b); // fountain

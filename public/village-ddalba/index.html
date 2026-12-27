@@ -114,6 +114,8 @@ vec3 lamplit(vec3 c,vec3 w){if(lampOn<.01||dot(LN,LN)<.5)return c;vec4 m=lampAt(
 ch=step(.5,doll);
 #endif
 if(ch>.5){c*=mix(vec3(1),mix(vec3(.90,.85,.95),vec3(1.10,.96,.84),smoothstep(.05,.75,q)),min(k*1.25,1.)*(1.-m.b*.6));}return c+(vec3(.30,.15,.08)*(1.+ch*.7)*q*q+vec3(.05,.03,.01))*k*(.45+.55*c)*(1.-m.b*.7)+vec3(.05,.025,.0)*m.b;}
+// the four corners of the village, each with its colour: banana at the greenhouse, strawberry at the boutique, lavender at the photo booth, mint at the sled run
+vec3 zone(vec2 p){vec4 d=vec4(distance(p,vec2(20.,-20.)),distance(p,vec2(10.6,21.)),distance(p,vec2(-8.9,13.2)),distance(p,vec2(-20.6,-12.5)));float m=min(min(d.x,d.y),min(d.z,d.w));return m==d.x?vec3(.995,.835,.520):m==d.y?vec3(.965,.600,.640):m==d.z?vec3(.800,.720,.930):vec3(.640,.845,.765);}
 vec3 milky(vec3 c){c=max(c,0.);float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),ch=hi-lo,sa=ch/max(hi,.01),l=dot(c,vec3(.35,.50,.15)),e=max(ch,.02);
 float grn=smoothstep(.0,.35,(c.g-c.r)/e)*smoothstep(.05,.15,ch)*smoothstep(.0,.3,(c.g-c.b)/e),pin=smoothstep(.08,.18,(c.b-c.g)/e)*smoothstep(.0,.4,(c.r-c.b)/e)*smoothstep(.12,.62,sa),yel=smoothstep(.45,.75,(min(c.r,c.g)-c.b)/e)*(1.-grn)*smoothstep(.2,.45,sa),pur=smoothstep(.0,.3,(c.b-c.r)/e)*smoothstep(.0,.3,(c.r-c.g)/e);
 c=mix(c,mix(vec3(l),c,.52)*vec3(1.05,.97,.88),grn);
@@ -370,8 +372,8 @@ c=mix(c,vec3(.945,.920,.918)*clamp(.72+.32*l,0.,1.),smoothstep(.72,.82,l)*step(c
 if(upal<.5||upal>7.5&&upal<8.5)return c;float q=smoothstep(.05,.16,ch)*smoothstep(.09,.20,(c.b-c.g)/max(ch,.02))*step(c.b,c.r)*(upal>4.5&&upal<5.5||upal>8.5?1.:smoothstep(.25,.30,c.g))*(upal>3.5&&upal<4.5?smoothstep(.21,.25,(c.b-c.g)/max(ch,.02)):1.),deep=smoothstep(.76,.68,l),keep=0.;
 vec2 a=W.xz-seamAt.xy;vec3 p=vec3(a.x*seamAt.z-a.y*seamAt.w,W.y,a.x*seamAt.w+a.y*seamAt.z),t=vec3(.945,.560,.620);
 if(upal<1.5)keep=max(step(abs(p.x),.78)*step(p.y,3.5)*step(1.2,p.z)*(1.-smoothstep(.455,.485,c.g)),step(2.95,p.x)); // boutique: ribbon, door, sign
-else if(upal<2.5){keep=1.-deep;t=vec3(.985,.775,.770);} // bench: the seat
-else if(upal<3.5)q=max(q,smoothstep(.10,.2,ch)*step(c.g,c.r)*step(c.g-.08,c.b));
+else if(upal<2.5){keep=1.-deep;t=zone(W.xz);} // bench: the seat
+else if(upal<3.5)q=max(q,smoothstep(.10,.2,ch)*step(c.g,c.r)*step(c.g-.08,c.b)),keep=max(step(B.y,.50),step(2.25,B.y)*step(B.y,2.62)),t=zone(W.xz); // street lamp: foot and collar
 else if(upal<4.5){keep=deep;t=vec3(.990,.825,.505);} // greenhouse: door, panels, ring of the sign
 else if(upal<5.5){keep=deep;t=vec3(.815,.715,.925);q=max(q,smoothstep(.62,.74,l)*smoothstep(.05,.12,ch)*step(c.b,c.r)*(1.-deep));} // photo booth: curtain
 else if(upal<6.5)q=smoothstep(.04,.14,ch)*step(c.g,c.r)*step(c.g-.06,c.b); // fountain
@@ -392,7 +394,7 @@ float side=dot(n,cross(vec3(0.,1.,0.),V));
 float windowLight=exp(-170.*pow(abs(side+.73),2.))+.65*exp(-260.*pow(abs(side-.84),2.));
 float f=pow(1.-abs(dot(n,V)),1.5),hi=step(2.95,c.r+c.g+c.b);o=vec4(haze(mix(vec3(.84,.61,.71),vec3(1.,.97,.95),clamp(hi+windowLight+.4*f,0.,1.)),W),.06+.49*f+.49*hi+.34*windowLight+.28*pow(abs(dot(n,normalize(V+vec3(-.62,.08,.24)))),52.));return;} // clear cup and jar
 if(mode==4){float f=pow(1.-max(dot(n,V),0.),2.);float hi=step(2.95,c.r+c.g+c.b),g=lampAt(W).b;o=vec4(mix(haze(c,W),vec3(1.,.88,.68),g*.8),mix(mix(.09+.24*f,.34,hi),.40,g)+(berry>1.5?.24:0.));return;}
-if(mode==5){vec2 b=W.xz/vec2(.62,.31);float w=max(fwidth(W.x)+fwidth(W.z),.001),row=floor(b.y);b.x+=mod(row,2.)*.5;vec2 id=vec2(floor(b.x),row),f=fract(b),e=min(f,1.-f)*vec2(1.,.5);float det=1.-smoothstep(.12,.7,w),j=smoothstep(.015,.06+w*.5,min(e.x,e.y));vec3 br=mix(vec3(.955,.845,.822),vec3(.992,.905,.878),mix(.5,hash(id),det));float bevel=(smoothstep(.0,.06,f.x)-smoothstep(.06,.14,f.x))+
+if(mode==5){vec2 b=W.xz/vec2(.62,.31);float w=max(fwidth(W.x)+fwidth(W.z),.001),row=floor(b.y);b.x+=mod(row,2.)*.5;vec2 id=vec2(floor(b.x),row),f=fract(b),e=min(f,1.-f)*vec2(1.,.5);float det=1.-smoothstep(.12,.7,w),j=smoothstep(.015,.06+w*.5,min(e.x,e.y));vec3 br=mix(vec3(.955,.845,.822),vec3(.992,.905,.878),mix(.5,hash(id),det));br=mix(br,mix(vec3(1.),zone(W.xz),zone(W.xz).b<.6?.36:.55)*vec3(.985,.96,.95),step(.86,hash(id+7.3))*(1.-smoothstep(.2,.9,w)));float bevel=(smoothstep(.0,.06,f.x)-smoothstep(.06,.14,f.x))+
 (smoothstep(.0,.10,f.y)-smoothstep(.10,.20,f.y));
 det=1.-smoothstep(.05,.42,w);{vec4 q=vec4(f.x*.62,(1.-f.x)*.62,(1.-f.y)*.31,f.y*.31),up=smoothstep(.075,.022,q);br*=1.+.045*((1.-f.x)+f.y-1.)*det;
 br=mix(br,mix(br*vec3(.965,.835,.815),br*vec3(1.012,1.028,1.024)+.022,clamp(.5+.5*max(up.x,up.z)-.5*max(up.y,up.w),0.,1.)),max(max(up.x,up.y),max(up.z,up.w))*.85*det);br=mix(br,mix(vec3(.900,.735,.712),br,j),det*.8);}o=vec4(haze(br*c,W),1);return;} // same bricks as the village ground
@@ -483,7 +485,7 @@ const ground=prog(`uniform mat4 vp;uniform vec3 mid;out vec3 W;void main(){vec2 
 float sdf(vec2 p){float s=length(p)-${L.plaza};if(p.y>0.)s=min(s,max(abs(p.x)-${L.path},p.y-${L.edge}.));return s;}
 void main(){vec2 p=W.xz;float s=sdf(p)+(noise(p*.9)-.5)*.5,w=max(fwidth(p.x)+fwidth(p.y),.001),d=length(p);
 vec2 b=p/vec2(.62,.31);float row=floor(b.y);b.x+=mod(row,2.)*.5;vec2 id=vec2(floor(b.x),row),f=fract(b);vec2 e=min(f,1.-f)*vec2(1.,.5);float det=1.-smoothstep(.12,.7,w);
-float j=smoothstep(.015,.06+w*.5,min(e.x,e.y));vec3 br=mix(vec3(.955,.845,.822),vec3(.992,.905,.878),mix(.5,hash(id),det));float bevel=(smoothstep(.0,.06,f.x)-smoothstep(.06,.14,f.x))+
+float j=smoothstep(.015,.06+w*.5,min(e.x,e.y));vec3 br=mix(vec3(.955,.845,.822),vec3(.992,.905,.878),mix(.5,hash(id),det));br=mix(br,mix(vec3(1.),zone(W.xz),zone(W.xz).b<.6?.36:.55)*vec3(.985,.96,.95),step(.86,hash(id+7.3))*(1.-smoothstep(.2,.9,w)));float bevel=(smoothstep(.0,.06,f.x)-smoothstep(.06,.14,f.x))+
 (smoothstep(.0,.10,f.y)-smoothstep(.10,.20,f.y));
 det=1.-smoothstep(.05,.42,w);{vec4 q=vec4(f.x*.62,(1.-f.x)*.62,(1.-f.y)*.31,f.y*.31),up=smoothstep(.075,.022,q);br*=1.+.045*((1.-f.x)+f.y-1.)*det;
 br=mix(br,mix(br*vec3(.965,.835,.815),br*vec3(1.012,1.028,1.024)+.022,clamp(.5+.5*max(up.x,up.z)-.5*max(up.y,up.w),0.,1.)),max(max(up.x,up.y),max(up.z,up.w))*.85*det);br=mix(br,mix(vec3(.900,.735,.712),br,j),det*.8);}
@@ -506,7 +508,9 @@ vec2 dr=normalize(vec2(fract(sd*.37)<.5?1.:-1.,-.55)),o0=vec2(fract(sd*.618)*6.2
 float m=.05+.055*noise(g2*4.+20.)+.02*noise(g2*13.+60.);float g=smoothstep(m+.004,m-.004,h);c=mix(c,mix(FC,mix(vec3(.97,.80,.80),vec3(.80,.76,.92),min(dark*2.,1.)),smoothstep(0.,.1,h))*lit,g);o=vec4(mix(c,FC*lit,smoothstep(.02,-.02,h)),1);}`);
 const blob=prog(`layout(location=0)in vec4 s;uniform mat4 vp;out vec2 q;void main(){q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;gl_Position=vp*vec4(s.x+q.x*s.z,.03+s.w,s.y+q.y*s.z,1);}`,`in vec2 q;out vec4 o;void main(){float a=1.-smoothstep(.25,1.,length(q));o=vec4(.60,.34,.33,a*(.24+.24*exp(-12.*dot(q,q))));}`);
 const halo=prog(`uniform mat4 vp;uniform vec3 eye,R,U;uniform float dark,pool;layout(location=0)in vec4 s;out vec2 q;out float f;void main(){q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;f=1.-smoothstep(30.,70.,distance(eye,s.xyz));f=mix(f,1.,dark);if(pool>.5)f=s.w<5.?2.8:1.;gl_Position=vp*vec4(s.xyz+(R*q.x+U*q.y)*s.w*(pool>.5?1.:1.+dark*.65),1);}`,`in vec2 q;in float f;out vec4 o;uniform float dark,pool;void main(){float d=max(0.,1.-length(q));o=pool>.5?vec4(1.,.76,.48,d*d*.30*dark*f):vec4(1.,.80,.50,pow(d,2.2)*mix(.30,.46,dark)*f);}`);
-const backdrop=prog(`out vec2 q;void main(){q=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(q,.99999,1);}`,`in vec2 q;uniform sampler2D pic;uniform vec4 at;uniform float shimmer;out vec4 o;vec3 milky(vec3 c){c=max(c,0.);float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),ch=hi-lo,sa=ch/max(hi,.01),l=dot(c,vec3(.35,.50,.15)),e=max(ch,.02);
+const backdrop=prog(`out vec2 q;void main(){q=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(q,.99999,1);}`,`in vec2 q;uniform sampler2D pic;uniform vec4 at;uniform float shimmer;out vec4 o;// the four corners of the village, each with its colour: banana at the greenhouse, strawberry at the boutique, lavender at the photo booth, mint at the sled run
+vec3 zone(vec2 p){vec4 d=vec4(distance(p,vec2(20.,-20.)),distance(p,vec2(10.6,21.)),distance(p,vec2(-8.9,13.2)),distance(p,vec2(-20.6,-12.5)));float m=min(min(d.x,d.y),min(d.z,d.w));return m==d.x?vec3(.995,.835,.520):m==d.y?vec3(.965,.600,.640):m==d.z?vec3(.800,.720,.930):vec3(.640,.845,.765);}
+vec3 milky(vec3 c){c=max(c,0.);float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),ch=hi-lo,sa=ch/max(hi,.01),l=dot(c,vec3(.35,.50,.15)),e=max(ch,.02);
 float grn=smoothstep(.0,.35,(c.g-c.r)/e)*smoothstep(.05,.15,ch)*smoothstep(.0,.3,(c.g-c.b)/e),pin=smoothstep(.08,.18,(c.b-c.g)/e)*smoothstep(.0,.4,(c.r-c.b)/e)*smoothstep(.12,.62,sa),yel=smoothstep(.45,.75,(min(c.r,c.g)-c.b)/e)*(1.-grn)*smoothstep(.2,.45,sa),pur=smoothstep(.0,.3,(c.b-c.r)/e)*smoothstep(.0,.3,(c.r-c.g)/e);
 c=mix(c,mix(vec3(l),c,.52)*vec3(1.05,.97,.88),grn);
 c.b=mix(c.b,c.g+.13*(c.r-c.g),.92*smoothstep(.0,.25,pin));c=mix(vec3(l),c,1.-.40*pin)+vec3(.150,.115,.115)*pin*smoothstep(.95,.62,l)*mix(.45,1.,smoothstep(.42,.60,l));
