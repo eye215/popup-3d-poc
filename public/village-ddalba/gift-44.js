@@ -41,7 +41,7 @@ const css=el('style');css.textContent=`
 #parcel .opened .case-lid{transform:rotateX(-114deg)}
 #parcel .opened .case-lid img,#parcel .opened .name-tag{visibility:hidden}
 #parcel .case-well.has-art{inset:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transform:none;inset:0}
-#parcel .open-shell{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;border-radius:8px;box-shadow:0 14px 26px #42234c25}
+#parcel .open-shell{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:drop-shadow(0 14px 20px #42234c35)}
 #parcel .has-art .well-content{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;background:none;box-shadow:none}
 #parcel .has-art .kit-tray{border-radius:0;box-shadow:none;object-fit:fill}
 #parcel .present:has(.has-art) .case-lining{display:none}
@@ -102,43 +102,25 @@ const kit=el('div',{id:'kit',hidden:true});kit.setAttribute('role','dialog');kit
 kit.innerHTML='<h2></h2><div class="pic"></div><div class="low"><label>이름표<input maxlength="8" placeholder="친구의 캐릭터 이름" autocomplete="off"></label><div class="two ask"><button class="no">아니요</button><button class="yes">네</button></div><div class="ways" hidden><button class="talk">카카오톡으로 선물하기</button><div class="two"><button class="link">링크 복사</button><button class="save">사진 저장</button></div><button class="back">돌아가기</button></div><small aria-live="polite"></small></div>';
 const thanks=el('div',{id:'thanks',hidden:true,innerHTML:'친구가 보낸<br>라네즈 딸바 의상세트가 도착했어요!'});document.body.append(near,kit,thanks);const K=q=>kit.querySelector(q);
 const W=1216,H=1293,DOLL=[98,366,484,986],AT={top:[0,0],bot:[0,1],head:[1,0],bag:[2,0],shoe:[1,1],hand:[2,1]}; // the skirt lies under the top; a set takes both places as one big one
-const isSet=()=>look.top>=6&&look.top<11,slot=k=>{const[c,r]=AT[k],y=364+r*256;return!isSet()?[510+c*216,y,714+c*216,y+242]:c?[594+c*188,y,770+c*188,y+242]:[510,364,770,862]},places=()=>Object.keys(AT).filter(k=>k!=='bot'||!isSet());
+const isSet=()=>look.top>=6&&look.top<11,slot=k=>{const[c,r]=AT[k],y=364+r*256;return!isSet()?[510+c*216,y,714+c*216,y+242]:c?[594+c*188,y,770+c*188,y+242]:[510,364,770,862]},places=()=>Object.keys(AT).filter(k=>k!=='hand'&&(k!=='bot'||!isSet()));
 let art=null,look=null,page=null,base=null,shareBase=null,blob=null,photo=null;
-const trayVariant=selection=>selection.top>=6&&selection.top<10?'set':'split';
-const trayPath=selection=>'kit/arrival-tray-'+trayVariant(selection)+'-2.webp';
-const loadedDepth=new Map();
-function loadTrayDepth(selection){
-  const variant=trayVariant(selection);
-  if(!loadedDepth.has(variant)){
-    const image=new Image();
-    image.src='kit/tray-depth-'+variant+'-2.png';
-    loadedDepth.set(variant,image.decode().then(()=>{
-      const canvas=el('canvas',{width:image.width,height:image.height});
-      const ctx=canvas.getContext('2d',{willReadFrequently:true});
-      ctx.drawImage(image,0,0);
-      return ctx.getImageData(0,0,image.width,image.height);
-    },error=>{loadedDepth.delete(variant);throw error}));
-  }
-  return loadedDepth.get(variant);
-}
+const openCasePath='kit/arrival-velvet-wide.webp';
 const loadArt=()=>art||(art=Promise.all(['case-2','set-2'].map(n=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(Error('art'));i.src='kit/'+n+'.webp'}))).catch(e=>{art=null;throw e}));
 /* where the drawing really is inside its see-through picture */
 const trim=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const w=c.width,h=c.height,X=new Uint16Array(w),Y=new Uint16Array(h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>40){X[i]++;Y[j]++}const on=v=>v>w*.012,a=X.findIndex(on),b=Y.findIndex(on),last=v=>{let i=v.length-1;while(i>0&&!on(v[i]))i--;return i},x=last(X),y=last(Y);return x>a?[a,b,x-a+1,y-b+1]:null};
 /* how much of its place a thing takes: clothes are the biggest, the small things stay small */
 const SIZE={top:1,bot:.95,shoe:.80,bag:.69,head:.66,hand:.74},sizeOf=k=>k==='head'&&look.head>3?(look.head>6?.9:look.head>4?1:.86):SIZE[k];
-const put=(g,c,box,pad,from,z=1,[a0,b0,a1,b1]=box,items,kind)=>{const t=from||trim(c);if(!t)return;const[x0,y0,x1,y1]=box,k=Math.min((x1-x0-pad*2)/t[2],(y1-y0-pad*2)/t[3])*z,w=t[2]*k,h=t[3]*k,X=(x0+x1-w)/2,Y=(y0+y1-h)/2,r=Math.max(w,h)*.85,q=g.createRadialGradient(X+w*.3,Y+h*.25,0,X+w*.3,Y+h*.25,r);g.save();g.beginPath();g.roundRect(a0+4,b0+4,a1-a0-8,b1-b0-8,a1-a0>300?90:30);g.clip();q.addColorStop(0,'rgba(255,236,242,.50)');q.addColorStop(1,'rgba(255,236,242,0)');g.fillStyle=q;g.fillRect(a0,b0,a1-a0,b1-b0); // light on the floor behind it, a long soft shadow, then a close one where it lies
+const put=(g,c,box,pad,from,z=1,[a0,b0,a1,b1]=box)=>{const t=from||trim(c);if(!t)return;const[x0,y0,x1,y1]=box,k=Math.min((x1-x0-pad*2)/t[2],(y1-y0-pad*2)/t[3])*z,w=t[2]*k,h=t[3]*k,X=(x0+x1-w)/2,Y=(y0+y1-h)/2,r=Math.max(w,h)*.85,q=g.createRadialGradient(X+w*.3,Y+h*.25,0,X+w*.3,Y+h*.25,r);g.save();g.beginPath();g.roundRect(a0+4,b0+4,a1-a0-8,b1-b0-8,a1-a0>300?90:30);g.clip();q.addColorStop(0,'rgba(255,236,242,.50)');q.addColorStop(1,'rgba(255,236,242,0)');g.fillStyle=q;g.fillRect(a0,b0,a1-a0,b1-b0); // light on the floor behind it, a long soft shadow, then a close one where it lies
   for(const[a,b,sx,sy]of[[.28,30,14,24],[.32,8,4,6]]){g.shadowColor=`rgba(176,52,96,${a})`;g.shadowBlur=b;g.shadowOffsetX=sx;g.shadowOffsetY=sy;g.drawImage(c,...t,X,Y,w,h)}g.restore();
-  if(items)items.push({source:c,crop:t,kind});
 };
 /* the bag with its gold chain lying slack below it: where the chain is fixed on each bag, in parts of its width and height */
-const bagBodies=new WeakMap();
 const ENDS=[0,[[.12,.34],[.88,.32]],[[.18,.07],[.685,.06]],[[.38,.05],[.70,.74]],[[.10,.42],[.90,.42]],[[.36,.07],[.66,.07]],[[.10,.36],[.90,.36]],[[.14,.50],[.86,.50]]];
 const strap=(p,n)=>{const t=trim(p);if(!t||!ENDS[n])return p;const[,,w,h]=t,u=Math.max(w,h),c=el('canvas',{width:w+u*.6|0,height:h+u*.62|0}),g=c.getContext('2d'),ox=(c.width-w)/2,oy=u*.10,[A,B]=ENDS[n].map(([x,y])=>[ox+x*w,oy+y*h]),M=[ox+w*.47,oy+h+u*.30],
   cv=[[A,[A[0]-u*.42,A[1]+u*.10],[M[0]-u*.60,M[1]],M],[M,[M[0]+u*.55,M[1]],[B[0]+u*.42,B[1]+u*.10],B]],pts=[];
   for(const q of cv)for(let i=0;i<=200;i++){const k=i/200,m=1-k;pts.push([0,1].map(d=>m*m*m*q[0][d]+3*m*m*k*q[1][d]+3*m*k*k*q[2][d]+k*k*k*q[3][d]))}
   const L=u*.092,links=[];let run=0,last=pts[0];for(const q of pts){run+=Math.hypot(q[0]-last[0],q[1]-last[1]);if(run>=L*.66){links.push([...q,Math.atan2(q[1]-last[1],q[0]-last[0])]);run=0}last=q}
   g.lineCap='round';const one=([x,y,a],flat)=>{for(const[col,lw,dx]of[['#98541f',.36,0],['#e8ae48',.25,0],['#ffe291',.13,-.04],['#fff8de',.06,-.08]]){g.save();g.translate(x+dx*L,y+dx*L);g.rotate(a);g.strokeStyle=col;g.lineWidth=L*lw;g.beginPath();if(flat){g.moveTo(-L*.36,0);g.lineTo(L*.36,0)}else g.ellipse(0,0,L*.5,L*.32,0,0,7);g.stroke();g.restore()}};
-  links.forEach((q,i)=>i%2||one(q));links.forEach((q,i)=>i%2&&one(q,1));g.drawImage(p,...t,ox,oy,w,h);bagBodies.set(c,[ox,oy,w,h]);
+  links.forEach((q,i)=>i%2||one(q));links.forEach((q,i)=>i%2&&one(q,1));g.drawImage(p,...t,ox,oy,w,h);
   return c};
 let body=null;const loadBody=()=>body||(body=Promise.all([new Promise((ok,no)=>{const s=el('script',{src:'kit/base-3.js'});s.onload=ok;s.onerror=()=>no(Error('body'));document.head.append(s)}),new Promise((ok,no)=>{const i=new Image;i.onload=()=>{window.MODELS.BasePaint=i;ok()};i.onerror=()=>no(Error('paint'));i.src='kit/base-2.webp'})]).catch(e=>{body=null;throw e}));
 /* The shade a real thing throws on itself: creases, between strands and under the chin (ambient occlusion), and
@@ -231,14 +213,14 @@ function sculpt(c,kind){
   g.putImageData(im,0,0);
   return c;
 }
-async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),loadBody()]);for(let i=0;i<60&&DR.prints(look).some(DR.wait);i++)await new Promise(r=>setTimeout(r,100)); // pictures of printed cloth
+async function build(){const[[back,setPart]]=await Promise.all([loadArt(),loadBody()]);for(let i=0;i<60&&DR.prints(look).some(DR.wait);i++)await new Promise(r=>setTimeout(r,100)); // pictures of printed cloth
   await Promise.race([DR.pics(look),new Promise(r=>setTimeout(r,6000))]); // and of hair, hats and the rabbit bag
   await document.fonts?.load('600 40px Pretendard','딸바').catch(()=>{});const c=el('canvas',{width:W,height:H}),g=c.getContext('2d');g.drawImage(back,0,0,W,H);if(isSet())g.drawImage(setPart,490,340);
-  put(g,sculpt(picture('doll',look,1020),'doll'),DOLL,14,null,1,DOLL,items,'doll');
+  put(g,sculpt(picture('doll',look,1020),'doll'),DOLL,14,null,1,DOLL);
   const jar=look.top===10; // the lip mask jar: its lid lies above it, and it goes without a bag
-  for(const k of places()){if((!look[k]||jar&&k==='bag')&&['head','bag','hand'].includes(k)){const[a,b,x,y]=slot(k);g.save();g.translate((a+x)/2,(b+y)/2);g.fillStyle='#fff6';for(const[u,v,r]of[[-22,8,24],[24,-20,15],[26,30,11]]){g.beginPath();for(let i=0;i<8;i++){const q=i*Math.PI/4,m=i%2?r*.28:r;g.lineTo(u+Math.sin(q)*m,v-Math.cos(q)*m)}g.fill()}g.restore();continue}
-    let p=sculpt(picture(k,k==='shoe'&&(look.shoe===2||look.shoe>3)?{...look,top:0,bot:0}:look,k==='top'?640:440),k),b=slot(k);if(k==='bag')p=strap(p,look.bag);if(jar&&k==='top'){put(g,sculpt(picture('lid',look,440),'lid'),[b[0],b[1]+22,b[2],b[1]+168],14,null,1,slot(k),items,'lid');b[1]+=162}
-    put(g,p,b,k==='top'||k==='bot'?9:10,null,sizeOf(k),slot(k),items,k)}
+  for(const k of places()){if((!look[k]||jar&&k==='bag')&&['head','bag'].includes(k)){const[a,b,x,y]=slot(k);g.save();g.translate((a+x)/2,(b+y)/2);g.fillStyle='#fff6';for(const[u,v,r]of[[-22,8,24],[24,-20,15],[26,30,11]]){g.beginPath();for(let i=0;i<8;i++){const q=i*Math.PI/4,m=i%2?r*.28:r;g.lineTo(u+Math.sin(q)*m,v-Math.cos(q)*m)}g.fill()}g.restore();continue}
+    let p=sculpt(picture(k,k==='shoe'&&(look.shoe===2||look.shoe>3)?{...look,top:0,bot:0}:look,k==='top'?640:440),k),b=slot(k);if(k==='bag')p=strap(p,look.bag);if(jar&&k==='top'){put(g,sculpt(picture('lid',look,440),'lid'),[b[0],b[1]+22,b[2],b[1]+168],14,null,1,slot(k));b[1]+=162}
+    put(g,p,b,k==='top'||k==='bot'?9:10,null,sizeOf(k),slot(k))}
 
   /* light falling into the case from the top left, and a little depth at the other end */
   g.save();g.beginPath();g.roundRect(88,350,1068,756,70);g.clip();for(const[m,x,y,r,c0]of[['soft-light',170,330,820,'rgba(255,246,240,.30)'],['multiply',1120,1120,640,'rgba(240,150,176,.22)']]){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c0);q.addColorStop(1,c0.replace(/[\d.]+\)$/,'0)'));g.globalCompositeOperation=m;g.fillStyle=q;g.fillRect(0,0,W,H)}g.restore();
@@ -248,9 +230,9 @@ async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),l
 // Corners of the open case's inner tray in artwork coordinates. All parts,
 // relief and shadows share the same plane before this projective transform.
 const planeWidth=390,planeHeight=250,reliefScale=5;
-const trayRim=new Path2D('M30 166 Q42 154 60 153 L355 133 Q385 130 397 156 L449 342 Q462 365 440 374 L105 401 Q69 405 56 372 L23 191 Q19 177 30 166Z');
+const trayRim=new Path2D('M32 164 Q43 151 66 150 L365 132 Q393 129 406 158 L453 340 Q466 365 444 375 L111 401 Q73 406 61 372 L26 190 Q21 177 32 164Z');
 const trayProjection=(()=>{
-  const tl=[34.8,155.1],tr=[375.6,134],br=[451.2,374.8],bl=[75.6,402.1];
+  const tl=[38,152],tr=[390,132],br=[455,372],bl=[83,402];
   const [x,y]=tl;
   const [dx1,dy1]=tr.map((value,i)=>value-br[i]);
   const [dx2,dy2]=bl.map((value,i)=>value-br[i]);
@@ -261,11 +243,6 @@ const trayProjection=(()=>{
   const c=tr[1]*(1+p)-y,d=bl[1]*(1+q)-y;
 
   return {
-    toArt(localX,localY){
-      const u=localX/planeWidth,v=localY/planeHeight;
-      const w=1+p*u+q*v;
-      return [(a*u+b*v+x)/w,(c*u+d*v+y)/w];
-    },
     toPlane(artX,artY){
       const A=a-artX*p,B=b-artX*q,C=c-artY*p,D=d-artY*q;
       const X=artX-x,Y=artY-y,scale=1/(A*D-B*C);
@@ -318,234 +295,53 @@ function paintProjectedTray(target,flat,bounds){
   ctx.restore();
 }
 
-// Fixed rounded wells from the reference, in the plane of the open lid artwork.
-const moldSlots={
-  "doll":[7,12,126,160,24],"tag":[13,189,126,44,14],
-  "clothes":[152,8,89,136,17],"top":[154,7,88,60,14],"bot":[151,77,88,64,15],
-  "head":[250,7,64,62,14],"bag":[334,5,66,58,15],"shoe":[242,78,78,66,15],"spare":[330,80,62,64,15],
-  "jar":[151,150,92,82,18],"spoon":[258,153,30,84,13],"mirror":[302,154,85,84,19]
-};
-const trayWidth=planeWidth*reliefScale,trayHeight=planeHeight*reliefScale;
-
-// how much bigger each thing lies in its well than the even margin allows
-const ZOOM={doll:1.22,top:1.07,bot:1.03,set:1.13,shoe:1.22,head:1,hand:1.20,lid:.97};
-const smooth=(a,b,value)=>{
-  const t=Math.max(0,Math.min(1,(value-a)/(b-a)));
-  return t*t*(3-2*t);
-};
-
-function drawPocketPart(ctx,source,crop,width,height,kind,reference=source){
-  const [sx,sy,sw,sh]=crop;
-  if(kind==='shoe'){
-    // Find the clear gap in the original pair. Move each shoe inward while
-    // keeping both in a single pocket. A joined silhouette is drawn intact.
-    const size=64,sample=el('canvas',{width:size,height:size})
-      .getContext('2d',{willReadFrequently:true});
-    sample.drawImage(reference,...crop,0,0,size,size);
-    const {data}=sample.getImageData(0,0,size,size);
-    const empty=[];
-    for(let x=24;x<=40;x++){
-      let pixels=0;
-      for(let y=0;y<size;y++)if(data[(y*size+x)*4+3]>95)pixels++;
-      if(pixels<=2)empty.push(x);
-    }
-    if(empty.length>1){
-      const center=empty[Math.floor(empty.length/2)];
-      const split=Math.round(sw*center/size);
-      const inward=Math.min(2.3,width*empty.length/size*.3);
-      const half=width*split/sw;
-      ctx.drawImage(source,sx,sy,split,sh,-width/2+inward,-height/2,half,height);
-      ctx.drawImage(source,sx+split,sy,sw-split,sh,-width/2+half-inward,-height/2,width-half,height);
-      return;
-    }
-  }
-  ctx.drawImage(source,...crop,-width/2,-height/2,width,height);
-}
-
-// The tray leans in the picture, and laying a thing on its plane as it is would skew it. The things keep their own shape,
-// turned a little like the tray: the lean of the plane is taken out before it is put in again.
-function upright(x,y){
-  const flat=1204/458/(1306/480),e=1,[ax,ay]=trayProjection.toArt(x-e,y),[bx,by]=trayProjection.toArt(x+e,y);
-  const [cx,cy]=trayProjection.toArt(x,y-e),[dx,dy]=trayProjection.toArt(x,y+e);
-  const a=(bx-ax)/2,b=(by-ay)/2*flat,c=(dx-cx)/2,d=(dy-cy)/2*flat,det=a*d-b*c,size=Math.sqrt(det);
-  const turn=-.055,m=size*Math.cos(turn),n=size*Math.sin(turn);
-  return [(d*m-c*n)/det,(a*n-b*m)/det,(-d*n-c*m)/det,(a*m+b*n)/det,0,0];
-}
-
-// Shadows in three layers, each thing its own: touching, near and spread. [strength, blur, how far down] in picture pixels (1280 wide)
-const SHADOWS={
-  doll:[[0.74,0.86,2.4],[.32,3.6,5.5],[.16,9,10]],
-  top:[[0.72,0.94,2.6],[.36,4,6.5],[.17,10,11]],
-  set:[[0.72,0.94,2.6],[.36,4,6.5],[.17,10,11]],
-  bot:[[0.78,1.08,3],[.38,4.5,7],[.18,11,12]],
-  shoe:[[0.78,0.79,2.4],[.32,2.8,4.5],[.12,8,8]],
-  head:[[0.74,1.22,3.2],[.38,4.5,7],[.17,8,10]],
-  bag:[[0.72,1.01,2.6],[.32,3.6,5.5],[.14,9,9]],
-  chain:[[0.74,0.72,2],[.28,2.2,3.4],[0,8,5]],
-  hand:[[0.70,0.86,2.4],[.30,3.6,5.5],[.14,9,9]],
-  lid:[[0.78,1.30,3],[.38,4.5,7],[.18,11,12]]
-};
-function drawKitPart({source,crop,position,kind},trayDepth){
-  const [x,y,width,height]=position;
-  const doll=kind==='doll';
-  const pad=doll?30:22;
-  const w=Math.ceil((width+pad*2)*reliefScale),h=Math.ceil((height+pad*2)*reliefScale);
-  const tile=el('canvas',{width:w,height:h});
-  const ctx=tile.getContext('2d',{willReadFrequently:true});
-  const left=Math.round(x*reliefScale-w/2),top=Math.round(y*reliefScale-h/2);
-  const centerX=x*reliefScale-left,centerY=y*reliefScale-top;
-  const depthAt=(row,col)=>trayDepth.data[(Math.floor(row*trayDepth.height/trayHeight)*trayDepth.width+
-    Math.floor(col*trayDepth.width/trayWidth))*4]*.08;
-  const valid=(row,col)=>row>1&&row<trayHeight-2&&col>0&&col<trayWidth-1;
-
-  function align(){
-    ctx.translate(centerX,centerY);
-    ctx.scale(reliefScale,reliefScale);
-    ctx.transform(...upright(x,y));
-  }
-  ctx.save();
-  align();
-  ctx.imageSmoothingQuality='high';
-  drawPocketPart(ctx,source,crop,width,height,kind);
-  ctx.restore();
-  const part=ctx.getImageData(0,0,w,h).data;
-  ctx.clearRect(0,0,w,h);
-  const bagBody=kind==='bag'?bagBodies.get(source):null;
-  let bodyBounds;
-  if(bagBody){
-    const [bx,by,bw,bh]=bagBody,[cx,cy,cw,ch]=crop;
-    bodyBounds=[(bx-cx)/cw,(by-cy)/ch,(bx+bw-cx)/cw,(by+bh-cy)/ch];
-  }
-  const under=new Float32Array(w*h),unit=planeWidth/1000*reliefScale;
-  const chain=bagBody&&bodyBounds;
-  function throwShadow(layers,keep){
-    const mask=el('canvas',{width:w,height:h}),m=mask.getContext('2d'),im=m.createImageData(w,h);
-    for(let i=0;i<w*h;i++)if(part[i*4+3]>20&&(!keep||keep(i%w,i/w|0)))im.data[i*4+3]=part[i*4+3];
-    m.putImageData(im,0,0);
-    for(const [strength,blur,down] of layers){
-      if(!strength)continue;
-      const c=el('canvas',{width:w,height:h}).getContext('2d',{willReadFrequently:true});
-      c.filter=`blur(${blur*unit}px)`;
-      // long shadows are swept out, so they stay joined to the thing
-      const sweep=down>3?3:1;
-      for(let k=1;k<=sweep;k++)c.drawImage(mask,down*.62*unit*k/sweep,down*unit*k/sweep);
-      const a=c.getImageData(0,0,w,h).data;
-      for(let i=0;i<under.length;i++)under[i]=1-(1-under[i])*(1-strength*a[i*4+3]/255);
-    }
-  }
-  const layers=SHADOWS[kind]||SHADOWS.top;
-  if(chain){
-    const inBody=(q,r)=>{
-      const u=(q-centerX)/(width*reliefScale)+.5,v=(r-centerY)/(height*reliefScale)+.5;
-      return u>bodyBounds[0]-.02&&u<bodyBounds[2]+.02&&v>bodyBounds[1]-.02&&v<bodyBounds[3]+.02;
-    };
-    throwShadow(layers,inBody);
-    throwShadow(SHADOWS.chain,(q,r)=>!inBody(q,r));
-  }else throwShadow(layers);
-  const out=ctx.createImageData(w,h);
-  for(let row=1;row<h-1;row++){
-    for(let col=1;col<w-1;col++){
-      if(!valid(top+row,left+col))continue;
-      const i=row*w+col,j=i*4,rawAlpha=part[j+3];
-      // a little towards the middle, so the shadow under the feet is not cut off at the foot of the wall
-      const inward=(q,mid)=>Math.max(2,q-Math.sign(q-mid)*Math.min(Math.abs(q-mid),16*reliefScale)|0);
-      const p=depthAt(Math.min(trayHeight-3,top+inward(row,centerY)),Math.min(trayWidth-2,left+inward(col,centerX)));
-      const shadow=p>.3?under[i]*smooth(.3,2.4,p):0;
-
-      const alpha=smooth(4,246,rawAlpha);
-      const item=alpha;
-      const shadowAlpha=shadow*(1-item);
-      const combined=item+shadowAlpha;
-      if(combined<.001)continue;
-      out.data[j]=(112*shadowAlpha+part[j]*item)/combined;
-      out.data[j+1]=(30*shadowAlpha+part[j+1]*item)/combined;
-      out.data[j+2]=(52*shadowAlpha+part[j+2]*item)/combined;
-      out.data[j+3]=combined*255;
-    }
-  }
-  ctx.putImageData(out,0,0);
-  return {canvas:tile,x:left/reliefScale,y:top/reliefScale,width:w/reliefScale,height:h/reliefScale};
-}
-
-// Object positions use the same 480 by 458 coordinate space as the empty tray.
-// The jar, spoon, mirror and name plate of the design picture lie in every kit; the picture fits the tray point for point.
-let alwaysIn=null;
-const loadAlways=()=>alwaysIn||(alwaysIn=(async()=>{
-  const image=new Image();
-  image.src='kit/arrival-parts.webp';
-  await image.decode();
-  return image;
-})().catch(error=>{alwaysIn=null;throw error}));
-
-function packSuitcase(items,always,trayDepth,selection){
-  const tray=el('canvas',{width:1920,height:1832});
+// Trace the retail box body in case-2.webp, passing below the handle at its
+// base. Keep the box face, branding and contents on the same image layer.
+const kitBoxOutline=new Path2D(
+  'M132 174 H1052 C1123 175 1176 218 1187 273 L1198 342 '+
+  'C1200 358 1192 384 1187 394 L1182 1139 C1181 1200 1158 1224 1111 1226 '+
+  'L135 1234 C76 1234 47 1206 34 1161 Q19 1137 19 1101 L19 273 '+
+  'C19 221 56 185 132 174Z'
+);
+const boxArtworkBounds=[18,174,1182,1061];
+const boxInCase=[40,11,310,226];
+function projectBox(target,source,outline,bounds){
   const flat=flatTray(),g=flat.getContext('2d');
+  const [sx,sy,sw,sh]=boxArtworkBounds;
+  const [tx,ty,tw,th]=boxInCase;
   g.scale(reliefScale,reliefScale);
-  function slotFit(key,inset=10){
-    const [x,y,w,h]=moldSlots[key];
-    return [x+w/2,y+h/2,w-inset*2,h-inset*2];
-  }
+  g.translate(tx,ty);
+  g.scale(tw/sw,th/sh);
+  g.translate(-sx,-sy);
+  if(outline)g.clip(outline);
+  g.imageSmoothingQuality='high';
+  g.drawImage(source,0,0);
+  paintProjectedTray(target,flat,bounds);
+}
 
-  const clothes=slotFit('clothes',8);
-  const positions={
-    doll:slotFit('doll',14),
-    top:slotFit('top',8),
-    bot:slotFit('bot',8),
-    head:slotFit('head',9),
-    shoe:slotFit('shoe',7),
-    bag:slotFit('bag',7),
-    hand:slotFit('spare',7)
-  };
-  // the floor of a well lies a little below the middle of its rim, as the camera looks in from the front
-  for(const [kind,dx,dy] of [['doll',1,2],['top',1,4],['head',0,4],['bag',-4,7],['bot',1,4],['shoe',3.5,4],['hand',0,3]]){positions[kind][0]+=dx;positions[kind][1]+=dy}
-  if(trayVariant(selection)==='set')positions.top=clothes;
-  if(selection.top===10){
-    positions.lid=slotFit('top',12);
-    positions.top=slotFit('bot',8);
-  }
-
-  const pieces=[];
-  function place(source,crop,[x,y,maxWidth,maxHeight],kind){
-    const scale=.96*(ZOOM[kind]||.98)*Math.min(maxWidth/crop[2],maxHeight/crop[3]);
-    pieces.push({source,crop,kind,position:[x,y,crop[2]*scale,crop[3]*scale]});
-  }
-
-  for(const {source,crop,kind} of items){
-    const category=kind==='top'&&trayVariant(selection)==='set'?'set':kind;
-    place(source,crop,positions[kind],category);
-  }
-
-  for(const piece of pieces){
-    const tile=drawKitPart(piece,trayDepth);
-    g.drawImage(tile.canvas,tile.x,tile.y,tile.width,tile.height);
-  }
-  paintProjectedTray(tray,flat,[25,128,465,407]);
-  tray.getContext('2d').drawImage(always,0,0,tray.width,tray.height);
+function packedBox(source){
+  const projected=el('canvas',{width:960,height:916});
+  projectBox(projected,source,kitBoxOutline,[30,130,460,406]);
+  const tray=el('canvas',{width:projected.width,height:projected.height});
+  const g=tray.getContext('2d');
+  g.shadowColor='#63224095';
+  g.shadowBlur=13;
+  g.shadowOffsetY=5;
+  g.drawImage(projected,0,0);
   return tray;
 }
 
-// the name on the plate, in the slant of the design picture (1306 wide)
-function drawVelvetTag(canvas,label){
-  const g=canvas.getContext('2d');
-  g.save();
-  g.scale(canvas.width/1306,canvas.height/1204);
-  g.translate(444,952);
-  g.rotate(-.058);
-  g.textAlign='center';
-  g.textBaseline='middle';
-  const text=label?label+' ♡':'♡';
-  let size=30;
-  do g.font=`700 ${size}px Pretendard,sans-serif`;while(g.measureText(text).width>146&&--size>15);
-  g.fillStyle='#e23a80';
-  g.fillText(text,0,0);
-  g.restore();
+function drawBoxTag(canvas,label){
+  const layer=el('canvas',{width:W,height:H});
+  drawTag(layer,label);
+  projectBox(canvas,layer,null,[80,300,245,401]);
 }
 
-async function prepareShareImage(items,selection){
+async function prepareShareImage(source){
   const shell=new Image();
-  shell.src=trayPath(selection);
-  const [always,trayDepth]=await Promise.all([loadAlways(),loadTrayDepth(selection),shell.decode()]);
-  const tray=packSuitcase(items,always,trayDepth,selection);
+  shell.src=openCasePath;
+  await shell.decode();
+  const tray=packedBox(source);
   const canvas=el('canvas',{width:tray.width,height:tray.height});
   const g=canvas.getContext('2d');
   const backdrop=g.createLinearGradient(0,0,0,canvas.height);
@@ -562,7 +358,7 @@ function drawTag(canvas,label){const g=canvas.getContext('2d');const t=(label||'
 // the sender sees the very case the friend will open; the older drawing only when that one could not be loaded
 function name(){
   page.getContext('2d').drawImage(shareBase||base,0,0);
-  (shareBase?drawVelvetTag:drawTag)(page,recipient());
+  (shareBase?drawBoxTag:drawTag)(page,recipient());
 }
 const ready=()=>{
   blob=new Promise(r=>page.toBlob(r,'image/jpeg',.92));photo=null;if(LINKS.kakao)photo=Promise.race([new Promise(r=>setTimeout(r,9000,null)),talk().then(async k=>(await k.Share.uploadImage({file:[new File([await blob],'laneige-kit.jpg',{type:'image/jpeg'})]})).infos.original.url).catch(()=>null)])};
@@ -578,10 +374,9 @@ function dress(){DR.open(false,{title:'친구에게 줄 의상세트를 골라�
 async function finish(l){look=l;kit.hidden=false;stage(true);K('.yes').disabled=true;K('small').textContent='키트를 포장하고 있어요';K('.pic').replaceChildren();await new Promise(r=>setTimeout(r,30));
   shareBase=null;
   try{
-    const items=[];
-    await build(items);
+    await build();
     if(kit.hidden||look!==l)return;
-    const prepared=await prepareShareImage(items,l).catch(()=>null);
+    const prepared=await prepareShareImage(base).catch(()=>null);
     if(kit.hidden||look!==l)return;
     shareBase=prepared;
     page=el('canvas',shareBase?{width:shareBase.width,height:shareBase.height}:{width:W,height:H});page.setAttribute('role','img');page.setAttribute('aria-label','고른 옷이 담긴 라네즈 선물 키트');name();K('.pic').replaceChildren(page);K('.yes').disabled=false;K('small').textContent=''}catch(e){console.error(e);K('small').textContent='키트를 만들지 못했어요. 아니요를 누르고 다시 해 주세요'}}
@@ -654,15 +449,14 @@ unwrap.onclick=openAction.onclick=async()=>{
   unwrap.disabled=openAction.disabled=true;
   openAction.textContent='선물을 열고 있어요…';
   look=incoming;
-  const items=[];
   try{
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    const trayDepth=await shellReady;
-    await build(items);
-    well.classList.toggle('has-art',!!trayDepth);
-    openShell.hidden=!trayDepth;
-    const tray=trayDepth?packSuitcase(items,await loadAlways(),trayDepth,incoming):base;
-    if(trayDepth)drawVelvetTag(tray,giftName);
+    const shellLoaded=await shellReady;
+    await build();
+    well.classList.toggle('has-art',shellLoaded);
+    openShell.hidden=!shellLoaded;
+    const tray=shellLoaded?packedBox(base):base;
+    if(shellLoaded)drawBoxTag(tray,giftName);
     else drawTag(tray,giftName);
     tray.className='kit-tray';
     tray.setAttribute('role','img');
@@ -710,8 +504,8 @@ step(dt){
   if(incoming){
     if(!parcel.open&&!window.openingOn&&!$('opening')){
       lid.querySelector('img').src='kit/arrival-case.webp';
-      openShell.src=trayPath(incoming);
-      shellReady=Promise.all([loadTrayDepth(incoming),openShell.decode(),loadAlways()]).then(([depth])=>depth,()=>null);
+      openShell.src=openCasePath;
+      shellReady=openShell.decode().then(()=>true,()=>false);
       parcel.showModal();
       heading.focus({preventScroll:true});
       Promise.all([loadArt(),loadBody()]).catch(()=>{}); // build retries on tap
