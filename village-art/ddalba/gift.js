@@ -10,10 +10,10 @@ const css=el('style');css.textContent=`
 #parcel{inset:0;margin:0;padding:0;border:0;width:100%;height:100dvh;max-width:none;max-height:none;overflow:auto;color:white;background:#8e7cbe url('kit/arrival-sky.webp') center/cover no-repeat;text-align:center;font:500 16px/1.4 Pretendard,sans-serif}
 #parcel::backdrop{background:#8e7cbe}
 #parcel[open]{display:grid;place-items:center}
-#parcel .letter{width:min(91vw,59dvh,460px);display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(12px,4dvh,34px);padding:16px 0}
+#parcel .letter{width:min(94vw,60dvh,460px);display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(12px,4dvh,34px);padding:16px 0}
 #parcel header{width:min(92vw,450px);text-shadow:0 2px 16px #42255980}
 #parcel .brand{font:500 16px/1.2 Pretendard,sans-serif;letter-spacing:.32em}
-#parcel h2{margin:10px 0 0;font:700 clamp(20px,5.5vw,29px)/1.3 Pretendard,sans-serif;letter-spacing:-.035em;word-break:keep-all}
+#parcel h2{margin:10px 0 0;font:700 clamp(23px,6.5vw,32px)/1.3 Pretendard,sans-serif;letter-spacing:-.035em;word-break:keep-all}
 #parcel .present{position:relative;width:100%;aspect-ratio:1216/1293;perspective:760px}
 #parcel .case-lid{position:absolute;inset:0;z-index:2;transform-origin:50% 22%;transform-style:preserve-3d}
 #parcel .case-lid img,#parcel .name-tag{backface-visibility:hidden}
@@ -40,7 +40,7 @@ const css=el('style');css.textContent=`
   transform:rotateX(180deg)}
 #parcel .opened .case-lid{transform:rotateX(-114deg)}
 #parcel .opened .case-lid img,#parcel .opened .name-tag{visibility:hidden}
-#parcel .case-well.has-art{inset:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transform:none;inset:2% -2% 2%}
+#parcel .case-well.has-art{inset:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transform:none;inset:0}
 #parcel .open-shell{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:drop-shadow(0 18px 22px #42234c45)}
 #parcel .has-art .well-content{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;background:none;box-shadow:none}
 #parcel .has-art .kit-tray{border-radius:0;box-shadow:none;object-fit:fill}
@@ -135,178 +135,71 @@ async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),l
   /* the glass over the things: one thin slanted shine, at the same spot in every place */
   for(const[x,y,X,Y]of[DOLL,...places().map(slot)]){const w=X-x,h=Y-y;g.save();g.beginPath();g.roundRect(x+12,y+12,w-24,h-24,w>300?84:24);g.clip();const q=(w+h*.62),n=1+.62*.62,at=t=>[x+q*t/n,y+q*t*.62/n],l=g.createLinearGradient(...at(.24),...at(.64));for(const[t,a]of[[0,0],[.2,.07],[.62,.03],[.68,0],[.8,0],[.83,.05],[.9,.04],[.93,0],[1,0]])l.addColorStop(t,`rgba(255,246,250,${a})`);g.fillStyle=l;g.fillRect(x,y,w,h);g.restore()}
   base=c}
-// Paint the sloped wall using distance from the object's alpha silhouette.
-// A dark far wall and a narrow lit near edge make the object read as inset.
-function velvetRecess(source,crop,width,height,radius){
-  const resolution=.45;
-  const padding=Math.ceil(radius*1.65)+3;
-  const relief=el('canvas',{
-    width:Math.ceil((width+padding*2)*resolution),
-    height:Math.ceil((height+padding*2)*resolution)
-  });
-  const g=relief.getContext('2d',{willReadFrequently:true});
-  const {width:w,height:h}=relief;
-  g.drawImage(source,...crop,padding*resolution,padding*resolution,width*resolution,height*resolution);
-  const pixels=g.getImageData(0,0,w,h);
-  const distances=new Float32Array(w*h);
-  for(let i=0;i<distances.length;i++)distances[i]=pixels.data[i*4+3]>85?0:10000;
-
-  // Two chamfer passes spread the silhouette farther laterally than vertically.
-  for(const direction of [1,-1]){
-    for(let row=1;row<h-1;row++){
-      const y=direction===1?row:h-1-row;
-      for(let col=1;col<w-1;col++){
-        const x=direction===1?col:w-1-col;
-        const i=y*w+x,prev=i-direction*w;
-        distances[i]=Math.min(distances[i],distances[i-direction]+.77,
-          distances[prev]+1,distances[prev-1]+1.27,distances[prev+1]+1.27);
-      }
-    }
-  }
-
-  const smooth=v=>{
-    const x=Math.max(0,Math.min(1,v));
-    return x*x*(3-2*x);
-  };
-  const reach=radius*resolution;
-  pixels.data.fill(0);
-  for(let y=1;y<h-1;y++){
-    for(let x=1;x<w-1;x++){
-      const i=y*w+x,d=distances[i];
-      const dx=distances[i+1]-distances[i-1];
-      const dy=distances[i+w]-distances[i-w];
-      const vertical=dy/(Math.hypot(dx,dy)||1);
-      const wall=smooth(1-d/reach);
-      const edge=smooth((reach-d)/(reach*.38));
-      const lit=Math.max(0,vertical)*Math.exp(-Math.pow((d/reach-.7)*4,2));
-      const j=i*4;
-      pixels.data[j]=104+lit*112;
-      pixels.data[j+1]=40+lit*106;
-      pixels.data[j+2]=69+lit*112;
-      pixels.data[j+3]=edge*(33+wall*116+(1-vertical)*10);
-    }
-  }
-  g.putImageData(pixels,0,0);
-  return {relief,padding};
-}
-
-// Warp the flat insert to the four corners of the photographed velvet floor.
-function fitVelvetFloor(tray){
-  const fitted=el('canvas',{width:960,height:916});
-  const g=fitted.getContext('2d');
-  const src=tray.getContext('2d').getImageData(0,0,tray.width,tray.height).data;
-  const dst=g.createImageData(fitted.width,fitted.height);
-  const sw=tray.width,sh=tray.height;
-  // P(u,v) = origin + across*u + down*v + taper*u*v.
-  const ox=81,oy=322,ax=696,ay=-49,bx=74,by=467,cx=55,cy=-7;
-  const inverse=ax*by-ay*bx;
-  for(let y=271;y<791;y++){
-    for(let x=80;x<907;x++){
-      const dx=x-ox,dy=y-oy;
-      let u=(dx*by-dy*bx)/inverse,v=(ax*dy-ay*dx)/inverse;
-      for(let step=0;step<2;step++){
-        const cross=u*v;
-        u=((dx-cx*cross)*by-(dy-cy*cross)*bx)/inverse;
-        v=(ax*(dy-cy*cross)-ay*(dx-cx*cross))/inverse;
-      }
-      if(u<0||u>=1||v<0||v>=1)continue;
-      const sx=u*(sw-1),sy=v*(sh-1),ix=Math.floor(sx),iy=Math.floor(sy);
-      const fx=sx-ix,fy=sy-iy;
-      const i=(iy*sw+ix)*4,j=(y*fitted.width+x)*4;
-      const below=i+sw*4;
-      for(let channel=0;channel<4;channel++){
-        dst.data[j+channel]=(src[i+channel]*(1-fx)+src[i+4+channel]*fx)*(1-fy)
-          +(src[below+channel]*(1-fx)+src[below+4+channel]*fx)*fy;
-      }
-    }
-  }
-  g.putImageData(dst,0,0);
-  return fitted;
-}
-
-// Lay the same rendered pieces in the suitcase instead of showing the boxed share image.
-function packSuitcase(items, label, artwork){
-  const tray=el('canvas',{width:1068,height:796});
+// Artwork and positions use the same 480 by 495 coordinate space.
+function packSuitcase(items,label,artwork){
+  const tray=el('canvas',{width:960,height:990});
   const g=tray.getContext('2d');
-  // Derive each recess from the rendered object's silhouette so alternate items fit.
-  function seatPiece(source,crop,x,y,width,height,margin){
-    const silhouette=el('canvas',{width:Math.ceil(width),height:Math.ceil(height)});
-    const mask=silhouette.getContext('2d');
-    mask.drawImage(source,...crop,0,0,silhouette.width,silhouette.height);
-    const {relief,padding}=velvetRecess(source,crop,width,height,margin*1.82);
-    g.drawImage(relief,x-padding,y-padding,width+padding*2,height+padding*2);
-    g.save();
-    g.shadowColor='#63264870';
-    g.shadowOffsetY=4;
-    g.shadowBlur=10;
-    g.drawImage(source,...crop,x,y,width,height);
-    g.restore();
-    // Tint the part nearest the front wall to seat the object inside the recess.
-    mask.globalCompositeOperation='source-in';
-    const frontWall=mask.createLinearGradient(0,silhouette.height*.7,0,silhouette.height);
-    frontWall.addColorStop(0,'#6d204300');
-    frontWall.addColorStop(1,'#8e3d602f');
-    mask.fillStyle=frontWall;
-    mask.fillRect(0,0,silhouette.width,silhouette.height);
-    g.drawImage(silhouette,x,y,width,height);
-  }
-
-  // Group the outfit from head to toe and reserve the right side for accessories.
+  g.scale(2,2);
   const positions={
-    doll:[18,28,428,657],
-    top:[446,37,741,260],
-    bot:[465,286,721,459],
-    shoe:[505,502,684,653],
-    head:[790,65,983,198],
-    bag:[779,239,998,417]
+    doll:[129,267,174,220,-.17],
+    top:[251,179,99,68,-.14],
+    bot:[270,247,89,53,-.10],
+    head:[352,174,71,50,-.09],
+    shoe:[370,241,75,57,-.12],
+    bag:[279,306,69,53,-.11]
   };
-  if(isSet()){
-    positions.top=[454,40,737,492];
-    positions.shoe=[505,529,684,668];
-  }
+  if(isSet())positions.top=[261,213,95,124,-.13];
   if(look.top===10){
-    positions.lid=[489,32,703,168];
-    positions.top=[453,183,734,483];
+    positions.lid=[251,176,65,55,-.14];
+    positions.top=[270,245,71,53,-.10];
   }
 
-  for(const {source,crop,kind} of items){
-    const [left,top,right,bottom]=positions[kind];
-    const scale=Math.min((right-left)/crop[2],(bottom-top)/crop[3]);
+  function layInPocket(source,crop,[x,y,maxWidth,maxHeight,angle]){
+    const scale=Math.min(maxWidth/crop[2],maxHeight/crop[3]);
     const width=crop[2]*scale,height=crop[3]*scale;
-    seatPiece(source,crop,(left+right-width)/2,(top+bottom-height)/2,width,height,kind==='doll'?15:11);
+    g.save();
+    g.translate(x,y);
+    g.rotate(angle);
+    g.shadowColor='#66283e86';
+    g.shadowBlur=7;
+    g.shadowOffsetY=4;
+    g.drawImage(source,...crop,-width/2,-height/2,width,height);
+    g.restore();
   }
 
-  // Use the original pink lip mask jar artwork rather than generating a prop.
+  for(const {source,crop,kind} of items)layInPocket(source,crop,positions[kind]);
+
   const jar=el('canvas',{width:73,height:78}),jarContext=jar.getContext('2d');
   jarContext.translate(-220,-354);
   jarContext.clip(new Path2D('M224 361 Q225 354 254 354 Q287 354 290 360 L289 422 Q283 429 255 431 Q229 429 223 423Z'));
   jarContext.drawImage(artwork,0,0,480,H/W*480);
-  seatPiece(jar,[0,0,73,78],815,520,145,145*78/73,10);
+  layInPocket(jar,[0,0,73,78],[310,379,82,67,-.13]);
 
   if(label){
     g.save();
-    g.translate(219,721);
+    g.translate(159,406);
+    g.rotate(-.09);
+    g.shadowColor='#64283e65';
+    g.shadowBlur=7;
+    g.shadowOffsetY=4;
     g.beginPath();
-    g.roundRect(-124,-29,248,58,14);
-    g.fillStyle='#fff0db';
-    g.shadowColor='#69244577';
-    g.shadowBlur=12;
-    g.shadowOffsetY=9;
+    g.roundRect(-63,-15,126,30,7);
+    g.fillStyle='#fff1dc';
     g.fill();
     g.shadowColor='transparent';
-    g.strokeStyle='#d39980';
-    g.setLineDash([5,4]);
+    g.strokeStyle='#d7a88f';
+    g.setLineDash([2,2]);
     g.beginPath();
-    g.roundRect(-116,-21,232,42,9);
+    g.roundRect(-59,-11,118,22,5);
     g.stroke();
-    g.fillStyle='#9b3857';
+    g.fillStyle='#953853';
     g.textAlign='center';
     g.textBaseline='middle';
-    g.font='700 35px Pretendard,sans-serif';
-    g.fillText(label+' ♡',0,1,200);
+    g.font='700 17px Pretendard,sans-serif';
+    g.fillText(label+' ♡',0,1,106);
     g.restore();
   }
-  return fitVelvetFloor(tray);
+  return tray;
 }
 const recipient=()=>DR.giftName(K('input').value.trim());
 function drawTag(canvas,label){const g=canvas.getContext('2d');const t=(label||'딸바')+' ♡';g.fillStyle='#d0487a';g.textAlign='center';g.textBaseline='middle';let z=44;do g.font=`600 ${z}px Pretendard,sans-serif`;while(g.measureText(t).width>200&&(z-=2)>20);g.fillText(t,332,1104,200)}
@@ -453,7 +346,7 @@ step(dt){
   if(incoming){
     if(!parcel.open&&!window.openingOn&&!$('opening')){
       lid.querySelector('img').src='kit/arrival-case.webp';
-      openShell.src='kit/arrival-velvet-wide.webp';
+      openShell.src=incoming.top>=6&&incoming.top!==10?'kit/arrival-molded-set.webp':'kit/arrival-molded.webp';
       shellReady=openShell.decode().then(()=>true,()=>false);
       parcel.showModal();
       heading.focus({preventScroll:true});
