@@ -481,7 +481,7 @@ function drawKitPart({source,crop,position,kind},trayDepth){
   function align(){
     ctx.translate(centerX,centerY);
     ctx.scale(reliefScale,reliefScale);
-    ctx.transform(...upright(x,y,doll||kind==='set'?-.165:kind==='hand'?.24:undefined));
+    ctx.transform(...upright(x,y,doll||kind==='set'?-.165:undefined));
   }
   ctx.save();
   align();
