@@ -1,4 +1,4 @@
-# python fit.py   (after bake.py for all six, in this folder) : colours, places and bones -> public/village-ddalba/hanbok-1.js and hairs/{jeo,han,hanb,flo,ear}.webp
+# python fit.py   (after bake.py for all six, in this folder) : colours, places and bones -> public/village-ddalba/snow-1.js and hairs/{jeo,han,hanb,flo,ear}.webp
 import sys,json,base64,numpy as np,cv2
 sys.path.insert(0,'.')
 from ref import *
@@ -10,7 +10,7 @@ def ramp(l,st):x=[s[0] for s in st];return np.stack([np.interp(l,x,[s[1][i] for 
 def paint(k,c,q):
     L=c@[.3,.59,.11];ch=c/np.maximum(c.max(1),1)[:,None]
     if k=='jeo':return ramp(L,[(30,(58,66,122)),(70,(84,94,158)),(190,(252,220,216)),(222,(255,233,228))])
-    if k=='skirt':return ramp(L,[(118,(176,148,222)),(152,(206,184,244)),(178,(226,209,250)),(212,(255,249,253))])
+    if k=='skirt':return ramp(L,[(118,(146,114,202)),(152,(178,149,229)),(178,(203,179,242)),(212,(251,243,253))])
     if k=='boot':
         red=sm(60,100,c[:,0]-c[:,1])[:,None];return ramp(L,[(24,(168,116,96)),(60,(192,138,114)),(110,(214,168,134)),(190,(250,238,222)),(232,(255,248,238))])*(1-red)+np.array([244,98,112.])*np.clip(L/110,.8,1.15)[:,None]*red
     if k=='nori':
@@ -23,7 +23,7 @@ def paint(k,c,q):
     if k=='bag':m=sm(.33,.36,q[:,1])[:,None];new=new*(1-m)+m*np.array([255,240,226.])*(np.clip(l/np.median(l[q[:,1]>.4]),.6,1.25)**.55)[:,None]
     return new
 def pic(k,S):
-    d=np.load(k+'.npz');h=d['hit'];c=paint(k,d['c'],d['q']);sh=np.maximum(1+(.22 if k in('skirt','ear') else .32)*((d['fv']-d['nn'])@kl),.90)*(.975+.035*(d['nn']@kl));c=c*sh[:,None]
+    d=np.load(k+'.npz');h=d['hit'];c=paint(k,d['c'],d['q']);sh=np.maximum(1+(.22 if k in('skirt','ear') else .32)*((d['fv']-d['nn'])@kl),.90)*(.975+.035*(d['nn']@kl));sh=np.maximum(sh,.97)+.07*np.clip(-d['nn'][:,2],0,1) if k=='jeo' else sh;c=c*sh[:,None]
     im=np.zeros(h.shape+(3,),np.float32);im[h]=c;o=h.copy()
     for _ in range(10):
         e=np.ones((3,3),np.float32);w=cv2.filter2D(o.astype(np.float32),-1,e);a=cv2.filter2D(im*o[...,None],-1,e);n=(~o)&(w>0);im[n]=a[n]/w[n][:,None];o|=n
@@ -67,6 +67,11 @@ aw=np.where((q[:,0]>.08)&(q[:,0]<.46)&(q[:,1]<.13)&(q[:,2]>.27),0,np.minimum(sm(
 _,i_=np.unique(q.round(5),axis=0,return_inverse=True);i_=i_.ravel();n_=i_.max()+1;E_=np.unique(np.sort(np.r_[i_[d['f'][:,:2]],i_[d['f'][:,1:]]],1),axis=0);y_=np.zeros((n_,jw.shape[1]));y_[i_]=jw;dg=np.maximum(np.bincount(E_.ravel(),minlength=n_),1)[:,None]
 for _ in range(8):z_=np.zeros_like(y_);np.add.at(z_,E_[:,0],y_[E_[:,1]]);np.add.at(z_,E_[:,1],y_[E_[:,0]]);y_=.4*y_+.6*z_/dg
 jw=y_[i_]
+# the cuff turns as one ring: everything at the same length of the sleeve gets the same bones
+t_=np.clip(al/ln,.1,1.3);on_=(aw[:,0]>.5)
+for g in(1,-1):
+    m=(sg==g)&on_&(al/ln>.1);c_=np.linspace(.1,1.3,25);R_=np.stack([(ar[m]*np.exp(-((t_[m]-x)/.06)**2)[:,None]).sum(0) for x in c_]);R_/=R_.sum(1)[:,None]+1e-9
+    k_=(sm(.12,.42,al[m]/ln))[:,None];jw[m]=jw[m]*(1-k_)+np.stack([np.interp(t_[m],c_,R_[:,j]) for j in range(R_.shape[1])],1)*k_
 knot=np.array([.13,.755,.33]);kw=bones('Shearling',knot[None],coat,12)[0];rest=sm(-.02,-.20,q[:,1])*(tail);jw=jw*(1-rest[:,None])+kw*rest[:,None];jw[tail&(q[:,1]<.13)]=kw
 nk=P('RigNeck');nk=nk[nk[:,2]>.15];G_=np.stack(np.meshgrid(np.linspace(-.16,.16,33),np.linspace(.86,1.09,24)),-1).reshape(-1,2);dzg=np.zeros(len(G_))
 for a_,(x,y) in enumerate(G_):
@@ -122,7 +127,7 @@ E8=[muff(*e) for e in EM];add('EarMuff0',E8[0],d['f'],d['u'],ID['Head'],'ear')
 MU=[]
 for e in E8[1:]:
     lo,hi=e.min(0),e.max(0);MU.append(dict(b=[round(float(x),5) for x in[*lo,*(hi-lo)]],p=e64(np.round((e-lo)/(hi-lo)*65535).astype('u2')),n=e64((norm(e,d['f'])*127).round().astype('i1'))))
-js='''/* Snow hanbok: jacket with its tassel, skirt, boots, flower bag, ear muffs. Built by village-art/ddalba/wear/hanbok/fit.py; the pictures are in hairs/ */
+js='''/* Snow hanbok: jacket with its tassel, skirt, boots, flower bag, ear muffs. Built by village-art/ddalba/wear/snow/fit.py; the pictures are in hairs/ */
 {const B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,M='''+json.dumps(O,separators=(',',':'))+''',E='''+json.dumps(MU,separators=(',',':'))+''',
 P=m=>{const b=m.b,q=new Uint16Array(B(m.p));return Float32Array.from(q,(v,i)=>b[i%3]+v/65535*b[3+i%3]).buffer},N=m=>{const n=new Int8Array(B(m.n)),o=new Int8Array(n.length/3*4);for(let i=0;i<n.length;i++)o[(i/3|0)*4+i%3]=n[i];return o.buffer};
 for(const k in M){const m=M[k],p=P(m),l=p.byteLength/12,c=new Uint8Array(l*4).fill(255);for(let i=3;i<l*4;i+=4)c[i]=150;MODELS[k]={p,n:N(m),c:c.buffer,i:B(m.i),u:Float32Array.from(new Uint16Array(B(m.u)),x=>x/65000).buffer,w:typeof m.w==='number'?m.w:B(m.w)}}
@@ -132,4 +137,4 @@ for(let o=0;o<5;o++){const m=MODELS['Chain4'+o],p=new Float32Array(m.p.slice(0))
 BAGZ.BagFlower=BAGZ.BagBunny;
 /* the jacket's shoulders are lower than the other tops': every chain comes down onto them */
 const T='''+json.dumps(CTRL.ravel().tolist(),separators=(',',':'))+''';for(let b=1;b<6;b++)for(let o=0;o<2;o++){const m=MODELS['Chain'+b+o],p=new Float32Array(typeof m.p==='string'?B(m.p):m.p.slice(0));for(let i=0;i<p.length;i+=3){let W=0,d=[0,0,0];for(let j=0;j<T.length;j+=6){const w=Math.exp(-((p[i]-T[j])**2+(p[i+1]-T[j+1])**2+(p[i+2]-T[j+2])**2)/.0016);W+=w;for(let k=0;k<3;k++)d[k]+=w*T[j+3+k]}for(let k=0;k<3;k++)p[i+k]+=d[k]/(W+.02)}MODELS['ChainJ'+b+o]={...m,p:p.buffer}}}
-''';open(V+'hanbok-1.js','w').write(js);print(len(js)//1024,'KB')
+''';open(V+'snow-1.js','w').write(js);print(len(js)//1024,'KB')

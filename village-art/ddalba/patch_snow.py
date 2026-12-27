@@ -1,0 +1,21 @@
+# the snow hanbok: jacket (top 15, with its tassel), skirt (bottom 15), boots, flower bag and ear muffs. snow-1.js, made by wear/snow/, and pictures in hairs/. Runs after patch_hanbok.py
+d='w/make';s=open(d+'/index.html').read()
+def r(a,b,n=1):
+    global s; assert s.count(a)==n,(s.count(a),a[:110]); s=s.replace(a,b)
+r('<script src="boots-1.js"></script>','<script src="boots-1.js"></script><script src="snow-1.js"></script>')
+r("'ShoePink','PinkLow','PinStar0'","'ShoePink','PinkLow','Jeogori','JeoSkirt','JeoBall','HanSkirt','HanBoot','HanLow','BagFlower',...[0,1,2,3,4,5,6,7].map(n=>'EarMuff'+n),...[1,2,3,4,5].flatMap(b=>['ChainJ'+b+0,'ChainJ'+b+1]),'PinStar0'")
+r("...[1,2,3,4].flatMap(b=>[0,1,2,3,4]","...[1,2,3,4,5].flatMap(b=>[0,1,2,3,4]")
+r("'HatBon','HatWin'],bag:['','BagLips','BagHeart','BagMoon','BagBunny']","'HatBon','HatWin','EarMuff'+l.hair],bag:['','BagLips','BagHeart','BagMoon','BagBunny','BagFlower']")
+r("...[1,2,3,4].map(b=>'Chain'","...[1,2,3,4,5].map(b=>'Chain'")
+r("const wear0=(k,l)=>","const wear0=(k,l)=>k==='chain'&&l.top===15&&l.bag?'ChainJ'+l.bag+outfit(l):k==='top'&&l.top===15&&(l.bot<6||l.bot>12)?l.bot<6?'JeoBall':'JeoSkirt':")
+r("'PinkLow':'ShoePink'],chain","'PinkLow':'ShoePink','',l.top>5&&l.top<10?'HanLow':'HanBoot'],chain")
+r("'BaseTop','Shearling'],bot:","'BaseTop','Shearling','','','Jeogori'],bot:")
+r("...Array(5).fill(''),'BaseBot']","...Array(5).fill(''),'BaseBot','','','HanSkirt']")
+r("if(l.shoe===1||l.shoe===4){","if(l.shoe===1||l.shoe===4||l.shoe===6){")
+r("l.top>12||l.bot>12||l.shoe===5?HB.load()","l.top>12&&l.top<15||l.bot>12&&l.bot<15||l.shoe===5?HB.load()")
+r("?l[k]>12:k==='shoe'","?l[k]>12&&l[k]<15:k==='shoe'")
+r("(l.bot===6||l.bot>11?1:0);","(l.bot===6||l.bot>11&&l.bot<15?1:0);") # the snow skirt stands out as far as the balloon skirts
+r("hatOf=l=>l.head>=HATS&&l.top!==10?","hatOf=l=>l.head>=HATS&&l.head<7&&l.top!==10?")
+r("...(hatOf(l)<0?[]:['head'])","...(l.head<HATS||l.top===10?[]:['head'])")
+r("WEAR.PinkLow.pic=WEAR.ShoePink.pic;","WEAR.PinkLow.pic=WEAR.ShoePink.pic;for(const[f,rgb,...k]of[['jeo',[252,234,230],'Jeogori','JeoSkirt','JeoBall'],['han',[208,186,245],'HanSkirt'],['hanb',[140,94,76],'HanBoot','HanLow'],['flo',[255,208,221],'BagFlower'],['ear',[255,226,230],...[0,1,2,3,4,5,6,7].map(n=>'EarMuff'+n)]]){const pic={f:`hairs/${f}.webp`,rgb};for(const n of k)WEAR[n].pic=pic}")
+open(d+'/index.html','w').write(s)
