@@ -103,7 +103,8 @@ kit.innerHTML='<h2></h2><div class="pic"></div><div class="low"><label>이름표
 const thanks=el('div',{id:'thanks',hidden:true,innerHTML:'친구가 보낸<br>라네즈 딸바 의상세트가 도착했어요!'});document.body.append(near,kit,thanks);const K=q=>kit.querySelector(q);
 const W=1216,H=1293,DOLL=[98,366,484,986],AT={top:[0,0],bot:[0,1],head:[1,0],bag:[2,0],shoe:[1,1],hand:[2,1]}; // the skirt lies under the top; a set takes both places as one big one
 const isSet=()=>look.top>=6,slot=k=>{const[c,r]=AT[k],y=364+r*256;return!isSet()?[510+c*216,y,714+c*216,y+242]:c?[594+c*188,y,770+c*188,y+242]:[510,364,770,862]},places=()=>Object.keys(AT).filter(k=>k!=='bot'||!isSet());
-let art=null,look=null,page=null,base=null,blob=null,photo=null;
+let art=null,look=null,page=null,base=null,shareBase=null,blob=null,photo=null;
+const openCasePath='kit/arrival-velvet-wide.webp';
 const loadArt=()=>art||(art=Promise.all(['case-2','set-2'].map(n=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(Error('art'));i.src='kit/'+n+'.webp'}))).catch(e=>{art=null;throw e}));
 /* where the drawing really is inside its see-through picture */
 const trim=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const w=c.width,h=c.height,X=new Uint16Array(w),Y=new Uint16Array(h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>40){X[i]++;Y[j]++}const on=v=>v>w*.012,a=X.findIndex(on),b=Y.findIndex(on),last=v=>{let i=v.length-1;while(i>0&&!on(v[i]))i--;return i},x=last(X),y=last(Y);return x>a?[a,b,x-a+1,y-b+1]:null};
@@ -135,79 +136,227 @@ async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),l
   /* the glass over the things: one thin slanted shine, at the same spot in every place */
   for(const[x,y,X,Y]of[DOLL,...places().map(slot)]){const w=X-x,h=Y-y;g.save();g.beginPath();g.roundRect(x+12,y+12,w-24,h-24,w>300?84:24);g.clip();const q=(w+h*.62),n=1+.62*.62,at=t=>[x+q*t/n,y+q*t*.62/n],l=g.createLinearGradient(...at(.24),...at(.64));for(const[t,a]of[[0,0],[.2,.07],[.62,.03],[.68,0],[.8,0],[.83,.05],[.9,.04],[.93,0],[1,0]])l.addColorStop(t,`rgba(255,246,250,${a})`);g.fillStyle=l;g.fillRect(x,y,w,h);g.restore()}
   base=c}
-// Artwork and positions use the same 480 by 495 coordinate space.
-function packSuitcase(items,label,artwork){
-  const tray=el('canvas',{width:960,height:990});
+// A chamfer distance field provides silhouette dilation and the wall's light direction.
+function distanceToMask(mask,width,height,target){
+  const distance=new Float32Array(mask.length);
+  for(let i=0;i<mask.length;i++)distance[i]=mask[i]===target?0:width+height;
+  for(const direction of [1,-1]){
+    for(let row=0;row<height;row++){
+      const y=direction===1?row:height-1-row,previousY=y-direction;
+      for(let column=0;column<width;column++){
+        const x=direction===1?column:width-1-column,previousX=x-direction;
+        const i=y*width+x;
+        let nearest=distance[i];
+        if(previousX>=0&&previousX<width)nearest=Math.min(nearest,distance[i-direction]+1);
+        if(previousY>=0&&previousY<height){
+          const above=previousY*width+x;
+          nearest=Math.min(nearest,distance[above]+1);
+          if(x>0)nearest=Math.min(nearest,distance[above-1]+Math.SQRT2);
+          if(x+1<width)nearest=Math.min(nearest,distance[above+1]+Math.SQRT2);
+        }
+        distance[i]=nearest;
+      }
+    }
+  }
+  return distance;
+}
+
+function fillEnclosedMaskHoles(mask,width,height){
+  const outside=new Uint8Array(mask.length),queue=new Uint32Array(mask.length);
+  let end=0;
+  function visit(i){
+    if(!outside[i]&&!mask[i]){
+      outside[i]=1;
+      queue[end++]=i;
+    }
+  }
+  for(let x=0;x<width;x++){
+    visit(x);
+    visit((height-1)*width+x);
+  }
+  for(let y=0;y<height;y++){
+    visit(y*width);
+    visit(y*width+width-1);
+  }
+  for(let start=0;start<end;start++){
+    const i=queue[start],x=i%width;
+    if(x>0)visit(i-1);
+    if(x<width-1)visit(i+1);
+    if(i>=width)visit(i-width);
+    if(i+width<mask.length)visit(i+width);
+  }
+  for(let i=0;i<mask.length;i++)if(!outside[i])mask[i]=1;
+}
+
+function drawVelvetPocket(source,crop,position,kind){
+  const [x,y,width,height,angle]=position;
+  const spread=kind==='doll'?15:kind==='shoe'?8:Math.max(8,Math.min(14,Math.round(width*.08)));
+  const bevel=Math.max(4,Math.min(8,Math.round(spread*.5)));
+  const pad=spread+bevel*2;
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+  const halfWidth=(width*Math.abs(cos)+height*Math.abs(sin))/2;
+  const halfHeight=(height*Math.abs(cos)+width*Math.abs(sin))/2;
+  const canvas=el('canvas',{width:Math.ceil((halfWidth+pad)*2),height:Math.ceil((halfHeight+pad)*2)});
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const w=canvas.width,h=canvas.height;
+  ctx.save();
+  ctx.translate(w/2,h/2);
+  ctx.rotate(angle);
+  ctx.drawImage(source,...crop,-width/2,-height/2,width,height);
+  ctx.restore();
+  const pixels=ctx.getImageData(0,0,w,h),mask=new Uint8Array(w*h);
+  for(let i=0;i<mask.length;i++)mask[i]=pixels.data[i*4+3]>=75?1:0;
+
+  // Expand the alpha mask first. The bag's chain and body share one recess.
+  const fromPart=distanceToMask(mask,w,h,1);
+  for(let i=0;i<mask.length;i++)mask[i]=fromPart[i]<=spread?1:0;
+  if(kind==='bag')fillEnclosedMaskHoles(mask,w,h);
+  const fromPocket=distanceToMask(mask,w,h,1);
+  const fromOutside=distanceToMask(mask,w,h,0);
+  const depth=fromPocket.map((out,i)=>fromOutside[i]-out);
+  pixels.data.fill(0);
+
+  // Directional lighting over a Gaussian bevel. Keep it translucent so the
+  // existing velvet fibers and color remain visible through the relief.
+  const gaussian=t=>Math.exp(-.5*t*t);
+  for(let row=1;row<h-1;row++){
+    for(let col=1;col<w-1;col++){
+      const i=row*w+col,d=depth[i];
+      if(d < -bevel*2)continue;
+      const dx=depth[i+1]-depth[i-1],dy=depth[i+w]-depth[i-w];
+      const light=(dy+.24*dx)/(Math.hypot(dx,dy)||1);
+      const inside=d>0?1-.5*gaussian(d/(bevel*.7)):.5*gaussian(d/(bevel*.7));
+      const shade=inside*(.12+Math.max(0,light)*.47*gaussian((d-bevel*.85)/bevel));
+      const highlight=Math.max(0,-light)*.46*gaussian((d+bevel*.12)/(bevel*.68));
+      const alpha=shade+highlight*(1-shade);
+      if(alpha<.007)continue;
+      const rose=highlight*(1-shade)/alpha,j=i*4;
+      pixels.data[j]=117+126*rose;
+      pixels.data[j+1]=35+142*rose;
+      pixels.data[j+2]=63+138*rose;
+      pixels.data[j+3]=alpha*255;
+    }
+  }
+  ctx.putImageData(pixels,0,0);
+  return {canvas,x:x-w/2,y:y-h/2};
+}
+
+function locateShoeGap(source,[sx,sy,sw,sh]){
+  const sample=source.getContext('2d').getImageData(sx,sy,sw,sh).data;
+  let gap=Math.floor(sw/2),smallest=Infinity;
+  for(let x=Math.ceil(sw*.39);x<=Math.floor(sw*.61);x++){
+    let coverage=0;
+    for(let y=0;y<sh;y++)coverage+=sample[(y*sw+x)*4+3];
+    if(coverage<smallest){gap=x;smallest=coverage}
+  }
+  return gap;
+}
+
+// Object positions use the same 480 by 458 coordinate space as the empty tray.
+function packSuitcase(items,artwork,selection=look){
+  const tray=el('canvas',{width:960,height:916});
   const g=tray.getContext('2d');
   g.scale(2,2);
   const positions={
-    doll:[129,267,174,220,-.17],
-    top:[251,179,99,68,-.14],
-    bot:[270,247,89,53,-.10],
-    head:[352,174,71,50,-.09],
-    shoe:[370,241,75,57,-.12],
-    bag:[279,306,69,53,-.11]
+    doll:[134,259,174,214,-.17],
+    top:[251,175,100,68,-.14],
+    bot:[270,240,92,56,-.10],
+    head:[353,163,75,51,-.09],
+    shoe:[372,228,79,61,-.12],
+    bag:[282,295,74,57,-.11]
   };
-  if(isSet())positions.top=[261,213,95,124,-.13];
-  if(look.top===10){
-    positions.lid=[251,176,65,55,-.14];
-    positions.top=[270,245,71,53,-.10];
+  if(selection.top>=6)positions.top=[261,208,99,124,-.13];
+  if(selection.top===10){
+    positions.lid=[251,173,65,55,-.14];
+    positions.top=[270,239,71,53,-.10];
   }
 
-  function layInPocket(source,crop,[x,y,maxWidth,maxHeight,angle]){
+  const pieces=[];
+  function place(source,crop,[x,y,maxWidth,maxHeight,angle],kind){
     const scale=Math.min(maxWidth/crop[2],maxHeight/crop[3]);
     const width=crop[2]*scale,height=crop[3]*scale;
-    g.save();
-    g.translate(x,y);
-    g.rotate(angle);
-    const paintPiece=()=>g.drawImage(source,...crop,-width/2,-height/2,width,height);
-    // Warm pink bounced light from the velvet, with a tight contact shadow.
-    g.shadowColor='#b83b6a66';
-    g.shadowBlur=16;
-    g.shadowOffsetX=5;
-    g.shadowOffsetY=9;
-    paintPiece();
-    g.shadowColor='#a42e5baf';
-    g.shadowBlur=5;
-    g.shadowOffsetX=1;
-    g.shadowOffsetY=4;
-    paintPiece();
-    g.restore();
+    if(kind==='shoe'&&crop[2]>12){
+      const [sx,sy,sw,sh]=crop,gap=locateShoeGap(source,crop);
+      for(const [offset,span,side] of [[0,gap,-1],[gap,sw-gap,1]]){
+        const shift=(offset+span/2-sw/2)*scale+side*4;
+        pieces.push({source,crop:[sx+offset,sy,span,sh],kind,
+          position:[x+shift*Math.cos(angle),y+shift*Math.sin(angle),span*scale,height,angle]});
+      }
+    }else{
+      pieces.push({source,crop,kind,position:[x,y,width,height,angle]});
+    }
   }
 
-  for(const {source,crop,kind} of items)layInPocket(source,crop,positions[kind]);
+  for(const {source,crop,kind} of items)place(source,crop,positions[kind],kind);
 
   const jar=el('canvas',{width:73,height:78}),jarContext=jar.getContext('2d');
   jarContext.translate(-220,-354);
   jarContext.clip(new Path2D('M224 361 Q225 354 254 354 Q287 354 290 360 L289 422 Q283 429 255 431 Q229 429 223 423Z'));
   jarContext.drawImage(artwork,0,0,480,H/W*480);
-  layInPocket(jar,[0,0,73,78],[310,379,82,67,-.13]);
+  place(jar,[0,0,73,78],[316,352,82,67,-.13],'jar');
 
-  if(label){
+  for(const {source,crop,position,kind} of pieces){
+    const pocket=drawVelvetPocket(source,crop,position,kind);
+    g.drawImage(pocket.canvas,pocket.x,pocket.y);
+  }
+  for(const {source,crop,position:[x,y,width,height,angle]} of pieces){
     g.save();
-    g.translate(159,406);
-    g.rotate(-.09);
-    g.shadowColor='#a8325e66';
-    g.shadowBlur=7;
-    g.shadowOffsetY=4;
-    g.beginPath();
-    g.roundRect(-63,-15,126,30,7);
-    g.fillStyle='#fff1dc';
-    g.fill();
-    g.shadowColor='transparent';
-    g.strokeStyle='#d7a88f';
-    g.setLineDash([2,2]);
-    g.beginPath();
-    g.roundRect(-59,-11,118,22,5);
-    g.stroke();
-    g.fillStyle='#953853';
-    g.textAlign='center';
-    g.textBaseline='middle';
-    g.font='700 17px Pretendard,sans-serif';
-    g.fillText(label+' ♡',0,1,106);
+    g.translate(x,y);
+    g.rotate(angle);
+    g.shadowColor='#8c2d50a0';
+    g.shadowBlur=6;
+    g.shadowOffsetX=1;
+    g.shadowOffsetY=3;
+    g.drawImage(source,...crop,-width/2,-height/2,width,height);
     g.restore();
   }
   return tray;
+}
+
+function drawVelvetTag(canvas,label){
+  if(!label)return;
+  const g=canvas.getContext('2d');
+  g.save();
+  g.setTransform(canvas.width/480,0,0,canvas.height/458,0,0);
+
+  g.translate(161,379);
+  g.rotate(-.09);
+  g.shadowColor='#a8325e66';
+  g.shadowBlur=7;
+  g.shadowOffsetY=6;
+  g.beginPath();
+  g.roundRect(-63,-15,126,30,7);
+  g.fillStyle='#fff1dc';
+  g.fill();
+  g.shadowColor='transparent';
+  g.strokeStyle='#d7a88f';
+  g.setLineDash([2,2]);
+  g.beginPath();
+  g.roundRect(-59,-11,118,22,5);
+  g.stroke();
+  g.fillStyle='#953853';
+  g.textAlign='center';
+  g.textBaseline='middle';
+  g.font='700 17px Pretendard,sans-serif';
+  g.fillText(label+' ♡',0,1,106);
+  g.restore();
+}
+
+async function prepareShareImage(items,selection){
+  const shell=new Image();
+  shell.src=openCasePath;
+  const [[artwork]]=await Promise.all([loadArt(),shell.decode()]);
+  const tray=packSuitcase(items,artwork,selection);
+  const canvas=el('canvas',{width:tray.width,height:tray.height});
+  const g=canvas.getContext('2d');
+  const backdrop=g.createLinearGradient(0,0,0,canvas.height);
+  backdrop.addColorStop(0,'#dfd4f9');
+  backdrop.addColorStop(1,'#ffddd9');
+  g.fillStyle=backdrop;
+  g.fillRect(0,0,canvas.width,canvas.height);
+  g.drawImage(shell,0,0,canvas.width,canvas.height);
+  g.drawImage(tray,0,0);
+  return canvas;
 }
 const recipient=()=>DR.giftName(K('input').value.trim());
 function drawTag(canvas,label){const g=canvas.getContext('2d');const t=(label||'딸바')+' ♡';g.fillStyle='#d0487a';g.textAlign='center';g.textBaseline='middle';let z=44;do g.font=`600 ${z}px Pretendard,sans-serif`;while(g.measureText(t).width>200&&(z-=2)>20);g.fillText(t,332,1104,200)}
@@ -215,7 +364,13 @@ function name(){
   page.getContext('2d').drawImage(base,0,0);
   drawTag(page,recipient());
 }
-const ready=()=>{blob=new Promise(r=>page.toBlob(r,'image/jpeg',.9));photo=null;if(LINKS.kakao)photo=Promise.race([new Promise(r=>setTimeout(r,9000,null)),talk().then(async k=>(await k.Share.uploadImage({file:[new File([await blob],'laneige-kit.jpg',{type:'image/jpeg'})]})).infos.original.url).catch(()=>null)])};
+const ready=()=>{
+  const image=shareBase?el('canvas',{width:shareBase.width,height:shareBase.height}):page;
+  if(shareBase){
+    image.getContext('2d').drawImage(shareBase,0,0);
+    drawVelvetTag(image,recipient());
+  }
+  blob=new Promise(r=>image.toBlob(r,'image/jpeg',.92));photo=null;if(LINKS.kakao)photo=Promise.race([new Promise(r=>setTimeout(r,9000,null)),talk().then(async k=>(await k.Share.uploadImage({file:[new File([await blob],'laneige-kit.jpg',{type:'image/jpeg'})]})).infos.original.url).catch(()=>null)])};
 const code=()=>DR.codeOf(look),giftLink=()=>{
   const url=new URL('gift/',home());
   url.searchParams.set('k',code());
@@ -226,11 +381,19 @@ let sdk=null;const talk=()=>sdk||(sdk=new Promise((ok,no)=>{const s=el('script',
 const stage=ask=>{K('h2').textContent=ask?'이대로 선물하시겠습니까?':'친구에게 선물을 보내요';K('.ask').hidden=!ask;K('label').hidden=!ask;K('.ways').hidden=ask;K('small').textContent=''};
 function dress(){DR.open(false,{title:'친구에게 줄 의상세트를 골라요',ok:'완성하기',done:finish})}
 async function finish(l){look=l;kit.hidden=false;stage(true);K('.yes').disabled=true;K('small').textContent='키트를 포장하고 있어요';K('.pic').replaceChildren();await new Promise(r=>setTimeout(r,30));
-  try{await build();page=el('canvas',{width:W,height:H});page.setAttribute('role','img');page.setAttribute('aria-label','고른 옷이 담긴 라네즈 선물 키트');name();K('.pic').replaceChildren(page);K('.yes').disabled=false;K('small').textContent=''}catch(e){console.error(e);K('small').textContent='키트를 만들지 못했어요. 아니요를 누르고 다시 해 주세요'}}
+  shareBase=null;
+  try{
+    const items=[];
+    await build(items);
+    if(kit.hidden||look!==l)return;
+    const prepared=await prepareShareImage(items,l).catch(()=>null);
+    if(kit.hidden||look!==l)return;
+    shareBase=prepared;
+    page=el('canvas',{width:W,height:H});page.setAttribute('role','img');page.setAttribute('aria-label','고른 옷이 담긴 라네즈 선물 키트');name();K('.pic').replaceChildren(page);K('.yes').disabled=false;K('small').textContent=''}catch(e){console.error(e);K('small').textContent='키트를 만들지 못했어요. 아니요를 누르고 다시 해 주세요'}}
 function returnToDress(){
   K('input').blur();
   K('.pic').replaceChildren();
-  base=page=null;
+  base=page=shareBase=null;
   kit.hidden=true;
   DR.resetCamera();
 }
@@ -245,7 +408,7 @@ K('.no').onclick=returnToDress;K('.yes').onclick=()=>{
 };
 const leave=()=>{K('input').value='';kit.hidden=true;DR.close();base=page=null};K('.back').onclick=leave;
 K('.talk').onclick=async()=>{const url=giftLink(),title='라네즈 딸바 립마스크 온라인 팝업',text='온라인 팝업에서 올리브영 할인도 받으세요';let r='';
-  if(LINKS.kakao){K('small').textContent='사진을 준비하고 있어요';const img=await photo;if(img)try{Kakao.Share.sendDefault({objectType:'feed',content:{title,description:text,imageUrl:img,imageWidth:W,imageHeight:H,link:{mobileWebUrl:url,webUrl:url}},buttons:[{title:'선물 열어보기',link:{mobileWebUrl:url,webUrl:url}}]});r='sent'}catch{}}
+  if(LINKS.kakao){K('small').textContent='사진을 준비하고 있어요';const img=await photo;if(img)try{Kakao.Share.sendDefault({objectType:'feed',content:{title,description:text,imageUrl:img,imageWidth:shareBase?.width||W,imageHeight:shareBase?.height||H,link:{mobileWebUrl:url,webUrl:url}},buttons:[{title:'선물 열어보기',link:{mobileWebUrl:url,webUrl:url}}]});r='sent'}catch{}}
   if(!r&&navigator.share&&navigator.canShare){
     const jpg=await blob;
     if(jpg)try{
@@ -304,8 +467,9 @@ unwrap.onclick=openAction.onclick=async()=>{
     await build(items);
     well.classList.toggle('has-art',hasShell);
     openShell.hidden=!hasShell;
-    const tray=hasShell?packSuitcase(items,giftName,artwork):base;
-    if(!hasShell)drawTag(tray,giftName);
+    const tray=hasShell?packSuitcase(items,artwork):base;
+    if(hasShell)drawVelvetTag(tray,giftName);
+    else drawTag(tray,giftName);
     tray.className='kit-tray';
     tray.setAttribute('role','img');
     tray.setAttribute('aria-label','친구가 고른 의상 키트');
@@ -354,7 +518,7 @@ step(dt){
   if(incoming){
     if(!parcel.open&&!window.openingOn&&!$('opening')){
       lid.querySelector('img').src='kit/arrival-case.webp';
-      openShell.src=incoming.top>=6&&incoming.top!==10?'kit/arrival-molded-set.webp':'kit/arrival-molded.webp';
+      openShell.src=openCasePath;
       shellReady=openShell.decode().then(()=>true,()=>false);
       parcel.showModal();
       heading.focus({preventScroll:true});
