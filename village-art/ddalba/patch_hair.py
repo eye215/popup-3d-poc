@@ -33,7 +33,7 @@ float thorn(vec2 p,float g){vec2 d=vec2(cos(g),sin(g));p-=vec2(.0075,.0027)+vec2
 // the mouth of the sheets, measured from them: deep red inside that fades outwards, an upper lip that is flat above, a line that rises twice, short corners turned up so that it pouts and does not sulk, a full pink lower lip with a glint, a glint under the nose. a: from its middle, in half widths
 vec3 mouth(vec3 c,vec2 a){float x=abs(a.x),y=a.y,line=.02+.20*smoothstep(.0,.40,x)-.14*smoothstep(.42,.80,x)+.20*smoothstep(.75,1.45,x),top=1.22-.17*(1.-smoothstep(.0,.42,x))-.42*pow(smoothstep(.45,1.1,x),1.6),v=y-line;
 vec2 g=vec2(a.x/.60,(y+.72)/.36),w=vec2(a.x/.36,(y-.74)/.36),d=vec2((x-.36)/.36,(v-.10)/.30),h=vec2((a.x+.28)/.24,(y+.56)/.11),z=vec2((a.x+.36)/.17,(y-.86)/.10);
-float e=pow(pow(x/1.34,2.9)+pow(abs(y+.02)/1.30,2.9),.345),lo=(1.-smoothstep(.70,1.08,e))*(1.-smoothstep(-.09,.09,v))*.94;vec2 b=vec2(a.x/.85,(y+1.42)/.20);c*=1.-vec3(.05,.13,.12)*exp(-dot(b,b));
+float e=pow(pow(x/1.17,2.9)+pow(abs(y+.02)/1.30,2.9),.345),lo=(1.-smoothstep(.70,1.08,e))*(1.-smoothstep(-.09,.09,v))*.94;vec2 b=vec2(a.x/.85,(y+1.42)/.20);c*=1.-vec3(.05,.13,.12)*exp(-dot(b,b));
 vec3 l=mix(vec3(.985,.60,.60),vec3(.965,.41,.46),exp(-dot(g,g)));l=mix(l,vec3(.865,.34,.40),.62*smoothstep(.55,.98,e)*smoothstep(-.25,-.85,y));l=mix(l,vec3(.76,.20,.27),.80*exp(-v*v/.045)*(1.-smoothstep(.75,1.25,x)));c=mix(c,l,lo);c=mix(c,vec3(1.,.86,.84),lo*.75*exp(-dot(h,h)));
 float up=smoothstep(-.09,.09,v)*pow((1.-smoothstep(-.42,.20,y-top))*(1.-smoothstep(-.30,.18,x-1.10)),.8),dark=max(exp(-dot(d,d)),.95*exp(-v*v/.0260)*(1.-smoothstep(.70,1.10,x)));
 c=mix(c,mix(mix(vec3(.945,.36,.44),vec3(1.,.44,.50),exp(-dot(w,w))),vec3(.66,.02,.13),dark*.96),up);c=mix(c,vec3(1.,.74,.75),up*.55*exp(-dot(z,z)));

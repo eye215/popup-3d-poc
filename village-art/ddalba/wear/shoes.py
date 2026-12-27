@@ -53,4 +53,6 @@ OUT={'ShoeBoots':pack(P2,N2,C2,fr,F2,s*60)};WE={'ShoeBoots':b64(W)}
 t=np.clip((P2[:,1:2]-.10)/.10,0,1)*.24;L=P2+(np.c_[s*.135,P2[:,1],np.full(len(P2),.10)]-P2)*t*[1,0,1];ok=P2[:,1]<.30;e=F2[ok[F2].all(1)];j=np.unique(e);r=np.full(len(P2),-1);r[j]=np.arange(len(j))
 OUT['BootsLow']=pack(L[j],N2[j],C2[j],np.zeros(len(j),bool),r[e],s[j]*60);WE['BootsLow']=b64(W[j])
 print(len(P2),len(F2),P2.min(0).round(3),P2.max(0).round(3),'low',len(j),len(e),'coloured',fr.mean().round(2))
-js='/* The white heart boots. Built by village-art/ddalba/wear/shoes.py */\nObject.assign(window.MODELS,'+json.dumps(OUT)+');Object.assign(RIG.w,'+json.dumps(WE)+');\n';open(V+'shoes-1.js','w').write(js);print(len(js)//1024,'KB')
+# the cloud slippers: the bare foot stood on them with its toes over the edge. The rim is higher now and the front climbs over the toes
+q=D(M['ShoeCloud']['p'],'<f4',3).copy();q[:,1]=q[:,1]*1.24+.030*np.exp(-((q[:,2]-.215)/.045)**2)*np.clip((q[:,1]-.09)/.05,0,1)
+js='/* The white heart boots. Built by village-art/ddalba/wear/shoes.py */\nObject.assign(window.MODELS,'+json.dumps(OUT)+');Object.assign(RIG.w,'+json.dumps(WE)+');MODELS.ShoeCloud.p="'+b64(q)+'";\n';open(V+'shoes-1.js','w').write(js);print(len(js)//1024,'KB')
