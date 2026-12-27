@@ -4,7 +4,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:110]); s=s.replace(a,b)
-# upal says whose colours a thing takes: -1 its own, 0 the calmer world, 1 boutique, 2 bench, 3 street lamp, 4 greenhouse, 5 photo booth, 6 fountain, 7 smoothie shop
+# upal says whose colours a thing takes: -1 its own, 0 the calmer world, 1 boutique, 2 bench, 3 street lamp, 4 greenhouse, 5 photo booth, 6 fountain, 7 smoothie shop, 8 the cosmetics booth: its own, only the snow on it less violet
 MOOD="""vec3 milky(vec3 c){c=max(c,0.);float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),ch=hi-lo,sa=ch/max(hi,.01),l=dot(c,vec3(.35,.50,.15)),e=max(ch,.02);
 float grn=smoothstep(.0,.35,(c.g-c.r)/e)*smoothstep(.05,.15,ch)*smoothstep(.0,.3,(c.g-c.b)/e),pin=smoothstep(.08,.18,(c.b-c.g)/e)*smoothstep(.0,.4,(c.r-c.b)/e)*smoothstep(.12,.62,sa),yel=smoothstep(.45,.75,(min(c.r,c.g)-c.b)/e)*(1.-grn)*smoothstep(.2,.45,sa),pur=smoothstep(.0,.3,(c.b-c.r)/e)*smoothstep(.0,.3,(c.r-c.g)/e);
 c=mix(c,mix(vec3(l),c,.52)*vec3(1.05,.97,.88),grn);
@@ -34,7 +34,7 @@ vec3 v=mix(c*1.045+.012,mix(milk,own,smoothstep(.08,.26,sa)),min(sh,.8));v+=vec3
 // everything pink turns to cream with a breath of pink, but for one touch of colour on each thing; where snow lies on it, it is always cream
 vec3 palette(vec3 c){if(upal<-.5)return c;float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),ch=hi-lo,l=dot(c,vec3(.35,.5,.15));
 c=mix(c,vec3(.950,.912,.920)*clamp(.72+.32*l,0.,1.),smoothstep(.72,.82,l)*step(c.g,c.b+.004)*smoothstep(.24,.15,ch)); // snow: no violet
-if(upal<.5)return c;float q=smoothstep(.05,.16,ch)*smoothstep(.09,.20,(c.b-c.g)/max(ch,.02))*step(c.b,c.r)*(upal>4.5&&upal<5.5?1.:smoothstep(.25,.30,c.g))*(upal>3.5&&upal<4.5?smoothstep(.21,.25,(c.b-c.g)/max(ch,.02)):1.),deep=smoothstep(.76,.68,l),keep=0.;
+if(upal<.5||upal>7.5)return c;float q=smoothstep(.05,.16,ch)*smoothstep(.09,.20,(c.b-c.g)/max(ch,.02))*step(c.b,c.r)*(upal>4.5&&upal<5.5?1.:smoothstep(.25,.30,c.g))*(upal>3.5&&upal<4.5?smoothstep(.21,.25,(c.b-c.g)/max(ch,.02)):1.),deep=smoothstep(.76,.68,l),keep=0.;
 vec2 a=W.xz-seamAt.xy;vec3 p=vec3(a.x*seamAt.z-a.y*seamAt.w,W.y,a.x*seamAt.w+a.y*seamAt.z),t=vec3(.945,.560,.620);
 if(upal<1.5)keep=max(step(abs(p.x),.78)*step(p.y,3.5)*step(1.2,p.z)*(1.-smoothstep(.455,.485,c.g)),step(2.95,p.x)); // boutique: ribbon, door, sign
 else if(upal<2.5){keep=1.-deep;t=vec3(.985,.775,.770);} // bench: the seat
@@ -67,7 +67,7 @@ r("parts.push({m:buns,mode:0,g:.2,two:true})","parts.push({m:buns,mode:0,g:.2,tw
 r("draw(p.m);if(p.two)gl.enable(gl.CULL_FACE)}gl.uniform1f(mesh.u.berry,0);","dye(p.own?-1:p.dye||0,p.shade);draw(p.m);if(p.two)gl.enable(gl.CULL_FACE)}dye(0);gl.uniform1f(mesh.u.berry,0);")
 r("shopParts.push({m,mode,g,","shopParts.push({m,mode,g,dye:/^(Mix|Cup|Big|Bowl)/.test(k)?-1:/^(Gh(Wall|Roof)|Planter)/.test(k)?4:k==='Store'?7:0,")
 r("if(p.two)gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);draw(p.m)}","dye(p.dye,glass?'':'shop');if(p.two)gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);draw(p.m)}dye(0);")
-r("draw(BQ.m);","dye(1,'boutique');draw(BQ.m);dye(0);")
+r("draw(BQ.m);","dye(1,'boutique');draw(BQ.m);dye(0);");r("draw(JB.m);","dye(8);draw(JB.m);dye(0);")
 r("[bench,lamp].forEach(draw)","dye(2);draw(bench);dye(3);draw(lamp);dye(0)")
 r("if(!room)SM.opaque();","dye(-1);if(!room)SM.opaque();dye(0);");r("if(!room)SM.glass();","dye(-1);if(!room)SM.glass();dye(0);")
 # the dressing room picture: the same colours, its large pinks towards peach cream
