@@ -532,7 +532,7 @@ function packSuitcase(items,artwork,shell,selection=look){
   const velvet=texture.getContext('2d').getImageData(0,0,texture.width,texture.height);
   g.scale(reliefScale,reliefScale);
   const positions={
-    doll:[132,250,192,234],
+    doll:[132,252,177,215],
     top:[257,185,117,77],
     bot:[271,256,108,66],
     head:[361,172,77,52],

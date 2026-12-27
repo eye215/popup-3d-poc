@@ -2,13 +2,15 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="dress-19.js"></script>','<script src="dress-19.js"></script><script src="gift-30.js"></script>')
+r('<script src="dress-19.js"></script>','<script src="dress-19.js"></script><script src="gift-31.js"></script>')
 r("function shot(c,k,l){if(","function shot(c,k,l,big){if(")
 r("N=min(176,w,h);let v=VIEW[k];","N=big?big*FINE:min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?(k==='top'&&l.top>4&&l.top!==10||k==='bot'&&l.bot===6?.7:1):0);/* .7: cloth, no shine */let v=VIEW[k];")
-r("  const D=v[3]/2/Math.tan(.2),e=[v[0]+D*.10,v[1]+D*.16,v[2]+D]", "  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=big?kitEye(v,D):[v[0]+D*.10,v[1]+D*.16,v[2]+D]")
-r("function shot(c,k,l,big){", """// Keep the game thumbnails frontal. Kit parts share a 24° pitch and 8° yaw.
-function kitEye([x,y,z],distance){
-  const pitch=24*Math.PI/180,yaw=8*Math.PI/180,horizontal=distance*Math.cos(pitch);
+r("  const D=v[3]/2/Math.tan(.2),e=[v[0]+D*.10,v[1]+D*.16,v[2]+D]", "  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=big?kitEye(v,D,n==='JarSuit'?'jar':k):[v[0]+D*.10,v[1]+D*.16,v[2]+D]")
+r("function shot(c,k,l,big){", """// Negative pitch moves the camera toward the feet of the upright model.
+const kitPitch=-15;
+function kitEye([x,y,z],distance,kind){
+  const partPitch=kind==='bag'?-5:kind==='lid'||kind==='jar'?-7:kitPitch;
+  const pitch=partPitch*Math.PI/180,yaw=8*Math.PI/180,horizontal=distance*Math.cos(pitch);
   return [x+horizontal*Math.sin(yaw),y+distance*Math.sin(pitch),z+horizontal*Math.cos(yaw)];
 }
 function shot(c,k,l,big){""")
@@ -74,8 +76,20 @@ function reel(N){
 /* one thing of look l, or for 'doll' the chosen hair on the plain body (kit/base-2), for the gift kit */
 let plain=null,paint=null;function picture(k,l,N){const c=document.createElement('canvas');if(k!=='doll')return shot(c,k,l,N);if(!plain){plain=[load('BaseSkin',1),load('BaseWear',1)];paint=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,paint);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,MODELS.BasePaint);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}N*=FINE;const film=reel(N),hair=[chLong,chHair,chBraid][l.hair],all=[hair,...plain],o={x:0,z:0},q=DR.paint(l);
   all.forEach((m,i)=>{m.k=0;put(m,0,0,0,0,1,0,i===0?DR.hue(l):undefined);limbs(m,o,0)});hair.d[15]=l.hair<2?-1.25:-1.05;all.forEach(upload);const D=1.16/Math.tan(.13),target=[0,1.03,0],e=kitEye(target,D),vp=mul(persp(.26,1,D*.5,D*2),look(e,target,[0,1,0]));
-  gl.viewport(0,0,N,N);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);use(mesh,vp,e,0);gl.uniform2f(mesh.u.kitHeight,.15,.65);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);gl.disable(gl.CULL_FACE);
-  gl.uniform1f(mesh.u.kit,.7);gl.bindTexture(gl.TEXTURE_2D,paint);draw(hair);draw(plain[1]);gl.uniform1f(mesh.u.kit,1);gl.uniform1f(mesh.u.me,1);wearIt({...q,hide:[0,0,0,0]});draw(plain[0]);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.uniform1f(mesh.u.kit,0);all.forEach(m=>m.k=0);return film(c)}""")
+  gl.viewport(0,0,N,N);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);use(mesh,vp,e,0);gl.uniform2f(mesh.u.kitHeight,.15,.65);gl.uniform1f(mesh.u.kitPose,1);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);gl.disable(gl.CULL_FACE);
+  gl.uniform1f(mesh.u.kit,.7);gl.bindTexture(gl.TEXTURE_2D,paint);draw(hair);draw(plain[1]);gl.uniform1f(mesh.u.kit,1);gl.uniform1f(mesh.u.me,1);wearIt({...q,hide:[0,0,0,0]});draw(plain[0]);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.uniform1f(mesh.u.kit,0);gl.uniform1f(mesh.u.kitPose,0);all.forEach(m=>m.k=0);return film(c)}""")
+# Give the lying character an independent upward gaze toward the center of the tray.
+r("uniform mat4 vp;uniform float me,cut;","uniform mat4 vp;uniform float me,cut;uniform float kitPose;")
+r("W=(m*vec4(q,1)).xyz;N=mat3(m)*nn;", """if(kitPose>.5){
+  vec3 neck=vec3(0.,1.06,.13);
+  float head=smoothstep(.98,1.19,p.y);
+  bend(q,nn,neck,-.14*head,-.07*head);
+  float turn=.12*head,c=cos(turn),s=sin(turn);
+  mat3 yaw=mat3(c,0.,-s,0.,1.,0.,s,0.,c);
+  q=neck+yaw*(q-neck);
+  nn=yaw*nn;
+}
+W=(m*vec4(q,1)).xyz;N=mat3(m)*nn;""")
 # in the kit the light comes from the top left, like on the case, and follows the shape; faces get less of it
 r("uniform float doll,me;","uniform float doll,me,kit;uniform vec2 kitHeight;")
 r("out vec4 o;uniform float time;uniform int mode;uniform float gloss,mixk,spin;","layout(location=0) out vec4 o;layout(location=1) out vec4 kitSurface;uniform float time;uniform int mode;uniform float gloss,mixk,spin;")
