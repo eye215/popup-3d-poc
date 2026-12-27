@@ -33,7 +33,7 @@
 | `patch29.py`, `wear/pinkboots.py` | 분홍 하트 부츠. 원본 GLB를 가볍게 줄이고 그림을 다시 구워 `boots-1.js`와 `hairs/boot.webp`로 만듦. 잠옷 바지 안에서는 목이 짧고 좁은 모양을 씀 |
 | `patch_boutique.py`, `landmark/boutique.py` | 입구에서 시계방향으로 첫 번째 집인 딸기 부티크와 문 앞 '꾸미기' 버튼. 위치와 크기는 `BQ`에서 고칩니다. 모델(`boutique-1.js`, `boutique-1.webp`)은 맵이 뜬 다음에 받습니다. 받은 원본 `딸기-부티크.glb`는 97MB라 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
 | `patch_hanbok.py`, `wear/hanbok/` | 한복: 꽃 저고리·체크 저고리·주름치마·겹치마·털부츠, 그리고 보닛·방한모·토끼 가방·분홍 하트 부츠의 색. 색 이름과 순서는 `dress.js`의 `VAR`. 모양은 `hanbok/clothes-1.bin`에 묶여 맵이 뜬 다음에 받고, 색 그림은 입을 때 하나씩 받습니다. 여자 한복 옷고름은 고리를 캐릭터 기준 왼쪽 하나만 둡니다(`one_loop.py`). `colours.py`·`hats.py`·`heart.py`가 색 그림을, `pack.py`가 묶음을 만듦. 원본 GLB와 중간 파일은 커서 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
-| `patch_snow.py`, `wear/snow/` | 눈꽃 한복: 저고리(노리개 포함)·치마·부츠·꽃 가방·귀도리(`snow-1.js`, 그림은 `hairs/{jeo,han,hanb,flo,ear}.webp`). 색은 한 가지씩이라 색상 줄이 없습니다. `bake.py`가 원본 GLB를 줄이고 색을 옮긴 뒤, `fit.py`가 색을 밝게 바꾸고 캐릭터에 맞춥니다. 원본 GLB는 커서 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
+| `patch_snow.py`, `wear/snow/` | 눈꽃 한복: 저고리(노리개 포함)·치마·부츠·꽃 가방·귀도리(`snow-1.js`, 그림은 `hairs/{jeo,han-0,han-1,hanb,flo,ear}.webp`). 치마는 연보라와 진보라 두 색이고, 나머지는 한 가지 색이라 색상 줄이 없습니다. `bake.py`가 원본 GLB를 줄이고 색을 옮긴 뒤, `fit.py`가 색을 밝게 바꾸고 캐릭터에 맞춥니다. 원본 GLB는 커서 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
 | `wear/pajama_whole.py` | 파자마를 원본(`originals/pajama.glb`)에서 자르지 않고 한 벌로 만들기. 소매와 몸통이 맞닿은 곳만 떼어 팔을 들어도 안 찢어짐. `wear-10.js`를 읽어 `wear-12.js`를 만듦. 그다음 `wear/rig.py`를 돌림 |
 | `wear/trim.py` | 파자마 테두리 선을 매끈하게 (맨 마지막에 돌림). 두 번 돌리지 말고 다듬기 전 파일에서 시작합니다. |
 | `wear/` | 소품 모델을 `wear-10.js`로 만드는 스크립트 기록. `build.sh`는 `wear-10.js`를 다시 만들지 않음 |
