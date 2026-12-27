@@ -28,7 +28,7 @@ export function startAuth(render: (status: Status) => void) {
     connection: '확인 중', response: '응답 대기', auth: '미확인', id: '—',
     session: '미확인', time: '—', error: '', busy: false
   };
-  let client: ReturnType<typeof createClient> | undefined;
+  let client: ReturnType<typeof create> | undefined;
   let pending: Promise<void> | undefined;
   let lastId = '';
   function create() {
@@ -94,7 +94,7 @@ export function startAuth(render: (status: Status) => void) {
       response: '응답 대기', session: '미확인', error: ''});
     render(status);
     // Re-read storage after the other tab has finished creating the first user.
-    pending = (navigator.locks ? navigator.locks.request('laneige:auth', verify) : verify())
+    pending = (navigator.locks ? navigator.locks.request('laneige:auth', verify).then(() => undefined) : verify())
       .catch(error => {
         status.connection = '인증 실패';
         status.error ||= message(error);

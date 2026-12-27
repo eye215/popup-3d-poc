@@ -31,6 +31,6 @@ for (const [,ref] of index.matchAll(/(?:src|href)="([^"\s]+\.(?:js|css))"/g)) {
 }
 for (const path of ['gift/index.html','village-ddalba/gift/index.html','village-ddalba/index.html',
   'village/index.html','jjim/photobooth/index.html','jjim/minigames/smoothie-experience/index.html']) assert(files.includes(path),path);
-for (const [from,to] of [['wish.js','wish-3.js'],['fireworks/fireworks.js','fireworks-4.js']])
+for (const [from,to] of [['wish.js','wish-5.js'],['fireworks/fireworks.js','fireworks-4.js']])
   assert(read('village-ddalba/' + to).equals(readFileSync('village-art/ddalba/' + from)), to);
 console.log({ files: files.length, bytes, largest, largestPath, entry });

@@ -48,6 +48,11 @@ function panel() {
       '내 소원 등록': board ? (mine ? '있음' : '없음') : '미확인', '내 소원': own,
       '공개 소원': board ? '다른 사람 ' + board.items.length + '건' + (board.more ? ' 이상' : '') : '미확인',
       '최근 등록': wishes?.created ?? '—', '최근 교체': wishes?.replaced ?? '—',
+      '받은 응원': mine && 'counts' in mine ? mine.counts.join(' / ') + ' (이뤄짐 / 힘내세요 / 나도 응원)' : '—',
+      '내가 응원한 글': board ? board.items.filter(item => item.choice).length + '건 (불러온 목록)' : '미확인',
+      '내 신고': board ? board.reported_count + '건 (교체·삭제 제외)' : '미확인',
+      '최근 응원': wishes?.cheer ?? '—', '최근 신고': wishes?.report ?? '—',
+      '작성자 알림': wishes?.notices ?? '—',
       '최근 삭제': wishes?.deleted ?? '—', '소원 오류': wishes?.error || '없음'
     };
     dl.replaceChildren(...Object.entries(rows).flatMap(([label, value]) => {

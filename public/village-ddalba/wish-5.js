@@ -17,8 +17,8 @@ body.wishing #wnear,body.wishing .bar,body.wishing .side,body.wishing #joy,body.
 #wish .hold{position:absolute;left:50%;bottom:calc(58px + env(safe-area-inset-bottom));width:132px;height:132px;margin-left:-66px;padding:0;border-radius:50%;background:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#wish .hold svg{position:absolute;inset:0;width:100%;height:100%}#wish .hold span{position:absolute;inset:16px;border-radius:50%;display:grid;place-items:center;background:#b93463;color:#fff;font-size:17px;font-weight:700;line-height:1.3;pointer-events:none}#wish .hold.go span{background:#9c2550}
 #wish .tip{position:absolute;left:16px;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));text-align:center;font-weight:650;text-shadow:0 0 8px #fff,0 0 8px #fff,0 0 3px #fff}#wish .yay{position:absolute;left:16px;right:16px;top:84px;text-align:center;font-size:24px;font-weight:750;text-shadow:0 0 10px #fff,0 0 10px #fff,0 0 4px #fff}
 #wish .feed{position:absolute;inset:0;background:#fff3f0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}#wish .in{max-width:480px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(96px + env(safe-area-inset-bottom))}#wish .in>p{margin:3px 60px 0 4px;font-size:14px;color:#8d6070}#wish .in h2{margin:0 60px 0 4px}
-#wish .notes{display:grid;gap:14px;margin-top:18px}#wish .note{border-radius:4px 4px 22px 4px;padding:12px 16px 14px;box-shadow:0 5px 14px #8a3a551c}#wish .top_{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:600;color:#4b2434c0}#wish .top_ button{min-height:36px;margin:-6px -10px -6px 0;padding:0 10px;background:none;font-size:12.5px;font-weight:600}
-#wish .note>p{margin:3px 0 11px;font:700 26px/1.25 Gaegu,Pretendard,sans-serif;letter-spacing:0;color:#4b2434;overflow-wrap:anywhere}#wish .cheer{display:flex;flex-wrap:wrap;gap:6px}#wish .cheer>*{display:flex;align-items:center;gap:4px;min-height:40px;padding:0 9px;border-radius:12px;background:#ffffffc4;color:#6a3349;font-size:12.5px;font-weight:650;white-space:nowrap}#wish .cheer b{color:#b93463;font-weight:700}#wish .cheer [aria-pressed=true]{background:#b93463;color:#fff}#wish .cheer [aria-pressed=true] b{color:#ffdbe6}
+#wish .notes{display:grid;gap:14px;margin-top:18px}#wish .note{border-radius:4px 4px 22px 4px;padding:12px 16px 14px;box-shadow:0 5px 14px #8a3a551c}#wish .top_{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:600;color:#4b2434c0}#wish .top_ button{min-height:var(--ds-touch,44px);min-width:var(--ds-touch,44px);margin:-6px -10px -6px 0;padding:0 10px;background:none;font-size:12.5px;font-weight:600}
+#wish .note>p{margin:3px 0 11px;font:700 26px/1.25 Gaegu,Pretendard,sans-serif;letter-spacing:0;color:#4b2434;overflow-wrap:anywhere}#wish .cheer{display:flex;flex-wrap:wrap;gap:var(--ds-gap-min,8px)}#wish .cheer>*{display:flex;align-items:center;gap:4px;min-height:var(--ds-touch,44px);padding:0 9px;border-radius:12px;background:#ffffffc4;color:#6a3349;font-size:12.5px;font-weight:650;white-space:nowrap}#wish .cheer b{color:#b93463;font-weight:700}#wish .cheer [aria-pressed=true]{background:#b93463;color:#fff}#wish .cheer [aria-pressed=true] b{color:#ffdbe6}
 #wish .none{word-break:keep-all;padding:46px 10px;text-align:center;font-size:16px;color:#8d6070}#wish .foot{position:absolute;left:0;right:0;bottom:0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(#fff3f000,#fff3f0 45%);pointer-events:none}#wish .foot button{max-width:444px;margin:auto;pointer-events:auto}
 #wsay{position:fixed;z-index:7;left:16px;right:16px;top:calc(74px + env(safe-area-inset-top));margin:auto;width:max-content;max-width:calc(100vw - 32px);padding:11px 18px;border-radius:18px;background:#fffaf8f7;color:#5a2438;box-shadow:0 4px 16px #7a305033;font:650 15px/1.35 Pretendard,sans-serif;text-align:center;word-break:keep-all;pointer-events:none}#wsay.low{top:auto;bottom:calc(92px + env(safe-area-inset-bottom))}
 @media(max-height:480px){#wnear{top:14px;left:14px;right:auto;margin:0}#wnear button{min-height:44px}#wish .sheet{padding-top:14px}#wish .paper{height:104px}#wish textarea{height:64px;font-size:24px}#wish .hold{left:auto;right:28px;bottom:44px}#wish .tip{left:auto;right:16px;width:156px;bottom:12px;font-size:13px}#wish .yay{top:16px}#wsay{top:12px}}`}));
@@ -54,18 +54,33 @@ const lift=()=>{const v=window.visualViewport;if(!v)return;const gap=write.hidde
 const R=57,LEN=TAU*R,arc=(a,b,c,w)=>`<circle cx="66" cy="66" r="${R}" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="${(b-a)*LEN} ${LEN}" transform="rotate(${a*360-90} 66 66)"/>`,GOOD=[.7,.86];
 const hold=el('button',{className:'hold',innerHTML:`<svg viewBox="0 0 132 132" aria-hidden="true">${arc(0,1,'#fffaf8e6',9)}${arc(...GOOD,'#f3a5bf',9)}<circle class="pw" cx="66" cy="66" r="${R}" fill="none" stroke="#ffc02e" stroke-width="9" stroke-dasharray="0 999" transform="rotate(-90 66 66)"/></svg><span>꾹<br>누르기</span>`}),pw=hold.querySelector('.pw'),tip=el('p',{className:'tip'}),yay=el('p',{className:'yay',hidden:true}),aim=el('div',{hidden:true},hold,tip,yay);yay.setAttribute('role','status');
 const toFeed=el('button',{className:'big',textContent:'소원 보기'}),toMap=el('button',{className:'big plain',textContent:'맵으로 돌아가기'}),done=el('div',{className:'sheet',hidden:true},el('h2'),el('p',{className:'why'}),toFeed,toMap);
-const notes=el('div',{className:'notes'}),none=el('p',{className:'none',textContent:'첫 소원을 남겨 보세요.'}),again=el('button',{className:'big',textContent:'나도 소원 빌기'}),feed=el('div',{hidden:true},el('div',{className:'feed',tabIndex:-1},el('div',{className:'in'},el('h2',{textContent:'소원 모아보기'}),el('p',{textContent:'내 소원이 맨 위에 보여요. 응원과 신고는 준비 중이에요.'}),notes,none)),el('div',{className:'foot'},again));feed.setAttribute('role','dialog');feed.setAttribute('aria-label','소원 모아보기');
+const notes=el('div',{className:'notes'}),none=el('p',{className:'none',textContent:'첫 소원을 남겨 보세요.'}),again=el('button',{className:'big',textContent:'나도 소원 빌기'}),feed=el('div',{hidden:true},el('div',{className:'feed',tabIndex:-1},el('div',{className:'in'},el('h2',{textContent:'소원 모아보기'}),el('p',{textContent:'내 소원이 맨 위에 보여요. 같은 응원을 한 번 더 누르면 취소돼요.'}),notes,none)),el('div',{className:'foot'},again));feed.setAttribute('role','dialog');feed.setAttribute('aria-label','소원 모아보기');
 box.append(write,aim,done,feed,shut);document.body.append(near,box,toast);
 const retry=el('button',{className:'big plain',textContent:'다시 불러오기',hidden:true});
 const more=el('button',{className:'big plain',textContent:'더 보기',hidden:true});
 write.append(retry);notes.after(more);none.setAttribute('role','status');
 const card=(o,mine)=>{
   const name=el('span',{textContent:mine?(o.hidden?'내 소원':o.nickname+' · 내 소원'):o.nickname});
-  const side=el('button',{textContent:mine?'지우기':'신고',disabled:!mine||writing||loading});
+  const side=el('button',{textContent:mine?'지우기':'신고',disabled:writing||loading});
   if(mine)side.onclick=()=>erase(o.id);
-  else side.title='신고 기능은 준비 중이에요.';
+  else{
+    let confirmUntil=0;
+    side.onclick=()=>{
+      if(Date.now()<confirmUntil)return interact(o);
+      side.textContent='한 번 더 눌러 신고';
+      confirmUntil=Date.now()+4000;
+      setTimeout(()=>{side.textContent='신고';confirmUntil=0},4000);
+    };
+  }
   const row=el('div',{className:'cheer'});
-  for(const label of CHEERS)row.append(el('button',{disabled:true,title:'응원 기능은 준비 중이에요.'},label,el('b')));
+  if(!o.hidden)CHEERS.forEach((label,i)=>{
+    const button=el('button',{disabled:mine||writing||loading},label,el('b',{textContent:String(o.counts[i])}));
+    if(!mine){
+      button.setAttribute('aria-pressed',String(o.choice===i+1));
+      button.onclick=()=>interact(o,i+1);
+    }
+    row.append(button);
+  });
   const note=el('div',{className:'note'},el('div',{className:'top_'},name,side),
     el('p',{textContent:o.hidden?'공개되지 않은 소원이에요.':o.body}),row);
   note.style.background=COLORS[o.color??0];
@@ -82,6 +97,63 @@ function fill(){
 }
 let sayT=0;const tell=t=>{toast.textContent=t;toast.classList.toggle('low',!feed.hidden);toast.hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>toast.hidden=true,2800)};
 let mode='';const show=m=>{view++;mode=m;for(const[k,e]of[['write',write],['aim',aim],['done',done],['feed',feed]])e.hidden=k!==m;box.hidden=!m;shut.hidden=m==='done';document.body.classList.toggle('wishing',!!m);if(m!=='aim'){S.aim=null;power=0;down=false}};
+async function interact(o,kind){
+  if(writing||loading)return;
+  const refocus=!!document.activeElement?.closest('.cheer');
+  writing=true;
+  notes.querySelectorAll('button').forEach(button=>button.disabled=true);
+  again.disabled=more.disabled=true;
+  shut.hidden=true;
+  let failed=false;
+  try{
+    if(kind){
+      const result=await service().cheer(o.id,kind,o.choice);
+      o.counts=result.counts;o.choice=result.choice;
+      tell(o.choice?'응원을 보냈어요.':'응원을 취소했어요.');
+    }else{
+      await service().report(o.id);
+      board.items=board.items.filter(item=>item.id!==o.id);
+      tell('신고를 접수했어요. 내 목록에서 숨겼어요.');
+    }
+  }catch(e){failed=true;tell(e.message)}
+  finally{
+    writing=false;shut.hidden=false;
+    if(failed||(!board.items.length&&board.more))void loadBoard();
+    else{
+      const index=board.items.indexOf(o)+(board.mine?1:0);
+      fill();
+      if(kind&&refocus)notes.children[index]?.querySelectorAll('.cheer button')[kind-1]?.focus({preventScroll:true});
+    }
+  }
+}
+
+// Keep receipts private to the service. Only acknowledge a visible notification.
+let checking=false,nextCheck=0;
+const canNotify=()=>{
+  const map=window.village;
+  if(document.hidden||window.openingOn||$('opening')||map?.ARR?.on||writing||loading||!toast.hidden)return false;
+  return mode==='feed'||(!mode&&!DR.on&&!SM.on&&!SM.doing()&&!map?.photo?.on&&!map?.GF?.open&&
+    !map?.PG?.mode&&S.view==='walk'&&!S.land);
+};
+async function checkCheers(){
+  if(!api?.notices||checking||Date.now()<nextCheck||!canNotify())return;
+  checking=true;
+  try{
+    const active=await api.notices((id,kinds)=>{
+      if(!canNotify()||(mode==='feed'&&board?.mine?.id!==id))return false;
+      tell(kinds.length===1?'내 소원에 응원이 왔어요! '+CHEERS[kinds[0]-1]:'내 소원에 응원 '+kinds.length+'개가 왔어요!');
+      if(mode==='feed')void loadBoard();
+      return true;
+    });
+    nextCheck=active?Date.now()+15000:Infinity;
+  }catch{nextCheck=Date.now()+60000}
+  finally{checking=false}
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  nextCheck=0;
+  if(mode==='feed'&&!loading&&!writing)void loadBoard();
+});
 async function loadBoard(append=false){
   const current=view;
   loading=true;
@@ -100,7 +172,10 @@ async function loadBoard(append=false){
     if(current!==view)return;
     board=result;
     loading=false;
-    if(mode==='feed')fill();
+    if(mode==='feed'){
+      fill();
+      if(!append){nextCheck=0;void checkCheers()}
+    }
     else{
       if(!draft&&!text.value&&board.mine&&!board.mine.hidden){
         text.value=board.mine.body;
@@ -174,6 +249,7 @@ async function landed(top){
   const previous=board.mine?.id??null;
   try{
     board=await service().save(previous,draft);
+    nextCheck=0;
     outcome={title:previous?'소원을 바꿨어요!':'소원이 올라갔어요!'};
     draft=null;
   }catch(e){outcome={error:e.message}}
@@ -228,4 +304,4 @@ const step=dt=>{
   for(let i=pools.length;i--;){const p=pools[i];p.t+=dt;if(p.t>1.5){pools.splice(i,1);continue}const big=p.top?1:1.35;for(let j=0;j<3;j++){const k=(p.t-j*.16)/1.05;if(k>0&&k<1){const s=(.15+k*.85)*big*(p.top?.55:1);put(ring,p.x,p.y+.03+j*.01,p.z,0,s,0,[1,1,1],1)}}
     const n=p.top?14:9;for(let j=0;j<n;j++){const a=j*2.4,v=(.5+j%3*.28)*(p.top?1.25:1),y=(3.4+j%4*.9)*p.t*(p.top?1.25:1)-5.5*p.t*p.t;if(y>0||p.t<.1)put(drop,p.x+sin(a)*v*p.t,p.y+max(0,y),p.z+cos(a)*v*p.t,0,(.085+j%3*.035)*min(1,(1.5-p.t)*2))}}
   for(const m of[coin,ring,drop])upload(m)};
-return{step,toss:(o,p,n)=>toss(o,p,n),coin:()=>[sent,Math.round(lastP*100)],get on(){return!!mode},connect:client=>{api=client},check,openWrite,openFeed,goal,get mode(){return mode},get power(){return power},press,release:let_}};
+return{step,toss:(o,p,n)=>toss(o,p,n),coin:()=>[sent,Math.round(lastP*100)],get on(){return!!mode},connect:client=>{if(!api)setInterval(checkCheers,2000);api=client},check,openWrite,openFeed,goal,get mode(){return mode},get power(){return power},press,release:let_}};
