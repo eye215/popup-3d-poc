@@ -21,7 +21,7 @@ def sd(q,P):
 a=np.linspace(0,2*np.pi,48,endpoint=False);H=np.c_[np.sin(a)**3,(13*np.cos(a)-5*np.cos(2*a)-2*np.cos(3*a)-np.cos(4*a)+2.5)/14.5]
 def trims(p):
     q=p/K-m;o=[]
-    for x0,x1,y0,y1,z in((299,432,121,251,-.020),(298,433,251,381,-.016),(301,440,370,473,-.004)):P=H*[(x1-x0)/2+3,(y1-y0)/2+3]+[(x0+x1)/2-380,380-(y0+y1)/2];o.append(np.maximum(sd(q[:,:2],P*U),z-q[:,2]))
+    for x0,x1,y0,y1,z in((299,432,121,251,-.020),(298,433,251,381,-.016),(305,437,370,458,-.004)):P=H*[(x1-x0)/2+3,(y1-y0)/2+3]+[(x0+x1)/2-380,380-(y0+y1)/2];o.append(np.maximum(sd(q[:,:2],P*U),z-q[:,2]))
     for y,hy,z,hz in((.0700,.0180,-.0360,.0125),(.0243,.0188,-.0330,.0133),(-.0144,.0175,-.0190,.0135)):k=np.abs(q[:,1:]-[y,z])-[hy-.004,hz-.004];o.append(np.maximum(np.linalg.norm(np.maximum(k,0),axis=1)+np.minimum(k.max(1),0)-.0045,.0305-q[:,0]))
     return np.min(o,0)
 # The model's own faces are ragged at every crease, so the boot is drawn again as an even skin: how far each point of a fine grid is from the surface, inside or outside, then the smooth surface through zero.

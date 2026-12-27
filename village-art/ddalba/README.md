@@ -45,12 +45,13 @@
 | `patch_hanbok.py`, `wear/hanbok/` | 한복: 꽃 저고리·체크 저고리·주름치마·겹치마·털부츠, 그리고 보닛·방한모·토끼 가방·분홍 하트 부츠의 색. 색 이름과 순서는 `dress.js`의 `VAR`. 모양은 `hanbok/clothes-1.bin`에 묶여 맵이 뜬 다음에 받고, 색 그림은 입을 때 하나씩 받습니다. 여자 한복 옷고름은 고리를 캐릭터 기준 왼쪽 하나만 둡니다(`one_loop.py`). `colours.py`·`hats.py`·`heart.py`가 색 그림을, `pack.py`가 묶음을 만듦. 원본 GLB와 중간 파일은 커서 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
 | `patch_snow.py`, `wear/snow/` | 눈꽃 한복: 저고리(노리개 포함)·치마·부츠·꽃 가방·귀도리(`snow-2.js`, 그림은 `hairs/{jeo,han-0,han-1,hanb,flo,ear}.webp`). 치마는 연보라와 진보라 두 색이고, 나머지는 한 가지 색이라 색상 줄이 없습니다. `bake.py`가 원본 GLB를 줄이고 색을 옮긴 뒤, `fit.py`가 색을 밝게 바꾸고 캐릭터에 맞춥니다. 원본 GLB는 커서 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
 | `wear/goreum.py` | 세 저고리의 옷고름. 눈꽃 저고리는 캐릭터 오른쪽 고리를 옷감에 눌러 넣어 왼쪽 하나만 남기고(`snow-2.js`), 꽃 저고리는 옷감 색이던 끈 절반과 고리 안쪽을 고름 색으로 칠함. 처음 파일(커밋 `5f5dfbd`의 `snow-1.js`, `hairs/jeo.webp`, `hanbok/jeog-*.webp`, `hanbok/jeor-*.webp`)을 넣고 돌립니다. 결과를 다시 넣지 않습니다. `build.sh`는 돌리지 않음 |
-| `patch_hair.py` | 머릿결 사이 어두운 색을 옅게, 머리 리본과 별핀의 갈색 그늘을 밝게, 귀와 귀 밑·턱 옆 피부의 갈색 얼룩을 깨끗하게. 맵에서도 꾸미기 방과 같은 머리색으로 보임 |
+| `patch_hair.py` | 머릿결 사이 어두운 색을 옅게, 머리 리본과 별핀의 갈색 그늘을 밝게, 귀와 귀 밑·턱 옆 피부의 갈색 얼룩을 깨끗하게. 맵에서도 꾸미기 방과 같은 머리색으로 보임. 속눈썹, 감은 눈, 입술 모양(`mouth`)도 여기서 그림 |
 | `wear/hairs/knot.py`, `hollow.py`, `face_shade.py` | 머리 모양에서 계산한 음영. `knot.py`는 리본과 핀을 뺐을 때 파여 보이던 자리를 머리로 메움(`knots.npz`). `hollow.py`는 `wear/hairs/grey/`의 머릿결 그림에 가닥 사이의 좁은 그늘을 더해 `hairs/0-2.webp`~`7-2.webp`와 메운 자리 `knots-1.js`를 만듦. `face_shade.py`는 머리마다 얼굴에 드리우는 그림자를 `hairs/face-1.webp` 한 장(위에서부터 머리 0~7)으로 만듦. 화면에 넣는 곳은 `patch_hair.py`. 뺄 수 있는 리본과 핀은 그늘 계산에서 뺌 |
 | `wear/cape_drape.py` | 받은 케이프가 옆으로 넓고 납작해서, 리본과 깃은 두고 아래 천을 길게 내리고 폭을 줄임. `wear/cape-1.bin`(`cape.py` 결과)을 읽어 `cape/cape-2.bin`을 만듦 |
 | `patch_snow.py`의 `MUFF` | 귀도리 자리. 머리 8가지마다 귀에서 얼마나 바깥, 앞인지 `AT`에 적음 |
 | `patch_view.py` | 걷는 카메라 높이와 보는 곳(`LOOK`). 위에서 내려다보지 않고 발이 버튼에 가리지 않게 함 |
 | `patch_icons.py` | 모든 선 아이콘의 굵기를 화면에서 1.8px로. 맨 마지막에 돌림 |
+| `wear/shoes.py`, `patch_shoes.py` | 하얀 하트 부츠를 원본 모델에서 매끈하게 다시 만들어 `shoes-1.js`로. 구름 슬리퍼 앞을 발가락 위로 올림. 스무디를 들 때 입는 잠옷 소매(`SetPjUp`), 주름치마 안으로 들어가는 후드 밑단(`TopHoodIn`), 모자 옆 양갈래 파마, 꾸미기 방을 맵보다 촘촘하게 그리기(기기 배율, 최대 2.5배). 후드의 겉모양은 바꾸지 않음 |
 | `wear/pajama_whole.py` | 파자마를 원본(`originals/pajama.glb`)에서 자르지 않고 한 벌로 만들기. 소매와 몸통이 맞닿은 곳만 떼어 팔을 들어도 안 찢어짐. `wear-10.js`를 읽어 `wear-12.js`를 만듦. 그다음 `wear/rig.py`를 돌림 |
 | `wear/trim.py` | 파자마 테두리 선을 매끈하게 (맨 마지막에 돌림). 두 번 돌리지 말고 다듬기 전 파일에서 시작합니다. |
 | `wear/` | 소품 모델을 `wear-10.js`로 만드는 스크립트 기록. `build.sh`는 `wear-10.js`를 다시 만들지 않음 |
