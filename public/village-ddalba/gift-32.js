@@ -194,31 +194,34 @@ function measurePocketBands(source,crop){
       left=Math.min(left,x);
       right=x;
     }
-    rows.push(Math.max(0,right-left+1)/width);
+    if(right>=left)rows.push({y:y/height,width:(right-left+1)/width,center:(left+right+1)/(2*width)-.5});
   }
   return (start,end)=>{
-    const band=rows.slice(Math.floor(start*height),Math.ceil(end*height)).sort((a,b)=>a-b);
-    return band[Math.floor((band.length-1)*.78)]||0;
+    const band=rows.filter(row=>row.y>=start&&row.y<end).sort((a,b)=>a.width-b.width);
+    return band[Math.floor((band.length-1)*.78)]||{width:0,center:0};
   };
 }
 
 function categoryPocketPath(source,crop,kind){
-  const band=measurePocketBands(source,crop);
+  const measure=measurePocketBands(source,crop);
+  const band=(start,end)=>measure(start,end).width;
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
   const path=new Path2D();
 
   if(kind==='doll'){
-    const head=clamp(band(.04,.46)*.59,.42,.56);
-    const shoulders=clamp(band(.44,.68)*.63,.34,.46);
-    const legs=clamp(band(.72,.98)*.63,.26,.36);
+    const crown=measure(.03,.19),hair=measure(.20,.47),body=measure(.48,.69),feet=measure(.75,.98);
+    const head=clamp(hair.width*.56,.34,.55);
+    const shoulders=clamp(body.width*.57,.25,.44);
+    const legs=clamp(feet.width*.59,.20,.34);
+    const crownX=crown.center,hairX=hair.center,bodyX=body.center,feetX=feet.center;
     return new Path2D(
-      `M0 -.51 C${head*.7} -.51 ${head} -.39 ${head} -.21
-      C${head} -.05 ${shoulders} .02 ${shoulders} .1
-      Q${shoulders} .24 ${legs} .3 L${legs} .41
-      Q${legs} .51 0 .51 Q${-legs} .51 ${-legs} .41
-      L${-legs} .3 Q${-shoulders} .24 ${-shoulders} .1
-      C${-shoulders} .02 ${-head} -.05 ${-head} -.21
-      C${-head} -.39 ${-head*.7} -.51 0 -.51Z`);
+      `M${crownX} -.51 C${crownX+head*.72} -.51 ${hairX+head} -.39 ${hairX+head} -.21
+      C${hairX+head} -.05 ${bodyX+shoulders} .02 ${bodyX+shoulders} .1
+      Q${bodyX+shoulders} .24 ${feetX+legs} .3 L${feetX+legs} .41
+      Q${feetX+legs} .51 ${feetX} .51 Q${feetX-legs} .51 ${feetX-legs} .41
+      L${feetX-legs} .3 Q${bodyX-shoulders} .24 ${bodyX-shoulders} .1
+      C${bodyX-shoulders} .02 ${hairX-head} -.05 ${hairX-head} -.21
+      C${hairX-head} -.39 ${crownX-head*.72} -.51 ${crownX} -.51Z`);
   }
   if(kind==='top'||kind==='set'||kind==='bot'){
     const upper=clamp(band(.06,.43)*.53,.29,.49);
@@ -366,9 +369,9 @@ function drawPocketPart(ctx,source,crop,width,height,kind,reference=source){
 
 function drawVelvetPocket(source,crop,position,kind,velvet){
   const [x,y,width,height]=position;
-  const raised=protrusion[kind];
+  const raised=protrusion[kind],doll=kind==='doll';
   const seating=4+8*(1-raised);
-  const spread=kind==='doll'?13:kind==='shoe'?8:Math.max(7,Math.min(12,Math.round(width*.08)));
+  const spread=doll?10:kind==='shoe'?8:Math.max(7,Math.min(12,Math.round(width*.08)));
   const wall=spread*1.23;
   const pocketDepth=spread*(1.06+.62*(1-raised));
   const pad=spread+15;
@@ -407,7 +410,7 @@ function drawVelvetPocket(source,crop,position,kind,velvet){
     ctx.clearRect(0,0,w,h);
   }
   ctx.save();
-  align(0);
+  align(doll?seating*.45:0);
   const bagBody=kind==='bag'?bagBodies.get(source):null;
   let bodyBounds;
   if(bagBody){
@@ -447,11 +450,14 @@ function drawVelvetPocket(source,crop,position,kind,velvet){
       const volume=useSurface?fallback*.30+.70*smooth(lowHeight,highHeight,geometry[k]):fallback;
       const lift=volume+raised-.7;
       heightMap[i]=lift;
-      const onFloor=kind==='doll'?y>.51&&Math.abs(x-.5)<.29:kind!=='bag'||volume>.53;
-      if(onFloor&&distance[i]>wall*.65&&lift<raised+.17)contactMask[i]=1;
+      // The doll rests on its torso and legs. Only low strands supported by
+      // the cavity floor contribute contact near the hair.
+      const onFloor=doll?(y>.49||useSurface&&volume<.38):kind!=='bag'||volume>.53;
+      if(onFloor&&distance[i]>wall*.65&&lift<raised+(doll?-.01:.17))contactMask[i]=1;
       if(lift>.24){
-        const offsetX=Math.round((1+5*lift)*reliefScale);
-        const offsetY=Math.round((2+8*lift)*reliefScale);
+        const reach=(doll?.64:1)*(2+8*lift);
+        const offsetX=Math.round(reach*.59*reliefScale);
+        const offsetY=Math.round(reach*reliefScale);
         if(row+offsetY<h&&col+offsetX<w)castMask[(row+offsetY)*w+col+offsetX]=1;
       }
     }
@@ -464,7 +470,7 @@ function drawVelvetPocket(source,crop,position,kind,velvet){
     for(let col=1;col<w-1;col++){
       const i=row*w+col,j=i*4,d=distance[i],rawAlpha=part[j+3];
       const castGap=Math.sqrt(cast[i])/reliefScale;
-      const castAlpha=(.13+.15*raised)*Math.exp(-.5*(castGap/2.6)**2)*(1-smooth(5,9,castGap));
+      const castAlpha=(doll?.16:.13+.15*raised)*Math.exp(-.5*(castGap/2.6)**2)*(1-smooth(5,9,castGap));
       if(d < -2 && rawAlpha<12 && castAlpha<.001)continue;
       const coverage=smooth(-2,1.15,d);
       const dx=(profile[i+1]-profile[i-1])*reliefScale*.5;
