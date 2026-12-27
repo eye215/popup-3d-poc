@@ -1,6 +1,6 @@
 /* Everyone who has this village open sees each other: where they walk, their hair, their greetings,
    and the fruit footprints of whoever finished a smoothie. Nothing is stored and no names are used. Alone, the village works as before. */
-window.setupTogether=({S,FP,act,pose,hair,look,clean,away,map,busy,coin})=>{ // look/clean: a list of small whole numbers for the outfit. away: true while the player is not in the village. busy: 0, 1 picking fruit, 2 making a smoothie. coin: how many coins I threw and how hard, and what to do when somebody else throws one
+window.setupTogether=({S,FP,act,pose,hair,look,clean,away,map,connectRoom,busy,coin})=>{ // look/clean: a list of small whole numbers for the outfit. away: true while the player is not in the village. busy: 0, 1 picking fruit, 2 making a smoothie. coin: how many coins I threw and how hard, and what to do when somebody else throws one
 
 let EVERY=.07,DELAY=.16;const people=new Map,MAX=60,TAU=Math.PI*2,num=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)?Math.max(a,Math.min(b,v)):0,wrap=a=>((a+Math.PI)%TAU+TAU)%TAU-Math.PI,R=v=>Math.round(v*100)/100;
 let room=null,sent='',wait=0,gn=0,lastG=0,lastT=0,was=S.walk,pace=0,clock=0;const list=[];
@@ -11,7 +11,7 @@ function hear(q){const d=q.presence,p=d&&d.p;if(!Array.isArray(p)||p.length<5)re
   o.hair=Math.round(num(d.h,0,3));if(clean)o.look=clean(d.l);o.on=d.d===1;o.busy=Math.round(num(d.b,0,2));const g=Array.isArray(d.g)?[Math.round(num(d.g[0],0,6)),num(d.g[1],0,1e9)]:[0,0];if(o.gn!==null&&g[1]!==o.gn&&g[0])o.say=[g[0],clock+DELAY+.12];o.gn=g[1];const c=Array.isArray(d.c)?[Math.round(num(d.c[0],0,1e6)),num(d.c[1],0,100)/100]:[0,0];if(o.cn!==null&&c[0]>o.cn)o.coin=[c[1],c[0],clock+DELAY+.12];o.cn=c[0]}
 const now=(force)=>{if(!room||away?.())return;const go=force||document.hidden?0:pace,data={p:[R(S.x),R(S.z),R(wrap(S.face)),R(S.walk),go],...(look?{l:look()}:{h:hair()}),d:FP.on?1:0,b:busy?busy():0,g:[lastG,gn],...(coin&&coin.mine()[0]?{c:coin.mine()}:{})},k=JSON.stringify(data);if(k===sent)return;sent=k;room.presence(data).catch(()=>{})};
 document.addEventListener('visibilitychange',()=>now(document.hidden));
-const connect=async()=>{try{const r=window.claude?.use?await window.claude.use('room'):window.setupRelay?.(map);if(!r)return;room=r;if(r.every){EVERY=r.every;DELAY=r.delay} // Claude's room there, the relay on a plain web address
+const connect=async()=>{try{const r=await connectRoom?.(map);if(!r)return;room=r;if(r.every){EVERY=r.every;DELAY=r.delay} // Offline unless a future transport is explicitly passed in.
   r.onPeers(c=>{const here=new Set;for(const q of c.peers)if(!q.sameTab&&q.kind==='viewer'){here.add(q.peer);hear(q)}for(const k of people.keys())if(!here.has(k))people.delete(k)},()=>{room=null;people.clear()})}catch{room=null}};connect();
 return{list,get count(){return people.size},get live(){return!!room},
 step(dt){clock+=dt;const v=(S.walk-was)/(dt||1);was=S.walk;pace=v>13?2:v>.5?1:0;if(S.g&&(S.g!==lastG||S.gt<lastT)){lastG=S.g;gn++}lastT=S.g?S.gt:0;wait-=dt;if(wait<=0){wait=EVERY;now()}
