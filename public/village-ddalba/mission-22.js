@@ -558,4 +558,5 @@ function opaque(){gl.disable(gl.CULL_FACE);set(7,.10);if(G.shopOn!==false)for(co
   if(G.step!=='pour'){set(7,.1);draw(stream)}gl.enable(gl.CULL_FACE)}
 function glass(){gl.disable(gl.CULL_FACE);set(8,0);draw(B.jar);draw(B.jug);draw(B.cup);if(held&&!hideMe()&&!(S.g===6&&S.gk>0)){gl.uniform1f(mesh.u.sip,G.sip||0);draw(held.glass);gl.uniform1f(mesh.u.sip,0)}if(theirs){draw(theirs.glass);for(const k in theirs)theirs[k].k=0}}
 G.pots=POTS;G.FRUITS=FRUITS;G.enter=enter;G.dare=dare;G.leave=leave;G.pick=pick;G.world=world;G.screen=screen;G.CUP=CUP;G.CL=CL;G.station=[bx,bz];
+Object.defineProperty(G,'pairs',{get:()=>found}); // the hidden pairs found so far, a bit each
 return Object.assign(G,{step_:step,camera_:camera,build,opaque,glass,hideMe,near,pointer,auto,route,solidAt})};
