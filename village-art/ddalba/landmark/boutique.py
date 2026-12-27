@@ -1,11 +1,12 @@
 # the strawberry boutique, shape and colours of the GLB it came as (97 MB, not in the repository): fewer triangles and one picture. Needs xatlas, embreex and pymeshlab.
 # python3 boutique.py 딸기-부티크.glb   (from the repository root) writes boutique-1.js and boutique-1.webp
+# python3 boutique.py 화장품-부스.glb 24000 JarBooth   writes jarbooth-1.js and jarbooth-1.webp: the cosmetics booth by the sled run, made with Meshy (54 MB, not in the repository), its hot pink brought back to the pastel of the drawing
 import sys,json,struct,io,base64,numpy as np,trimesh,xatlas,fast_simplification as fs,pymeshlab as ml
 from PIL import Image
 from scipy.spatial import cKDTree
 from scipy.ndimage import distance_transform_edt
 from trimesh.ray.ray_pyembree import RayMeshIntersector
-OUT='public/village-ddalba/';Z=2048;L=lambda a:np.linalg.norm(a,axis=-1)
+OUT='public/village-ddalba/';Z=2048;NAME=sys.argv[3] if len(sys.argv)>3 else 'Boutique';FILE=NAME.lower()+'-1';L=lambda a:np.linalg.norm(a,axis=-1)
 b=open(sys.argv[1],'rb').read();n=struct.unpack('<I',b[12:16])[0];J=json.loads(b[20:20+n]);B=b[28+n:]
 def acc(i):
     a=J['accessors'][i];v=J['bufferViews'][a['bufferView']];t={5126:'<f4',5125:'<u4'}[a['componentType']];c={'SCALAR':1,'VEC2':2,'VEC3':3}[a['type']]
@@ -40,12 +41,14 @@ for a_,t_ in enumerate(ix):
     b1=(d_[...,0]*e2[1]-d_[...,1]*e2[0])/dt;b2=(e1[0]*d_[...,1]-e1[1]*d_[...,0])/dt;ok=(b1>=-.02)&(b2>=-.02)&(b1+b2<=1.02);H[ys[ok],xs[ok]]=a_;BA[ys[ok],xs[ok]]=np.stack([1-b1-b2,b1,b2],-1)[ok]
 yy,xx=np.where(H>=0);t_=vm[ix[H[yy,xx]]];w=BA[yy,xx];P=(v2[t_]*w[...,None]).sum(1);dn=(n2[t_]*w[...,None]).sum(1);dn/=L(dn)[:,None]+1e-9
 dd,i=cKDTree(ctr).query(P,6,workers=-1);al=(nf[i]*dn[:,None]).sum(-1);w8=np.where(al>.3,1.,1e-4)/(dd+.0012);lu=C[i].sum(-1);od=np.argsort(lu,1);cw=np.cumsum(np.take_along_axis(w8,od,1),1);md=(cw<cw[:,-1:]*.5).sum(1);ml=np.take_along_axis(np.take_along_axis(lu,od,1),md[:,None],1);w9=w8*np.exp(-((lu-ml)/60)**2);w9/=w9.sum(1)[:,None];col=(C[i]*w9[...,None]).sum(1);rel=(nf[i]*w9[...,None]).sum(1);rel/=L(rel)[:,None]+1e-9;print('colours',flush=True)
+if NAME=='JarBooth':
+    R_,G_,B_=col.T;w=(np.clip((R_-G_-40)/60,0,1)*np.clip((B_-G_+25)/25,0,1))[:,None];col=col+(255-col)*np.array([.35,.27,.22])*w
 # soft shadow in the corners and under the snow
 R=RayMeshIntersector(mid);mv,mn=np.array(mid.vertices),np.array(mid.vertex_normals);rng=np.random.default_rng(2);N=24;ry=rng.normal(size=(N,3));ry/=L(ry)[:,None];o=np.repeat(mv+mn*.004,N,0);D=np.tile(ry,(len(mv),1));c=(D*np.repeat(mn,N,0)).sum(1);D=np.where(c[:,None]<0,-D,D);loc,ri,_=R.intersects_location(o,D,multiple_hits=False);di=np.full(len(o),9.);di[ri]=L(loc-o[ri]);ao=(np.clip(di/.22,0,1)*abs(c)).reshape(-1,N).sum(1)/(abs(c).reshape(-1,N).sum(1)+1e-9)
 da,ia=cKDTree(mv).query(P,8,workers=-1);wa=np.where((mn[ia]*dn[:,None]).sum(-1)>.3,1.,1e-4)*np.exp(-(da/.012)**2)+1e-9;A=(ao[ia]*wa).sum(1)/wa.sum(1)
 kl=np.array([-.35,.75,.55]);kl/=L(kl);sh=(.66+.34*A)*(1+.35*((rel-dn)@kl));x=np.clip(col/255*sh[:,None]**np.array([.8,1.05,1.0]),0,1)
-I=np.zeros((Z,Z,3));I[yy,xx]=x;M=np.zeros((Z,Z),bool);M[yy,xx]=True;j=distance_transform_edt(~M,return_distances=False,return_indices=True);I=I[j[0],j[1]];Image.fromarray((I*255).round().astype('u1')).save(OUT+'boutique-1.webp',quality=82,method=6)
+I=np.zeros((Z,Z,3));I[yy,xx]=x;M=np.zeros((Z,Z),bool);M[yy,xx]=True;j=distance_transform_edt(~M,return_distances=False,return_indices=True);I=I[j[0],j[1]];Image.fromarray((I*255).round().astype('u1')).save(OUT+FILE+'.webp',quality=82,method=6)
 Q=v2[vm]-[0,y0,0];e=lambda a:base64.b64encode(np.ascontiguousarray(a).tobytes()).decode();assert len(vm)<65536
 # the picture is read upside down, like the plane's
-s='/* the strawberry boutique, built by village-art/ddalba/landmark/boutique.py */\nwindow.MODELS.Boutique='+json.dumps(dict(p=e(Q.astype('<f4')),n=e(np.c_[(n2[vm]*127).round(),np.zeros(len(vm))].astype('i1')),c=e(np.full((len(vm),4),255,'u1')),i=e(ix.astype('<u2')),u=e(np.c_[uv[:,0],1-uv[:,1]].astype('<f4'))))+';\n'
-open(OUT+'boutique-1.js','w').write(s);import os;print(len(vm),len(ix),Q.min(0).round(3),Q.max(0).round(3),len(s)//1024,'KB',os.path.getsize(OUT+'boutique-1.webp')//1024,'KB')
+s='/* '+NAME+', built by village-art/ddalba/landmark/boutique.py */\nwindow.MODELS.'+NAME+'='+json.dumps(dict(p=e(Q.astype('<f4')),n=e(np.c_[(n2[vm]*127).round(),np.zeros(len(vm))].astype('i1')),c=e(np.full((len(vm),4),255,'u1')),i=e(ix.astype('<u2')),u=e(np.c_[uv[:,0],1-uv[:,1]].astype('<f4'))))+';\n'
+open(OUT+FILE+'.js','w').write(s);import os;print(len(vm),len(ix),Q.min(0).round(3),Q.max(0).round(3),len(s)//1024,'KB',os.path.getsize(OUT+FILE+'.webp')//1024,'KB')
