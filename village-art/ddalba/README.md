@@ -36,6 +36,7 @@
 | `patch32.py`, `play.js`, `playing.js` | 눈에서 노는 것 네 가지. 마을 뒤 언덕의 눈썰매(좌우 버튼으로 과일 7개), 입구 왼쪽의 눈사람(문질러 굴린 뒤 모자와 목도리 색, 만든 것은 그 폰에 남음), 밤에만 뜨는 오로라와 별똥별, 숨은 딸바 5쌍을 다 찾으면 열리는 '오로라' 옷(망토, 주름치마, 털부츠의 색 한 벌, 그림은 `wear/aurora.py`). 모양과 자리는 `play.js`, 놀이와 화면은 `playing.js` |
 | `fruit.py` | 과일수확의 딸기와 바나나를 `smoothie.js`에서 꺼내 `fruit-2.js`로 만듭니다. 초대장, 스무디샵, 온실 간판, 눈썰매가 이것을 씁니다. 과일 모양은 `smoothie.js` 한 곳에서만 고칩니다. 분수 둘레, 머리핀(`SM.berryPin`)도 같은 과일이고, 이름표의 작은 딸기 그림(`ui/icons-2.webp` 첫 칸)은 `berry-icon.cjs`로 그립니다 |
 | `patch_boutique.py`, `landmark/boutique.py` | 들어오는 길 오른쪽의 딸기 부티크(자리는 `patch31.py`가 옮김)와 문 앞 '꾸미기' 버튼. 위치와 크기는 `BQ`에서 고칩니다. 모델(`boutique-1.js`, `boutique-1.webp`)은 맵이 뜬 다음에 받습니다. 받은 원본 `딸기-부티크.glb`는 97MB라 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
+| `patch_jarbooth.py`, `landmark/boutique.py` | 눈썰매장 입구 왼쪽의 화장품 부스. 위치와 크기는 `JB`에서 고칩니다. 앞의 둥근 단은 비워 둡니다. 모델(`jarbooth-1.js`, `jarbooth-1.webp`)은 Meshy로 만든 GLB를 `boutique.py … 24000 JarBooth`로 줄인 것입니다 |
 | `wear/cup/` | 딸기 컵케이크 가방(가방 6)과 금색 체인. `bake.py`가 가벼운 모양과 그림을, `chains.py`가 옷마다 체인을, `pack.py`가 `bags/`의 묶음을 만듭니다. 맵에 넣는 코드는 `patch_cape.py`. 원본 GLB와 중간 파일은 저장소에 없습니다 |
 | `wear/cape.py` | 눈꽃 퍼 케이프(상의 16). 받은 GLB의 모양과 뼈 움직임을 그대로 쓰고, 분홍 천과 리본만 색을 바꿔 6색(딸기, 코랄 핑크, 라벤더, 민트, 체리, 하늘)을 만듭니다. 맵에 넣는 코드는 `patch_cape.py`. GLB가 244MB라 저장소에는 없습니다. `build.sh`는 다시 굽지 않음 |
 | `patch_red.py`, `wear/red/fit.py` | 빨강 세트: 떡볶이 코트(상의 17), 체크 주름치마(하의 16), 체리 가방(가방 7, 체인은 컵케이크 가방 것을 같이 씀), 빨강 리본(머리장식 8, 옆묶음 머리에서는 묶은 자리 앞뒤에 달림). 받은 그림에서 Meshy로 만든 GLB 네 개를 `fit.py`가 줄이고 색을 맞추고 뼈에 연결해 `wear/red/red-1.bin`에 넣고, `wear/red/short.py`가 코트와 치마를 시안 길이로 줄이고 소매를 팔에 맞춰 `red/red-2.bin`을 만듭니다. 넓은 치마 위에서는 코트 아래쪽이 더 벌어진 `CoatWide`를 씁니다. 신발은 새로 만들지 않고 분홍 하트 부츠의 체리색을 씁니다. GLB는 하나에 30~60MB라 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
@@ -48,6 +49,7 @@
 | `patch_hair.py` | 머릿결 사이 어두운 색을 옅게, 머리 리본과 별핀의 갈색 그늘을 밝게, 귀와 귀 밑·턱 옆 피부의 갈색 얼룩을 깨끗하게. 맵에서도 꾸미기 방과 같은 머리색으로 보임. 눈을 감는 움직임도 여기 |
 | `patch_face.py` | 얼굴 전체. 눈(`drawEye`), 속눈썹(`lash`), 눈썹, 코, 입술(`mouth`), 볼과 턱의 빛, 얼굴 폭(`cheek`). 맨 마지막에 돌아 앞 파일의 얼굴을 덮어쓰니 얼굴은 여기서 고침 |
 | `wear/hairs/knot.py`, `hollow.py`, `face_shade.py` | 머리 모양에서 계산한 음영. `knot.py`는 리본과 핀을 뺐을 때 파여 보이던 자리를 머리로 메움(`knots.npz`). `hollow.py`는 `wear/hairs/grey/`의 머릿결 그림에 가닥 사이의 좁은 그늘을 더해 `hairs/0-2.webp`~`7-2.webp`와 메운 자리 `knots-1.js`를 만듦. `face_shade.py`는 머리마다 얼굴에 드리우는 그림자를 `hairs/face-1.webp` 한 장(위에서부터 머리 0~7)으로 만듦. 화면에 넣는 곳은 `patch_hair.py`. 뺄 수 있는 리본과 핀은 그늘 계산에서 뺌 |
+| `patch_sit.py` | 옷과 머리가 놓이는 자리와 모직 재질. 머리마다 이마로 내리는 길이(`DROP`), 후드 밑단 안으로 들어가는 긴 치마(이름 끝 `H`), 코트 아래로 들어가는 벌룬 치마, 손이 소매 가운데로 나오는 후드 소매. 맨 마지막에 돕니다 |
 | `wear/hairs/grooves.py`, `wear/hairs/shade/` | 머리 가닥을 따라 흐르는 결. `hollow.py`가 만든 음영(`shade/N-2.webp`)에 결을 더해 `hairs/N-3.webp`로 저장합니다. 빨강 칸은 음영, 초록 칸은 결이고 128이 평평한 곳입니다 |
 | `wear/cape_drape.py` | 받은 케이프가 옆으로 넓고 납작해서, 리본과 깃은 두고 아래 천을 길게 내리고 폭을 줄임. `wear/cape-1.bin`(`cape.py` 결과)을 읽어 `cape/cape-2.bin`을 만듦 |
 | `patch_snow.py`의 `MUFF` | 귀도리 자리. 머리 8가지마다 귀에서 얼마나 바깥, 앞인지 `AT`에 적음 |

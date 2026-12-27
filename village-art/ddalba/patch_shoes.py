@@ -10,11 +10,8 @@ r("length(a/vec2(.200,.157));q.xz=vec2(0.,.15)+a*mix(1.,min(1.,1./max(w,.01)),sm
 r("const WEAR={};","""{const m=MODELS.SetPj,p=new Float32Array(bytes(m.p)),sm=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};const w=new Uint8Array(bytes(RIG.w.SetPj)),arm=['UpperArm.R','Forearm.R'].map(k=>RIG.names.indexOf(k));for(let i=0;i<p.length;i+=3)if(p[i]<-.15){let k=0;for(let j=0;j<4;j++)if(arm.includes(w[i/3*8+j]))k+=w[i/3*8+4+j]/255;const t=(-p[i]-.18)*.616-(p[i+1]-.925)*.779+(p[i+2]-.155)*.113;p[i+2]+=.095*sm(.03,.14,t)*sm(.5,.9,k)}MODELS.SetPjUp={...m,p:p.buffer};RIG.w.SetPjUp=RIG.w.SetPj}
 const WEAR={};""")
 # the hoodie's knitted band came through the top of the pleated skirts in rags: with those on, it lies closer to the body
-r("const WEAR={};","""{const m=MODELS.TopHood,p=new Float32Array(bytes(m.p)),n=new Int8Array(bytes(m.n));for(let i=0;i<p.length;i+=3){const b=abs(n[i/3*4+3]);if(b>63&&b<125)continue;const t=1-.2*clamp((.672-p[i+1])/.03,0,1);p[i]*=t;p[i+2]=.15+(p[i+2]-.15)*t}MODELS.TopHoodIn={...m,p:p.buffer};RIG.w.TopHoodIn=RIG.w.TopHood}
-const WEAR={};""")
-r("'TopHood','HoodUp'","'TopHood','TopHoodIn','HoodUp'")
-r("'SetPj','PjUp'","'SetPj','SetPjUp','PjUp'");r("const n=wear0(k,l);if(k==='top')return n;","const n=wear0(k,l);if(k==='top')return n==='SetPj'&&l.hand?'SetPjUp':n==='TopHood'&&l.bot>12?'TopHoodIn':n;")
-r("if(v<0)return wear0(k,l);","if(v<0){const n=wear0(k,l);return n==='SetPj'&&l.hand?'SetPjUp':n==='TopHood'&&l.bot>12?'TopHoodIn':n}")
+r("'SetPj','PjUp'","'SetPj','SetPjUp','PjUp'");r("const n=wear0(k,l);if(k==='top')return n;","const n=wear0(k,l);if(k==='top')return n==='SetPj'&&l.hand?'SetPjUp':n;")
+r("if(v<0)return wear0(k,l);","if(v<0){const n=wear0(k,l);return n==='SetPj'&&l.hand?'SetPjUp':n}")
 # puffs beside a hat kept only their upper half, the lower one was pressed into the lining as if it were cut off. Below the bow only what is well outside the head stays free, and the curl in front of the ear goes under the hat
 r("4:{x:.20,y:1.20,both:1,d:.06,u:-.05}","4:{x:.20,y:.80,both:1,d:.06,u:-.05,low:.33,z:.10}")
 r("sm(B.x-.03,B.x+.04,abs(o[0]))*(1-sm(.30,.40,o[2]))","sm(-.03,.04,abs(o[0])-(B.low?B.low+(B.x-B.low)*sm(1.16,1.34,o[1]):B.x))*(1-sm(B.z??.30,(B.z??.30)+.10,o[2]))")

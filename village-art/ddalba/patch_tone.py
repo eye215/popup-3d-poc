@@ -28,7 +28,7 @@ c=mix(c,mix(c,vec3(1.,.85,.79),.5)*mix(.88,1.,ll),(lock?.18:.13)*(1.-.45*co)*max
 float pl=(1.-smoothstep(.16,.36,u))*smoothstep(.55,.8,t),dk=1.-smoothstep(.40,.62,t);dp=mix(mix(dp,vec3(.92,.835,.75),pl),vec3(.74,.70,.72),dk); // cream hair with beige, black and brown with themselves
 float rm=smoothstep(1.06,1.38,shadeIs().a); // out on the map the light of the place deepens hair once more, so it starts paler there
 if(lock){c+=(1.-c)*c*.34*(1.-rm)*(1.-dk);c*=mix(vec3(1.),vec3(1.10,.93,.86),dk*smoothstep(.10,.25,sa));c=mix(c,vec3(t),(.16+.16*smoothstep(.02,.16,(c.r-c.b)/max(t,.01))*smoothstep(.10,.0,abs(c.g-c.b-.09)))*(1.-dk)*smoothstep(.12,.40,u))*mix(vec3(1.,.995,1.01),vec3(1.06),co);c*=mix(vec3(1.),dp,clamp(.36*(1.-smoothstep(.30,.76,d))+.46*f*f,0.,.8)); // paler, not greyer: the shade keeps the colour of the lock
-if(hU.z>1.5){float g=(texture(strand,hU.xy).g-.502)*2.9;c*=mix(vec3(1.),dp,clamp(-g*mix(.55,.80,rm),0.,.80));c+=(1.-c)*clamp(g*.20,0.,.20);}}
+if(hU.z>1.5){float g=(texture(strand,hU.xy).g-.502)*2.9;c*=mix(vec3(1.),dp,clamp(-g*mix(.30,.44,rm),0.,.80));c+=(1.-c)*clamp(g*.12,0.,.12);}}
 else{c=mix(c,vec3(t),.10*smoothstep(.35,.80,u))*mix(1.,.82,smoothstep(.45,.80,u));c*=mix(vec3(1.),dp,.26*(1.-smoothstep(.30,.72,d))+.26*f*f);}}
 return c;}
 void main(){vec3 tx=texture(tex,T).rgb;""")
