@@ -128,4 +128,30 @@ replace('if(kitPose.z!=0.){', """if(kitArmRest>.5){
 if(kitPose.z!=0.){""")
 replace("draw(plain[0]);};","gl.uniform1f(mesh.u.kitArmRest,pilot?1:0);draw(plain[0]);gl.uniform1f(mesh.u.kitArmRest,0);};")
 
+# Four matched renders of the pilot doll. The other parts use their existing studio.
+replace('uniform float kitRoughness,kitPilotStudio;',
+        'uniform float kitRoughness,kitPilotStudio;uniform vec2 kitDollStudy;')
+replace("const c=document.createElement('canvas');if(k!=='doll')return shot(c,k,l,N,pilot);",
+        """const c=document.createElement('canvas');if(k!=='doll')return shot(c,k,l,N,pilot);
+  const study=pilot?new URLSearchParams(location.search).get('kitDollStudy'):null;
+  const studyLight=study==='light'||study==='both';
+  const studySatin=study==='satin'||study==='both';""")
+replace("setKitMaterial('hair');draw(hair);setKitMaterial('pajamas');draw(plain[1]);setKitMaterial('skin');",
+        """setKitMaterial('hair');gl.uniform2f(mesh.u.kitDollStudy,studyLight?1:0,studySatin?1:0);draw(hair);
+  setKitMaterial('pajamas');gl.uniform2f(mesh.u.kitDollStudy,studyLight?1:0,0);draw(plain[1]);
+  setKitMaterial('skin');gl.uniform2f(mesh.u.kitDollStudy,studyLight?1:0,studySatin?1:0);""")
+replace('draw(plain[0]);gl.uniform1f(mesh.u.kitArmRest,0);};',
+        'draw(plain[0]);gl.uniform1f(mesh.u.kitArmRest,0);gl.uniform2f(mesh.u.kitDollStudy,0,0);};')
+replace('  vec3 lit=albedo*(light+.224);', """  // Reduce the flat lift and use a wider warm key for the doll study.
+  vec3 broadKey=normalize(vec3(-.57,.65,.70));
+  float broadLambert=smoothstep(-.29,.89,dot(n,broadKey));
+  light+=kitDollStudy.x*(.185*broadLambert*vec3(1.,.96,.91)
+    +.015*bounceLambert*vec3(1.,.61,.72)-vec3(.052));
+  vec3 lit=albedo*(light+.224);""")
+replace('  float luminance=dot(photo,vec3(.2126,.7152,.0722));', """  // A wide, view-dependent lobe gives the tinted PVC a satin finish.
+  vec3 satinLight=kitDollStudy.x>.5?broadKey:key;
+  float satin=pow(max(0.,dot(n,normalize(satinLight+V))),me>.5?18.:13.);
+  photo+=kitDollStudy.y*max(vec3(0.),1.-photo)*vec3(1.,.94,.90)*satin*(me>.5?.085:.135);
+  float luminance=dot(photo,vec3(.2126,.7152,.0722));""")
+
 file.write_text(html)

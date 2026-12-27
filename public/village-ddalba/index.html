@@ -132,7 +132,7 @@ if(kitReceiver.x>.5){
   projected=vec3(W.xy+height*vec2(.52,-.64)/.57,kitReceiver.y);
 }
 gl_Position=vp*vec4(projected,1);}`,
-`in vec3 W,N,C;in vec2 T;in vec3 E;in float G,H;in vec4 B;in vec3 K2;flat in vec4 K1;precision highp sampler2DArray;uniform sampler2DArray cloth,pocket;uniform vec4 hood[60],ground[30];uniform vec3 inks[33];uniform sampler2D expressionMap;uniform float mood;uniform float doll,me,kit;uniform float kitRoughness,kitPilotStudio;uniform vec2 kitHeight;uniform vec3 mSkin,mEye,mTop,mTink,mSkirt,mSink,mAcc,mShoe,mBag,mCup;uniform vec2 mPat;uniform vec4 mHide;layout(location=0) out vec4 o;layout(location=1) out vec4 kitSurface;uniform float time;uniform int mode;uniform float gloss,mixk,spin;uniform sampler2D tex;${FOG}
+`in vec3 W,N,C;in vec2 T;in vec3 E;in float G,H;in vec4 B;in vec3 K2;flat in vec4 K1;precision highp sampler2DArray;uniform sampler2DArray cloth,pocket;uniform vec4 hood[60],ground[30];uniform vec3 inks[33];uniform sampler2D expressionMap;uniform float mood;uniform float doll,me,kit;uniform float kitRoughness,kitPilotStudio;uniform vec2 kitDollStudy;uniform vec2 kitHeight;uniform vec3 mSkin,mEye,mTop,mTink,mSkirt,mSink,mAcc,mShoe,mBag,mCup;uniform vec2 mPat;uniform vec4 mHide;layout(location=0) out vec4 o;layout(location=1) out vec4 kitSurface;uniform float time;uniform int mode;uniform float gloss,mixk,spin;uniform sampler2D tex;${FOG}
 float lum(vec3 c){return dot(c,vec3(.3,.5,.2));}
 uniform float pxk;float pix(){return pxk/gl_FragCoord.w;}
 vec3 ink(vec3 a,vec3 b,float k,vec2 q,vec3 p){float w=max(2.*pix(),.002),s=0.; // 1 stripes 2 dots 3 hearts 4 marble 5 gingham
@@ -231,8 +231,17 @@ if(kit>.5){
   // A broad local reflection ties the preview models to the pink tray.
   light+=kitPilotStudio*(.064*keyLambert*vec3(1.,.95,.90)
                         +.026*bounceLambert*vec3(1.,.61,.72));
+  // Reduce the flat lift and use a wider warm key for the doll study.
+  vec3 broadKey=normalize(vec3(-.57,.65,.70));
+  float broadLambert=smoothstep(-.29,.89,dot(n,broadKey));
+  light+=kitDollStudy.x*(.185*broadLambert*vec3(1.,.96,.91)
+    +.015*bounceLambert*vec3(1.,.61,.72)-vec3(.052));
   vec3 lit=albedo*(light+.224);
   vec3 photo=.915*(lit+max(vec3(0.),1.-lit)*vec3(1.,.91,.88)*shine*(mix(.10,.012,kitRoughness)+kitPilotStudio*.057*pow(1.-kitRoughness,2.)));
+  // A wide, view-dependent lobe gives the tinted PVC a satin finish.
+  vec3 satinLight=kitDollStudy.x>.5?broadKey:key;
+  float satin=pow(max(0.,dot(n,normalize(satinLight+V))),me>.5?18.:13.);
+  photo+=kitDollStudy.y*max(vec3(0.),1.-photo)*vec3(1.,.94,.90)*satin*(me>.5?.085:.135);
   float luminance=dot(photo,vec3(.2126,.7152,.0722));
   photo=max(vec3(0.),mix(vec3(luminance),photo,me>.5?1.035:1.065));
   float peak=max(photo.r,max(photo.g,photo.b));
@@ -586,12 +595,17 @@ function reel(N){
   };
 }
 /* one thing of look l, or for 'doll' the chosen hair on the plain body (kit/base-2), for the gift kit */
-let plain=null,paint=null;function picture(k,l,N,pilot=false){const c=document.createElement('canvas');if(k!=='doll')return shot(c,k,l,N,pilot);if(!plain){plain=[load('BaseSkin',1),load('BaseWear',1)];paint=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,paint);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,MODELS.BasePaint);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}N*=FINE;const film=reel(N),hair=[chLong,chHair,chBraid][l.hair],all=[hair,...plain],o={x:0,z:0},q=DR.paint(l);
+let plain=null,paint=null;function picture(k,l,N,pilot=false){const c=document.createElement('canvas');if(k!=='doll')return shot(c,k,l,N,pilot);
+  const study=pilot?new URLSearchParams(location.search).get('kitDollStudy'):null;
+  const studyLight=study==='light'||study==='both';
+  const studySatin=study==='satin'||study==='both';if(!plain){plain=[load('BaseSkin',1),load('BaseWear',1)];paint=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,paint);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,MODELS.BasePaint);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}N*=FINE;const film=reel(N),hair=[chLong,chHair,chBraid][l.hair],all=[hair,...plain],o={x:0,z:0},q=DR.paint(l);
   all.forEach((m,i)=>{m.k=0;put(m,0,0,0,0,1,0,i===0?DR.hue(l):undefined);limbs(m,o,0)});hair.d[15]=l.hair<2?-1.25:-1.05;all.forEach(upload);const D=1.16/Math.tan(.13),target=[0,1.03,0],e=kitEye(target,D),vp=pilot?kitPlaneCamera(target,2.82):mul(persp(.26,1,D*.5,D*2),look(e,target,[0,1,0]));
   gl.viewport(0,0,N,N);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);use(mesh,vp,e,0);gl.uniform2f(mesh.u.kitHeight,.15,pilot?receiverHeightScale:.65);poseKitPart(target,'doll');
   // Rotate the body towards its rear supports. Keep the face close to level.
   if(pilot)gl.uniform4f(mesh.u.kitPose,.12,2*radians,-.11,2*radians);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);gl.disable(gl.CULL_FACE);
-  const drawSubject=()=>{gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.kit,1);gl.bindTexture(gl.TEXTURE_2D,paint);setKitMaterial('hair');draw(hair);setKitMaterial('pajamas');draw(plain[1]);setKitMaterial('skin');gl.uniform1f(mesh.u.me,1);wearIt({...q,hide:[0,0,0,0]});gl.uniform1f(mesh.u.kitArmRest,pilot?1:0);draw(plain[0]);gl.uniform1f(mesh.u.kitArmRest,0);};
+  const drawSubject=()=>{gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.kit,1);gl.bindTexture(gl.TEXTURE_2D,paint);setKitMaterial('hair');gl.uniform2f(mesh.u.kitDollStudy,studyLight?1:0,studySatin?1:0);draw(hair);
+  setKitMaterial('pajamas');gl.uniform2f(mesh.u.kitDollStudy,studyLight?1:0,0);draw(plain[1]);
+  setKitMaterial('skin');gl.uniform2f(mesh.u.kitDollStudy,studyLight?1:0,studySatin?1:0);gl.uniform1f(mesh.u.me,1);wearIt({...q,hide:[0,0,0,0]});gl.uniform1f(mesh.u.kitArmRest,pilot?1:0);draw(plain[0]);gl.uniform1f(mesh.u.kitArmRest,0);gl.uniform2f(mesh.u.kitDollStudy,0,0);};
   gl.uniform1f(mesh.u.kitPilotStudio,pilot?1:0);
   drawSubject();
   film(c,pilot?drawSubject:null,.15,21);
