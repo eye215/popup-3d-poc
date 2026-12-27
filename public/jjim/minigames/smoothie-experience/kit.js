@@ -67,7 +67,7 @@ export function createClouds(atlas, list, { light = '#FFF9F4', shade = '#B9A9CC'
   const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.uniforms = uniforms; return mesh;
 }
 
-// ---- fruit: the strawberry and the banana of the harvest, from village-ddalba/fruit-1.js (index.html loads it first) ----
+// ---- fruit: the strawberry and the banana of the harvest, from village-ddalba/fruit-2.js (index.html loads it first) ----
 let fruitKit = null;
 function fruit(kind) {
   if (!fruitKit) {
