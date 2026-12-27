@@ -143,11 +143,44 @@ const strap=(p,n)=>{const t=trim(p);if(!t||!ENDS[n])return p;const[,,w,h]=t,u=Ma
 let body=null;const loadBody=()=>body||(body=Promise.all([new Promise((ok,no)=>{const s=el('script',{src:'kit/base-3.js'});s.onload=ok;s.onerror=()=>no(Error('body'));document.head.append(s)}),new Promise((ok,no)=>{const i=new Image;i.onload=()=>{window.MODELS.BasePaint=i;ok()};i.onerror=()=>no(Error('paint'));i.src='kit/base-2.webp'})]).catch(e=>{body=null;throw e}));
 /* The shade a real thing throws on itself: creases, between strands and under the chin (ambient occlusion), and
    the soft shadow of the key light from the top left. Both are read from the height the photograph kept. */
+// Where the bow comes off the braided hair the model has a gap, and one looks into the head. Small gaps are filled from their rim.
+function mend(d,high,inside,w,h){
+  const mark=new Uint8Array(w*h),wide=Math.round(w*.004),most=w*h*.004;
+  for(let i=0;i<w*h;i++){
+    if(mark[i]||inside[i*4+2]<40||d[i*4+3]<60)continue;
+    const part=[i];mark[i]=1;
+    for(let k=0;k<part.length;k++)for(const j of [part[k]-1,part[k]+1,part[k]-w,part[k]+w])
+      if(j>=0&&j<w*h&&!mark[j]&&inside[j*4+2]>=40&&d[j*4+3]>=60){mark[j]=1;part.push(j)}
+    if(part.length<4||part.length>most)continue;
+    const gap=new Set();
+    for(const j of part)for(let v=-wide;v<=wide;v++)for(let u=-wide;u<=wide;u++)gap.add(j+v*w+u);
+    let open=[...gap].filter(j=>j>w&&j<w*h-w&&d[j*4+3]>=60);
+    const left=new Set(open);
+    while(open.length){
+      const now=[];
+      for(const j of open){
+        const near=[j-1,j+1,j-w,j+w,j-w-1,j-w+1,j+w-1,j+w+1].filter(q=>!left.has(q)&&d[q*4+3]>=60);
+        if(near.length>1)now.push([j,near]);
+      }
+      if(!now.length)break;
+      const mean=now.map(([j,near])=>[0,1,2].map(k=>near.reduce((a,q)=>a+d[q*4+k],0)/near.length).concat(near.reduce((a,q)=>a+high[q],0)/near.length));
+      now.forEach(([j],n)=>{for(let k=0;k<3;k++)d[j*4+k]=mean[n][k];high[j]=mean[n][3];left.delete(j)});
+      open=open.filter(j=>left.has(j));
+    }
+    // and smoothed, so no seams meet in the middle
+    for(let turn=0;turn<wide*5;turn++)for(const j of gap)if(d[j*4+3]>=60&&j>w&&j<w*h-w){
+      const q=[j-1,j+1,j-w,j+w];if(q.some(x=>d[x*4+3]<60))continue;
+      for(let k=0;k<3;k++)d[j*4+k]=(d[q[0]*4+k]+d[q[1]*4+k]+d[q[2]*4+k]+d[q[3]*4+k])/4;
+      high[j]=(high[q[0]]+high[q[1]]+high[q[2]]+high[q[3]])/4;
+    }
+  }
+}
 function sculpt(c,kind){
   const high=c.kitSurface?.kitHigh;
   if(!high)return c;
   const w=c.width,h=c.height,g=c.getContext('2d'),im=g.getImageData(0,0,w,h),d=im.data,up=c.kitRise;
   const H=new Float32Array(w*h),shade=new Float32Array(w*h);
+  if(kind==='doll')mend(d,high,c.kitSurface.getContext('2d').getImageData(0,0,w,h).data,w,h);
   for(let i=0;i<H.length;i++)H[i]=d[i*4+3]>60?high[i]*up:-1e4;
   const reach=w*.075,rays=[];
   for(let a=0;a<10;a++)for(let k=0;k<4;k++){
@@ -157,9 +190,11 @@ function sculpt(c,kind){
   const long=w*.20,steps=14,slope=.62,march=[];
   for(let k=1;k<=steps;k++){const t=long*(k/steps)**1.5+1.5;march.push([Math.round(-.63*t),Math.round(-.77*t),t])}
   const at=(x,y)=>x<0||y<0||x>=w||y>=h?-1e4:H[y*w+x];
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const i=y*w+x,z=H[i];
-    if(z<-1e3)continue;
+  // the shade is soft, so one reading does for four pixels
+  for(let Y=0;Y<h-1;Y+=2)for(let X=0;X<w-1;X+=2){
+    const four=[Y*w+X,Y*w+X+1,Y*w+w+X,Y*w+w+X+1],i=four.find(j=>H[j]>-1e3);
+    if(i===undefined)continue;
+    const x=i%w,y=i/w|0,z=H[i];
     let shut=0,best=0,last=0;
     for(const [dx,dy,t,a] of rays){
       if(a!==last){shut+=best;best=0;last=a}
@@ -169,11 +204,11 @@ function sculpt(c,kind){
     shut=(shut+best)/10;
     let dark=0;
     for(const [dx,dy,t] of march){const o=(at(x+dx,y+dy)-z-t*slope-1)/(2+t*.28);if(o>dark)dark=o}
-    shade[i]=1-(1-Math.min(.78,shut*1.25))*(1-.26*Math.min(1,dark));
+    shade[four[0]]=shade[four[1]]=shade[four[2]]=shade[four[3]]=1-(1-Math.min(.78,shut*1.25))*(1-.26*Math.min(1,dark));
   }
   // a hem: a sewn line runs just inside the lower edge, and the edge itself rolls away
   const sewn=kind==='top'||kind==='bot',hem=w*.020;
-  const soft=new Float32Array(w*h),b=2,force=kind==='doll'?.92:sewn?.85:.90;
+  const soft=new Float32Array(w*h),b=2,force=kind==='doll'?.66:sewn?.62:.74;
   for(let y=b;y<h-b;y++)for(let x=b;x<w-b;x++){
     const i=y*w+x;if(H[i]<-1e3)continue;
     let sum=0,n=0;
@@ -191,7 +226,7 @@ function sculpt(c,kind){
   const old=new Uint8ClampedArray(d);
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
     const i=y*w+x,j=i*4;if(H[i]<-1e3||H[i-1]<-1e3||H[i+1]<-1e3||H[i-w]<-1e3||H[i+w]<-1e3)continue;
-    for(let k=0;k<3;k++)d[j+k]=old[j+k]+.55*(old[j+k]*4-old[j+k-4]-old[j+k+4]-old[j+k-w*4]-old[j+k+w*4])/4*1.6;
+    for(let k=0;k<3;k++)d[j+k]=old[j+k]+.26*(old[j+k]*4-old[j+k-4]-old[j+k+4]-old[j+k-w*4]-old[j+k+w*4])/4*1.6;
   }
   g.putImageData(im,0,0);
   return c;
@@ -199,7 +234,7 @@ function sculpt(c,kind){
 async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),loadBody()]);for(let i=0;i<60&&DR.prints(look).some(DR.wait);i++)await new Promise(r=>setTimeout(r,100)); // pictures of printed cloth
   await Promise.race([DR.pics(look),new Promise(r=>setTimeout(r,6000))]); // and of hair, hats and the rabbit bag
   await document.fonts?.load('600 40px Pretendard','딸바').catch(()=>{});const c=el('canvas',{width:W,height:H}),g=c.getContext('2d');g.drawImage(back,0,0,W,H);if(isSet())g.drawImage(setPart,490,340);
-  put(g,sculpt(picture('doll',look,900),'doll'),DOLL,14,null,1,DOLL,items,'doll');
+  put(g,sculpt(picture('doll',look,1020),'doll'),DOLL,14,null,1,DOLL,items,'doll');
   const jar=look.top===10; // the lip mask jar: its lid lies above it, and it goes without a bag
   for(const k of places()){if((!look[k]||jar&&k==='bag')&&['head','bag','hand'].includes(k)){const[a,b,x,y]=slot(k);g.save();g.translate((a+x)/2,(b+y)/2);g.fillStyle='#fff6';for(const[u,v,r]of[[-22,8,24],[24,-20,15],[26,30,11]]){g.beginPath();for(let i=0;i<8;i++){const q=i*Math.PI/4,m=i%2?r*.28:r;g.lineTo(u+Math.sin(q)*m,v-Math.cos(q)*m)}g.fill()}g.restore();continue}
     let p=sculpt(picture(k,k==='shoe'&&(look.shoe===2||look.shoe>3)?{...look,top:0,bot:0}:look,k==='top'?640:440),k),b=slot(k);if(k==='bag')p=strap(p,look.bag);if(jar&&k==='top'){put(g,sculpt(picture('lid',look,440),'lid'),[b[0],b[1]+22,b[2],b[1]+168],14,null,1,slot(k),items,'lid');b[1]+=162}
@@ -212,7 +247,7 @@ async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),l
   base=c}
 // Corners of the open case's inner tray in artwork coordinates. All parts,
 // relief and shadows share the same plane before this projective transform.
-const planeWidth=390,planeHeight=250,reliefScale=4;
+const planeWidth=390,planeHeight=250,reliefScale=5;
 const trayRim=new Path2D('M30 166 Q42 154 60 153 L355 133 Q385 130 397 156 L449 342 Q462 365 440 374 L105 401 Q69 405 56 372 L23 191 Q19 177 30 166Z');
 const trayProjection=(()=>{
   const tl=[34.8,155.1],tr=[375.6,134],br=[451.2,374.8],bl=[75.6,402.1];
@@ -293,7 +328,7 @@ const moldSlots={
 const trayWidth=planeWidth*reliefScale,trayHeight=planeHeight*reliefScale;
 
 // how much bigger each thing lies in its well than the even margin allows
-const ZOOM={doll:1.22,top:1.07,bot:1.03,set:1.13,shoe:1.09,head:.97,hand:1.05,lid:.97};
+const ZOOM={doll:1.22,top:1.07,bot:1.03,set:1.13,shoe:1.22,head:1,hand:1.20,lid:.97};
 const smooth=(a,b,value)=>{
   const t=Math.max(0,Math.min(1,(value-a)/(b-a)));
   return t*t*(3-2*t);
@@ -443,7 +478,7 @@ const loadAlways=()=>alwaysIn||(alwaysIn=(async()=>{
 })().catch(error=>{alwaysIn=null;throw error}));
 
 function packSuitcase(items,always,trayDepth,selection){
-  const tray=el('canvas',{width:1440,height:1374});
+  const tray=el('canvas',{width:1920,height:1832});
   const flat=flatTray(),g=flat.getContext('2d');
   g.scale(reliefScale,reliefScale);
   function slotFit(key,inset=10){

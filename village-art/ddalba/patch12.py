@@ -16,12 +16,12 @@ function poseKitPart([x,y,z],kind){
   gl.uniform3f(mesh.u.kitPivot,x,y,z);
   gl.uniform4f(mesh.u.kitPose,pitch,roll,kind==='doll'?-.075:0,kind==='doll'?8*radians:0);
 }
-const kitRoughness={skin:.60,hair:.36,knit:.95,pajamas:.82,bag:.34,shoe:.30,jar:.30,head:.36,hand:.16};
-function setKitMaterial(material){gl.uniform1f(mesh.u.kitRoughness,kitRoughness[material]??.65)}
+const kitRoughness={skin:.62,hair:.34,knit:.95,pajamas:.84,bag:.28,shoe:.24,jar:.28,head:.24,hand:.14};
+function setKitMaterial(material){gl.uniform1f(mesh.u.kitSoft,material==='hair'?.45:material==='skin'?.25:0);gl.uniform1f(mesh.u.kitRoughness,kitRoughness[material]??.65)}
 function resetKitPose(){gl.uniform4f(mesh.u.kitPose,0,0,0,0)}
 function shot(c,k,l,big){""")
 r("gl.clearColor(.992,.937,.957,1);gl.clear(","if(big)gl.clearColor(0,0,0,0);else gl.clearColor(.992,.937,.957,1);gl.clear(")
-r("  gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,N,N);","  if(big){poseKitPart(v,n==='JarSuit'?'jar':k);setKitMaterial(n==='JarSuit'||k==='lid'?'jar':k==='top'?l.top>=6&&l.top<10?'pajamas':'knit':k==='bot'?'knit':k);{const deep=k==='shoe'?2.6:k==='head'||k==='lid'?2.1:k==='bag'?1.65:.78;gl.uniform2f(mesh.u.kitHeight,v[2],deep);film.rise=N/FINE/(2*Math.tan(.2)*D*deep);}const cloth=n==='JarSuit'?0:k==='top'?(l.top>=6&&l.top<10?2:1):k==='bot'?2:0;gl.uniform2f(mesh.u.kitWeave,cloth,(cloth>1?88:58)/v[3]);}\n  gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,N,N);")
+r("  gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,N,N);","  if(big){poseKitPart(v,n==='JarSuit'?'jar':k);setKitMaterial(n==='JarSuit'||k==='lid'?'jar':k==='top'?l.top>=6&&l.top<10?'pajamas':'knit':k==='bot'?'knit':k);{const deep=k==='shoe'?2.6:k==='head'||k==='lid'?2.1:k==='bag'?1.65:.78;gl.uniform2f(mesh.u.kitHeight,v[2],deep);film.rise=N/FINE/(2*Math.tan(.2)*D*deep);}const cloth=n==='JarSuit'?0:k==='top'?(l.top>=6&&l.top<10?2:1):k==='bot'?2:0;gl.uniform2f(mesh.u.kitWeave,cloth,(cloth>1?52:38)/v[3]);}\n  gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,N,N);")
 r("const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}","gl.uniform1f(mesh.u.kit,0);if(film){resetKitPose();return film(c)}const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}\n"+"""/* Render color and packed surface data from the same visible fragments. */
 const FINE=2;
 function reel(N){
@@ -82,11 +82,11 @@ function reel(N){
   };
   return develop;
 }
-/* one thing of look l, or for 'doll' the chosen hair on the plain body (kit/base-2), for the gift kit */
-let plain=null,paint=null;function picture(k,l,N){const c=document.createElement('canvas');if(k!=='doll')return shot(c,k,l,N);if(!plain){plain=[load('BaseSkin',1),load('BaseWear',1)];paint=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,paint);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,MODELS.BasePaint);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}N*=FINE;const film=reel(N),hair=[chLong,chHair,chBraid][l.hair],all=[hair,...plain],o={x:0,z:0},q=DR.paint(l);
+/* one thing of look l, or for 'doll' the chosen hair on the plain body (kit/base-3) in the clothes of the map's plain look (base-2.js), for the gift kit */
+let plain=null,paint=null;function picture(k,l,N){const c=document.createElement('canvas');if(k!=='doll')return shot(c,k,l,N);if(!plain){plain=['BaseSkin','BaseTop','BaseSlv','BaseBot'].map(k=>load(k,1));paint=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,paint);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,MODELS.BasePaint);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}N*=FINE;const film=reel(N),hair=[chLong,chHair,chBraid][l.hair],all=[hair,...plain],o={x:0,z:0},q=DR.paint(l);
   all.forEach((m,i)=>{m.k=0;put(m,0,0,0,0,1,0,i===0?DR.hue(l):undefined);limbs(m,o,0)});hair.d[15]=l.hair<2?-1.25:-1.05;all.forEach(upload);const D=1.16/Math.tan(.13),target=[0,1.03,0],e=kitEye(target,D),vp=mul(persp(.26,1,D*.5,D*2),look(e,target,[0,1,0]));
   gl.viewport(0,0,N,N);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);use(mesh,vp,e,0);gl.uniform2f(mesh.u.kitHeight,.15,.65);film.rise=N/FINE/(2*Math.tan(.13)*D*.65);gl.uniform2f(mesh.u.kitWeave,0,1);poseKitPart(target,'doll');gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);gl.disable(gl.CULL_FACE);
-  gl.uniform1f(mesh.u.kit,1);gl.bindTexture(gl.TEXTURE_2D,paint);setKitMaterial('hair');draw(hair);setKitMaterial('pajamas');draw(plain[1]);setKitMaterial('skin');gl.uniform1f(mesh.u.me,1);wearIt({...q,hide:[0,0,0,0]});draw(plain[0]);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.uniform1f(mesh.u.kit,0);resetKitPose();all.forEach(m=>m.k=0);return film(c)}""")
+  gl.uniform1f(mesh.u.kit,1);gl.bindTexture(gl.TEXTURE_2D,paint);setKitMaterial('hair');draw(hair);setKitMaterial('knit');for(const m of plain.slice(1))draw(m);gl.uniform2f(mesh.u.kitWeave,0,1);setKitMaterial('skin');gl.uniform1f(mesh.u.me,1);wearIt({...q,hide:[0,0,0,0]});draw(plain[0]);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.uniform1f(mesh.u.kit,0);resetKitPose();all.forEach(m=>m.k=0);return film(c)}""")
 # Transform the same vertices and normals for color, height and the shadow masks.
 r("uniform mat4 vp;uniform float me,cut;","uniform mat4 vp;uniform float me,cut;uniform vec4 kitPose;uniform vec3 kitPivot;")
 r("W=(m*vec4(q,1)).xyz;N=mat3(m)*nn;", """if(kitPose.z!=0.){
@@ -103,13 +103,13 @@ if(kitPose.w!=0.){
 if(kitPose.x!=0.||kitPose.y!=0.)bend(q,nn,kitPivot,kitPose.x,kitPose.y);
 W=(m*vec4(q,1)).xyz;N=mat3(m)*nn;""")
 # in the kit the light comes from the top left, like on the case, and follows the shape; faces get less of it
-r("uniform float doll,me;","uniform float doll,me,kit;uniform float kitRoughness;uniform vec2 kitHeight,kitWeave;")
+r("uniform float doll,me;","uniform float doll,me,kit;uniform float kitRoughness,kitSoft;uniform vec2 kitHeight,kitWeave;")
 r("out vec4 o;uniform float time;uniform int mode;uniform float gloss,mixk,spin;","layout(location=0) out vec4 o;layout(location=1) out vec4 kitSurface;uniform float time;uniform int mode;uniform float gloss,mixk,spin;")
 r("vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;","""vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;
 if(kit>.5){
   // The items lie face up along +Z. Keep their height for the composite shadows.
   float rise=clamp(.5+(W.z-kitHeight.x)*kitHeight.y,0.,.9999)*255.;
-  kitSurface=vec4(floor(rise)/255.,fract(rise),0.,1.);
+  kitSurface=vec4(floor(rise)/255.,fract(rise),gl_FrontFacing?0.:1.,1.); // blue: the inside of a thing, seen through a gap
 }""")
 
 # Soft directional lights are added only during the kit photograph.
@@ -121,7 +121,8 @@ r("c+=G*pow(max(dot(n,normalize(vec3(-.3,.75,.6)+V)),0.),26.)", """if(kit>.5){
     if(kitWeave.x<1.5){float side=fract(q.x)-.5,v=q.y*1.25+abs(side)*1.1;g=vec2(sin(6.2832*q.x)*.9,cos(6.2832*v));thread=.90+.10*sin(6.2832*v)*(1.-smoothstep(.30,.5,abs(side)))+.02;}
     else{g=vec2(cos(6.2832*q.x),cos(6.2832*q.y));thread=.96+.03*sin(6.2832*q.x)*sin(6.2832*q.y);}
     float fine=1.-smoothstep(.35,.9,max(fwidth(q.x),fwidth(q.y)));
-    n=normalize(n+vec3(g,0.)*(kitWeave.x<1.5?.22:.13)*fine);thread=mix(1.,thread,fine);
+    n=normalize(n+vec3(0.,0.,.30)); // folds a little calmer than the model has them
+    n=normalize(n+vec3(g,0.)*(kitWeave.x<1.5?.14:.045)*fine);thread=mix(1.,thread,fine);
   }
   vec3 key=normalize(vec3(-.52,.64,.57));
   vec3 fill=normalize(vec3(.66,.18,.73));
@@ -133,9 +134,9 @@ r("c+=G*pow(max(dot(n,normalize(vec3(-.3,.75,.6)+V)),0.),26.)", """if(kit>.5){
   // Light and expose once in linear space before writing the standard canvas color.
   vec3 albedo=pow(clamp(c,0.,1.),vec3(2.2));
   vec3 light=.065*vec3(1.,.96,.97)
-    +1.0*keyLambert*vec3(1.,.935,.885)
+    +1.0*mix(keyLambert,.5+.5*keyLambert,kitSoft)*vec3(1.,.935,.885)*(1.-.17*kitSoft)
     +.085*fillLambert*vec3(1.,.95,.93)
-    +.17*bounceLambert*vec3(1.,.62,.76)
+    +(me>.5?.08:.17)*bounceLambert*vec3(1.,.62,.76)
     +.060*pow(1.-abs(dot(n,V)),2.)*vec3(1.,.60,.76);
   // Skin glows: the shade on it stays light and peachy, down to the feet. White things keep a clean shade.
   float top=max(c.r,max(c.g,c.b)),grey=1.-smoothstep(.34,.56,(top-min(c.r,min(c.g,c.b)))/max(top,.01));

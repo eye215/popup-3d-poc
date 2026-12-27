@@ -38,4 +38,7 @@ for k,im in tray.items():
     new=new*(1-.055*np.exp(-((l-182)/26)**4))[...,None] # the floors a touch deeper still; the bright rims stay
     new=new*(1-.10*np.clip((166-l)/30,0,1))[...,None] # the wall under the upper rim
     v=im*(1-soft)+new*soft
+    # a very fine matt grain on the floors and walls of the wells, none on the bright rims
+    g=np.random.default_rng(3).normal(size=(h,w)).astype(np.float32);g=cv2.GaussianBlur(g,(0,0),.65);g/=g.std()
+    v=v*(1+.012*g*soft[...,0]*(1-np.clip((l-196)/24,0,1)))[...,None]
     cv2.imwrite(str(KIT/f'arrival-tray-{k}-2.webp'),v.clip(0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,93])
