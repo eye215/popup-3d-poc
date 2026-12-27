@@ -136,29 +136,39 @@ async function build(items){const[[back,setPart]]=await Promise.all([loadArt(),l
   /* the glass over the things: one thin slanted shine, at the same spot in every place */
   for(const[x,y,X,Y]of[DOLL,...places().map(slot)]){const w=X-x,h=Y-y;g.save();g.beginPath();g.roundRect(x+12,y+12,w-24,h-24,w>300?84:24);g.clip();const q=(w+h*.62),n=1+.62*.62,at=t=>[x+q*t/n,y+q*t*.62/n],l=g.createLinearGradient(...at(.24),...at(.64));for(const[t,a]of[[0,0],[.2,.07],[.62,.03],[.68,0],[.8,0],[.83,.05],[.9,.04],[.93,0],[1,0]])l.addColorStop(t,`rgba(255,246,250,${a})`);g.fillStyle=l;g.fillRect(x,y,w,h);g.restore()}
   base=c}
-// A chamfer distance field provides silhouette dilation and the wall's light direction.
-function distanceToMask(mask,width,height,target){
-  const distance=new Float32Array(mask.length);
-  for(let i=0;i<mask.length;i++)distance[i]=mask[i]===target?0:width+height;
-  for(const direction of [1,-1]){
-    for(let row=0;row<height;row++){
-      const y=direction===1?row:height-1-row,previousY=y-direction;
-      for(let column=0;column<width;column++){
-        const x=direction===1?column:width-1-column,previousX=x-direction;
-        const i=y*width+x;
-        let nearest=distance[i];
-        if(previousX>=0&&previousX<width)nearest=Math.min(nearest,distance[i-direction]+1);
-        if(previousY>=0&&previousY<height){
-          const above=previousY*width+x;
-          nearest=Math.min(nearest,distance[above]+1);
-          if(x>0)nearest=Math.min(nearest,distance[above-1]+Math.SQRT2);
-          if(x+1<width)nearest=Math.min(nearest,distance[above+1]+Math.SQRT2);
-        }
-        distance[i]=nearest;
+// Exact squared Euclidean distance, using the lower envelope of parabolas
+// on the rows and then the columns. No finite grid directions are privileged.
+function squaredDistance(mask,width,height,target){
+  const n=Math.max(width,height),d=new Float32Array(width*height);
+  const values=new Float32Array(n),sites=new Int32Array(n),edges=new Float64Array(n+1);
+  const far=(width+height)**2;
+  for(let i=0;i<mask.length;i++)d[i]=mask[i]===target?0:far;
+
+  function transform(start,stride,length){
+    for(let q=0;q<length;q++)values[q]=d[start+q*stride];
+    let k=0;
+    sites[0]=0;edges[0]=-Infinity;edges[1]=Infinity;
+    for(let q=1;q<length;q++){
+      let s;
+      for(;;){
+        const p=sites[k];
+        s=(values[q]+q*q-values[p]-p*p)/(2*(q-p));
+        if(s>edges[k])break;
+        k--;
       }
+      sites[++k]=q;edges[k]=s;edges[k+1]=Infinity;
+    }
+    k=0;
+    for(let q=0;q<length;q++){
+      while(edges[k+1]<q)k++;
+      const p=sites[k];
+      d[start+q*stride]=(q-p)**2+values[p];
     }
   }
-  return distance;
+
+  for(let y=0;y<height;y++)transform(y*width,1,width);
+  for(let x=0;x<width;x++)transform(x,width,height);
+  return d;
 }
 
 // Measure broad bands only. The pocket follows the volume of the part rather
@@ -227,118 +237,104 @@ function categoryPocketPath(source,crop,kind){
 // and the depth axis follows the side of the open case.
 const trayPlane=[1,-.105,.16,.96];
 
+// Tiles are shaded and composited at 4 pixels per layout unit. The exported
+// tray is 2 pixels per layout unit, so each tile is filtered down only once.
+const reliefScale=4;
+const smooth=(a,b,value)=>{
+  const t=Math.max(0,Math.min(1,(value-a)/(b-a)));
+  return t*t*(3-2*t);
+};
+
 function drawVelvetPocket(source,crop,position,kind,velvet,seating){
   const [x,y,width,height]=position;
-  const spread=kind==='doll'?13:kind==='shoe'?6:Math.max(7,Math.min(12,Math.round(width*.08)));
-  const bevel=Math.max(5,Math.min(9,Math.round(spread*.62)));
-  const pad=spread+bevel*2;
   const [xx,xy,yx,yy]=trayPlane;
+  const spread=kind==='doll'?13:kind==='shoe'?6:Math.max(7,Math.min(12,Math.round(width*.08)));
+  const wall=spread*.92;
+  const pad=spread+15;
   const halfWidth=(width*Math.abs(xx)+height*Math.abs(yx))/2;
   const halfHeight=(width*Math.abs(xy)+height*Math.abs(yy))/2;
-  const canvas=el('canvas',{width:Math.ceil((halfWidth+pad)*2),height:Math.ceil((halfHeight+pad)*2)});
-  const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  const w=canvas.width,h=canvas.height;
+  const w=Math.ceil((halfWidth+pad)*2*reliefScale),h=Math.ceil((halfHeight+pad)*2*reliefScale);
+  const tile=el('canvas',{width:w,height:h});
+  const ctx=tile.getContext('2d',{willReadFrequently:true});
+  const left=x-w/(2*reliefScale),top=y-h/(2*reliefScale);
+
+  function project(down){
+    ctx.translate(w/2,h/2+down*reliefScale);
+    ctx.scale(reliefScale,reliefScale);
+    ctx.transform(...trayPlane,0,0);
+  }
   ctx.save();
-  ctx.translate(w/2,h/2);
-  ctx.transform(...trayPlane,0,0);
+  project(seating);
+  ctx.imageSmoothingQuality='high';
   ctx.drawImage(source,...crop,-width/2,-height/2,width,height);
   ctx.restore();
-  const rendered=ctx.getImageData(0,0,w,h),mask=new Uint8Array(w*h);
-  for(let row=0;row<h;row++){
-    for(let col=0;col<w;col++){
-      const i=row*w+col,j=i*4;
-      mask[i]=rendered.data[j+3]>=75?1:0;
-      if(!rendered.data[j+3])continue;
-      // Velvet bounces rose light onto the models. Keep the model shading and
-      // gently compress the brightest whites where the objects meet the case.
-      const ambient=Math.max(0,Math.min(1,(row-pad)/(h-2*pad)));
-      const white=Math.max(0,(Math.min(rendered.data[j],rendered.data[j+1],rendered.data[j+2])-195)/60);
-      rendered.data[j]=rendered.data[j]*(1-.028*ambient)+7*ambient;
-      rendered.data[j+1]=rendered.data[j+1]*(1-.13*ambient)-10*white;
-      rendered.data[j+2]=rendered.data[j+2]*(1-.075*ambient)-4*white;
-    }
-  }
-  const paint=el('canvas',{width:w,height:h});
-  paint.getContext('2d').putImageData(rendered,0,0);
-  const pixels=ctx.createImageData(w,h);
+  const part=ctx.getImageData(0,0,w,h).data;
+  const partMask=new Uint8Array(w*h);
+  for(let i=0;i<partMask.length;i++)partMask[i]=part[i*4+3]>=144?1:0;
+  const contact=squaredDistance(partMask,w,h,1);
 
-  // Exact alpha is kept for the contact edge, but the recess uses the category outline.
-  const fromPart=distanceToMask(mask,w,h,1);
-  // The lowest edge in each column is where the foreground velvet can occlude the object.
-  const bottomEdge=new Int16Array(w).fill(-1);
-  for(let row=1;row<h-1;row++){
-    for(let col=1;col<w-1;col++)if(mask[row*w+col])bottomEdge[col]=row;
-  }
   ctx.clearRect(0,0,w,h);
   ctx.save();
-  ctx.translate(w/2,h/2);
-  ctx.transform(...trayPlane,0,0);
+  project(0);
   ctx.scale(width,height);
   ctx.fill(categoryPocketPath(source,crop,kind));
   ctx.restore();
   const outline=ctx.getImageData(0,0,w,h).data;
+  const mask=new Uint8Array(w*h);
   for(let i=0;i<mask.length;i++)mask[i]=outline[i*4+3]>=128?1:0;
-  const fromOutline=distanceToMask(mask,w,h,1);
-  for(let i=0;i<mask.length;i++)mask[i]=fromOutline[i]<=spread?1:0;
-  const fromPocket=distanceToMask(mask,w,h,1);
-  const fromOutside=distanceToMask(mask,w,h,0);
-  const depth=fromPocket.map((out,i)=>fromOutside[i]-out);
-  const front=ctx.createImageData(w,h);
-  function fabricIndex(col,row){
-    const vx=Math.min(velvet.width-1,Math.max(0,Math.round(x-w/2+col)));
-    const vy=Math.min(velvet.height-1,Math.max(0,Math.round(y-h/2+row)));
-    return (vy*velvet.width+vx)*4;
+  const outside=squaredDistance(mask,w,h,1);
+  const inside=squaredDistance(mask,w,h,0);
+  const profile=new Float32Array(w*h),distance=new Float32Array(w*h);
+  for(let i=0;i<mask.length;i++){
+    const signed=(Math.sqrt(inside[i])-Math.sqrt(outside[i]))/reliefScale;
+    const d=signed+spread;
+    distance[i]=d;
+    profile[i]=wall*1.56*smooth(-1.6,wall*1.24,d);
   }
-  const gaussian=t=>Math.exp(-.5*t*t);
-  const lipHeight=Math.max(8,Math.min(17,height*.16));
 
-  // Sample the tray itself for the foreground wall. An opaque lower edge makes
-  // the part disappear beneath the same fabric instead of taking on a pink tint.
-  for(let col=1;col<w-1;col++){
-    const edge=bottomEdge[col];
-    if(edge<0)continue;
-    const crest=edge-lipHeight;
-    for(let row=Math.max(1,Math.ceil(crest-1));row<=Math.min(edge+4,h-2);row++){
-      const i=row*w+col,j=i*4;
-      if(fromPart[i]>4)continue;
-      const coverage=Math.max(0,Math.min(1,(row-crest+1)/4));
-      const foot=row>edge?gaussian((edge-row)/2.1):1;
-      const lipLight=11*gaussian((row-crest-3)/2.4);
-      const sample=fabricIndex(col,row+seating);
-      front.data[j]=velvet.data[sample]+lipLight;
-      front.data[j+1]=velvet.data[sample+1]+lipLight;
-      front.data[j+2]=velvet.data[sample+2]+lipLight;
-      front.data[j+3]=Math.round(coverage*foot*.97*255);
-    }
-  }
-  pixels.data.fill(0);
-
-  // Directional lighting over a Gaussian bevel. Keep it translucent so the
-  // existing velvet fibers and color remain visible through the relief.
+  const out=ctx.createImageData(w,h);
+  const lightX=-.35,lightY=-.63,lightZ=.692;
   for(let row=1;row<h-1;row++){
     for(let col=1;col<w-1;col++){
-      const i=row*w+col,d=depth[i];
-      if(d < -bevel*2)continue;
-      const dx=depth[i+1]-depth[i-1],dy=depth[i+w]-depth[i-w];
-      const light=(dy+.24*dx)/(Math.hypot(dx,dy)||1);
-      // The profile contains a round lip, a steep wall and a level floor.
-      const rimWeight=gaussian(d/(bevel*.57));
-      const wallWeight=gaussian((d-bevel*.92)/(bevel*.66));
-      const floorWeight=Math.min(1,Math.max(0,(d-bevel*.7)/(bevel*.74)));
-      const shade=.29*floorWeight+wallWeight*(.16+.40*Math.max(0,light));
-      const shine=(.12*rimWeight+.22*wallWeight)*Math.max(0,-light);
-      const amount=d>=0?1:gaussian(d/(bevel*.59))*.56;
-      const sample=fabricIndex(col,row),j=i*4;
-      pixels.data[j]=velvet.data[sample]*(1-shade*.63)+shine*85;
-      pixels.data[j+1]=velvet.data[sample+1]*(1-shade)+shine*123;
-      pixels.data[j+2]=velvet.data[sample+2]*(1-shade*.86)+shine*115;
-      pixels.data[j+3]=Math.round(amount*255);
+      const i=row*w+col,j=i*4,d=distance[i],rawAlpha=part[j+3];
+      if(d < -2 && rawAlpha<12)continue;
+      const coverage=smooth(-1.5,.7,d);
+      const dx=(profile[i+1]-profile[i-1])*reliefScale*.5;
+      const dy=(profile[i+w]-profile[i-w])*reliefScale*.5;
+      const diffuse=(dx*lightX+dy*lightY+lightZ)/Math.hypot(dx,dy,1);
+      const floor=profile[i]/(wall*1.56);
+      const ambient=.22*floor;
+      const wallShade=Math.max(0,lightZ-diffuse)*.69;
+      const bounce=Math.max(0,diffuse-lightZ)*.49;
+      const contactY=Math.max(0,row-Math.round(1.65*reliefScale));
+      const gap=Math.sqrt(contact[contactY*w+col])/reliefScale;
+      const occlusion=.22*smooth(1,wall,d)*Math.exp(-.5*(gap/2.2)**2);
+      const sampleX=Math.max(0,Math.min(velvet.width-1,Math.round(left*2+col*.5)));
+      const sampleY=Math.max(0,Math.min(velvet.height-1,Math.round(top*2+row*.5)));
+      const sample=(sampleY*velvet.width+sampleX)*4;
+      const dark=ambient+wallShade+occlusion;
+      const r=velvet.data[sample]*(1-dark*.62)+bounce*85;
+      const g=velvet.data[sample+1]*(1-dark)+bounce*123;
+      const b=velvet.data[sample+2]*(1-dark*.81)+bounce*110;
+
+      const alpha=smooth(12,255,rawAlpha);
+      // One height field determines both illumination and the front wall's
+      // occlusion. No second tinted copy or bottom-edge silhouette is needed.
+      const nearWall=smooth(.18,.95,-dy)*(1-smooth(.34,.85,floor))*coverage;
+      const item=alpha*(1-.96*nearWall);
+      const depthTone=smooth(0,wall*1.6,d);
+      const white=Math.max(0,(Math.min(part[j],part[j+1],part[j+2])-202)/53);
+      const velvetAlpha=coverage*(1-item);
+      const combined=item+velvetAlpha;
+      if(combined<.001)continue;
+      out.data[j]=(r*velvetAlpha+(part[j]+4*depthTone)*item)/combined;
+      out.data[j+1]=(g*velvetAlpha+(part[j+1]*(1-.12*depthTone)-9*white)*item)/combined;
+      out.data[j+2]=(b*velvetAlpha+(part[j+2]*(1-.06*depthTone)-4*white)*item)/combined;
+      out.data[j+3]=combined*255;
     }
   }
-  ctx.putImageData(pixels,0,0);
-  const lip=el('canvas',{width:w,height:h});
-  lip.getContext('2d').putImageData(front,0,0);
-  return {canvas,lip,paint,x:x-w/2,y:y-h/2};
+  ctx.putImageData(out,0,0);
+  return {canvas:tile,x:left,y:top,width:w/reliefScale,height:h/reliefScale};
 }
 
 function locateShoeGap(source,[sx,sy,sw,sh]){
@@ -356,9 +352,9 @@ function locateShoeGap(source,[sx,sy,sw,sh]){
 function packSuitcase(items,artwork,shell,selection=look){
   const tray=el('canvas',{width:960,height:916});
   const g=tray.getContext('2d');
-  const fabric=el('canvas',{width:480,height:458}).getContext('2d',{willReadFrequently:true});
-  fabric.drawImage(shell,0,0,480,458);
-  const velvet=fabric.getImageData(0,0,480,458);
+  const fabric=el('canvas',{width:960,height:916}).getContext('2d',{willReadFrequently:true});
+  fabric.drawImage(shell,0,0,960,916);
+  const velvet=fabric.getImageData(0,0,960,916);
   g.scale(2,2);
   const positions={
     doll:[131,250,192,234],
@@ -405,17 +401,10 @@ function packSuitcase(items,artwork,shell,selection=look){
   g.save();
   g.clip(new Path2D('M32 164 Q43 151 66 150 L365 132 Q393 129 406 158 L453 340 Q466 365 444 375 L111 401 Q73 406 61 372 L26 190 Q21 177 32 164Z'));
   const seating=8;
-  const pockets=pieces.map(({source,crop,position,kind})=>drawVelvetPocket(source,crop,position,kind,velvet,seating));
-  for(const pocket of pockets)g.drawImage(pocket.canvas,pocket.x,pocket.y);
-  for(const {paint,lip,x,y} of pockets){
-    g.save();
-    g.shadowColor='#8c2d508f';
-    g.shadowBlur=7;
-    g.shadowOffsetX=1;
-    g.shadowOffsetY=3;
-    g.drawImage(paint,x,y+seating);
-    g.restore();
-    g.drawImage(lip,x,y+seating);
+  g.imageSmoothingQuality='high';
+  for(const {source,crop,position,kind} of pieces){
+    const tile=drawVelvetPocket(source,crop,position,kind,velvet,seating);
+    g.drawImage(tile.canvas,tile.x,tile.y,tile.width,tile.height);
   }
   g.restore();
   return tray;
