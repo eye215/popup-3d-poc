@@ -33,7 +33,7 @@ for a_,t_ in enumerate(g):
     for k,c_ in enumerate(t_):r=np.array(inc[c_]);r=r[fn[r]@fn[a_]>.64];CN[a_,k]=(fn[r]*ar[r,None]).sum(0)
 CN/=L(CN)[...,None]+1e-12
 key=np.c_[g.reshape(-1),(CN.reshape(-1,3)*60).round().astype(int)];_,first,ix=np.unique(key,axis=0,return_index=True,return_inverse=True);v2=v[g.reshape(-1)[first]];n2=CN.reshape(-1,3)[first];g2=ix.ravel().reshape(-1,3)
-at=xatlas.Atlas();at.add_mesh(v2.astype('f4'),g2.astype('u4'),n2.astype('f4'));co=xatlas.ChartOptions();co.max_iterations=1;co.max_cost=4.;po=xatlas.PackOptions();po.resolution=Z;po.padding=3;at.generate(co,po);vm,ix,uv=at[0];uv,ix,vm=np.array(uv),np.array(ix).astype(int),np.array(vm).astype(int);print('charts',at.chart_count,'filled',round(at.utilization,2),len(vm),len(ix),flush=True)
+at=xatlas.Atlas();at.add_mesh(v2.astype('f4'),g2.astype('u4'),n2.astype('f4'));co=xatlas.ChartOptions();co.max_iterations=1;co.max_cost=4.;po=xatlas.PackOptions();po.resolution=Z;po.padding=8;at.generate(co,po);vm,ix,uv=at[0];uv,ix,vm=np.array(uv),np.array(ix).astype(int),np.array(vm).astype(int);print('charts',at.chart_count,'filled',round(at.utilization,2),len(vm),len(ix),flush=True)
 H=np.full((Z,Z),-1);BA=np.zeros((Z,Z,3));px=uv*Z
 for a_,t_ in enumerate(ix):
     q=px[t_];lo=np.floor(q.min(0)).astype(int);hi=np.ceil(q.max(0)).astype(int)+1;xs,ys=np.meshgrid(np.arange(max(lo[0],0),min(hi[0],Z)),np.arange(max(lo[1],0),min(hi[1],Z)));d_=np.stack([xs+.5,ys+.5],-1)-q[0];e1,e2=q[1]-q[0],q[2]-q[0];dt=e1[0]*e2[1]-e1[1]*e2[0]
@@ -43,9 +43,14 @@ yy,xx=np.where(H>=0);t_=vm[ix[H[yy,xx]]];w=BA[yy,xx];P=(v2[t_]*w[...,None]).sum(
 dd,i=cKDTree(ctr).query(P,6,workers=-1);al=(nf[i]*dn[:,None]).sum(-1);w8=np.where(al>.3,1.,1e-4)/(dd+.0012);lu=C[i].sum(-1);od=np.argsort(lu,1);cw=np.cumsum(np.take_along_axis(w8,od,1),1);md=(cw<cw[:,-1:]*.5).sum(1);ml=np.take_along_axis(np.take_along_axis(lu,od,1),md[:,None],1);w9=w8*np.exp(-((lu-ml)/60)**2);w9/=w9.sum(1)[:,None];col=(C[i]*w9[...,None]).sum(1);rel=(nf[i]*w9[...,None]).sum(1);rel/=L(rel)[:,None]+1e-9;print('colours',flush=True)
 if NAME=='JarBooth':
     R_,G_,B_=col.T;w=(np.clip((R_-G_-40)/60,0,1)*np.clip((B_-G_+25)/25,0,1))[:,None];col=col+(255-col)*np.array([.35,.27,.22])*w
-# soft shadow in the corners and under the snow
-R=RayMeshIntersector(mid);mv,mn=np.array(mid.vertices),np.array(mid.vertex_normals);rng=np.random.default_rng(2);N=24;ry=rng.normal(size=(N,3));ry/=L(ry)[:,None];o=np.repeat(mv+mn*.004,N,0);D=np.tile(ry,(len(mv),1));c=(D*np.repeat(mn,N,0)).sum(1);D=np.where(c[:,None]<0,-D,D);loc,ri,_=R.intersects_location(o,D,multiple_hits=False);di=np.full(len(o),9.);di[ri]=L(loc-o[ri]);ao=(np.clip(di/.22,0,1)*abs(c)).reshape(-1,N).sum(1)/(abs(c).reshape(-1,N).sum(1)+1e-9)
-da,ia=cKDTree(mv).query(P,8,workers=-1);wa=np.where((mn[ia]*dn[:,None]).sum(-1)>.3,1.,1e-4)*np.exp(-(da/.012)**2)+1e-9;A=(ao[ia]*wa).sum(1)/wa.sum(1)
+    # the back wall inside, and the snow, are one colour each: the model has smudges of their neighbours on them
+    z0=P[:,2];y9=P[:,1]-y0;wall=(dn[:,2]>.9)&(np.abs(P[:,0])<.80)&(y9>.56)&(y9<1.10)&(z0<np.percentile(z0,60)-.0);zs=z0[wall];h_,e_=np.histogram(zs,60);zw=e_[h_.argmax()];wall&=np.abs(z0-zw)<.03;col[wall]=np.median(col[wall],0)
+    snow=(y9>1.0)&(dn[:,1]>.12);ref=np.median(col[snow&(dn[:,1]>.8)],0);odd=snow&(np.abs(col-ref).sum(1)>45)&(cKDTree(P[snow&(np.abs(col-ref).sum(1)<25)][::7]).query(P,1,workers=-1)[0]<.012);col[odd]=ref;print('wall',wall.sum(),'snow',odd.sum(),ref)
+# soft shadow in the corners and under the snow, measured on a fine grid all over the surface: at the corners of the triangles alone it comes out blotchy on large flat walls
+R=RayMeshIntersector(mid);g4=np.where((yy%4==0)&(xx%4==0))[0];mv,mn=P[g4],dn[g4];rng=np.random.default_rng(2);N=64;ry=rng.normal(size=(N,3));ry/=L(ry)[:,None];ao=np.zeros(len(mv))
+for a_ in range(0,len(mv),20000):
+    pv,pn=mv[a_:a_+20000],mn[a_:a_+20000];c=pn@ry.T;D=np.where(c[...,None]<0,-ry[None],ry[None]).reshape(-1,3);o=np.repeat(pv+pn*.006,N,0);loc,ri,_=R.intersects_location(o,D,multiple_hits=False);di=np.full(len(o),9.);di[ri]=L(loc-o[ri]);w_=np.abs(c);ao[a_:a_+20000]=(np.clip(di.reshape(-1,N)/.22,0,1)*w_).sum(1)/w_.sum(1)
+da,ia=cKDTree(mv).query(P,16,workers=-1);wa=np.where((mn[ia]*dn[:,None]).sum(-1)>.6,1.,1e-4)*np.exp(-(da/.014)**2)+1e-9;A=(ao[ia]*wa).sum(1)/wa.sum(1)
 kl=np.array([-.35,.75,.55]);kl/=L(kl);sh=(.66+.34*A)*(1+.35*((rel-dn)@kl));x=np.clip(col/255*sh[:,None]**np.array([.8,1.05,1.0]),0,1)
 I=np.zeros((Z,Z,3));I[yy,xx]=x;M=np.zeros((Z,Z),bool);M[yy,xx]=True;j=distance_transform_edt(~M,return_distances=False,return_indices=True);I=I[j[0],j[1]];Image.fromarray((I*255).round().astype('u1')).save(OUT+FILE+'.webp',quality=82,method=6)
 Q=v2[vm]-[0,y0,0];e=lambda a:base64.b64encode(np.ascontiguousarray(a).tobytes()).decode();assert len(vm)<65536
