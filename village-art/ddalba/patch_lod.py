@@ -16,6 +16,6 @@ r("gl.drawElementsInstanced(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0,m.k);tris+=m.n/
 r("gl.drawElementsInstanced(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0,1);tris+=m.n/3","const N=lodN(m,i,i+1,1.8);gl.drawElementsInstanced(gl.TRIANGLES,N,gl.UNSIGNED_SHORT,m.at,1);tris+=N/3",2)
 r("const V=look(e,t,up),vp=mul(P,V)","lodE=top?null:[e,h/2/k[1]];const V=look(e,t,up),vp=mul(P,V)")
 r("function render(){","function render(){try{render_()}finally{lodE=null}}\nfunction render_(){")
-r("if(!studio)setTimeout(()=>fetch('shade/seams-1.json')","if(!studio)setTimeout(()=>fetch('lod/lods-1.json').then(q=>q.json()).then(a=>{LOD.at=a;LOD.all.forEach(lodPut);LOD.all=[]}).catch(()=>{}),500);if(!studio)setTimeout(()=>fetch('shade/seams-1.json')")
+r("if(!studio)setTimeout(()=>fetch('shade/seams-1.json')","if(!studio)setTimeout(()=>fetch('lod/lods-2.json').then(q=>q.json()).then(a=>{LOD.at=a;LOD.all.forEach(lodPut);LOD.all=[]}).catch(()=>{}),500);if(!studio)setTimeout(()=>fetch('shade/seams-1.json')")
 r("window.village={","window.village={LOD,get tris(){return tris},")
 open(d+'/index.html','w').write(s)
