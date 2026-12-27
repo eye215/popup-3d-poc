@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="dress-19.js"></script>','<script src="dress-19.js"></script><script src="gift-41.js"></script>')
+r('<script src="dress-19.js"></script>','<script src="dress-19.js"></script><script src="gift-42.js"></script>')
 r("function shot(c,k,l){if(","function shot(c,k,l,big){if(")
 r("N=min(176,w,h);let v=VIEW[k];","N=big?big*FINE:min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?1:0);let v=VIEW[k];")
 r("  const D=v[3]/2/Math.tan(.2),e=[v[0]+D*.10,v[1]+D*.16,v[2]+D]", "  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=big?kitEye(v,D):[v[0]+D*.10,v[1]+D*.16,v[2]+D]")

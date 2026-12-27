@@ -426,8 +426,22 @@ function drawKitPart({source,crop,position,kind,slot},trayDepth){
       }
     }
   }
-  const finishDepth=[255,255,255,255];
-  const contactRegion=(x,y)=>y>.83?3:y<.53?0:Math.abs(x-.5)>.235?2:1;
+  const finishDepth=[255,255,255,255,255];
+  const contactTolerance=[14,18,10,21,21];
+  let feetCenter=.5;
+  if(softFinish){
+    let first=w,last=-1;
+    const footRow=Math.max(1,Math.round(centerY+height*reliefScale*.39));
+    for(let row=footRow;row<h-1;row++){
+      for(let col=1;col<w-1;col++){
+        if(underside[(row*w+col)*4+3]<220)continue;
+        first=Math.min(first,col);
+        last=Math.max(last,col);
+      }
+    }
+    if(last>first)feetCenter=((first+last)/2-centerX)/(width*reliefScale)+.5;
+  }
+  const contactRegion=(x,y)=>y>.83?(x<feetCenter?3:4):y<.53?0:Math.abs(x-.5)>.235?2:1;
   if(softFinish){
     for(let row=1;row<h-1;row++){
       const y=(row-centerY)/(height*reliefScale)+.5;
@@ -467,7 +481,7 @@ function drawKitPart({source,crop,position,kind,slot},trayDepth){
         if(supportMask&&y>.59&&underside[k+3]>190&&underside[k]<supportDepth[y>.82?1:0]+14) supportMask[i]=1;
         if(finishMasks&&underside[k+3]>190){
           const zone=contactRegion(x,y);
-          if(underside[k]<=finishDepth[zone]+[14,17,10,19][zone])finishMasks[zone][i]=1;
+          if(underside[k]<=finishDepth[zone]+contactTolerance[zone])finishMasks[zone][i]=1;
         }
       }
       if(!projected&&lift>.24){
@@ -484,7 +498,11 @@ function drawKitPart({source,crop,position,kind,slot},trayDepth){
   const nearbySupport=supportMask?squaredDistance(supportMask,w,h,1):null;
   const finishDistance=finishMasks?.map(mask=>squaredDistance(mask,w,h,1));
   const roseBrown=softFinish?[96,36,58]:[117,35,63];
-  const shadowWeights=[.28,.35,.18,.49];
+  // A tight contact core remains attached to the foot. Its softer
+  // secondary shadow extends down the well in the direction of the light.
+  const shadowWeights=[.28,.40,.18,.70,.70];
+  const shadowReaches=[2.5,3.3,2.5,4.0,4.0];
+  const shadowWidths=[1.6,2.0,1.6,2.35,2.35];
   const out=ctx.createImageData(w,h);
   for(let row=1;row<h-1;row++){
     for(let col=1;col<w-1;col++){
@@ -503,11 +521,14 @@ function drawKitPart({source,crop,position,kind,slot},trayDepth){
       const floorMask=receiver?(withinSlot(top+row,left+col)?smooth(1.2,4.5,p):0):1;
       let downward=0;
       if(finishDistance){
-        const offset=Math.max(0,row-Math.round(2.5*reliefScale))*w+
-          Math.max(0,col-Math.round(.65*reliefScale));
         for(let zone=0;zone<finishDistance.length;zone++){
+          const offset=Math.max(0,row-Math.round(shadowReaches[zone]*reliefScale))*w+
+            Math.max(0,col-Math.round(.65*reliefScale));
           const distance=Math.sqrt(finishDistance[zone][offset])/reliefScale;
-          downward=Math.max(downward,shadowWeights[zone]*Math.exp(-.5*(distance/1.6)**2));
+          const falloff=shadowWeights[zone]*Math.exp(-.5*(distance/shadowWidths[zone])**2);
+          const edgeDistance=Math.sqrt(finishDistance[zone][i])/reliefScale;
+          const anchor=zone>=3?.36*Math.exp(-.5*(edgeDistance/1.35)**2):0;
+          downward=Math.max(downward,1-(1-falloff)*(1-anchor));
         }
       }
       const shadow=floorMask*(1-(1-castAlpha)*(1-contactAlpha)*(1-occlusion)*(1-downward));
