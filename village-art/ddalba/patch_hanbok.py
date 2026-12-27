@@ -28,7 +28,7 @@ r("const H=l.top===12&&around[j]","const H=l.top>11&&around[j]");r("l.bot===12?1
 r("if(l.top===12)for(const i of[7,8,9])","if(l.top>11)for(const i of[7,8,9])")
 r("&&o.look.bot!==12&&o.look.shoe!==3?1:0","&&o.look.bot<12&&o.look.shoe!==3&&o.look.shoe!==5?1:0")
 r("const m=WEAR[l.shoe===4?'ShoePink':'ShoeCloud'];","const m=WEAR[wearOf('shoe',l)];")
-r("if(k==='bot'&&l.bot>6){k='top'","if(k==='bot'&&l.bot>6&&l.bot<12){k='top'");r("||k==='bot'&&l.bot===6?.7:1","||k==='bot'&&(l.bot===6||l.bot>12)?.7:1")
+r("if(k==='bot'&&l.bot>6){k='top'","if(k==='bot'&&l.bot>6&&l.bot<12){k='top'")
 r("DR.shot=shot;","DR.shot=shot;DR.lack=(k,l)=>!HB.ok&&(k==='top'||k==='bot'?l[k]>12:k==='shoe'&&l.shoe===5);")
 r("requestAnimationFrame(loop);if(!studio)","requestAnimationFrame(loop);HB.load();if(!studio)")
 r("window.village={","window.village={HB,")

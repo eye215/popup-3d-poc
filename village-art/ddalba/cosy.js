@@ -24,12 +24,12 @@ tris:()=>I.length/3,done:()=>({p:new Float32Array(P).buffer,n:new Int8Array(N).b
 
 /* ---- street lamp: 4.1 m, the glass (its own mesh, always lit) between 3.0 and 3.6 */
 {const k=kit(),R=(r,y,c=PINK)=>[r,y,c];
-k.lathe([R(0,0,DEEP),R(.34,0,DEEP),R(.37,.06),R(.36,.16),R(.27,.21),R(.29,.30),R(.27,.42),R(.17,.50),R(.12,.60),R(.085,.75),R(.075,2.45),R(.11,2.50),R(.145,2.58),R(.11,2.66),R(.075,2.71),R(.10,2.84),R(.21,2.92),R(.24,2.98),R(.20,3.03),R(0,3.03)],12);
-for(let i=0;i<6;i++){const a=(i+.5)/6*TAU;k.rod([sin(a)*.195,2.99,cos(a)*.195],[sin(a)*.275,3.62,cos(a)*.275],.022,PINK,5)}
-k.lathe([R(0,3.58,DEEP),R(.33,3.58,DEEP),R(.385,3.62),R(.37,3.68),R(.24,3.80),R(.10,3.90),R(0,3.92)],12);
-const SN=[];k.grid(5,18,(u,v)=>{const a=v*TAU,e=.29+.035*sin(a*5+.6)+.02*sin(a*3),p=u*2.05,r=sin(min(p,PI/2))*e*(p>PI/2?1-.25*(p-PI/2):1);return[sin(a)*r,3.70+.25*cos(p)+(p>PI/2?.02:0),cos(a)*r,mix(DUSK,SNOW,max(0,cos(p)*.7+.4))]},1);
-k.ball(0,3.98,0,.075,.075,.075,DEEP,PINK,5,8);MODELS.Lamp=k.done();
-const g=kit();g.lathe([[0,3.0,[255,176,84]],[.165,3.01,[255,186,92]],[.20,3.2,[255,226,150]],[.235,3.42,[255,240,186]],[.25,3.6,[255,214,130]],[0,3.6,[255,214,130]]],10);MODELS.LampLight=g.done()}
+k.lathe([R(0,0,DEEP),R(.40,0,DEEP),R(.45,.05),R(.45,.14),R(.38,.21),R(.33,.24),R(.37,.32),R(.36,.42),R(.27,.52),R(.18,.62),R(.135,.78),R(.115,1.5),R(.115,2.36),R(.15,2.42),R(.20,2.52),R(.20,2.60),R(.14,2.69),R(.13,2.78),R(.22,2.87),R(.31,2.92),R(.33,2.98),R(.28,3.03),R(0,3.03)],14);
+for(let i=0;i<6;i++){const a=(i+.5)/6*TAU;k.rod([sin(a)*.27,2.99,cos(a)*.27],[sin(a)*.36,3.60,cos(a)*.36],.036,PINK,6)}
+k.lathe([R(0,3.58,DEEP),R(.43,3.57,DEEP),R(.50,3.61),R(.50,3.67),R(.44,3.74),R(.30,3.84),R(.12,3.92),R(0,3.93)],16);
+const SN=[];k.grid(5,18,(u,v)=>{const a=v*TAU,e=.41+.04*sin(a*5+.6)+.02*sin(a*3),p=u*2.05,r=sin(min(p,PI/2))*e*(p>PI/2?1-.25*(p-PI/2):1);return[sin(a)*r,3.69+.32*cos(p)+(p>PI/2?.02:0),cos(a)*r,mix(DUSK,SNOW,max(0,cos(p)*.7+.4))]},1);
+k.ball(0,4.06,0,.11,.11,.11,DEEP,PINK,6,10);MODELS.Lamp=k.done();
+const g=kit();g.lathe([[0,3.0,[255,176,84]],[.235,3.01,[255,186,92]],[.29,3.2,[255,226,150]],[.32,3.42,[255,240,186]],[.325,3.6,[255,214,130]],[0,3.6,[255,214,130]]],14);MODELS.LampLight=g.done()}
 
 /* ---- lantern hanging under a roof: its hook is .7 up, the glass sits round 0 */
 {const k=kit();k.rod([0,.24,0],[0,.70,0],.018,GOLD,5);k.lathe([[0,.13,GOLD],[.17,.13,GOLD],[.19,.16,GOLD],[.12,.23,GOLD],[.045,.29,GOLD],[0,.30,GOLD]],10);k.lathe([[0,-.24,GOLD],[.05,-.22,GOLD],[.11,-.19,GOLD],[.125,-.15,GOLD],[0,-.15,GOLD]],10);for(let i=0;i<5;i++){const a=i/5*TAU;k.rod([sin(a)*.115,-.17,cos(a)*.115],[sin(a)*.155,.14,cos(a)*.155],.014,GOLD,4)}MODELS.PLamp=k.done();
@@ -37,11 +37,11 @@ const g=kit();g.lathe([[0,-.16,GLOW],[.09,-.15,GLOW],[.135,-.02,[255,240,180]],[
 
 /* ---- bench: round posts with ball ends, plump slats, snow on the corners */
 {const k=kit();for(const m of[-1,1]){const x=m*.98;
-k.rod([x,.02,.32],[x,.70,.32],.062,PINK);k.rod([x,.02,-.40],[x,.50,-.40],.062,PINK);k.rod([x,.46,-.40],[x,1.14,-.56],.062,PINK);k.rod([x,.70,.32],[x,.74,-.46],.055,PINK);k.rod([x,.40,.32],[x,.40,-.40],.05,PINK);
-for(const[y,z,r]of[[.03,.32,.085],[.03,-.40,.085],[.74,.34,.095],[1.16,-.565,.10],[.40,.33,.08],[.42,-.41,.08]])k.ball(x,y,z,r,r,r,DEEP,PINK,5,8);
-k.ball(x,.83,.27,.12,.06,.17,DUSK,SNOW,5,9);k.ball(m*.90,1.255,-.565,.20,.075,.12,DUSK,SNOW,5,9);k.ball(m*.76,1.215,-.56,.13,.055,.10,DUSK,SNOW,4,8)}
-for(let i=0;i<4;i++)k.soft(0,.455,.25-i*.175,.93,.034,.078,i%2?BABY:[255,212,222],0,6,12);
-for(let i=0;i<3;i++)k.soft(0,.66+i*.19,-.415-i*.045,.93,.080,.032,i%2?BABY:[255,212,222],-.23,6,12);
+k.rod([x,.02,.32],[x,.70,.32],.092,PINK);k.rod([x,.02,-.40],[x,.50,-.40],.092,PINK);k.rod([x,.46,-.40],[x,1.14,-.56],.092,PINK);k.rod([x,.70,.32],[x,.74,-.46],.082,PINK);k.rod([x,.40,.32],[x,.40,-.40],.07,PINK);
+for(const[y,z,r]of[[.03,.32,.13],[.03,-.40,.13],[.74,.34,.135],[1.16,-.565,.14],[.40,.33,.11],[.42,-.41,.11]])k.ball(x,y,z,r,r,r,DEEP,PINK,5,8);
+k.ball(x,.86,.26,.16,.09,.22,DUSK,SNOW,5,9);k.ball(m*.90,1.29,-.565,.25,.11,.17,DUSK,SNOW,5,9);k.ball(m*.76,1.235,-.56,.18,.08,.14,DUSK,SNOW,4,8)}
+for(let i=0;i<4;i++)k.soft(0,.455,.25-i*.175,.93,.052,.084,i%2?BABY:[255,212,222],0,6,12);
+for(let i=0;i<3;i++)k.soft(0,.66+i*.19,-.415-i*.045,.93,.090,.052,i%2?BABY:[255,212,222],-.23,6,12);
 MODELS.Bench=k.done()}
 
 window.cosy={kit,PINK,DEEP,BABY,CREAM,SNOW,DUSK,GOLD,GLOW}
