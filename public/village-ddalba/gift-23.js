@@ -209,29 +209,32 @@ function drawVelvetPocket(source,crop,position,kind){
 
   // Expand the alpha mask first. The bag's chain and body share one recess.
   const fromPart=distanceToMask(mask,w,h,1);
-  const partInset=distanceToMask(mask,w,h,0);
+  // The lowest edge in each column is where the foreground velvet can occlude the object.
+  const bottomEdge=new Int16Array(w).fill(-1);
+  for(let row=1;row<h-1;row++){
+    for(let col=1;col<w-1;col++)if(mask[row*w+col])bottomEdge[col]=row;
+  }
   for(let i=0;i<mask.length;i++)mask[i]=fromPart[i]<=spread?1:0;
   if(kind==='bag')fillEnclosedMaskHoles(mask,w,h);
   const fromPocket=distanceToMask(mask,w,h,1);
   const fromOutside=distanceToMask(mask,w,h,0);
   const depth=fromPocket.map((out,i)=>fromOutside[i]-out);
   const front=ctx.createImageData(w,h);
-  const partDepth=partInset.map((inset,i)=>inset-fromPart[i]);
   const gaussian=t=>Math.exp(-.5*t*t);
+  const lipHeight=Math.max(6,Math.min(14,height*.12));
 
-  // The near wall overlaps the bottom contour rather than darkening the whole part.
-  for(let row=1;row<h-1;row++){
-    for(let col=1;col<w-1;col++){
-      const i=row*w+col,j=i*4,d=partDepth[i];
-      if(d< -2||d>bevel*1.2)continue;
-      const dx=partDepth[i+1]-partDepth[i-1],dy=partDepth[i+w]-partDepth[i-w];
-      const facing=Math.max(0,-dy/(Math.hypot(dx,dy)||1));
-      const alpha=facing*.68*gaussian((d-1.25)/(bevel*.45));
-      if(alpha<.01)continue;
-      front.data[j]=218;
-      front.data[j+1]=112;
-      front.data[j+2]=153;
-      front.data[j+3]=alpha*255;
+  // Render the near wall over the lower contour, leaving the upper face visible.
+  for(let col=1;col<w-1;col++){
+    const edge=bottomEdge[col];
+    if(edge<0)continue;
+    for(let row=Math.max(1,Math.ceil(edge-lipHeight));row<=Math.min(edge+4,h-2);row++){
+      const i=row*w+col,j=i*4,relative=(edge-row)/lipHeight;
+      const overlap=relative>0?Math.pow(1-relative,1.5):gaussian((edge-row)/2.4);
+      if(relative>1||fromPart[i]>4||overlap<.015)continue;
+      front.data[j]=212;
+      front.data[j+1]=111;
+      front.data[j+2]=150;
+      front.data[j+3]=Math.round(overlap*.87*255);
     }
   }
   pixels.data.fill(0);
@@ -279,7 +282,7 @@ function packSuitcase(items,artwork,selection=look){
   const g=tray.getContext('2d');
   g.scale(2,2);
   const positions={
-    doll:[134,259,174,214,-.17],
+    doll:[131,256,151,185,-.17],
     top:[251,175,100,68,-.14],
     bot:[270,240,92,56,-.10],
     head:[353,163,75,51,-.09],
@@ -314,12 +317,12 @@ function packSuitcase(items,artwork,selection=look){
   jarContext.translate(-220,-354);
   jarContext.clip(new Path2D('M224 361 Q225 354 254 354 Q287 354 290 360 L289 422 Q283 429 255 431 Q229 429 223 423Z'));
   jarContext.drawImage(artwork,0,0,480,H/W*480);
-  place(jar,[0,0,73,78],[316,352,82,67,-.13],'jar');
+  place(jar,[0,0,73,78],[386,332,82,67,-.13],'jar');
 
   const pockets=pieces.map(({source,crop,position,kind})=>drawVelvetPocket(source,crop,position,kind));
   for(const pocket of pockets)g.drawImage(pocket.canvas,pocket.x,pocket.y);
   for(const [i,{source,crop,position:[x,y,width,height,angle]}] of pieces.entries()){
-    const seating=4;
+    const seating=7;
     g.save();
     g.translate(x,y+seating);
     g.rotate(angle);
@@ -341,26 +344,26 @@ function drawVelvetTag(canvas,label){
   g.save();
   g.setTransform(canvas.width/480,0,0,canvas.height/458,0,0);
 
-  g.translate(161,379);
+  g.translate(155,370);
   g.rotate(-.09);
   g.shadowColor='#a8325e66';
   g.shadowBlur=7;
   g.shadowOffsetY=6;
   g.beginPath();
-  g.roundRect(-63,-15,126,30,7);
+  g.roundRect(-53,-13,106,26,7);
   g.fillStyle='#fff1dc';
   g.fill();
   g.shadowColor='transparent';
   g.strokeStyle='#d7a88f';
   g.setLineDash([2,2]);
   g.beginPath();
-  g.roundRect(-59,-11,118,22,5);
+  g.roundRect(-49,-9,98,18,5);
   g.stroke();
   g.fillStyle='#953853';
   g.textAlign='center';
   g.textBaseline='middle';
-  g.font='700 17px Pretendard,sans-serif';
-  g.fillText(label+' ♡',0,1,106);
+  g.font='700 15px Pretendard,sans-serif';
+  g.fillText(label+' ♡',0,1,90);
   g.restore();
 }
 
