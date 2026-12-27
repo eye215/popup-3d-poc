@@ -11,7 +11,9 @@ k.grid(8,28,(u,v)=>{const a=v*TAU,p=u*2.0,r=p<PI/2?sin(p):1-.10*(p-PI/2),R=1+.05
 for(let j=0;j<7;j++){const a=a0+(j-3)*.062,r=6.08+(j%2?.10:-.12),q=j%2;k.ball(sin(a)*r,1.02+(q?.10:.02)+.05*cos(j-3),cos(a)*r,.32,.27,.30,[104,164,84],mix(LEAF2,[190,222,130],.4*q+.2),5,8)}
 for(const[d,y,r]of[[-.155,1.12,6.52],[.012,1.06,6.60],[.165,1.13,6.52]]){const a=a0+d;k.raw(FRUITS.mid.berry,sin(a)*r,y,cos(a)*r,2.2,a)}
 for(const[d,y,r]of[[-.075,1.38,6.30],[.09,1.36,6.34]]){const a=a0+d,X=sin(a)*r,Z=cos(a)*r;for(let l=0;l<5;l++){const w=l*TAU/5;k.ball(X+sin(w)*.085,y,Z+cos(w)*.085,.075,.04,.075,[255,232,240],WHITE,4,6)}k.ball(X,y+.022,Z,.05,.045,.05,GOLD,[255,220,96],4,6)}}
-MODELS.Flowers=k.done()}
+MODELS.Flowers=k.done();
+/* three of the harvest's bananas, one behind the other; patch3.py puts eight of these between the bushes, at .62 */
+const b=kit();for(const[x,y,z,yaw,t]of[[-.02,-.50,.16,PI-.1,.10],[.05,-.35,-.02,PI+.12,.02],[.0,-.23,-.18,PI-.05,-.06]])b.raw(FRUITS.banana,x,y,z,3.2,yaw,t);MODELS.JellyBanana=b.done()}
 
 /* ---- snow that has settled on a flat top, hanging over its edge in soft drops */
 const cap=(k,x,y,z,a,b,h,lobes)=>k.grid(8,48,(u,v)=>{const q=v*TAU,e=t=>Math.sign(t)*abs(t)**.5,X=e(sin(q)),Z=e(cos(q)),drop=.5+.5*sin(q*lobes+1.3*sin(q*2)),p=u*(1.9+.5*drop),r=p<PI/2?sin(p):1,y1=p<PI/2?cos(p)*h:-(p-PI/2)*.42;return[x+X*a*r,y+y1+.02*sin(q*3)*r,z+Z*b*r,mix(DUSK,SNOW,p<PI/2?.70+.30*cos(p*.8):.5)]},1);
