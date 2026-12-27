@@ -36,4 +36,5 @@ r("part==6.&&T.x>=0.&&p.y<.42&&mHide.y>0.&&mHide.y<8.","part==6.&&T.x>=0.&&(p.y<
 r("const FAB=[","const FAB=[[/^(Mask|EarMuff)/,1.04],")
 r("if(doll>.5){ // characters carry their own baked studio light","bool soft=fab>1.03&&fab<1.045;vec3 flat0=c;if(soft&&dot(n,V)<0.)n=-n;\nif(doll>.5){ // characters carry their own baked studio light")
 r("&&E.z<.5)c=tone(c,n,V);","&&E.z<.5)c=tone(c,n,V);if(soft&&kit<.5)c=mix(c,flat0,.55);")
+r("max(b[0]-a[0],b[1]-a[1])*1.16]","max(b[0]-a[0],b[1]-a[1])*(/^Mask/.test(n)?.95:1.16)]") # the sleep mask is wide and low: larger on its card
 open(d+'/index.html','w').write(s)
