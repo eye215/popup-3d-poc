@@ -5,12 +5,12 @@ def r(a,b,n=1):
 import re
 s=re.sub(r"'(red|mint)/(coat|plaid|cherry|bow|cape|skirt|bag)\.webp'",r"'\1/\2-2.webp'",s)
 r("['ShoePink','boot',240,110,130]","['ShoePink','boot-2',240,110,130]")
-# white cloth stays white: its shade is warm cream and pink, never grey
 r("void main(){vec3 tx=texture(tex,T).rgb;","""// where one stands decides how the shade falls: lightTo = towards the light, shadeOf = its colour and its strength (SPOT below sets them). Pictures that set nothing get soft daylight
 uniform vec3 lightTo;uniform vec4 shadeOf;vec3 sunTo(){return dot(lightTo,lightTo)<.1?normalize(vec3(-.45,.72,.55)):normalize(lightTo);}vec4 shadeIs(){return shadeOf.a<.01?vec4(1.,.835,.830,1.):shadeOf;}
-vec3 fine(vec3 c,float al,vec3 n,vec3 V){vec3 m=faceforward(n,-V,n),L=sunTo(),R=reflect(-V,m);float d=dot(m,L)*.5+.5,nv=max(dot(m,V),0.),f=1.-nv,g=smoothstep(1.,.79,al),me=smoothstep(.75,.69,al),gl=smoothstep(.65,.58,al);
-vec3 deep=pow(max(c,vec3(.01)),vec3(1.22,1.30,1.26))*mix(vec3(.86,.80,.84),shadeIs().rgb*vec3(.87,.93,.97),.6);
-vec3 cl=mix(mix(deep,c*mix(vec3(1.),shadeIs().rgb,.72*min(shadeIs().a,1.3))*vec3(.985,.985,1.),smoothstep(.70,.88,min(c.r,min(c.g,c.b)))),c*mix(1.05,.985,smoothstep(.82,.97,min(c.r,min(c.g,c.b)))),smoothstep(.18,.92,d));cl+=(c*.30+.035)*f*f*f*smoothstep(.25,.9,d);
+vec3 fine(vec3 c,float al,vec3 n,vec3 V){float base=step(1.01,al)*step(al,1.03); // the white starting clothes: the shade of the place, never grey. All other clothes get their shade in patch_tone
+vec3 m=faceforward(n,-V,n),L=base>.5?sunTo():normalize(vec3(-.5,.68,.54)),R=reflect(-V,m);float d=dot(m,L)*.5+.5,nv=max(dot(m,V),0.),f=1.-nv,g=smoothstep(1.,.79,al),me=smoothstep(.75,.69,al),gl=smoothstep(.65,.58,al);
+vec3 deep=pow(max(c,vec3(.01)),vec3(1.22,1.30,1.26))*vec3(.86,.80,.84);
+vec3 cl=mix(mix(deep,c*mix(vec3(1.),shadeIs().rgb,.72*min(shadeIs().a,1.3))*vec3(.985,.985,1.),base*smoothstep(.70,.88,min(c.r,min(c.g,c.b)))),c*mix(1.05,.985,smoothstep(.82,.97,min(c.r,min(c.g,c.b)))),smoothstep(.18,.92,d));cl+=(c*.30+.035)*f*f*f*smoothstep(.25,.9,d);
 float box=smoothstep(.80,.93,dot(R,L)),strip=smoothstep(.90,1.,dot(R,normalize(vec3(.80,.30,.52))));
 vec3 en=mix(deep*.92,c*1.08,smoothstep(.12,.80,d))+vec3(1.,.95,.92)*(.40*box+.10*strip+.30*f*f*f*smoothstep(-.3,.6,R.y));
 vec3 go=mix(c*.62,c*1.12,smoothstep(-.5,.55,R.y))+vec3(1.,.93,.76)*(.60*box+.22*strip);

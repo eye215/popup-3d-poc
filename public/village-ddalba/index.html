@@ -250,9 +250,10 @@ return c;}
 vec3 marble(vec2 p){vec2 w=vec2(noise(p*.8+3.7),noise(p*.8+17.3))-.5;p+=w*1.5;float a=noise(p*.9+31.),b=noise(p*.8+5.);vec3 c=mix(vec3(1.,.40,.50),vec3(1.,.56,.62),smoothstep(.25,.75,b));c=mix(c,vec3(1.,.80,.27),smoothstep(.53,.79,a));float d=(a-.51)/.139;return mix(c,vec3(1.,.93,.87),exp(-d*d)*smoothstep(.25,.7,noise(p*.7+44.))*.9);}
 // where one stands decides how the shade falls: lightTo = towards the light, shadeOf = its colour and its strength (SPOT below sets them). Pictures that set nothing get soft daylight
 uniform vec3 lightTo;uniform vec4 shadeOf;vec3 sunTo(){return dot(lightTo,lightTo)<.1?normalize(vec3(-.45,.72,.55)):normalize(lightTo);}vec4 shadeIs(){return shadeOf.a<.01?vec4(1.,.835,.830,1.):shadeOf;}
-vec3 fine(vec3 c,float al,vec3 n,vec3 V){vec3 m=faceforward(n,-V,n),L=sunTo(),R=reflect(-V,m);float d=dot(m,L)*.5+.5,nv=max(dot(m,V),0.),f=1.-nv,g=smoothstep(1.,.79,al),me=smoothstep(.75,.69,al),gl=smoothstep(.65,.58,al);
-vec3 deep=pow(max(c,vec3(.01)),vec3(1.22,1.30,1.26))*mix(vec3(.86,.80,.84),shadeIs().rgb*vec3(.87,.93,.97),.6);
-vec3 cl=mix(mix(deep,c*mix(vec3(1.),shadeIs().rgb,.72*min(shadeIs().a,1.3))*vec3(.985,.985,1.),smoothstep(.70,.88,min(c.r,min(c.g,c.b)))),c*mix(1.05,.985,smoothstep(.82,.97,min(c.r,min(c.g,c.b)))),smoothstep(.18,.92,d));cl+=(c*.30+.035)*f*f*f*smoothstep(.25,.9,d);
+vec3 fine(vec3 c,float al,vec3 n,vec3 V){float base=step(1.01,al)*step(al,1.03); // the white starting clothes: the shade of the place, never grey. All other clothes get their shade in patch_tone
+vec3 m=faceforward(n,-V,n),L=base>.5?sunTo():normalize(vec3(-.5,.68,.54)),R=reflect(-V,m);float d=dot(m,L)*.5+.5,nv=max(dot(m,V),0.),f=1.-nv,g=smoothstep(1.,.79,al),me=smoothstep(.75,.69,al),gl=smoothstep(.65,.58,al);
+vec3 deep=pow(max(c,vec3(.01)),vec3(1.22,1.30,1.26))*vec3(.86,.80,.84);
+vec3 cl=mix(mix(deep,c*mix(vec3(1.),shadeIs().rgb,.72*min(shadeIs().a,1.3))*vec3(.985,.985,1.),base*smoothstep(.70,.88,min(c.r,min(c.g,c.b)))),c*mix(1.05,.985,smoothstep(.82,.97,min(c.r,min(c.g,c.b)))),smoothstep(.18,.92,d));cl+=(c*.30+.035)*f*f*f*smoothstep(.25,.9,d);
 float box=smoothstep(.80,.93,dot(R,L)),strip=smoothstep(.90,1.,dot(R,normalize(vec3(.80,.30,.52))));
 vec3 en=mix(deep*.92,c*1.08,smoothstep(.12,.80,d))+vec3(1.,.95,.92)*(.40*box+.10*strip+.30*f*f*f*smoothstep(-.3,.6,R.y));
 vec3 go=mix(c*.62,c*1.12,smoothstep(-.5,.55,R.y))+vec3(1.,.93,.76)*(.60*box+.22*strip);
@@ -270,16 +271,16 @@ vec3 features(vec3 c,vec3 p,float red){bool rt=p.x>0.;float lid=mood>0.?(rt?eyes
 vec2 g=mood>0.?vec2(rt?eyes.z:-eyes.z,-eyes.w)*vec2(22.,14.):vec2(0.),o=(e-vec2(17.,-1.))/vec2(113.,93.);float L=length(o),d=(L-1.)*100.,th=atan(-o.y,o.x),up=smoothstep(-.10,.25,th)*(1.-smoothstep(2.25,2.75,th)),ri=length((e-g)/vec2(89.,88.)),
 in0=1.-smoothstep(-w,w,d),iris=(1.-smoothstep(1.-w*.012,1.+w*.012,ri))*in0,lo=min(c.r,min(c.g,c.b)),pale=smoothstep(.42,.66,lo),v=(e.y-g.y)/88.;
 // iris
-vec3 ic=c*mix(vec3(1.),vec3(.74,.62,.68),(1.-smoothstep(-.95,.10,v))*(1.-pale));ic=mix(ic,mix(ic,vec3(1.,.93,.94),.42),smoothstep(.05,.95,v)*(1.-smoothstep(.80,1.,ri)));ic*=mix(vec3(1.),vec3(.78,.62,.66),smoothstep(.84,1.,ri)*(1.-.45*smoothstep(0.,.9,v)));c=mix(c,ic,iris*open);
+vec3 ic=c*mix(vec3(1.),vec3(.74,.62,.68),(1.-smoothstep(-.95,.10,v))*(1.-pale));ic=mix(ic,mix(ic,vec3(1.,.93,.94),.42),smoothstep(.05,.95,v)*(1.-smoothstep(.80,1.,ri)));ic*=mix(vec3(1.),vec3(.84,.70,.74),smoothstep(.91,1.,ri)*(1.-.45*smoothstep(0.,.9,v)));c=mix(c,ic,iris*open);
 // the white of the eye
 float wh=in0*(1.-iris)*pale;c=mix(c,c*vec3(1.,.955,.94)*mix(vec3(1.),vec3(.90,.80,.80),1.-smoothstep(-80.,0.,e.y)),wh*open);
 // round the lid
-float out0=1.-in0;c*=mix(vec3(1.),vec3(.90,.62,.60),out0*open*(.20*up*exp(-max(d,0.)/15.)+.05*(1.-up)*exp(-max(d,0.)/14.)));
-c=mix(c,mSkin*vec3(.80,.52,.56),.20*open*(1.-up)*smoothstep(-7.-w,-4.,d)*(1.-smoothstep(-2.,1.+w,d)));
+float out0=1.-in0;c*=mix(vec3(1.),vec3(.90,.62,.60),out0*open*(.07*up*exp(-max(d,0.)/3.)));
+c=mix(c,mSkin*vec3(.80,.52,.56),.12*open*(1.-up)*smoothstep(-4.-w,-3.,d)*(1.-smoothstep(-2.,w,d)));
 vec2 ic2=(e-vec2(-104.,28.))/vec2(9.,13.);c=mix(c,min(mSkin*1.18,vec3(1.,.965,.945)),.50*open*exp(-dot(ic2,ic2)));
 // lashes: one smooth line, thin at the nose, fuller outwards, with three neat tips
-vec3 tp=max(vec3(0.),1.-abs(vec3(th)-vec3(.16,.44,.74))/vec3(.13,.115,.10));tp*=tp;float th0=1.+mix(10.,3.,smoothstep(.30,1.60,th)),tip=dot(tp,vec3(21.,17.,12.)),lash=smoothstep(-7.-w,-7.+w,d)*(1.-smoothstep(th0+tip-w,th0+tip+w,d))*up;
-c=mix(c,vec3(.56,.345,.315),lash*open*.86);
+vec3 tp=max(vec3(0.),1.-abs(vec3(th)-vec3(.16,.44,.74))/vec3(.13,.115,.10));tp*=tp;float th0=1.+mix(6.,1.5,smoothstep(.30,1.60,th)),tip=dot(tp,vec3(19.,15.,10.)),lash=smoothstep(-5.-w,-5.+w,d)*(1.-smoothstep(th0+tip-w,th0+tip+w,d))*up;
+c=mix(c,vec3(.70,.49,.45),lash*open*.74);
 // the mouth
 vec2 m=vec2(p.x*1522.,(1.1256-p.y)*1522.);float sh=1.-min(mood,1.),lip=red*exp(-dot(m/vec2(50.,34.),m/vec2(50.,34.)));vec2 u=(m-vec2(0.,34.))/vec2(34.,11.),k=(vec2(abs(m.x),m.y)-vec2(40.,-2.))/vec2(13.,10.);
 c*=mix(vec3(1.),vec3(.95,.70,.68),sh*(.55*exp(-dot(u,u))+.40*exp(-dot(k,k)))*(1.-lip));c*=mix(vec3(1.),vec3(.96,.78,.82),lip*(1.-smoothstep(-22.,6.,m.y)));vec2 hl=(m-vec2(0.,13.))/vec2(13.,5.);c+=vec3(.16,.14,.14)*lip*sh*exp(-dot(hl,hl));return c;}
@@ -301,6 +302,17 @@ if(head&&p.z>.05){vec2 k=(a-vec2(.198,1.128))/vec2(.072,.046);c=mix(c,c*vec3(1.,
 vec2 h1=a-vec2(.232,1.178);h1=vec2(dot(h1,vec2(.80,.60)),dot(h1,vec2(-.60,.80)))/vec2(.040,.013);vec2 h2=(p.xy-vec2(0.,1.205))/vec2(.0085,.036),h3=(p.xy-vec2(0.,1.345))/vec2(.085,.050),h4=(p.xy-vec2(0.,1.068))/vec2(.030,.013);t*=1.5;
 float hi=own*(.62*exp(-dot(h1,h1))+.34*exp(-dot(h2,h2))+.72*exp(-dot(t,t))+.30*exp(-dot(h3,h3))+.34*exp(-dot(h4,h4)));c=mix(c,mix(mSkin*vec3(1.12,1.14,1.15),vec3(1.,.965,.945),smoothstep(.45,.80,mSkin.g)),min(hi,.8));if(p.z>.2)c=features(c,p,smoothstep(.16,.36,k0.r-k0.g));}
 else if(!head)c=mix(c,c*vec3(1.,.86,.86),.25*own);return c;}
+vec3 tone(vec3 c,vec3 n,vec3 V){c=clamp(c,0.,1.);float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),l=dot(c,vec3(.32,.55,.13)),ch=hi-lo,sa=ch/max(hi,.01);
+float cool=smoothstep(-.05,.45,(max(c.g,c.b)-c.r)/max(ch,.03))*smoothstep(.02,.12,ch),vio=smoothstep(.0,.5,(min(c.r,c.b)-c.g)/max(ch,.03))*smoothstep(.0,.3,(c.b-c.r)/max(ch,.03)),yel=smoothstep(.45,.85,(min(c.r,c.g)-c.b)/max(ch,.03))*smoothstep(.06,.2,ch),red=(1.-cool)*(1.-yel)*(1.-vio);
+float blu=cool*(1.-vio)*smoothstep(.05,.40,(c.b-c.g)/max(ch,.03));float k=mix(1.,mix(.52,.86,blu),cool);k=mix(k,.80,vio);k=mix(k,.86,red*smoothstep(.8,.5,sa));k=mix(k,.88,yel);
+c=l+(c-l)*k;c*=mix(vec3(1.),vec3(1.07,.955,.95),yel);c*=mix(vec3(1.),vec3(1.08,.99,1.03),vio);if(hU.z>.5&&me<.5&&hT.r>hT.g*3.){float t=clamp(l*1.9,0.,1.);c=mix(c,mix(vec3(.62,.15,.20),vec3(.97,.52,.57),t),.72);}c*=mix(vec3(1.),mix(vec3(1.10,1.05,.99),vec3(1.03,1.01,1.),blu),cool*(1.-vio));c*=mix(vec3(1.),vec3(1.01,.985,.95),red*smoothstep(.1,.3,sa));
+c=mix(c,c*vec3(1.,.962,.945),smoothstep(.55,.95,l)*(1.-smoothstep(.10,.30,sa)));
+vec3 m=faceforward(n,-V,n);float d=dot(m,normalize(vec3(-.42,.74,.52)))*.5+.5,f=1.-max(dot(m,V),0.),sh=(1.-smoothstep(.22,.86,d))*.80+f*f*.30;
+if(hU.z<1.5&&B.y<1.05&&B.y>.2)sh+=.34*smoothstep(.93,1.04,B.y)*smoothstep(.30,.10,abs(B.x)); // the head's shadow on the collar
+if(me<.5&&B.y>1.2&&B.z>0.)sh*=1.-.85*max(exp(-dot((B.xy-vec2(.325,1.43))/.075,(B.xy-vec2(.325,1.43))/.075)),exp(-dot((B.xy-vec2(-.30,1.35))/.06,(B.xy-vec2(-.30,1.35))/.06))); // the bob is uneven under its star pins
+float hh=max(c.r,max(c.g,c.b)),sc=(hh-min(c.r,min(c.g,c.b)))/max(hh,.01);
+vec3 own=pow(max(c,vec3(.01)),vec3(1.60))*.86,milk=c*vec3(.885,.775,.715); // its own colour, deeper; beige for what is white
+c=mix(c*1.03,mix(milk,own,smoothstep(.10,.28,sc)),clamp(sh,0.,hU.z>.5&&me<.5&&B.y>1.03?.66:.88));return c;}
 void main(){vec3 tx=texture(tex,T).rgb;
 if(mood>0.&&me>.5&&T.x>=0.&&T.x<.5&&B.z>.2){vec2 uv=(vec2(465.,122.)+(B.xy*.47582-vec2(.02,.63))*vec2(3200.,-3200.))/vec2(800.,500.),edge=min(uv,1.-uv);tx=mix(tx,drawnFace(uv),min(mood,1.)*smoothstep(.0,.08,min(edge.x,min(1.-uv.y,(uv.y+max(0.,max(lips.y,lips.z))*.15)*mix(1.,2.2,step(.01,abs(lips.y)+abs(lips.z))))))*(1.-smoothstep(.248,.262,abs(B.x))));}vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;LN=n;
 if(kit>.5){
@@ -338,6 +350,7 @@ else if(me>.5&&kit>.5){if(T.x>=0.&&T.x<.5)c=mix(c,skin(c,n,V),.80);}
 else if(me>.5&&kit<.5){if(PT==1.){float w=pix();vec2 q=vec2(atan(B.x,B.z-.15)*.27,B.y)*.42;float hi=max(tx.r,max(tx.g,tx.b)),ac=smoothstep(.22,.42,(hi-min(tx.r,min(tx.g,tx.b)))/max(hi,.01)),kn=mix(1.,mix(.86,1.04,knit(q)),1.-smoothstep(.35,.9,w*76.));if(mPat.x<.5&&B.y<1.0)kn*=mix(cable(q/.42,w),1.,ac);c=fine(c*warm(mix(kn,1.,ac)),mix(1.,.9,ac),n,V);}
 else if((PT==5.||PT==6.)&&T.x>=0.&&T.x<.5)c=skin(c,n,V);
 else if(PT==9.){float fl=0.;if(mPat.y<.5&&mHide.w<.5){float an=atan(B.x,B.z-.15),k=6.2832/11.;fl=flake(vec2((mod(an,k)-k*.5)*.33,B.y-.60)/.066,pix()/.066);}c=fine(c,.95,n,V);c=mix(c,vec3(1.,.985,.975)*(.90+.10*dot(n,normalize(vec3(-.5,.68,.54)))),fl*.92);}else if(PT==2.){float hi=max(tx.r,max(tx.g,tx.b));c=mix(fine(c,1.,n,V),fine(c,.80,n,V),smoothstep(.16,.32,(hi-min(tx.r,min(tx.g,tx.b)))/max(hi,.01)));}}
+if(kit<.5&&!(me>.5&&T.x>=0.&&T.x<.5)&&abs(fab-1.02)>.005&&E.z<.5)c=tone(c,n,V);
 if(H>0.){float q=H*64.,l=pow(.5+.5*sin(q),4.)*(1.-smoothstep(.5,1.6,fwidth(q)));c*=mix(vec3(1),vec3(.90,.72,.78),l*.10);}
 if(kit>.5){
   // cloth: knitted loops or a fine weave stand out of the surface
@@ -826,9 +839,9 @@ function pal(o,e){const far=S.view==='top'||hypot(o.x-e[0],o.z-e[2])>30&&o.look.
 const wearIt=q=>{const V=(k,v)=>gl.uniform3fv(mesh.u[k],v);V('mSkin',q.skin);V('mEye',q.eye);V('mTop',q.top);V('mTink',q.tink);V('mSkirt',q.skirt);V('mSink',q.sink);V('mAcc',q.acc);V('mShoe',q.shoe);V('mBag',q.bag);V('mCup',q.cup);gl.uniform4fv(mesh.u.mHide,q.hide);gl.uniform2fv(mesh.u.mPat,q.pat)};
 /* one draw per person: the clothes are uniforms, so point the instance attributes at that person and draw one */
 const drawPals=()=>pals.forEach((m,f)=>{if(!m.k)return;gl.bindVertexArray(m.v);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);for(let i=0;i<m.k;i++){for(let k=0;k<5;k++)gl.vertexAttribPointer(3+k,4,gl.FLOAT,false,80,i*80+k*16);wearIt(DR.paint(palLook[f][i]));M.calls++;gl.drawElementsInstanced(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0,1);tris+=m.n/3}});
-const drawArms=()=>{for(const[m,looks]of[[palArm,armLook],[palNeck,neckLook],[palLeg,legLook],...jarArm.map((m,i)=>[m,jarLook[i]])]){if(!m.k)continue;gl.bindVertexArray(m.v);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);for(let i=0;i<m.k;i++){for(let k=0;k<5;k++)gl.vertexAttribPointer(3+k,4,gl.FLOAT,false,80,i*80+k*16);wearIt(DR.paint(looks[i]));if(m===palLeg||jarArm.includes(m))gl.uniform4f(mesh.u.mHide,0,0,0,0);M.calls++;gl.drawElementsInstanced(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0,1);tris+=m.n/3}}};
+const drawArms=()=>{for(const[m,looks]of[[palArm,armLook],[palNeck,neckLook],[palLeg,legLook],...jarArm.map((m,i)=>[m,jarLook[i]])]){if(!m.k)continue;gl.bindVertexArray(m.v);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);for(let i=0;i<m.k;i++){for(let k=0;k<5;k++)gl.vertexAttribPointer(3+k,4,gl.FLOAT,false,80,i*80+k*16);wearIt(DR.paint(looks[i]));if(m===palLeg||jarArm.includes(m))gl.uniform4f(mesh.u.mHide,0,0,0,0);gl.uniform1f(mesh.u.fab,m===jarArm[12]||m===jarArm[13]?1.02:0);M.calls++;gl.drawElementsInstanced(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0,1);tris+=m.n/3}}gl.uniform1f(mesh.u.fab,0)};
 let shown=()=>true; // set each frame: is any part of a character at x,z really on screen
-const FAB=[[/^Chain[45]/,1],[/^BotFrill/,1.1],[/^(Pj|SetPj)/,1.2],[/^Chain/,.68],[/^ShoeBoots|^BootsLow/,.80],[/^BagLips|^Pin(?!Bow)/,.80],[/^BagMoon/,.86],[/^PinBow/,.9],[/^BagHeart/,.58],[/^Hand(Berry|Banana)|^Jar/,.86]];let fabOf=null;
+const FAB=[[/^Base/,1.02],[/^Chain[45]/,1],[/^BotFrill/,1.1],[/^(Pj|SetPj)/,1.2],[/^Chain/,.68],[/^ShoeBoots|^BootsLow/,.80],[/^BagLips|^Pin(?!Bow)/,.80],[/^BagMoon/,.86],[/^PinBow/,.9],[/^BagHeart/,.58],[/^Hand(Berry|Banana)|^Jar/,.86]];let fabOf=null;
 const fabrics=()=>{if(!fabOf||fabOf.size!==wears.length)fabOf=new Map(wears.map(m=>[m,(FAB.find(f=>f[0].test(Object.keys(WEAR).find(k=>WEAR[k]===m)||''))||[0,1])[1]]));for(const m of wears){if(!m.k)continue;gl.uniform1f(mesh.u.fab,fabOf.get(m)||1);draw(m)}gl.uniform1f(mesh.u.fab,0)};
 const SPOT={now:null,sun:[-.62,.62,.48,1,.82,.80,1.05],glass:[.15,.90,.40,1,.85,.72,.95],night:[-.35,.80,.48,.98,.80,.86,.90]};
 const placeLight=(e,inside)=>{let g;const at=[e[0]-S.x,e[2]-S.z],l=hypot(...at)||1,front=(y,z,...c)=>[at[0]/l*z,y,at[1]/l*z,...c];
