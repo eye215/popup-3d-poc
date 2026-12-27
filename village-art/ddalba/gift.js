@@ -105,7 +105,7 @@ const W=1216,H=1293,DOLL=[98,366,484,986],AT={top:[0,0],bot:[0,1],head:[1,0],bag
 const isSet=()=>look.top>=6&&look.top<11,slot=k=>{const[c,r]=AT[k],y=364+r*256;return!isSet()?[510+c*216,y,714+c*216,y+242]:c?[594+c*188,y,770+c*188,y+242]:[510,364,770,862]},places=()=>Object.keys(AT).filter(k=>k!=='bot'||!isSet());
 let art=null,look=null,page=null,base=null,shareBase=null,blob=null,photo=null;
 const trayVariant=selection=>selection.top>=6&&selection.top<10?'set':'split';
-const trayPath=selection=>'kit/arrival-tray-'+trayVariant(selection)+'-2.webp';
+const trayPath=selection=>'kit/arrival-tray-'+trayVariant(selection)+'-3.webp';
 const loadedDepth=new Map();
 function loadTrayDepth(selection){
   const variant=trayVariant(selection);
@@ -208,7 +208,7 @@ function sculpt(c,kind){
   }
   // a hem: a sewn line runs just inside the lower edge, and the edge itself rolls away
   const sewn=kind==='top'||kind==='bot',hem=w*.020;
-  const soft=new Float32Array(w*h),b=2,force=kind==='doll'?.66:sewn?.62:.74;
+  const soft=new Float32Array(w*h),b=2,force=kind==='doll'?.72:sewn?.80:.74;
   for(let y=b;y<h-b;y++)for(let x=b;x<w-b;x++){
     const i=y*w+x;if(H[i]<-1e3)continue;
     let sum=0,n=0;
@@ -221,6 +221,37 @@ function sculpt(c,kind){
     if(sewn){let e=0;while(e<hem*2&&at(x,y+e)>-1e3)e++;const q=e/hem;s=1-(1-s)*(1-.42*Math.exp(-(((q-1)/.13)**2)));glow=.15*Math.exp(-(((q-.72)/.16)**2));if(q<.4)s=1-(1-s)*(.70+.75*q)}
     // shade keeps the colour of the thing and takes a little of the pink around it
     for(let k=0;k<3;k++){const v=d[j+k]/255;let o=Math.pow(v,1+.62*s)*(1-s*[.03,.13,.10][k]);o+=(1-o)*glow;d[j+k]=o*255}
+  }
+  // one light for every thing in the case: a soft highlight from the top left, the pink of the tray thrown back from below right,
+  // and on cloth the folds read a little deeper. All of it comes from the height of the thing itself.
+  const wide=Math.max(2,Math.round(w*.007)),blurred=(src,r)=>{
+    let a=src;
+    for(const step of [1,w]){
+      const o=new Float32Array(w*h);
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const i=y*w+x;if(H[i]<-1e3)continue;let sum=0,n=0;
+        for(let k=-r;k<=r;k++){const u=step===1?x+k:x,v=step===1?y:y+k;if(u<0||v<0||u>=w||v>=h)continue;const j=v*w+u;if(H[j]>-1e3){sum+=a[j];n++}}
+        o[i]=sum/n;
+      }
+      a=o;
+    }
+    return a;
+  };
+  const near=blurred(H,wide),far=sewn?blurred(H,wide*4):null,gleam=kind==='doll'?.27:sewn?.10:.13,bounce=kind==='doll'?.20:.16;
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    const i=y*w+x,j=i*4;if(H[i]<-1e3)continue;
+    const L=near[i-1],R=near[i+1],U=near[i-w],D=near[i+w];
+    let nx=L&&R?(L-R)*.5:0,ny=U&&D?(U-D)*.5:0;
+    const l=1/Math.hypot(nx,ny,1);nx*=l;ny*=l;
+    const key=Math.max(0,-nx*.52-ny*.60+l*.61),hi=gleam*smooth(.80,.99,key),low=bounce*smooth(.15,.95,nx*.55+ny*.75);
+    const fold=far?Math.max(-1,Math.min(1,(near[i]-far[i])/(w*.012))):0;
+    for(let k=0;k<3;k++){
+      let v=d[j+k]/255;
+      if(fold)v=fold<0?v*(1+fold*[.10,.20,.17][k]):v+(1-v)*fold*.10;
+      v+=(1-v)*hi*[1,.95,.93][k];
+      v+=([.98,.60,.74][k]-v)*low;
+      d[j+k]=v*255;
+    }
   }
   // crisp: every pixel moves away from the average of its neighbours
   const old=new Uint8ClampedArray(d);
@@ -328,7 +359,7 @@ const moldSlots={
 const trayWidth=planeWidth*reliefScale,trayHeight=planeHeight*reliefScale;
 
 // how much bigger each thing lies in its well than the even margin allows
-const ZOOM={doll:1.22,top:1.07,bot:1.03,set:1.13,shoe:.95,head:1,hand:1.20,lid:.97};
+const ZOOM={doll:1.22,set:1.13};
 const smooth=(a,b,value)=>{
   const t=Math.max(0,Math.min(1,(value-a)/(b-a)));
   return t*t*(3-2*t);
@@ -374,7 +405,7 @@ function upright(x,y){
 
 // Shadows in three layers, each thing its own: touching, near and spread. [strength, blur, how far down] in picture pixels (1280 wide)
 const SHADOWS={
-  doll:[[0.74,0.86,2.4],[.32,3.6,5.5],[.16,9,10]],
+  doll:[[0.84,1.05,2.8],[.46,3.8,6.5],[.24,10,12]],
   top:[[0.72,0.94,2.6],[.36,4,6.5],[.17,10,11]],
   set:[[0.72,0.94,2.6],[.36,4,6.5],[.17,10,11]],
   bot:[[0.78,1.08,3],[.38,4.5,7],[.18,11,12]],
@@ -489,12 +520,13 @@ function packSuitcase(items,always,trayDepth,selection){
   const clothes=slotFit('clothes',8);
   const positions={
     doll:slotFit('doll',14),
-    top:slotFit('top',8),
-    bot:slotFit('bot',8),
-    head:slotFit('head',9),
-    shoe:slotFit('shoe',7),
-    bag:slotFit('bag',7),
-    hand:slotFit('spare',7)
+    // the same air round every outline
+    top:slotFit('top',8.5),
+    bot:slotFit('bot',8.5),
+    head:slotFit('head',8.5),
+    shoe:slotFit('shoe',9.5),
+    bag:slotFit('bag',7.5),
+    hand:slotFit('spare',3.5)
   };
   // the floor of a well lies a little below the middle of its rim, as the camera looks in from the front
   for(const [kind,dx,dy] of [['doll',1,2],['top',1,4],['head',0,4],['bag',-4,7],['bot',1,4],['shoe',3.5,4],['hand',0,3]]){positions[kind][0]+=dx;positions[kind][1]+=dy}
@@ -506,7 +538,7 @@ function packSuitcase(items,always,trayDepth,selection){
 
   const pieces=[];
   function place(source,crop,[x,y,maxWidth,maxHeight],kind){
-    const scale=.96*(ZOOM[kind]||.98)*Math.min(maxWidth/crop[2],maxHeight/crop[3]);
+    const scale=(ZOOM[kind]?.96*ZOOM[kind]:1)*Math.min(maxWidth/crop[2],maxHeight/crop[3]);
     pieces.push({source,crop,kind,position:[x,y,crop[2]*scale,crop[3]*scale]});
   }
 

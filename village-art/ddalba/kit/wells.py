@@ -1,6 +1,6 @@
 """Give the empty trays the deep rose wells of the filled design picture. The two pictures match point for point, so the
 tone is carried over as one curve, measured where nothing lies in a well.
-python3 wells.py <filled kit picture>   reads arrival-tray-<kind>.webp, writes arrival-tray-<kind>-2.webp"""
+python3 wells.py <filled kit picture>   reads arrival-tray-<kind>.webp, writes arrival-tray-<kind>-3.webp"""
 import sys
 from pathlib import Path
 import cv2,numpy as np
@@ -51,9 +51,17 @@ for k,im in tray.items():
     new=np.where((l>232)[...,None],np.maximum(new,im*.97),new)
     new=new*(1-.055*np.exp(-((l-182)/26)**4))[...,None] # the floors a touch deeper still; the bright rims stay
     new=new*(1-.10*np.clip((166-l)/30,0,1))[...,None] # the wall under the upper rim
+    # milkier: the deep rose of the wells takes a little cream
+    new=new+(np.float32([228,208,255])-new)*(.30*np.clip((236-l)/40,0,1)*np.clip((l-135)/60,.12,1))[...,None]
     v=im*(1-soft)+new*soft
+    # calmer glass: what flashes white over its surroundings on the case and the lid keeps about three quarters of its height
+    calm=v
+    for r in(5,16):
+        base=cv2.GaussianBlur(calm,(0,0),r);over=np.clip(light(calm-base),0,None)
+        calm=calm-np.clip(calm-base,0,None)*(.19*np.clip(over/8,0,1))[...,None]
+    v=calm
     v=cv2.remap(v.astype(np.float32),FROM[...,0],FROM[...,1],cv2.INTER_CUBIC)
     # a very fine matt grain on the floors and walls of the wells, none on the bright rims
     g=np.random.default_rng(3).normal(size=(h,w)).astype(np.float32);g=cv2.GaussianBlur(g,(0,0),.65);g/=g.std()
     v=v*(1+.012*g*soft[...,0]*(1-np.clip((l-196)/24,0,1)))[...,None]
-    cv2.imwrite(str(KIT/f'arrival-tray-{k}-2.webp'),v.clip(0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,93])
+    cv2.imwrite(str(KIT/f'arrival-tray-{k}-3.webp'),v.clip(0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,93])
