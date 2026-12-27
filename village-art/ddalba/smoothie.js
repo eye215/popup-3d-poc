@@ -48,18 +48,18 @@ const jugKit=kit();jugKit.lathe([[0,.003],[.082,.003],[.096,.035],[.096,.105],[.
 const ROSE=[255,167,195],trim=[255,222,185],baseKit=kit();
 baseKit.lathe(turned([
   [CREAM,[0,0],[.205,0],[.228,.009],[.235,.024],[.235,.04]],
-  [trim,[.239,.041],[.24,.052],[.236,.056]],
-  [ROSE,[.236,.057],[.24,.072],[.239,.125],[.229,.21],[.215,.256],[.195,.28],[.162,.292]],
+  [CREAM,[.239,.041],[.235,.057],[.225,.062]],
+  [ROSE,[.222,.062],[.225,.072],[.219,.125],[.199,.21],[.18,.256],[.195,.28],[.162,.292]],
   [CREAM,[.162,.293],[.17,.302],[.17,.318]],
-  [trim,[.171,.319],[.171,.334],[.165,.34]],
+  [ROSE,[.171,.319],[.171,.334],[.165,.34]],
   [DEEP,[.156,.341],[.154,.366],[0,.37]]
 ]),ROSE,64);
-baseKit.ball(0,.159,.23,.067,.067,.024,trim,14,32);
-baseKit.ball(0,.159,.244,.055,.055,.025,CREAM,14,32);
-baseKit.tube([[0,.166,.269,.004],[0,.199,.263,.004]],8,()=>DEEP);
-for(let i=-3;i<=3;i++){
-  const a=i*.41;baseKit.ball(.084*sin(a),.159+.084*cos(a),.222,.006,.006,.009,CREAM,6,10);
-}
+// Rounded enamel push button and a raised collar.
+baseKit.ball(0,.159,.224,.08,.08,.032,DEEP,16,36);
+baseKit.ball(0,.159,.24,.067,.067,.029,ROSE,16,36);
+baseKit.ball(0,.159,.257,.053,.053,.024,CREAM,16,36);
+for(const x of [-.149,.149])for(const z of [-.127,.127])
+  baseKit.ball(x,.016,z,.038,.025,.038,CREAM,8,14);
 const lidKit=kit();lidKit.lathe(turned([
   [CREAM,[0,-.02],[.207,-.02],[.221,-.012],[.225,.002]],
   [trim,[.226,.003],[.226,.013]],
@@ -67,9 +67,9 @@ const lidKit=kit();lidKit.lathe(turned([
   [trim,[.064,.079],[.065,.09]],
   [CREAM,[.061,.091],[.074,.11],[.072,.13],[.06,.143],[0,.148]]
 ]),ROSE,64);
-const JR=y=>.135+.075*clamp(y/.56,0,1),jarKit=kit();jarKit.lathe([[.10,0],[JR(0),.005],[JR(.28),.28],[JR(.56),.56]],[236,226,240],36);jarKit.lathe([[JR(.55),.55],[JR(.56)+.010,.562],[JR(.56)+.008,.572],[JR(.56)-.004,.577]],[255,255,255],36);
+const JR=y=>.135+.075*clamp(y/.56,0,1),jarKit=kit();jarKit.lathe([[.10,0],[JR(0),.005],[JR(.28),.28],[JR(.56),.56]],[236,226,240],36);jarKit.lathe([[JR(.55),.55],[JR(.56)+.014,.562],[JR(.56)+.008,.572],[JR(.56)-.004,.577]],[255,255,255],36);
 for(let i=0;i<5;i++){const y=.12+i*.085,w=i%2?.17:.26;jarKit.tube(Array.from({length:7},(_,k)=>{const a=.62-w+w*k/6,r=JR(y)+.003;return[-sin(a)*r,y,-cos(a)*r,k%6?.0048:.002]}),5,()=>[255,255,255])}
-const handleKit=kit();{const p=smooth([[JR(.49)-.022,.485],[.250,.492],[.302,.455],[.318,.36],[.304,.235],[.258,.150],[JR(.12)-.022,.130]],6);handleKit.tube(p.map(([x,y],i)=>[x,y,0,.027+.005*sin(i/(p.length-1)*PI)]),14,()=>ROSE)}
+const handleKit=kit();{const p=smooth([[JR(.49)-.022,.485],[.250,.492],[.302,.455],[.318,.36],[.304,.235],[.258,.150],[JR(.12)-.022,.130]],6);handleKit.tube(p.map(([x,y],i)=>[x,y,0,.027+.005*sin(i/(p.length-1)*PI)]),18,()=>[255,201,188])}
 const jl=Array.from({length:9},(_,i)=>[JR(i/8*.5)-.012,i/8*.5]),jarLiq=kit().lathe([[0,0],...jl,[JR(.5)-.07,.503],[0,.506]],WHITE,28);
 const CH=.36,CL=.335,CR=y=>.105+.05*clamp(y/CH,0,1);
 const cupGlass=(k)=>{k.lathe([[0,.004],[CR(0),.004],[CR(CH/2),CH/2],[CR(CH),CH]],[236,226,240],28);k.lathe([[CR(CH)-.006,CH-.006],[CR(CH)+.006,CH],[CR(CH)-.004,CH+.008]],[255,255,255],28);return k},cupLiq=k=>k.lathe([[0,.012],[CR(.02)-.008,.014],...[1,2,3,4,5,6].map(i=>[CR(i/6*CL)-.008,i/6*CL]),[CR(CL)-.05,CL+.004],[0,CL+.006]],WHITE,28);
@@ -377,7 +377,7 @@ function build(cx,vp){G.vp=vp;G.camera=cx;for(const k in B)if(!FIXED.has(k))B[k]
   L(B.base,0,0,0);
   /* jar: sits on the base, or lifts and tips over the cup */
   G.tilt=0;let J=M4(0,.37,0,0,PI,0);if(G.step==='pour'){const up=ease(clamp(G.a/.6,0,1)),tilt=ease(clamp((G.a-.5)/.45,0,1));G.tilt=tilt;J=M4(up*(CUP[0]-.60),.37+up*.36,up*CUP[2],0,PI,tilt*1.35)}
-  const JM=mul(ST,J),jp=(x,y,z,o={})=>mul(JM,M4(x,y,z,o.rx,o.ry,o.rz,o.s,o.yy));pm(B.jar,JM);pm(B.handle,JM);
+  const JM=mul(ST,J),jp=(x,y,z,o={})=>mul(JM,M4(x,y,z,o.rx,o.ry,o.rz,o.s,o.yy));pm(B.jar,JM);pm(B.handle,jp(0,0,0,{ry:PI*(1-ease(clamp(G.a/.54,0,1)))}));
   const after=G.step==='pour'||G.step==='cream'||G.step==='straw';
   if(!G.on||G.step==='blend')pm(B.lid,jp(0,.575,0));
   else if(!after&&G.step!=='add'){const top=[0,.945,0];let q=LID;if(G.step==='lid'){if(G.snap){const a=G.lf||LID,k=G.lf?(G.lid-.45)/.55:G.lid,t=ease(clamp(k,0,1));q=mixv(a,top,t);q[1]+=sin(t*PI)*(G.lf?.03:.55)}else G.lp=q=held3(LID,.12)}L(B.lid,q[0],q[1],q[2],{rx:G.step==='lid'&&!G.snap&&!G.drag&&!still?sin(S.time*5)*.05:0})}
@@ -415,7 +415,7 @@ function guide(){const n=S.view==='walk'&&!target&&G.mi&&!G.mi.run?next():null;t
   const side=!q||q[0]<0||q[0]>W?(a>0?-1:1):0,txt=(side<0?'← ':'')+t+(d>3?` ${d}m`:'')+(side>0?' →':side?'':' ↓');setText(tag,txt);const w=tag.offsetWidth/2+10,py=side?H*.4:clamp(q[1],H<480?200:300,H<480?H-130:H*.5);tag.style.transform=`translate(${clamp(side?side*1e4:q[0],w,W-w)}px,${py}px) translate(-50%,-100%)`}
 const set=(mode,g)=>{gl.uniform1i(mesh.u.mode,mode);gl.uniform1f(mesh.u.gloss,g)};
 const holdSet=(m,flag)=>{m.k=0;const b=c.folk0(),d=m.d;put(m,0,0,0,0,1);d.set(b.subarray(0,20),0);d[15]=flag;d[16]=d[17]=d[18]=1;upload(m)};
-function opaque(){gl.disable(gl.CULL_FACE);set(7,.10);if(G.shopOn!==false)for(const k of FIXED)draw(B[k]);set(7,.05);for(const m of[B.table,B.milk,B.handle,B.bead,B.tip,B.basket,B.straw])draw(m);set(7,.30);for(const m of[B.ban,B.bunch,B.slice,B.half,B.berry,B.raw,B.base,B.lid,B.bowl])draw(m);
+function opaque(){gl.disable(gl.CULL_FACE);set(7,.10);if(G.shopOn!==false)for(const k of FIXED)draw(B[k]);set(7,.05);for(const m of[B.table,B.milk,B.handle,B.bead,B.tip,B.basket,B.straw])draw(m);set(7,.43);for(const m of[B.ban,B.bunch,B.slice,B.half,B.berry,B.raw,B.base,B.lid,B.bowl])draw(m);
   gl.uniform1f(mesh.u.mixk,G.on?G.step==='pour'||G.step==='cream'||G.step==='straw'?1:G.mix:1);gl.uniform1f(mesh.u.spin,G.step==='blend'?G.spin||0:0);set(6,.22);draw(B.jarLiq);draw(B.liq);if(G.step==='pour')draw(stream);
   if(held&&!hideMe()&&!(S.g===6&&S.gk>0)){holdSet(held.liq,4+1/HS);holdSet(held.cream,1);holdSet(held.glass,1);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,0);draw(held.liq);set(7,.05);draw(held.cream)}
   if(theirs&&theirs.liq.k){for(const k in theirs)upload(theirs[k]);set(6,.22);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,0);draw(theirs.liq);set(7,.05);draw(theirs.cream)}
