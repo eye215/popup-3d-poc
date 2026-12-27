@@ -386,7 +386,7 @@ const moldSlots={
 const trayWidth=planeWidth*reliefScale,trayHeight=planeHeight*reliefScale;
 
 // how much bigger each thing lies in its well than the even margin allows
-const ZOOM={doll:1.04,set:1.15,top:1.13,shoe:1.12,bot:1.06,head:.84,hand:.93};
+const ZOOM={doll:1.04,set:.98,top:1.13,shoe:1.12,bot:1.06,head:.68,hand:.93};
 const smooth=(a,b,value)=>{
   const t=Math.max(0,Math.min(1,(value-a)/(b-a)));
   return t*t*(3-2*t);
@@ -591,6 +591,7 @@ function packSuitcase(items,trayDepth,selection){
   }
 
   const clothes=slotFit('clothes',5);
+  clothes[0]-=3;clothes[1]+=3; // the wide sleeves lie high up, where the leaning well is further to the left
   const positions={
     doll:slotFit('doll',10),
     // the same air round every outline

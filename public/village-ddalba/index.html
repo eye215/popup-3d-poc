@@ -80,7 +80,7 @@ document.body.append(f);f.onload=()=>f.contentWindow?.focus()})();
 <div id="joy" aria-label="이동 조이스틱"><div id="nub"></div></div><div id="me" hidden></div>
 <div id="map" hidden><div><canvas id="mc" width="640" height="640"></canvas><p class="go2"><button id="vf" aria-pressed="false">분수 보기</button><button id="vs" aria-pressed="false">스무디샵 보기</button><button id="vt" aria-pressed="false">위에서 보기</button><button id="home">처음 위치로</button></p><button id="mx">닫기</button></div></div>
 <div id="msg">겨울 마을 준비 중…</div>
-<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="jar-1.js"></script><script src="truck-1.js"></script><script src="booth-2.js"></script><script src="daylight-6.js"></script><script src="plane-2.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="../village/test.js"></script><script src="mission-24.js"></script><script src="wear-12.js"></script><script src="legs-1.js"></script><script src="suit-1.js"></script><script src="base-2.js"></script><script src="rig-5.js"></script><script src="shoes-2.js"></script><script src="cream-1.js"></script><script src="hairs-1.js"></script><script src="knots-1.js"></script><script src="soft-1.js"></script><script src="fruit-2.js"></script><script src="cosy-3.js"></script><script src="houses-2.js"></script><script src="shop-2.js"></script><script src="play-1.js"></script><script src="plump-2.js"></script><script src="boots-2.js"></script><script src="snow-2.js"></script><link rel="stylesheet" href="ds-tokens-2.css"><link rel="stylesheet" href="ds-components-2.css"><script src="ds-icons-2.js"></script><script src="photo-1.js"></script><script src="playing-1.js"></script><script src="sitting-1.js"></script><script>{const Y=1.235,AT=[[.44,.17],[.45,.19],[.355,.12],[.335,.10],[.335,.10],[.36,.14],[.375,.12],[.335,.10]],sm=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t));for(let n=0;n<8;n++){const m=MODELS['EarMuff'+n],p=new Float32Array(m.p.slice(0));let a=9,b=0;for(let i=0;i<p.length;i+=3)if(p[i+1]<1.3){a=Math.min(a,Math.abs(p[i]));b=Math.max(b,Math.abs(p[i]))}const x=(a+b)/2;for(let i=0;i<p.length;i+=3){const k=1-sm((p[i+1]-1.42)/.30),g=Math.sign(p[i]);p[i]-=g*(x-AT[n][0])*k*Math.min(1,Math.abs(p[i])/.2);p[i+1]+=(Y-1.30)*k;p[i+2]+=(AT[n][1]-.10)*k}MODELS['EarMuff'+n]={...m,p:p.buffer}}}</script><script src="dress-33.js"></script><script src="gift-39.js"></script><script src="wish-1.js"></script><script src="../village/steps-3.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-6.js"></script><script src="fireworks-3.js"></script>
+<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="jar-1.js"></script><script src="truck-1.js"></script><script src="booth-2.js"></script><script src="daylight-6.js"></script><script src="plane-2.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="../village/test.js"></script><script src="mission-24.js?v=sled-race-1"></script><script src="wear-12.js"></script><script src="legs-1.js"></script><script src="suit-1.js"></script><script src="base-2.js"></script><script src="rig-5.js"></script><script src="shoes-2.js"></script><script src="cream-1.js"></script><script src="hairs-1.js"></script><script src="knots-1.js"></script><script src="soft-1.js"></script><script src="fruit-2.js"></script><script src="cosy-3.js"></script><script src="houses-2.js"></script><script src="shop-2.js?v=sled-race-1"></script><script src="play-1.js"></script><script src="plump-2.js"></script><script src="boots-2.js"></script><script src="snow-2.js"></script><link rel="stylesheet" href="ds-tokens-2.css"><link rel="stylesheet" href="ds-components-2.css"><script src="ds-icons-2.js"></script><script src="photo-1.js"></script><script src="playing-1.js?v=sled-race-1"></script><script src="sitting-1.js"></script><script>{const Y=1.235,AT=[[.44,.17],[.45,.19],[.355,.12],[.335,.10],[.335,.10],[.36,.14],[.375,.12],[.335,.10]],sm=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t));for(let n=0;n<8;n++){const m=MODELS['EarMuff'+n],p=new Float32Array(m.p.slice(0));let a=9,b=0;for(let i=0;i<p.length;i+=3)if(p[i+1]<1.3){a=Math.min(a,Math.abs(p[i]));b=Math.max(b,Math.abs(p[i]))}const x=(a+b)/2;for(let i=0;i<p.length;i+=3){const k=1-sm((p[i+1]-1.42)/.30),g=Math.sign(p[i]);p[i]-=g*(x-AT[n][0])*k*Math.min(1,Math.abs(p[i])/.2);p[i+1]+=(Y-1.30)*k;p[i+2]+=(AT[n][1]-.10)*k}MODELS['EarMuff'+n]={...m,p:p.buffer}}}</script><script src="dress-33.js?v=sled-race-1"></script><script src="gift-39.js"></script><script src="wish-1.js"></script><script src="../village/steps-3.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-6.js"></script><script src="fireworks-3.js"></script>
 <script>{
 const PG={},$=i=>document.getElementById(i),cv=$('gl'),studio=parent!==window&&location.hash==='#studio',gl=cv.getContext('webgl2',{alpha:studio,antialias:true,powerPreference:'high-performance'});
 const fail=t=>{$('msg').style.zIndex=5;$('msg').hidden=false;$('msg').textContent=t};
@@ -126,7 +126,7 @@ vec3 haze(vec3 c,vec3 w){if(berry<-.5)c=c*vec3(1.10,.99,1.02)+vec3(.05,.01,.025)
 #ifdef PEOPLE
 wo=1.-step(.5,doll);
 #endif
-if(wo>.5&&abs(upal)<.5)c=milky(c);float d=distance(w,eye);return mix(c,FC,fog*(1.-exp(-d*d*.000040)));}
+if(wo>.5&&abs(upal)<.5)c=milky(c);float d=distance(w,eye);return mix(c,vec3(.846,.794,.927),fog*min(.91,1.-exp(-d*d*.00012)+.10*smoothstep(3.2,9.5,d)));}
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}`;
 const mesh=prog(`layout(location=0)in vec3 p;layout(location=1)in vec4 n;layout(location=2)in vec4 c;layout(location=3)in mat4 m;layout(location=7)in vec4 t;layout(location=8)in vec2 uv;layout(location=9)in vec4 bj;layout(location=10)in vec4 bw;uniform highp sampler2D bones;out vec3 hU,hT;centroid out vec3 Q;
@@ -330,7 +330,7 @@ if(part==5.){vec2 u=p.xy-vec2(0.,1.116);vec3 fl=vec3(1.004,mix(.892,.866,smooths
 if(b>126.5)return c*sk;
 if(part==9.&&!(c.g>c.b+.03&&p.z>.3&&p.y<.66)&&mSkirt.x>=0.){float an=atan(p.x,p.z-.15);float sh=pow(clamp(lum(c)/.72,.50,1.45),.42);sh=mix(sh,1.,.8*smoothstep(.64,.70,p.y));return shade(ink(mSkirt,mSink,mPat.y,vec2(an*.35,p.y),p),sh)*max(sh,1.);}
 return c;}
-vec3 marble(vec2 p){vec2 w=vec2(noise(p*.8+3.7),noise(p*.8+17.3))-.5;p+=w*1.5;float a=noise(p*.9+31.),b=noise(p*.8+5.);vec3 c=mix(vec3(1.,.40,.50),vec3(1.,.56,.62),smoothstep(.25,.75,b));c=mix(c,vec3(1.,.80,.27),smoothstep(.53,.79,a));float d=(a-.51)/.139;return mix(c,vec3(1.,.93,.87),exp(-d*d)*smoothstep(.25,.7,noise(p*.7+44.))*.9);}
+vec3 marble(vec2 p){vec2 w=vec2(noise(p*.8+3.7),noise(p*.8+17.3))-.5;p+=w*1.5;float a=noise(p*.9+31.),b=noise(p*.8+5.);if(mode==6){vec3 berries=mix(vec3(1.,.43,.56),vec3(1.,.65,.71),smoothstep(.12,.84,b));vec3 fruit=mix(berries,vec3(1.,.846,.44),smoothstep(.40,.80,a));float d=(a-.48)/.14;return mix(fruit,vec3(1.,.964,.88),exp(-d*d)*(.32+.27*b));}vec3 c=mix(vec3(1.,.40,.50),vec3(1.,.56,.62),smoothstep(.25,.75,b));c=mix(c,vec3(1.,.80,.27),smoothstep(.53,.79,a));float d=(a-.51)/.139;return mix(c,vec3(1.,.93,.87),exp(-d*d)*smoothstep(.25,.7,noise(p*.7+44.))*.9);}
 // where one stands decides how the shade falls: lightTo = towards the light, shadeOf = its colour and its strength (SPOT below sets them). Pictures that set nothing get soft daylight
 uniform vec3 lightTo;uniform vec4 shadeOf;vec3 sunTo(){return dot(lightTo,lightTo)<.1?normalize(vec3(-.45,.72,.55)):normalize(lightTo);}vec4 shadeIs(){return shadeOf.a<.01?vec4(1.,.835,.830,1.):shadeOf;}
 vec3 lit(vec3 l,vec3 V){vec3 f=normalize(vec3(V.x,0.,V.z)+vec3(0.,0.,1e-4));return normalize(vec3(0.,l.y,0.)+f*l.z+vec3(f.z,0.,-f.x)*l.x);}
@@ -518,6 +518,11 @@ if(mode==7&&abs(gloss-.72)<.001){
   vec3 enamel=c*mix(vec3(.79,.56,.69),vec3(1.07,1.02,.98),key);
   enamel+=vec3(1.,.89,.85)*(.17*strip+.34*glint+.19*edge*edge);
   o=vec4(haze(enamel,W),1.);return;
+}
+if(mode==11){
+  float rim=pow(1.-max(0.,dot(n,V)),2.);
+  vec3 ice=mix(vec3(.69,.84,1.),vec3(.99,.95,1.),.37+.45*rim);
+  o=vec4(haze(ice,W),.45+.24*rim);return;
 }
 if(mode>=6){c=palette(c);float l=dot(n,normalize(V+vec3(-.74,1.15,.22)))*.5+.5;vec3 k=c*mix(mode==9?vec3(.95,.90,.94):mode<8?vec3(1.,.85,.82):dot(W.xz,W.xz)>225.?vec3(.96,.88,.91):vec3(.74,.62,.74),vec3(1.04),smoothstep(.25,.95,l))+gloss*pow(max(dot(n,normalize(V+vec3(-.3,1.3,0))),0.),40.);if(upal>4.5&&upal<6.5)k=mix(k,vinyl(c,n,V,k),.8);if(upal>-.5)k=foot(grooves(k,n,V),n);o=vec4(haze(k,W),1);return;}
 c=palette(c);float d=max(dot(n,S),0.);vec3 a=mix(vec3(1.,.78,.77),vec3(1.05,.935,.93),n.y*.5+.5);
@@ -709,7 +714,7 @@ shopSet('MixerGlass',4,0,mixers,{two:true});shopSet('CupGlass',4,0,PL.cup,{two:t
 const ell=(u,v,k=0)=>hypot(u/(SHOP.rx+k),(v-SHOP.cz)/(SHOP.ry+k));
 const inShop=(x,z,r=0)=>{const[u,v]=toShop(x,z);return ell(u,v,r)<1?[u,v]:null}; // on the stone platform
 const inGlass=(u,v)=>{const w=SHOP.walls;let c=false;for(let i=0,j=w.length-1;i<w.length;j=i++)if((w[i][1]>v)!==(w[j][1]>v)&&u<(w[j][0]-w[i][0])*(v-w[i][1])/(w[j][1]-w[i][1])+w[i][0])c=!c;return c};
-const level=(x,z)=>{if(ARR.on&&x===S.x&&z===S.z)return ARR.y;const up=PG.height?.(x,z)??PG.sit?.height(x,z);if(up!=null)return up;const[u,v]=toShop(x,z);if(abs(u)<3&&v>SHOP.cz+SHOP.ry-.3)return shop.y*clamp((SHOP.cz+SHOP.ry+.9-v)/.8,0,1);return shop.y*clamp((1.035-ell(u,v))/.03,0,1)}; // floor height
+const level=(x,z)=>{if(x===S.x&&z===S.z){if(SM.winter.ride())return SM.winter.height;if(ARR.on)return ARR.y;}const up=PG.height?.(x,z)??PG.sit?.height(x,z);if(up!=null)return up;const[u,v]=toShop(x,z);if(abs(u)<3&&v>SHOP.cz+SHOP.ry-.3)return shop.y*clamp((SHOP.cz+SHOP.ry+.9-v)/.8,0,1);return shop.y*clamp((1.035-ell(u,v))/.03,0,1)}; // floor height
 /* walls: [ax,az,bx,bz,radius] in shop axes */
 const segs=[];{const chain=(p,r)=>{for(let i=1;i<p.length;i++)segs.push([...p[i-1],...p[i],r])};chain(SHOP.walls,.12);SHOP.arc.forEach(a=>chain(a,.5));for(const[x,,z,a,k]of PL.pot){const d=.5*k;segs.push([x-cos(a)*d,z+sin(a)*d,x+cos(a)*d,z-sin(a)*d,.36*k])}}
 const guests=SHOP.cust.map(([u,v,a],i)=>{const[x,z]=toWorld(u,v);return{x,z,a:shop.yaw+a,c:[1,3,2,0,2,0,3][i]}});[[-1.2,.6,PI+.5,1],[1.4,.1,PI-.4,2]].forEach(([u,v,a,c])=>{const[x,z]=toWorld(u,v);guests.push({x,z,a:shop.yaw+a,c})});let showGuests=true;
@@ -811,7 +816,11 @@ const ARR=(()=>{const SILL=2.448,Z0=2.03,RUN=.36,N=9,DY=SILL/N,ez=k=>{k=clamp(k,
     gl.uniform4f(mesh.u.eyes,shut,shut,0,0);gl.uniform1f(mesh.u.mood,A.on?smile:max(grin,min(1,shut*3)))};
   Object.defineProperty(A,'t',{get:()=>t});return A})();
 let land=0;const landing=(dt,go)=>{if(!land||DR.on)return;if(land===1){if(still){land=0;return}S.yaw=0;S.face=PI;S.pitch=.1;act(S,1,2.6);land=2;lastDrag=-9}land+=dt;if(go||lastDrag>0&&S.time-lastDrag<.1||S.view!=='walk'){land=0;return}const k=clamp((land-5)/2,0,1),q=k*k*(3-2*k);S.yaw=PI*q;S.pitch=.1+(LOOK.p-.1)*q;if(k===1)land=0};
-function step(dt){S.time+=dt;if(DR.on)DR.step(dt);else SM.step_(dt);if(ARR.on)return ARR.step(dt);const K=(...a)=>a.some(k=>keys.has(k))?1:0;let x=st.x,y=-st.y;
+function step(dt){S.time+=dt;
+if(SM.winter.mode){
+  SM.winter.tick(dt,Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA')));
+  return;
+}if(DR.on)DR.step(dt);else SM.step_(dt);if(ARR.on)return ARR.step(dt);const K=(...a)=>a.some(k=>keys.has(k))?1:0;let x=st.x,y=-st.y;
   if(!st.on){x=K('KeyD','ArrowRight')-K('KeyA','ArrowLeft');y=K('KeyW','ArrowUp')-K('KeyS','ArrowDown');if((x||y)&&S.view!=='walk')view(S.view)}
 if(SM.on||DR.on||WI?.on||PG.mode)x=y=0;if(!DR.on){const go=SM.auto(x,y);if(go!==null){basis=S.yaw;x=sin(basis-go);y=cos(basis-go)}}if(PG.sit?.hold(x,y))x=y=0;  const l=min(1,hypot(x,y));
   landing(dt,l>.12);S.land=land>0;if(l>.12){if(basis===null||abs(wrap(Math.atan2(x,y)-aim))>.6){basis=S.yaw;aim=Math.atan2(x,y)} // one press keeps one frame of reference, so the turning camera never bends the path
@@ -876,6 +885,7 @@ if(o===S&&!still&&!studio&&!ARR.on&&!o.mix&&!o.aim){
     out[b]=cr*X-sr*Y;out[b+4]=pivot+sr*X+cr*Y;
   }
 }
+if(o===S&&SM.winter.ride())lean(legs,O,-1.28,.58,.12,0);
 if(g===3){lean(head,O,.14*gk,1.05,.12,0);lean(upper,O,.56*gk,.60,.12,.08*gk)}
 turn(O,o.fwd||gk*FWD[g]);
 if(holds)for(let j=0;j<n;j++)if(right[j]){const H=l.top>11&&around[j],c=O+chest*12;if(!H)out.copyWithin(O+j*12,c,c+12);else for(let r=0;r<3;r++)for(let k=0;k<4;k++)out[O+j*12+r*4+k]=out[c+r*4]*H[k]+out[c+r*4+1]*H[4+k]+out[c+r*4+2]*H[8+k]+(k===3?out[c+r*4+3]:0)}},
@@ -1026,7 +1036,9 @@ PB.cam={p:0,d:0};PB.eye=(e,t)=>{const D=S.dist,dir=p=>[-sin(S.yaw)*cos(p),sin(p)
   hit=p=>min(box(p,PB,[1.2*PB.k+.2,3.4*PB.k+.35,1.1*PB.k+.2],1.1),JB.m?box(p,JB,[1*JB.k+.2,1.55*JB.k+.2,.65*JB.k+.2],1.1):D,BQ.m?box(p,BQ,[.80*BQ.k+.2,1.9*BQ.k+.2,.80*BQ.k+.2],1.1):D);
   let p=S.pitch,d=hit(p);while(d<min(D,3.4)&&p<1.42){p+=.03;d=hit(p)}const m=PB.cam;m.p+=(p-S.pitch-m.p)*.3;m.d+=(D-d-m.d)*.3;PB.at=[...e];if(m.p<.004&&m.d<.02)return;const v=dir(S.pitch+m.p),l=max(1.6,D-m.d);for(let i=0;i<3;i++)e[i]=t[i]+v[i]*l;PB.at=[...e]};
 PB.clear=()=>{const e=PB.at,c=cos(PB.yaw),s=sin(PB.yaw);for(let i=0;i<=60;i++){const k=i/60,x=S.x+(e[0]-S.x)*k-PB.x,y=1.5+(e[1]-1.5)*k,z=S.z+(e[2]-S.z)*k-PB.z;if(abs(x*c-z*s)<1.2*PB.k&&abs(x*s+z*c)<1.1*PB.k&&y<3.4*PB.k)return false}return true};
-function render(){const cosy=max(SM.on?SM.cam:SM.out||0,SM.fp||0);SKY.begin(DR.on||S.view==='top',cosy);tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0,1,0],P,k=[1,1];
+function render(){const cosy=max(SM.on?SM.cam:SM.out||0,SM.fp||0);const worldHour=SKY.at;
+if(SM.winter.ride())SKY.at=22;
+SKY.begin(DR.on||S.view==='top',cosy);SKY.at=worldHour;tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0,1,0],P,k=[1,1];
   if(top){const r=as<1?36:47;P=ortho(as<1?r:r*as,as<1?r/as:r,1,300);e=[0,150,8];t=[0,0,8];up=[0,0,-1]}
   else{const fv=as<1?1.05:.85;k=[Math.tan(fv/2)*as,Math.tan(fv/2)];P=persp(fv,as,.2,420);
     if(S.view==='fountain'){const d=max(9.5/k[0],8/k[1])*S.od;t=[0,4,0];e=[sin(S.orb)*cos(S.op)*d,4+sin(S.op)*d,cos(S.orb)*cos(S.op)*d]}
@@ -1039,12 +1051,14 @@ function render(){const cosy=max(SM.on?SM.cam:SM.out||0,SM.fp||0);SKY.begin(DR.o
   const d=max(2.7,1.05/k[0]),y=level(S.x,S.z)+1;
   e=[S.x+sin(S.face)*d,y+.15,S.z+cos(S.face)*d];t=[S.x,y,S.z];P[9]=0;
 }
+const raceCam=SM.winter.camera(as);
+if(raceCam){[e,t]=raceCam;P[9]=0}
 const V=look(e,t,up),vp=mul(P,V),F=nrm(t.map((v,i)=>v-e[i])),fog=top?0:1;
   RG.begin();bench.k=lamp.k=lampLit.k=tree.k=far.k=0;for(const m of folk)m.k=0;for(const m of pals)m.k=0;for(const m of [...wears,myArm,palArm,myNeck,palNeck,myLeg,palLeg,...jarArm])m.k=0;let ns=0;const shade=(x,z,r,y=0)=>{if(O.shadow)sd.set([x,z,r,y],ns++*4)};
   const room=DR.on&&!studio,seen=(x,z,r)=>{if(room)return false;if(top||!O.cull)return true;const cw=vp[3]*x+vp[7]*2+vp[11]*z+vp[15];if(cw<-r)return false;const cx=vp[0]*x+vp[4]*2+vp[8]*z+vp[12];return abs(cx)<cw+r*2/k[0]+r};
   const qx=hypot(1,1/k[0]),qy=hypot(1,1/k[1]);shown=(x,z)=>{if(top||!O.cull)return true;for(const[y,r]of[[.5,.65],[1.3,.7]]){const f=i=>vp[i]*x+vp[4+i]*y+vp[8+i]*z+vp[12+i],cw=f(3);if(cw>-r&&abs(f(0))<cw+r*qx&&abs(f(1))<cw+r*qy)return true}return false};
   const blocks=(q,r)=>{if(S.view!=='walk'||top||ARR.on)return false;const dx=t[0]-e[0],dz=t[2]-e[2],l=dx*dx+dz*dz||1,k=clamp(((q.x-e[0])*dx+(q.z-e[2])*dz)/l,0,1);return hypot(q.x-e[0]-dx*k,q.z-e[2]-dz*k)<r}; // nothing big may stand between the camera and the player
-  for(const q of trees)if(seen(q.x,q.z,4)&&!blocks(q,2.3*q.s)){put(!top&&!top&&hypot(q.x-e[0],q.z-e[2])<12?tree:far,q.x,0,q.z,q.y,q.s);shade(q.x,q.z,2.2*q.s)}
+  for(const q of trees)if(!SM.winter.clearsTree(q.x,q.z)&&seen(q.x,q.z,4)&&!blocks(q,2.3*q.s)){put(!top&&!top&&hypot(q.x-e[0],q.z-e[2])<12?tree:far,q.x,0,q.z,q.y,q.s);shade(q.x,q.z,2.2*q.s)}
   AP.on=![-18,-15,-12,-9,-6,-3,0,3].some(x=>blocks({x,z:AP.z},2.4));if(AP.on)for(const[x,z,q]of[[-13,.5,1.8],[-10,.5,3],[-6.8,.5,3.6],[-3.4,.5,3.6],[0,.5,3.4],[2.6,.5,2.6],[-4.6,-3.8,2.6],[-6.6,-7,2.2],[-4.6,4.9,2.6],[-6.6,8,2.2],[0,-3,1.5]])shade(x,AP.z+z,q);
   shade(PB.x,PB.z,2.5);if(JB.m){for(const u of[-.5,.5]){const q=JB.at(u,-.2);shade(q.x,q.z,.72*JB.k)}const q=JB.at(0,.2);shade(q.x,q.z,.62*JB.k)}PG.shades?.(shade,seen);if(BQ.m)for(const u of[-.4,.4])for(const v of[-.4,.4]){const q=BQ.at(u*BQ.k,v*BQ.k);shade(q.x,q.z,.72*BQ.k)}
   TK.on=![-2,0,2].some(u=>blocks(TK.at(u,0),1.5));for(const u of[-2,0,2]){const q=TK.at(u,0);shade(q.x,q.z,3.1)}
@@ -1071,7 +1085,7 @@ PB.tag.hidden=!show;if(show)PB.tag.style.transform=`translate(-50%,-50%) transla
   placeLight(e,inGlass(...mine));gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);for(const m of folk)if(m!==chMe)draw(m);fabrics();
   ARR.face();gl.uniform1f(mesh.u.sip,SM.sip||0);gl.uniform1f(mesh.u.me,1);wearIt(DR.paint());draw(chMe);gl.uniform1f(mesh.u.mood,0);gl.uniform1f(mesh.u.sip,0);draw(myArm);draw(myNeck);if(myLeg.k){gl.uniform4f(mesh.u.mHide,0,0,0,0);draw(myLeg)}drawPals();drawArms();gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.enable(gl.CULL_FACE);gl.uniform1i(mesh.u.mode,3);draw(lampLit);gl.disable(gl.CULL_FACE);
   gl.bindVertexArray(none);if(room){const f=i=>vp[i]*S.x+vp[8+i]*S.z+vp[12+i],q=f(3),x=f(0)/q,y=f(1)/q,q1=q+vp[7],m=(f(1)+vp[5])/q1-y;use(backdrop,vp,e,0);gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,roomTex);gl.uniform1i(backdrop.u.pic,11);gl.uniform1f(backdrop.u.shimmer,still?0:S.time);gl.uniform4f(backdrop.u.at,x,y,m,as);gl.depthFunc(gl.LEQUAL);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS);gl.activeTexture(gl.TEXTURE0)}
-  if(!top&&!room){use(sky,vp,e,fog);SKY.sky(sky.u);gl.uniform1f(sky.u.aur,PG.aur||0);gl.uniform1f(sky.u.aut,still?0:S.time+3);const s=nrm(crs(F,up)),u=crs(s,F);gl.uniform3fv(sky.u.F,F);gl.uniform3fv(sky.u.R,s);gl.uniform3fv(sky.u.U,u);gl.uniform2fv(sky.u.k,k);gl.depthFunc(gl.LEQUAL);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS)}
+  if(!top&&!room){use(sky,vp,e,fog);SKY.sky(sky.u);gl.uniform1f(sky.u.aur,SM.winter.ride()?1:PG.aur||0);gl.uniform1f(sky.u.aut,still?0:S.time+3);const s=nrm(crs(F,up)),u=crs(s,F);gl.uniform3fv(sky.u.F,F);gl.uniform3fv(sky.u.R,s);gl.uniform3fv(sky.u.U,u);gl.uniform2fv(sky.u.k,k);gl.depthFunc(gl.LEQUAL);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS)}
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);if(!top&&!DR.on)tris+=FP.draw(use,vp,e,F);use(mesh,vp,e,fog);if(shopOn)partsOf(true);dye(-1);if(!room)SM.glass();dye(0);
   gl.bindVertexArray(sv);gl.bindBuffer(gl.ARRAY_BUFFER,sb);if(!top)SKY.shade(FW.flash);
   if(!top&&!room){gl.bindVertexArray(hv);use(halo,vp,e,0);const R_=nrm(crs(F,up));gl.uniform3fv(halo.u.R,R_);gl.uniform3fv(halo.u.U,crs(R_,F));gl.blendFunc(gl.SRC_ALPHA,gl.ONE);const dk=SKY.tone.dark;gl.uniform1f(halo.u.dark,dk);gl.uniform1f(halo.u.pool,0);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,lamps.length);if(dk>.01){gl.uniform1f(halo.u.pool,1);gl.bindVertexArray(sg);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,1+PL.lamp.length);use(mesh,vp,e,fog);gl.uniform1i(mesh.u.mode,3);gl.depthFunc(gl.LEQUAL);draw(lampLit);gl.depthFunc(gl.LESS)}gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}

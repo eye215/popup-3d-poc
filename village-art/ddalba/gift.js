@@ -591,6 +591,7 @@ function packSuitcase(items,trayDepth,selection){
   }
 
   const clothes=slotFit('clothes',5);
+  clothes[0]-=3;clothes[1]+=3; // the wide sleeves lie high up, where the leaning well is further to the left
   const positions={
     doll:slotFit('doll',10),
     // the same air round every outline

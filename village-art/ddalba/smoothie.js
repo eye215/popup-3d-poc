@@ -51,10 +51,10 @@ const squareSection=(a,r)=>{
   return [1+round*(1.14*d-1),1+round*(d-1)];
 };
 const appliance=()=>kit(0,squareSection);
-const ROSE=[255,136,168],shell=[255,218,191],baseKit=appliance();
+const ROSE=[255,136,168],shell=[255,241,222],baseKit=appliance();
 baseKit.lathe(turned([
   [shell,[0,.028],[.24,.028],[.263,.034],[.273,.047],[.274,.071],[.269,.084],[.258,.091]],
-  [ROSE,[.255,.091],[.254,.113],[.244,.17],[.226,.232],[.207,.277],[.198,.29],[.184,.297]],
+  [ROSE,[.255,.091],[.258,.113],[.250,.17],[.234,.232],[.211,.277],[.198,.29],[.184,.297]],
   [DEEP,[.184,.298],[.187,.308],[.187,.319]],
   [ROSE,[.187,.32],[.19,.352],[.184,.365],[.163,.37],[0,.37]]
 ]),ROSE,64);
@@ -68,19 +68,22 @@ const lidKit=appliance();lidKit.lathe(turned([
   [ROSE,[.254,.015],[.253,.035],[.246,.045],[.236,.049],[.225,.049],[.217,.058],[.195,.072],[.15,.088],[.092,.098],[.042,.10]],
   [shell,[.044,.101],[.063,.108],[.075,.129],[.072,.153],[.054,.172],[.026,.181],[0,.182]]
 ]),ROSE,64);
+// Shared scale keeps the glass, ingredients and liquid lined up.
+const JAR_WIDTH=1.16,JAR_HEIGHT=.91,JAR_BASE=.37,LID_REST=.575,SPOUT_Y=.552;
+const LID_SEAT=JAR_BASE+LID_REST*JAR_HEIGHT;
 const JR=y=>.18+.057*clamp(y/.56,0,1),jarKit=appliance();
 jarKit.lathe([[.10,0],[.168,.005],[.181,.019],[JR(.12),.12],[JR(.52),.52],[JR(.56),.56]],[236,226,240],48);
-jarKit.lathe([[.231,.53],[.245,.543],[.248,.558],[.245,.566],[.234,.57],[.227,.558]],[252,241,249],48);
+jarKit.lathe([[.231,.523],[.247,.529],[.257,.540],[.258,.556],[.251,.571],[.237,.578],[.220,.571],[.216,.555],[.224,.540]],[252,241,249],48);
 // Glass foot and the rolled lip catch the light separately.
 jarKit.lathe([[.17,.005],[.185,.013],[.187,.029],[.184,.038]],[252,249,251],56);
-jarKit.lathe([[.234,.519],[.245,.526],[.243,.534],[.233,.536]],[255,247,249],56);
+jarKit.lathe([[.233,.512],[.246,.518],[.249,.525],[.239,.531]],[255,247,249],56);
 const SPOUT=.324;
-jarKit.tube([[.258,.544,-.066,.009],[.292,.55,-.04,.012],[SPOUT,.552,0,.014],[.292,.55,.04,.012],[.258,.544,.066,.009]],10,()=>[255,245,250]);
+jarKit.tube([[-.258,.544,-.066,.009],[-.292,.55,-.04,.012],[-SPOUT,SPOUT_Y,0,.014],[-.292,.55,.04,.012],[-.258,.544,.066,.009]],10,()=>[255,245,250]);
 for(const angle of [-.91,1.02]){
   jarKit.tube([.05,.09,.28,.47,.519].map((y,i)=>[1.14*sin(angle)*JR(y)*squareSection(angle,JR(y))[1],y,-cos(angle)*JR(y)*squareSection(angle,JR(y))[1],i===0||i===4?.001:.004]),8,()=>WHITE);
 }
 for(let i=0;i<5;i++){const y=.12+i*.085,w=i%2?.17:.26;jarKit.tube(Array.from({length:7},(_,k)=>{const a=.62-w+w*k/6,r=(JR(y)+.003)*squareSection(a,JR(y))[1];return[1.14*sin(a)*r,y,cos(a)*r,k%6?.0048:.002]}),5,()=>[255,255,255])}
-const handleKit=kit();{const p=smooth([[JR(.49)-.022,.485],[.349,.492],[.398,.464],[.405,.36],[.399,.183],[.353,.15],[JR(.12)-.022,.130]],6);handleKit.tube(p.map(([x,y],i)=>[x,y,0,.027+.005*sin(i/(p.length-1)*PI)]),18,()=>[255,201,188])}
+const handleKit=kit();{const p=smooth([[JR(.49)-.022,.485],[.349,.492],[.398,.464],[.405,.36],[.399,.183],[.353,.15],[JR(.12)-.022,.130]],6);handleKit.tube(p.map(([x,y],i)=>[x,y,0,.036+.010*sin(i/(p.length-1)*PI)]),18,()=>[255,224,210])}
 const jl=Array.from({length:9},(_,i)=>[JR(i/8*.5)-.012,i/8*.5]),jarLiq=appliance().lathe([[0,0],...jl,[JR(.5)-.07,.503],[0,.506]],WHITE,28);
 const CH=.36,CL=.335,CR=y=>.105+.05*clamp(y/CH,0,1);
 const cupGlass=(k)=>{k.lathe([[0,.004],[CR(0),.004],[CR(CH/2),CH/2],[CR(CH),CH]],[236,226,240],28);k.lathe([[CR(CH)-.006,CH-.006],[CR(CH)+.006,CH],[CR(CH)-.004,CH+.008]],[255,255,255],28);return k},cupLiq=k=>k.lathe([[0,.012],[CR(.02)-.008,.014],...[1,2,3,4,5,6].map(i=>[CR(i/6*CL)-.008,i/6*CL]),[CR(CL)-.05,CL+.004],[0,CL+.006]],WHITE,28);
@@ -124,7 +127,7 @@ const WICK=[240,190,124],WICK2=[204,142,80],basketKit=kit();{const R=t=>.122+.05
 /* on the counter the strawberries are in a bowl, on a table of pink boards that is only there while the drink is made */
 const bowlKit=kit();bowlKit.lathe([[0,.002],[.085,.002],[.09,.012],[.135,.05],[.165,.105],[.172,.128],[.166,.134],[.156,.126],[.128,.062],[.085,.026],[0,.022]].map((q,i)=>[...q,i<4?[246,120,160]:i<7?[255,190,208]:PINK]),PINK,36);
 const tableKit=kit();{const h=(a,b)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)},n=(x,b)=>{const i=Math.floor(x),t=ease(x-i);return h(i,b)*(1-t)+h(i+1,b)*t};
-  tableKit.grid(150,26,(u,v)=>{const z=-.40+u*2.75,x=-2+v*4,b=Math.floor(z/.23),e=abs(z/.23-b-.5)>.47?.93:1,g=(.955+.045*n(x*1.6+b*7,Math.round(z*55))+.03*(h(b,3)-.5))*e;return{p:[x,.004,z],c:[250*g,128*g*g,170*g*g],n:[0,1,0],flip:true}});tableKit.grid(1,1,(u,v)=>({p:[-2+v*4,.004-u*.16,-.40],c:[226,92,140],n:[0,0,-1]}))}
+  tableKit.grid(150,26,(u,v)=>{const z=-.40+u*2.75,x=-2+v*4,b=Math.floor(z/.23),e=abs(z/.23-b-.5)>.47?.976:1,g=(.955+.045*n(x*1.6+b*7,Math.round(z*55))+.03*(h(b,3)-.5))*e;return{p:[x,.004,z],c:[250*g,164*g,190*g],n:[0,1,0],flip:true}});tableKit.grid(1,1,(u,v)=>({p:[-2+v*4,.004-u*.16,-.40],c:[238,157,182],n:[0,0,-1]}))}
 const strawKit=kit();strawKit.lathe(Array.from({length:25},(_,i)=>[.0165,i/24*.62,(i>>1)%2?[255,250,250]:[244,92,138]]),WHITE,12);strawKit.lathe([[.0165,.62],[.011,.62],[.011,.56]],[214,60,108],12);
 /* where fruit sits in the basket: x, y, z, turn */
 const SLOTS={strawberry:[[-.070,.115,.045,.4],[.062,.115,.060,2],[-.004,.125,-.030,4],[.085,.130,-.040,1],[-.085,.130,-.045,3]],banana:[[-.035,.115,-.070,.25],[.030,.130,-.010,-.5],[0,.150,.050,.9]]};
@@ -334,7 +337,7 @@ const maskIcon=document.createElement('canvas');maskIcon.width=360;maskIcon.heig
  g.font='bold 16px sans-serif';g.fillText('LIP SLEEPING MASK',180,204);
  g.font='12px sans-serif';g.fillText('STRAWBERRY BANANA',180,226);
 }
-const prize=el('div',{id:'prize',hidden:true,innerHTML:'<small>미션 완료 · 디지털 기념품</small><b>딸바 립 슬리핑 마스크</b><span>과일 발자국도 받았어요!<br>광장 곳곳에 숨은 딸바 5쌍을 찾아보세요.</span><button class="photo">기념사진 저장</button><button class="yes">마을로 돌아가기</button>'});
+const prize=el('div',{id:'prize',hidden:true,innerHTML:'<small>미션 완료 · 디지털 기념품</small><b>딸바 립 슬리핑 마스크</b><span>과일 발자국도 받았어요!</span><button class="photo">기념사진 저장</button><button class="yes">마을로 돌아가기</button>'});
 prize.setAttribute('role','dialog');
 prize.style.cssText='max-height:76dvh;overflow:auto';
 maskIcon.style.cssText='width:min(132px,22vh);height:auto;margin:auto';
@@ -357,10 +360,258 @@ prize.querySelector('.photo').onclick=()=>{
  g.font='26px sans-serif';g.fillText('Strawberry Banana  ·  Lip Sleeping Mask',60,1120);
  const a=el('a',{download:'ddalba-winter.png',href:card.toDataURL()});a.click();a.remove();
 };
-const secrets=[[0,17],[8,8],[0,-10],[-9,4],[10,-4]];
-let found=0;
-try{found=Number(localStorage.getItem('ddalba-pairs-v1'))&31}catch{}
+/* Winter activities. The sled run lives in the snowy eastern forest. */
+const snow=[255,247,255],rose=[240,57,117],gold=[255,196,80],coal=[72,40,66];
+const winterMeshes=[];
+function seasonal(k,cap=1){
+  const name='winter'+winterMeshes.length;
+  B[name]=k.done(cap);winterMeshes.push(B[name]);return B[name];
+}
+const sledModel=kit(),slopeModel=kit();
+for(const side of [-1,1]){
+  sledModel.tube([[side*.35,.06,-.56,.043],[side*.35,.06,.59,.043],[side*.35,.11,.79,.044],[side*.35,.24,.86,.04],[side*.35,.32,.77,.038]],10,()=>gold);
+  for(const z of [-.37,.44])sledModel.box(side*.35,.16,z,.038,.11,.04,rose);
+}
+for(let i=-2;i<=2;i++)sledModel.box(.18*i,.26,.07,.086,.05,.65,i%2?rose:[255,146,179]);
+sledModel.box(0,.42,-.52,.45,.16,.05,rose);
+const sled=seasonal(sledModel),ghostSled=seasonal(sledModel);
+const COURSE_LENGTH=134,START_Z=72;
+const courseZ=distance=>START_Z-distance;
+const courseX=distance=>30+4.1*sin(distance*.105)*ease(clamp(distance/18,0,1));
+const courseYaw=distance=>atan2(courseX(distance+.4)-courseX(distance-.4),-.8);
+const courseY=distance=>.18+10.8*(1-distance/COURSE_LENGTH)**1.15;
+const routeSplit=distance=>ease(clamp((distance-48)/7,0,1))*ease(clamp((81-distance)/8,0,1));
+const fastLane=distance=>2.75*routeSplit(distance);
+const ramps=[35,91,115];
+const jumpHeight=distance=>ramps.reduce((height,ramp)=>{
+ const p=(distance-ramp)/4.2;
+ return p>0&&p<1?height+.63*sin(PI*p):height;
+},0);
+const fastPads=[58,69,76];
+const cornerPads=[21,41,97,124].map((distance,i)=>[distance,i%2===0?1.54:-1.54]);
+const laneLimit=3.5;
+const roadPoint=(distance,lane,y=0)=>[courseX(distance)+lane,courseY(distance)+y,courseZ(distance)];
+slopeModel.grid(148,28,(u,v)=>{
+ const distance=COURSE_LENGTH*clamp(u,0,1),lane=(v-.5)*12,edge=abs(lane);
+ const split=routeSplit(distance),divider=split>.85&&abs(lane-1.62)<.16;
+ const y=(courseY(distance)+.22*max(0,edge-3.8))*(1-ease(clamp((edge-4.5)/1.5,0,1)));
+ return {p:[courseX(distance)+lane,y,courseZ(distance)],c:divider?[220,163,197]:edge>4.05?[229,216,248]:[250,242,255],flip:false};
+});
+for(let d=2;d<COURSE_LENGTH;d+=5)for(const side of [-1,1]){
+ const [x,y,z]=roadPoint(d,side*3.95);
+ slopeModel.tube([[x,y,z,.055],[x,y+1.01,z,.048]],8,()=>rose);
+ slopeModel.ball(x,y+1.04,z,.16,.189,.16,[255,218,139],9,13);
+ slopeModel.ball(x,y+1.20,z,.116,.06,.116,snow,7,11);
+}
+function coursePad(distance,lane,color){
+ const [x,y,z]=roadPoint(distance,lane,.022);
+ slopeModel.ball(x,y,z,.66,.038,.68,color,6,16);
+ slopeModel.tube([[x-.32,y+.04,z+.14,.026],[x,y+.04,z-.21,.025],[x+.32,y+.04,z+.14,.025]],7,()=>snow);
+}
+for(const distance of fastPads)coursePad(distance,fastLane(distance),gold);
+for(const [distance,lane] of cornerPads)coursePad(distance,lane,[236,154,202]);
+for(const d of ramps){
+ const [x,y,z]=roadPoint(d,0);
+ slopeModel.ball(x,y,z,.98,.28,.84,[226,211,245],9,16);
+}
+for(let i=-5;i<=5;i++){
+ const [x,y,z]=roadPoint(COURSE_LENGTH-1,i*.68,.028);
+ slopeModel.box(x,y,z,.30,.027,.13,i%2?rose:snow);
+}
+for(let distance=5;distance<44;distance+=6)for(const side of [-1,1]){
+ const lane=side*5.05,[x,y,z]=roadPoint(distance+(side>0?2:0),lane);
+ const base=(y+.22*(abs(lane)-3.8))*(1-ease((abs(lane)-4.5)/1.5));
+ slopeModel.tube([[x,base,z,.13],[x,base+1.9,z,.08]],8,()=>[171,111,104]);
+ for(let tier=0;tier<3;tier++){
+   const radius=.76-tier*.17,cy=base+.67+tier*.48;
+   slopeModel.ball(x,cy,z,radius,.47,radius,[113,151,120],8,16);
+   slopeModel.ball(x,cy+.17,z,radius*.94,.39,radius*.94,snow,9,18);
+ }
+}
+const slope=seasonal(slopeModel);
+const powderKit=kit().ball(0,0,0,1,1,1,snow,5,8);
+const sledPowder=seasonal(powderKit,30);
+const winterUI=el('section',{id:'winterUI',hidden:true});
+el('style',{textContent:`
+#winterUI button,#winterUI output{font:750 15px/1.25 Pretendard,sans-serif;color:#782749;background:#fff7fbf2;border:1.5px solid white;box-shadow:0 3px 12px #832a5424;border-radius:24px;padding:11px 15px;min-height:44px}
+body.winter> :not(#gl):not(#winterUI){display:none!important}
+#winterUI{position:fixed;inset:0;z-index:80;touch-action:none;text-align:center;user-select:none}
+#winterUI article{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));width:min(91%,364px);display:grid;gap:10px}
+#winterUI .menu{background:#fff5f9f5;box-shadow:0 8px 60px #84204a55;padding:20px;border-radius:30px;box-sizing:border-box;max-height:74dvh;overflow:auto}
+#winterUI strong{font-size:22px;color:#832347}#winterUI small{font-size:14px;color:#852d54}
+#winterUI .primary{background:linear-gradient(#ed628f,#c92d67);color:white}
+#winterUI .exit{position:absolute;left:14px;top:calc(14px + env(safe-area-inset-top))}
+#winterUI output{display:inline-block;box-sizing:border-box;margin-top:calc(72px + env(safe-area-inset-top))}
+#winterUI .row{display:flex;gap:6px;justify-content:center}#winterUI .row button{flex:1}
+#winterUI input{width:100%;height:48px;accent-color:#d33471}
+`});
+const winter=G.winter={mode:'',height:0};
+let original,bestTime=0,previous=null;
+let travel=0,courseDistance=0,lane=0,targetLane=0,speed=0,boost=0,boosts=0,hop=0,previousHop=0,rollSled=0,trail=[];
+const REPLAY_VERSION=1,REPLAY_INTERVAL=.15;
+let bestReplay=null,currentReplay=[],nextReplaySample=0,ghostPose=null;
+function validSledReplay(replay){
+ if(replay?.version!==REPLAY_VERSION||!Array.isArray(replay.frames))return false;
+ const frames=replay.frames;
+ return frames.length>1&&frames.length<700&&frames[0]?.[0]===0&&
+   frames.every((f,i)=>Array.isArray(f)&&f.length===5&&f.every(Number.isFinite)&&
+     (i===0||f[0]>frames[i-1][0]&&f[1]>=frames[i-1][1])&&
+     f[1]>=0&&f[1]<=COURSE_LENGTH&&abs(f[2])<=laneLimit+.01&&f[3]>=0&&f[3]<=.7&&abs(f[4])<=.33)&&
+   frames.at(-1)[1]===COURSE_LENGTH;
+}
+try{
+ const save=JSON.parse(localStorage.getItem('ddalba-snow-v1')||'{}');
+ const savedTime=Number(save.bestTime);
+ if(Number.isFinite(savedTime)&&savedTime>0)bestTime=savedTime;
+ if(validSledReplay(save.replay))bestReplay=save.replay.frames;
+}catch{}
+const saveWinter=()=>{try{
+ const replay=bestReplay?{version:REPLAY_VERSION,frames:bestReplay}:null;
+ localStorage.setItem('ddalba-snow-v1',JSON.stringify({bestTime,replay}));
+}catch{}};
+function replayBracket(frames,value,axis){
+ let left=0,right=frames.length-1;
+ while(right-left>1){
+   const mid=(left+right)>>1;
+   if(frames[mid][axis]<value)left=mid;else right=mid;
+ }
+ const a=frames[left],b=frames[right];
+ return [a,b,clamp((value-a[axis])/max(.00001,b[axis]-a[axis]),0,1)];
+}
+function recordSledFrame(){
+ if(travel<nextReplaySample&&courseDistance<COURSE_LENGTH)return;
+ currentReplay.push([travel,courseDistance,lane,hop,rollSled]
+   .map(value=>Math.round(value*1000)/1000));
+ nextReplaySample=travel+REPLAY_INTERVAL;
+}
+function activity(mode){
+ if(!original)original={x:S.x,z:S.z,yaw:S.yaw,face:S.face,m:S.m,g:S.g,gk:S.gk,aim:S.aim};
+ Object.assign(S,original,mode?{m:0,g:0,gk:0,aim:null}:{});
+ winter.height=0;winter.mode=mode;previous=null;ghostPose=null;
+ document.body.classList.toggle('winter',!!mode);winterUI.hidden=!mode;
+ if(!mode){original=null;winterUI.replaceChildren();return}
+ winterUI.innerHTML='<button class="exit">'+'마을로'+'</button><output></output><article></article>';
+ const panel=winterUI.querySelector('article'),out=winterUI.querySelector('output');
+ winterUI.querySelector('.exit').onclick=()=>activity('');
+   travel=courseDistance=lane=targetLane=boost=boosts=hop=previousHop=rollSled=0;
+   speed=2.55;trail=[];currentReplay=[];nextReplaySample=0;recordSledFrame();positionSled();
+   out.textContent=bestReplay?'내 기록과 달려요 · '+formatSledTime(bestReplay.at(-1)[0]):'좌우로 밀어서 조작 · 빛나는 화살표를 밟아 가속';
+   panel.innerHTML='<input type="range" min="-350" max="350" value="0" aria-label="썰매 방향"><button class="primary">출발</button>';
+   panel.firstChild.oninput=e=>targetLane=+e.target.value/100;
+   panel.lastChild.onclick=()=>{winter.mode='ride';panel.lastChild.remove()};
+}
+winter.openSled=()=>activity('sled');
+winterUI.onpointerdown=e=>{if(e.target.closest('button,input'))return;previous=[e.clientX,e.clientY];winterUI.setPointerCapture(e.pointerId)};
+winterUI.onpointermove=e=>{
+ if(!previous||!winterUI.hasPointerCapture(e.pointerId))return;
+ const dx=e.clientX-previous[0];previous=[e.clientX,e.clientY];
+ if(winter.mode==='ride'){targetLane=clamp(targetLane+dx*7/innerWidth,-laneLimit,laneLimit);winterUI.querySelector('input').value=targetLane*100}
+};
+winterUI.onlostpointercapture=()=>previous=null;
+addEventListener('keydown',e=>{if(winter.mode&&e.key==='Escape')activity('')});
+const formatSledTime=seconds=>seconds.toFixed(1)+'초';
+const crossed=(before,after,mark)=>before<mark&&after>=mark;
+winter.ride=()=>['sled','ride','finish'].includes(winter.mode);
+winter.clearsTree=(x,z)=>{
+ const distance=START_Z-z;
+ return winter.ride()&&distance>-4&&distance<COURSE_LENGTH+4&&abs(x-courseX(clamp(distance,0,COURSE_LENGTH)))<6.4;
+};
+function positionSled(){
+ const yaw=courseYaw(courseDistance);
+ S.x=courseX(courseDistance)+lane;
+ S.z=courseZ(courseDistance);
+ S.face=yaw;
+ winter.height=courseY(courseDistance)+hop-.24;
+}
+winter.tick=(dt,dir)=>{
+ if(winter.mode!=='ride')return;
+ const input=winterUI.querySelector('input');
+ if(dir){targetLane=clamp(targetLane+dir*dt*6,-laneLimit,laneLimit);input.value=targetLane*100}
+ const prevLane=lane;
+ lane+=(targetLane-lane)*(1-Math.exp(-dt*6.4));
+ rollSled+=(clamp((lane-prevLane)/max(.008,dt)*.07,-.32,.32)-rollSled)*min(1,dt*8);
+ travel+=dt;
+ const before=courseDistance;
+ boost=max(0,boost-dt);
+ const edge=ease(clamp((abs(lane)-3)/.5,0,1));
+ const braking=ease(clamp((courseDistance-128)/6,0,1));
+ const desired=(3.62+2.0*boost-.8*edge)*(1-.54*braking);
+ speed+=(desired-speed)*min(1,dt*2.9);
+ courseDistance=min(COURSE_LENGTH,courseDistance+speed*dt);
+ for(const [at,side] of [...cornerPads,...fastPads.map(d=>[d,fastLane(d)])]){
+   if(crossed(before,courseDistance,at)&&abs(lane-side)<.7){
+     boost=1.2;boosts++;
+     harvestBurst(innerWidth*.5,innerHeight*.65,boosts);
+   }
+ }
+ hop=still?0:jumpHeight(courseDistance)*ease(clamp(1-abs(lane),0,1));
+ if(!still&&(boost>0||previousHop>0&&hop===0||Math.floor(before*.8)!==Math.floor(courseDistance*.8))){
+   for(const side of [-1,1]){
+     const p=roadPoint(courseDistance,lane+side*.32,.11);
+     trail.push({p,age:0,side});
+   }
+   if(trail.length>30)trail.splice(0,trail.length-30);
+ }
+ previousHop=hop;
+ for(const flake of trail)flake.age+=dt;
+ trail=trail.filter(flake=>flake.age<.50);
+ positionSled();
+ const out=winterUI.querySelector('output');
+ recordSledFrame();
+ let gap='';
+ if(bestReplay){
+   const [lo,hi,fraction]=replayBracket(bestReplay,travel,0);
+   ghostPose=travel<bestReplay.at(-1)[0]?mixv(lo,hi,fraction):null;
+   const [a,b,t]=replayBracket(bestReplay,courseDistance,1);
+   const delta=travel-(a[0]+(b[0]-a[0])*t);
+   gap=abs(delta)<.08?' · 나란히':delta<0?' · '+formatSledTime(-delta)+' 빠름':' · '+formatSledTime(delta)+' 늦음';
+ }
+ const section=courseDistance<43?'랜턴 숲':courseDistance<85?'갈림길':'마을 전망';
+ setText(out,section+' · '+formatSledTime(travel)+(boost>0?' · 부스트!':gap));
+ if(courseDistance>=COURSE_LENGTH){
+   winter.mode='finish';
+   const isRecord=!bestTime||travel<bestTime;
+   const replacesReplay=!bestReplay||travel<bestReplay.at(-1)[0];
+   if(isRecord)bestTime=travel;
+   if(replacesReplay)bestReplay=currentReplay;
+   if(isRecord||replacesReplay)saveWinter();
+   ghostPose=null;
+   out.textContent=(isRecord?'신기록! ':'도착! ')+formatSledTime(travel)+' · 부스트 '+boosts+'회';
+   const panel=winterUI.querySelector('article');
+   panel.innerHTML='<button class="primary">한 번 더</button>';
+   panel.firstChild.onclick=()=>activity('sled');
+ }
+};
+const sledding=winter.ride;
+winter.camera=as=>{
+ const zoom=max(1,.52/as);
+ if(sledding()){
+   const reveal=still?0:ease(clamp((courseDistance-85)/6,0,1))*ease(clamp((109-courseDistance)/7,0,1));
+   const ahead=min(COURSE_LENGTH,courseDistance+3.5),yaw=courseYaw(courseDistance);
+   const back=(3.7+4.1*reveal)*zoom,y=courseY(courseDistance);
+   const cameraYaw=yaw+2.35*reveal;
+   const target=mixv([courseX(ahead)+lane*.5,y+.59,courseZ(ahead)],
+                     [S.x-4,y+.95,S.z+2.9],reveal);
+   return [[S.x-sin(cameraYaw)*back,y+(1.8+2.65*reveal)*zoom,S.z-cos(cameraYaw)*back],target];
+ }
+};
+function winterScene(){
+ if(!sledding())return;
+ put(slope,0,0,0,0,1);
+ pm(sled,M4(S.x,courseY(courseDistance)+hop,S.z,-.07,S.face,still?0:rollSled));
+ if(ghostPose){
+   const [,distance,offset,air,lean]=ghostPose;
+   const x=courseX(distance)+offset,z=courseZ(distance);
+   if(hypot(x-S.x,z-S.z)>.53)
+     pm(ghostSled,M4(x,courseY(distance)+(still?0:air),z,-.07,courseYaw(distance),still?0:lean));
+ }
+ if(winter.mode==='ride')for(const {p,age,side} of trail){
+   const size=.10*(1-age/.50);
+   put(sledPowder,p[0]+age*side*.7,p[1]+sin(age*PI*2)*.23,p[2]+age*.65,0,size);
+ }
+}
 function villageLife(dt){
+
  const walk=S.view==='walk'&&!G.mi&&!G.on&&!G.fp&&!G.out&&!S.land&&!G.portrait;
  if(G.wait>0&&(G.wait-=dt)<=0&&!G.mi){
    prize.hidden=false;noteT=0;
@@ -372,14 +623,6 @@ function villageLife(dt){
    const phase=G.pause%12;
    G.sip=ease(clamp(min(phase-2,4.5-phase)*1.7,0,1));
  }else G.sip=G.pause=0;
- if(!walk||!prize.hidden)return;
- secrets.forEach(([x,z],i)=>{
-   if(found&(1<<i)||hypot(S.x-x,S.z-z)>1.35)return;
-   found|=1<<i;
-   try{localStorage.setItem('ddalba-pairs-v1',String(found))}catch{}
-   say(found===31?'딸바 5쌍을 모두 찾았어요!':'숨은 딸바 발견! '+secrets.filter((_,j)=>found&(1<<j)).length+'/5',3);
-   harvestBurst(innerWidth*.5,innerHeight*.56,4);
- });
 }
 /* what the others see me doing: 1 picking fruit, 2 making the drink */
 G.doing=()=>G.on?2:G.mi&&G.mi.run?1:0;
@@ -455,7 +698,7 @@ function step(dt){G.t+=dt;G.dt=dt;villageLife(dt);noteT-=dt;G.time=S.time;
     go.hidden=!target;if(target)setText(go,target==='make'?'스무디 만들기':NAME[target.kind]+' 따기');return}
   G.cam=min(1,G.cam+dt*1.4);for(const b of G.beads)if(b.s<1)b.s=min(1,b.s+dt*9);
   if(G.step==='add'){for(const i of G.items)if(i.s===1){i.t=min(1,i.t+dt*1.7);if(i.t>=1){i.s=2;i.land=G.items.filter(q=>q.s===2&&q.kind!=='milk').length-1;if(i.kind==='milk')G.milk=0}}const m=G.items[5];if(m.s===2)G.fill=min(.34,G.fill+dt*.5);setNeed();if(G.items.every(i=>i.s===2)&&G.fill>=.34)setStep('lid')}
-  else if(G.step==='lid'){if(G.snap){G.lid=min(1,G.lid+dt*2.4);if(G.lid>=1){G.snap=false;setStep('blend')}}else if(G.drag&&G.lp&&abs(G.lp[0])<.17&&G.lp[1]>.72){G.lf=G.lp;G.lid=.45;G.snap=true}}
+  else if(G.step==='lid'){if(G.snap){G.lid=min(1,G.lid+dt*2.4);if(G.lid>=1){G.snap=false;setStep('blend')}}else if(G.drag&&G.lp&&abs(G.lp[0])<.17&&G.lp[1]>LID_SEAT-.19){G.lf=G.lp;G.lid=.45;G.snap=true}}
   else if(G.step==='blend'){if(G.judge){G.mix=min(1,G.mix+dt/.9);G.spin+=dt*7;if((G.jt+=dt)>1.2)setStep('pour')}else{if(G.down){G.g=min(1,G.g+dt/HOLD);G.mix=max(G.mix,G.g);G.spin=(G.spin||0)+dt*(6+6*G.g);if(G.g>=1)judge()}else if(G.was){if(G.g<LEAST)setText(Q('.hint span'),'조금만 더 갈아요. 다시 꾹!');else judge()}G.was=G.down}
     G.fill=.34+.44*ease(min(1,G.mix*1.6));$('gauge').querySelector('em').style.left=G.g*100+'%';$('gauge').classList.toggle('in',G.g>=ZONE[0]&&G.g<=ZONE[1])}
   else if(G.step==='pour'){const want=G.poured?0:G.down||G.tip?1:G.drag?clamp(G.drag.dx/clamp(innerWidth*.34,100,190),0,1):0;G.a+=(want-G.a)*min(1,dt*9);if(G.a>.9&&G.cup<1){G.cup=min(1,G.cup+dt/2.2);G.fill=.78*(1-G.cup*.93);if(G.cup>=1){G.poured=true;G.down=false}}if(G.poured&&G.a<.02){G.a=0;setStep('cream')}}
@@ -475,13 +718,7 @@ function camera(e,t,as){const w=G.on?1:G.out||0;if(!w){from=null;G.cl=null;retur
 const near=(x,z)=>G.fp>.2&&hypot(x-S.x,z-S.z)<1.8||(G.on||G.out>.5)&&hypot(x-bx,z-bz)<1.75; // the guest right behind the blender steps out of the picture
 const hideMe=()=>G.fp>.3?true:G.on?G.cam>.35:(G.out||0)>.5;
 const LIST=[];
-function build(cx,vp){G.vp=vp;G.camera=cx;for(const k in B)if(!FIXED.has(k))B[k].k=0;stream.k=0;
-  if(!G.on&&!G.mi&&!G.fp&&!G.portrait&&S.view==='walk')secrets.forEach(([x,z],i)=>{
-    if(found&(1<<i))return;
-    const y=.64+(still?0:.09*sin(S.time*2+i)),a=still?0:S.time*.85+i;
-    put(B.berry,x-.18*cos(a),y+.18,z+.18*sin(a),a,1.75);
-    put(B.ban,x,y-.18,z,a,1.28);
-  });
+function build(cx,vp){G.vp=vp;G.camera=cx;for(const k in B)if(!FIXED.has(k))B[k].k=0;stream.k=0;winterScene();
   for(const f of FRUITS)if(f.grow>0){const raw=f.rate&&f.grow<1,s=raw?.60*ease(min(1,f.grow*2.5)):ease(min(1,f.grow))*(1+.28*sin(PI*(f.pop||0)/.3)),up=raw&&f.kind==='strawberry';if(f.kind==='strawberry')put(up?B.raw:B.berry,f.x,f.y,f.z,f.yaw,s);else put(B.bunch,f.x,f.y,f.z,f.yaw,f.k*s)}
   {const v=ease(clamp(G.fp*2-1,0,1)),Q=fpAt?scene():{b:[S.x,shop.y,S.z],yaw:0,s:1},yw=Q.yaw,q=Q.b,bs=Q.s*(.6+.4*v),sq=1-.10*sin(G.bump*PI),bm=M4(q[0],q[1],q[2],0,yw,0,bs,bs*sq);G.shade=v>0&&!G.on?[q[0],q[2],.30*bs*v]:null;
     const slot=(kind,i)=>SLOTS[kind][i%SLOTS[kind].length];
@@ -490,27 +727,36 @@ function build(cx,vp){G.vp=vp;G.camera=cx;for(const k in B)if(!FIXED.has(k))B[k]
   const L=(m,x,y,z,o={})=>pm(m,mul(ST,M4(x,y,z,o.rx,o.ry,o.rz,o.s,o.yy)),o.flag);
   L(B.base,0,0,0);
   /* jar: sits on the base, or lifts and tips over the cup */
-  G.tilt=0;let J=M4(0,.37,0,0,PI,0);if(G.step==='pour'){const up=ease(clamp(G.a/.6,0,1)),tilt=ease(clamp((G.a-.5)/.45,0,1));G.tilt=tilt;J=M4(up*(CUP[0]-.598),.37+up*.36,up*CUP[2],0,PI,tilt*1.35)}
+  const pourAngle=1.35;
+  // Solve the lift against the actual mesh spout so the stream enters the cup.
+  const spoutXAtPour=SPOUT_Y*JAR_HEIGHT*sin(pourAngle)+SPOUT*JAR_WIDTH*cos(pourAngle);
+  G.tilt=0;
+  let J=M4(0,JAR_BASE,0,0,PI,0,JAR_WIDTH,JAR_HEIGHT);
+  if(G.step==='pour'){
+    const up=ease(clamp(G.a/.6,0,1)),tilt=ease(clamp((G.a-.5)/.45,0,1));
+    G.tilt=tilt;
+    J=M4(up*(CUP[0]-spoutXAtPour),JAR_BASE+up*.36,up*CUP[2],0,PI,tilt*pourAngle,JAR_WIDTH,JAR_HEIGHT);
+  }
   const JM=mul(ST,J),jp=(x,y,z,o={})=>mul(JM,M4(x,y,z,o.rx,o.ry,o.rz,o.s,o.yy));const turn=PI*(1-ease(clamp(G.a/.54,0,1)));
   pm(B.jar,jp(0,0,0,{ry:turn}));pm(B.handle,jp(0,0,0,{ry:turn}));
   const after=G.step==='pour'||G.step==='cream'||G.step==='straw';
-  if(!G.on||G.step==='blend')pm(B.lid,jp(0,.575,0));
-  else if(!after&&G.step!=='add'){const top=[0,.945,0];let q=LID;if(G.step==='lid'){if(G.snap){const a=G.lf||LID,k=G.lf?(G.lid-.45)/.55:G.lid,t=ease(clamp(k,0,1));q=mixv(a,top,t);q[1]+=sin(t*PI)*(G.lf?.03:.55)}else G.lp=q=held3(LID,.12)}L(B.lid,q[0],q[1],q[2],{rx:G.step==='lid'&&!G.snap&&!G.drag&&!still?sin(S.time*5)*.05:0})}
+  if(!G.on||G.step==='blend')pm(B.lid,jp(0,LID_REST,0));
+  else if(!after&&G.step!=='add'){const top=[0,LID_SEAT,0];let q=LID;if(G.step==='lid'){if(G.snap){const a=G.lf||LID,k=G.lf?(G.lid-.45)/.55:G.lid,t=ease(clamp(k,0,1));q=mixv(a,top,t);q[1]+=sin(t*PI)*(G.lf?.03:.55)}else G.lp=q=held3(LID,.12)}L(B.lid,q[0],q[1],q[2],{s:JAR_WIDTH,yy:JAR_HEIGHT,rx:G.step==='lid'&&!G.snap&&!G.drag&&!still?sin(S.time*5)*.05:0})}
   if(G.on&&G.step!=='add'||G.on&&G.fill>0){if(G.fill>.01){const w=G.tilt||0,q=1-w*(1-clamp(.15+G.fill*.8,0,1)),m=jp(-(1-q)*.264*w,.01,0,{s:1,yy:G.fill/.81*(1-w)+1.10*w});for(let i=0;i<3;i++)m[i]*=q;pm(B.jarLiq,m,5)} /* tipped: the drink runs along the lower side */}
   if(G.on){if(G.cam>.35)L(B.table,0,0,0);if(G.step==='add')L(B.bowl,...BK);for(const i of G.items){const m={strawberry:B.berry,banana:B.ban,milk:B.milk}[i.kind],ly=i.y;
       if(i.s===0){L(m,i.x,ly+(still?0:abs(sin(S.time*2.4+i.ry))*.012),i.z,{ry:i.ry,rx:i.rx,rz:i.rz})}
-      else if(i.s===1){const t=ease(i.t),h=sin(i.t*PI);if(i.kind==='milk'){const q=ease(clamp(i.t*2.2,0,1));L(m,i.x+(.24-i.x)*q,.98*q+.02,i.z*(1-q),{rz:q*1.9})}else L(m,i.x*(1-t),ly+(.62-ly)*t+h*.62,i.z*(1-t),{ry:i.ry+t*5,rx:i.rx+t*3,rz:i.rz})}
+      else if(i.s===1){const t=ease(i.t),h=sin(i.t*PI);if(i.kind==='milk'){const q=ease(clamp(i.t*2.2,0,1));L(m,i.x+(.24-i.x)*q,(LID_SEAT+.035)*q+.02,i.z*(1-q),{rz:q*1.9})}else L(m,i.x*(1-t),ly+(.62-ly)*t+h*.62,i.z*(1-t),{ry:i.ry+t*5,rx:i.rx+t*3,rz:i.rz})}
       if(i.kind==='milk'&&i.s<2)B.jug.d.set(B.milk.d.subarray((B.milk.k-1)*20,B.milk.k*20),20*B.jug.k++);
 if(i.s===2&&i.kind!=='milk'&&G.mix<.55&&!after){ // cut up in the jar, bananas at the bottom, strawberries on top of them; they sink when there is nothing below yet
         const ban=i.kind==='banana',q=G.items.filter(o=>o.kind===i.kind&&o.s===2).indexOf(i),w=(G.spin||0)*1.6,k=1-G.mix/.55,low=ban||G.items.some(o=>o.kind==='banana'&&o.s===2)?0:-.105;i.h=i.h===undefined?low:i.h+(low-i.h)*min(1,(G.dt||0)*7);
         for(const[m,a,d,y,z,rx,rz]of(ban?[[[B.slice,-.80,.088,.085,1.12,1.45,0],[B.slice,2.4,.080,.10,1.1,1.3,0]],[[B.slice,.02,.100,.066,1.12,1.70,0],[B.slice,.92,.092,.100,1.12,1.42,0]]]:[[[B.half,.05,.098,.190,.92,-.12,.25],[B.berry,2.9,.070,.215,.92,-.2,.5]],[[B.berry,-1.02,.082,.205,.92,-.35,.55],[B.berry,-.35,.045,.300,.86,-.3,-.3]],[[B.berry,1.05,.084,.210,.92,-.3,-.5],[B.berry,2.0,.070,.285,.84,-.3,.4]]])[q])
           pm(m,jp(sin(PI+a+w)*d,y+i.h+G.fill*.16+(G.down?sin(S.time*30+a*3)*.012:0),cos(PI+a+w)*d,{ry:PI+a+w,rx,rz,s:z*k}))}}
-    if(G.items[5].s===1&&G.items[5].t>.45){pm(stream,mul(ST,M4(.02,.45,0,0,0,0,.018,.56)),1)}}
+    if(G.items[5].s===1&&G.items[5].t>.45){pm(stream,mul(ST,M4(.02,.45,0,0,0,0,.018,LID_SEAT+.06-.45)),1)}}
   const showCup=G.on&&after;
   if(showCup){const s=ease(clamp(G.step==='pour'?G.t*4:1,0,1));L(B.cup,...CUP,{s});if(G.cup>.01)L(B.liq,...CUP,{s,yy:max(.04,G.cup)*s,flag:5});
     if(G.step==='pour'&&G.a>.9&&!G.poured){
       // Project the low edge of the rotating rim into station space.
-      const lip=mul(J,M4(-SPOUT+.078,.552,0)),surface=G.cup*CL;
+      const lip=mul(J,M4(-SPOUT,SPOUT_Y,0)),surface=G.cup*CL;
       const flow=M4(CUP[0],surface,CUP[2],0,0,0,.024,lip[13]-surface);
       flow[4]=lip[12]-CUP[0];flow[6]=lip[14]-CUP[2];
       pm(stream,mul(ST,flow),5);
@@ -535,13 +781,17 @@ function guide(){const n=S.view==='walk'&&!target&&G.mi&&!G.mi.run?next():null;t
   const side=!q||q[0]<0||q[0]>W?(a>0?-1:1):0,txt=(side<0?'← ':'')+t+(d>3?` ${d}m`:'')+(side>0?' →':side?'':' ↓');setText(tag,txt);const w=tag.offsetWidth/2+10,py=side?H*.4:clamp(q[1],H<480?200:300,H<480?H-130:H*.5);tag.style.transform=`translate(${clamp(side?side*1e4:q[0],w,W-w)}px,${py}px) translate(-50%,-100%)`}
 const set=(mode,g)=>{gl.uniform1i(mesh.u.mode,mode);gl.uniform1f(mesh.u.gloss,g)};
 const holdSet=(m,flag)=>{m.k=0;const b=c.folk0(),d=m.d;put(m,0,0,0,0,1);d.set(b.subarray(0,20),0);d[15]=flag;d[16]=d[17]=d[18]=1;upload(m)};
-function opaque(){gl.disable(gl.CULL_FACE);set(7,.10);if(G.shopOn!==false)for(const k of FIXED)draw(B[k]);set(7,.05);for(const m of[B.table,B.milk,B.bead,B.tip,B.basket,B.straw])draw(m);set(7,.43);for(const m of[B.pearls,B.ban,B.bunch,B.slice,B.half,B.berry,B.raw,B.bowl])draw(m);set(7,.72);draw(B.base);draw(B.lid);draw(B.handle);
+function opaque(){gl.disable(gl.CULL_FACE);set(7,.10);if(G.shopOn!==false)for(const k of FIXED)draw(B[k]);set(7,.05);for(const m of[B.table,B.milk,B.bead,B.tip,B.basket,B.straw])draw(m);set(7,.43);for(const m of[...winterMeshes.filter(m=>m!==ghostSled),B.pearls,B.ban,B.bunch,B.slice,B.half,B.berry,B.raw,B.bowl])draw(m);set(7,.72);draw(B.base);draw(B.lid);draw(B.handle);
   gl.uniform1f(mesh.u.mixk,G.on?G.step==='pour'||G.step==='cream'||G.step==='straw'?1:G.mix:1);gl.uniform1f(mesh.u.spin,G.step==='blend'?G.spin||0:0);set(6,.22);draw(B.jarLiq);draw(B.liq);if(G.step==='pour')draw(stream);
   if(held&&!hideMe()&&!(S.g===6&&S.gk>0)){holdSet(held.liq,4+1/HS);holdSet(held.cream,1);holdSet(held.glass,1);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,LOOK);gl.uniform1f(mesh.u.sip,G.sip||0);draw(held.liq);set(7,.05);draw(held.cream);gl.uniform1f(mesh.u.sip,0)}
   if(theirs&&theirs.liq.k){for(const k in theirs)upload(theirs[k]);set(6,.22);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,LOOK);draw(theirs.liq);set(7,.05);draw(theirs.cream)}
   if(G.mi&&!G.on&&!hideMe()){makeBag();holdSet(bag,1);set(7,.08);draw(bag)}
   if(G.step!=='pour'){set(7,.1);draw(stream)}gl.enable(gl.CULL_FACE)}
-function glass(){gl.disable(gl.CULL_FACE);set(8,0);draw(B.jar);draw(B.jug);draw(B.cup);if(held&&!hideMe()&&!(S.g===6&&S.gk>0)){gl.uniform1f(mesh.u.sip,G.sip||0);draw(held.glass);gl.uniform1f(mesh.u.sip,0)}if(theirs){draw(theirs.glass);for(const k in theirs)theirs[k].k=0}}
+function glass(){
+  if(ghostSled.k){
+    gl.enable(gl.CULL_FACE);
+    set(11,0);draw(ghostSled);
+  }
+  gl.disable(gl.CULL_FACE);set(8,0);draw(B.jar);draw(B.jug);draw(B.cup);if(held&&!hideMe()&&!(S.g===6&&S.gk>0)){gl.uniform1f(mesh.u.sip,G.sip||0);draw(held.glass);gl.uniform1f(mesh.u.sip,0)}if(theirs){draw(theirs.glass);for(const k in theirs)theirs[k].k=0}}
 G.pots=POTS;G.FRUITS=FRUITS;G.enter=enter;G.dare=dare;G.leave=leave;G.pick=pick;G.world=world;G.screen=screen;G.CUP=CUP;G.CL=CL;G.station=[bx,bz];
-Object.defineProperty(G,'pairs',{get:()=>found}); // the hidden pairs found so far, a bit each
 return Object.assign(G,{step_:step,camera_:camera,build,opaque,glass,hideMe,near,pointer,auto,route,solidAt})};
