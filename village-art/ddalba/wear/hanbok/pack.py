@@ -1,5 +1,5 @@
 # python3 village-art/ddalba/wear/hanbok/pack.py <work folder>   from the top of the repository
-# -> public/village-ddalba/hanbok/: clothes-1.bin (the shapes), one picture per colour, swatch-1.webp (the small pictures in the pattern row)
+# -> public/village-ddalba/hanbok/: clothes-1.bin (the shapes), one picture per colour, wear/hanbok/swatch-1.webp (the small pictures in the pattern row; wear/cape.py adds its line to them, so run that after this)
 # the work folder has the finished shapes (json) and the pictures colours.py makes; both come from the GLB files, which are too big for the repository
 import sys,json,base64,struct,re,numpy as np,trimesh,os,shutil
 from PIL import Image
@@ -38,4 +38,4 @@ for y,(k,l) in enumerate(PIC.items()):
     for x,n in enumerate(l):
         src=W+n+'.webp' if n else 'public/village-ddalba/hairs/'+LIVE[k]+'.webp';im=np.asarray(Image.open(src).convert('RGB')).astype(float);Z=im.shape[0];I=np.full((T*T,3),(255.,240.,245.));I[i]=im[(uv[:,1]*Z).astype(int).clip(0,Z-1),(uv[:,0]*Z).astype(int).clip(0,Z-1)]*sh;sheet.paste(Image.fromarray(I.reshape(T,T,3).clip(0,255).astype('u1')),(x*T,y*T))
         if n:shutil.copyfile(src,f'{O}{k}-{x}.webp');tot+=os.path.getsize(src)
-sheet.save(O+'swatch-1.webp',quality=86,method=6);print('pictures',tot//1024,'KB, swatches',os.path.getsize(O+'swatch-1.webp')//1024,'KB')
+K='village-art/ddalba/wear/hanbok/swatch-1.webp';sheet.save(K,quality=86,method=6);print('pictures',tot//1024,'KB, swatches',os.path.getsize(K)//1024,'KB')
