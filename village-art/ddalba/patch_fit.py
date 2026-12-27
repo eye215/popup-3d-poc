@@ -3,16 +3,16 @@ d='w/make';s=open(d+'/index.html').read()
 def r(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:110]); s=s.replace(a,b)
 # --- hair: how far each of the eight comes down
-r("const CROWD=2100,","""/* hair that stood too high comes down over the forehead, and everything pinned to it comes along. The shader has the same numbers (DROP) */
-const DROP=[.045,.030,0.,.030,.020,.018,.008,.020],lower=(k,d)=>{const m=MODELS[k];if(!m||!d)return;const p=new Float32Array(new Uint8Array(bytes(m.p)).slice().buffer);for(let i=1;i<p.length;i+=3)p[i]-=d;MODELS[k]={...m,p:p.buffer}};
-DROP.forEach((d,i)=>{lower('ChHair'+(i===1?'':i?i+1:2),d);for(const n of['PinStar','PinBow','Mask','EarMuff'])lower(n+i,d)});lower('ChHairFar',.03);lower('ChHair2Far',.03);
+r("const CROWD=2100,","""/* hair that stood too high comes down over the forehead, and everything pinned to it comes along. The shader has the same numbers (DROP). The side ponytail (3) is lowered by patch_ear; the ear of the ribbon curls comes along */
+const DROP=[.045,.030,0.,0.,.020,.018,.008,.020],lower=(k,d)=>{const m=MODELS[k];if(!m||!d)return;const p=new Float32Array(new Uint8Array(bytes(m.p)).slice().buffer);for(let i=1;i<p.length;i+=3)p[i]-=d;MODELS[k]={...m,p:p.buffer}};
+DROP.forEach((d,i)=>{lower('ChHair'+(i===1?'':i?i+1:2),d);for(const n of['PinStar','PinBow','Mask','EarMuff'])lower(n+i,d)});lower('EarCurl',DROP[5]);lower('ChHairFar',.03);lower('ChHair2Far',.03);
 /* the scalp under it comes in a little, or it would look out at the parting */
 for(const k of['ChBody','ChFar','BaseSkin']){const m=MODELS[k];if(!m)continue;const p=new Float32Array(new Uint8Array(bytes(m.p)).slice().buffer);for(let i=0;i<p.length;i+=3){if(p[i+1]<1.48)continue;const t=clamp((p[i+1]-1.48)/.16,0,1),e=t*t*(3-2*t);p[i]*=1-.05*e;p[i+1]-=.050*e;p[i+2]=.05+(p[i+2]-.05)*(1-.05*e)}MODELS[k]={...m,p:p.buffer}}
 const CROWD=2100,""")
 r("...HAIRS.berry.map(b=>[...b,1])].forEach(([x,y,z,s],i)=>{","...HAIRS.berry.map(b=>[...b,1])].map(([x,y,z,s],i)=>[x,y-DROP[i],z,s]).forEach(([x,y,z,s],i)=>{")
 r("w:m.w?cut(m.w):RIG.names.indexOf('Chest')};","w:m.w?cut(m.w):RIG.names.indexOf('Chest')};if(k.startsWith('BowRed'))lower(k,DROP[k[6]]);")
-r("(y-1.)/.64);h=clamp(h","(y-1.+DROP[int(hairNo+.5)])/.64);h=clamp(h")
-r("uniform sampler2D faces;uniform float hairNo;","uniform sampler2D faces;uniform float hairNo;const float DROP[8]=float[8](.045,.030,0.,.030,.020,.018,.008,.020);")
+r("-1.)/.64);h=clamp(h","-1.+DROP[int(hairNo+.5)])/.64);h=clamp(h")
+r("uniform sampler2D faces;uniform float hairNo;","uniform sampler2D faces;uniform float hairNo;const float DROP[8]=float[8](.045,.030,0.,0.,.020,.018,.008,.020);")
 # --- wool: no shine, a fine grain and a soft edge of fluff. FAB 1.3 = wool; the pegs and the fur on it keep their own material
 r("const FAB=[","const FAB=[[/^Coat|^Plaid|^MintCape/,1.3],")
 r("vec3 tone(vec3 c,vec3 n,vec3 V){","float felt=0.;vec3 tone(vec3 c,vec3 n,vec3 V){")
