@@ -19,12 +19,23 @@ r("float lum(vec3 c){return dot(c,vec3(.3,.5,.2));}","""float lum(vec3 c){return
 uniform sampler2D faces;uniform float hairNo;
 float spot(vec2 p,vec2 r){p/=r;return exp(-dot(p,p));}
 vec3 form(vec3 c,vec3 V){bool skin=T.x>=0.&&T.x<.5;float ax=abs(B.x),y=B.y;if(!skin)return c; // skin only: patch_tone.py shades hair and clothes
-if(skin&&abs(B.w)<.5&&y>1.&&B.z>.0){vec2 e=vec2(ax-.1316,y-1.230)/.061;float el=length(e),lit=smoothstep(.50,.72,lum(c))*smoothstep(1.05,1.25,el); // the face: fringe, cheeks, nose, lids and chin
+if(skin&&abs(B.w)<.5&&y>1.&&B.z>.0){vec2 e=vec2(ax-.1316,y-1.230)/.061;float el=length(e),lc=lum(me>.5&&mSkin.x>0.?c*vec3(.992,.847,.804)/max(mSkin,vec3(.02)):c),lit=smoothstep(.50,.72,lc)*smoothstep(1.05,1.25,el); // the face: fringe, cheeks, nose, lids and chin
 float hs=0.;if(me>.5&&hairNo>-.5){vec2 h=vec2(atan(B.x,B.z-.14)/4.+.5,(y-1.)/.64);h=clamp(h,vec2(.008),vec2(.992));hs=texture(faces,vec2(h.x,(hairNo+h.y)/8.)).r;} // every hair throws its own shade: wear/hairs/face_shade.py
 float q=.62*spot(vec2(ax-.178,y-1.140),vec2(.062,.040))+.30*spot(vec2(ax,y-1.172),vec2(.020,.016))+.34*spot(e*vec2(.8,1.),vec2(1.5))+.34*(1.-smoothstep(1.03,1.12,y))+.10*smoothstep(.17,.25,ax);
-c*=mix(vec3(1.),vec3(.985,.785,.785),min(q*.72,.7)*lit);c*=mix(vec3(1.),vec3(.775,.625,.610),(hairNo<1.5||abs(hairNo-4.5)<.7?.56:.76)*hs*smoothstep(.95,1.3,el));if(ax<.235&&el>1.02&&el<1.75&&e.y>-.35)c*=mix(vec3(1.),vec3(.66,.52,.55),1.-smoothstep(.40,.66,lum(c)));}
+c*=mix(vec3(1.),vec3(.985,.785,.785),min(q*.72,.7)*lit);c*=mix(vec3(1.),vec3(.775,.625,.610),(hairNo<1.5||abs(hairNo-4.5)<.7?.56:.76)*hs*smoothstep(.95,1.3,el));}
 else if(skin&&y<.50)c*=mix(vec3(1.),vec3(.98,.80,.79),.75*smoothstep(.30,.46,y)); // and the legs under the skirt
 return c;}""")
+# a closed lid is skin: only the white and the iris of an open eye keep their own colour (they stayed pale discs on darker skins, and took the colour of the eyes)
+r("float keep=max(in1,near*(1.-smoothstep(.06,.13,sa)));","float lid=mood>0.?(p.x>0.?eyes.y:eyes.x):0.,shut=max(smoothstep(.66,.82,lid),smoothstep(.0,.12,lid)*smoothstep(.09,.14,sa)*(1.-smoothstep(.26,.33,sa))*smoothstep(.70,.80,lum(raw)));in1*=1.-shut;near*=1.-smoothstep(.66,.82,lid);float keep=max(in1,near*(1.-smoothstep(.06,.13,sa)));")
+# the painted upper lashes broke off half way over the iris: one line from corner to corner, thick in the middle, a wing at the outer end and two short lashes beside it
+r("vec3 wear(vec3 c,vec3 raw){","""float hairline(vec2 p,vec2 a,vec2 d,float n,float w){vec2 s=vec2(-d.y,d.x);p-=a;float t=dot(p,d)/n,k=clamp(t,0.,1.);return length(p-d*n*k-s*n*.22*k*k)-w*(1.-.85*k);}
+float rim(float t){return .0304+.0098*smoothstep(1.05,.24,t)-.0016*smoothstep(1.5,2.3,t);}
+float lashes(vec2 a){float t=atan(a.y,a.x),l=length(a),w=.0036*smoothstep(2.62,1.15,t)*mix(.62,1.,smoothstep(.22,.75,t));float d=(t>.22&&t<2.62)?abs(l-rim(t)-w*.35)-w:1.;
+vec2 o=rim(.24)*vec2(cos(.24),sin(.24));d=min(d,hairline(a,o-vec2(.0020,-.0007),vec2(.93,.37),.0118,.0027));
+d=min(d,hairline(a,rim(.50)*vec2(cos(.50),sin(.50)),vec2(.80,.60),.0098,.0021));return min(d,hairline(a,rim(.80)*vec2(cos(.80),sin(.80)),vec2(.62,.78),.0082,.0018));}
+vec3 wear(vec3 c,vec3 raw){""")
+r("in1*smoothstep(.05,.16,sa));return c*mix(sk,vec3(1),keep);","""in1*smoothstep(.05,.16,sa));
+if(p.z>.1&&abs(b)<50.&&mood<1.){float o=1.-max(mood,0.),l=length(a),px=max(length(fwidth(a)),.0003),ring=step(0.,a.y+.002)*smoothstep(.0,.0010,l-rim(atan(a.y,a.x)))*(1.-smoothstep(.054,.060,l));vec3 bare=vec3(.985,.835,.79);c=mix(c,bare,o*ring*(1.-smoothstep(.76,.86,lum(raw))));float k=o*(1.-smoothstep(-px*.6,px*.6,lashes(a)));c=mix(c,vec3(.38,.20,.20),k*.95);keep*=1.-k;}return c*mix(sk,vec3(1),keep);""")
 # the light of the materials (patch_lux.py) stood still, so clothes went grey on whoever turned away from it. It comes along with the viewer too; in the wardrobe it is where it was
 r("vec3 fine(vec3 c,float al,","vec3 lit(vec3 l,vec3 V){vec3 f=normalize(vec3(V.x,0.,V.z)+vec3(0.,0.,1e-4));return normalize(vec3(0.,l.y,0.)+f*l.z+vec3(f.z,0.,-f.x)*l.x);}\nvec3 fine(vec3 c,float al,")
 r("s+=.34*smoothstep(1.34,1.52,p.y)+","s+=") # the forehead was red on every hair that leaves it open: each hair throws its own shade now
