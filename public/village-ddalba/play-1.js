@@ -1,0 +1,34 @@
+/* The shapes of the sled run and the snowman, in metres. What one does with them is in playing.js. Needs fruit-1.js and cosy-2.js */
+{const {sin,cos,abs,min,max,sqrt,hypot,PI}=Math,TAU=PI*2,{kit,PINK,DEEP,BABY,CREAM,SNOW,DUSK,GOLD}=cosy,mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),ss=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+const RED=[244,58,92],RED2=[255,112,130],LEAF=[104,170,84],BAN=[255,214,92],BAN2=[255,236,150];
+/* the run: starts T1 metres out behind the village and comes down to T0. s: metres from the middle of the village, u: across */
+const T0=24,T1=84,H=s=>13.5*ss(T0+2,T1-6,s)+.35*sin(s*.42)*ss(T0+6,T0+16,s)*(1-ss(T1-14,T1-8,s)),C=s=>3.1*sin((s-T0)*.115)*ss(T0,T0+10,s)*(1-ss(T1-12,T1-4,s)),W=2.7;
+const top=(s,u)=>{const a=abs(u),h=H(s),lip=.55*ss(W-.5,W+.35,a)*ss(T0,T0+7,s);if(a<=W+.6)return h+lip;const run=2.2+h*1.15,k=(a-W-.6)/run;return k>=1?-.3:(h+.55*ss(T0,T0+7,s))*(1-ss(0,1,k))-.3*k};
+window.PLAY={T0,T1,H,C,W,top,SNOW:{x:-9.5,z:19.5},dir:[-.62,-.785],/* where nothing else may stand */keep:(x,z)=>{const D=PLAY.dir,a=x*D[0]+z*D[1],b=x*D[1]-z*D[0];return a>16&&abs(b)<(a<T0+3?4.4:6.5+H(min(a,T1))*1.3)||hypot(x-PLAY.SNOW.x,z-PLAY.SNOW.z)<2.6}};
+{const k=kit(),n=110,m=34;k.grid(n,m,(i,j)=>{const e=i*(T1+9-T0+1)+T0-1,s=e,h=H(min(s,T1)),run=2.2+h*1.15,v=j*2-1,a=abs(v),u=(a<.42?a/.42*(W+.6):W+.6+(a-.42)/.58*run)*(v<0?-1:1),back=1-ss(T1+1,T1+9,s),y=top(min(s,T1),u)*back-(s<T0?.12:0);const lane=a<.40?.5+.5*cos(u*5.2):0;return[C(min(s,T1))+u,y,s,a<.33?mix([255,236,240],[246,190,212],lane*.8):mix([250,226,236],SNOW,ss(-.1,.7,1-abs(a-.5)*1.2))]},1);MODELS.SledHill=k.done()}
+/* edges: candy poles with lights, a gate at the top and one at the bottom */
+{const k=kit(),l=kit();const pole=(x,y,z,h)=>{for(let i=0;i<6;i++)k.rod([x,y+h*i/6,z],[x,y+h*(i+1)/6,z],.085,i%2?CREAM:PINK,8);k.ball(x,y+h+.08,z,.16,.16,.16,DEEP,PINK,6,9)};
+for(const m of[-1,1]){let prev=null;for(let s=T0+7;s<T1-1;s+=5.5){const x=C(s)+m*(W+.65),y=top(s,W+.6)-.1;pole(x,y,s,1.35);const p=[x,y+1.4,s];if(prev){const q=[];for(let i=0;i<=8;i++){const t=i/8;q.push([prev[0]+(p[0]-prev[0])*t,prev[1]+(p[1]-prev[1])*t-.38*sin(t*PI),prev[2]+(p[2]-prev[2])*t])}k.tube(q,.022,CREAM,5);for(let i=1;i<8;i+=2)l.ball(q[i][0],q[i][1]-.09,q[i][2],.085,.10,.085,[255,206,110],[255,240,180],5,7)}prev=p}}
+const gate=(s,big)=>{const x=C(s),y=H(s),w=W+1.05,h=big;const p=[];for(let i=0;i<=26;i++){const a=PI*i/26;p.push([x-cos(a)*w,y+h*.45+sin(a)*h*.55,s])}k.tube([[x-w,y-.2,s],...p,[x+w,y-.2,s]],.26,PINK,12);k.tube(p.map(([a,b,c])=>[x+(a-x)*.93,b-.1,c+.12]),.07,CREAM,8);k.tube(p.map(([a,b,c])=>[x+(a-x)*.93,b-.1,c-.12]),.07,CREAM,8);k.grid(5,26,(u,v)=>{const q=p[Math.round(v*26)],t=u*PI,o=ss(0,.18,min(v,1-v));return[q[0]*1,q[1]+.16+.20*sin(t)*o,q[2]+.34*cos(t)*(.4+.6*o),mix(DUSK,SNOW,sin(t))]},1);
+const yb=y+h+.35;berry(k,x-.42,yb,s-.35,1.15);banana(k,x+.48,yb-.05,s-.35,1.1)};
+gate(T1-5,4.1);gate(T0+4.5,3.9);MODELS.SledGate=k.done();MODELS.SledLit=l.done()}
+/* fruit: the harvest's own */
+function berry(k,x,y,z,q){k.raw(FRUITS.berry,x,y,z,3.9*q,.4)}
+function banana(k,x,y,z,q){k.raw(FRUITS.banana,x,y-.55*q,z,3.2*q,PI,-.35)}
+{const k=kit();berry(k,0,0,0,1);MODELS.RunBerry=k.done();const b=kit();banana(b,0,0,0,1.1);MODELS.RunBanana=b.done()}
+/* the sled, front towards +z, seat .36 up */
+{const k=kit();for(const m of[-1,1]){const x=m*.40,p=[[x,.05,-.80],[x,.04,-.4],[x,.04,.2],[x,.05,.62],[x,.14,.86],[x,.32,.99],[x,.50,.94],[x,.55,.80],[x,.47,.72]];k.tube(p,.042,GOLD,8);for(const z of[-.55,.0,.52])k.rod([x,.06,z],[x*.88,.33,z],.036,PINK,7)}
+for(let i=0;i<5;i++)k.soft(-.36+i*.18,.36,-.02,.080,.036,.80,i%2?CREAM:PINK,0,6,12);k.soft(0,.32,.52,.46,.035,.055,DEEP,0,6,10);k.soft(0,.32,-.55,.46,.035,.055,DEEP,0,6,10);k.soft(0,.60,-.80,.44,.24,.07,PINK,-.14);k.soft(0,.84,-.835,.46,.05,.09,CREAM,-.14);k.ball(0,.45,-.18,.36,.09,.40,[255,214,226],[255,240,245],8,14);
+for(const m of[-1,1]){k.ball(m*.15,.62,-.90,.13,.10,.05,DEEP,[255,110,160],7,10);k.rod([m*.03,.60,-.91],[m*.10,.40,-.91],.03,PINK,6)}k.ball(0,.62,-.92,.055,.06,.05,DEEP,PINK,6,8);k.tube([[-.40,.50,.94],[-.30,.72,.62],[0,.80,.42],[.30,.72,.62],[.40,.50,.94]],.018,CREAM,6);MODELS.Sled=k.done()}
+/* snowman: three balls, one list each, with a banana nose; hat and scarf come in the colours of SNOWC */
+{const body=kit(),mid=kit(),k=kit(),wob=(k,x,y,z,r,q=.96)=>k.grid(14,22,(u,v)=>{const p=u*PI,a=v*TAU,w=1+(.018*sin(a*3+u*5)+.012*sin(a*5+2))*sin(p)**2,s=sin(p);return[x+s*sin(a)*r*w,y+cos(p)*r*q*w,z+s*cos(a)*r*w,mix([252,238,244],[255,252,254],.5+.5*cos(p*.9))]});
+wob(body,0,.60,0,.70);wob(mid,0,1.46,0,.50);wob(k,0,2.16,.02,.43);body.grid(4,24,(u,v)=>{const a=v*TAU,r=u*(1.05+.06*sin(a*4));return[sin(a)*r,.10*(1-u*u),cos(a)*r,SNOW]},1);
+for(const m of[-1,1]){k.ball(m*.155,2.24,.415,.045,.06,.03,[92,44,66],[92,44,66],6,8);k.ball(m*.142,2.262,.442,.014,.016,.01,[255,255,255],[255,255,255],4,6);k.ball(m*.25,2.12,.365,.07,.042,.02,[255,166,188],[255,176,196],5,8);const y=1.60;mid.tube([[m*.42,y,.02],[m*.72,y+.16,.06],[m*1.02,y+.40,.08]],.032,[150,98,84],6);mid.rod([m*.84,y+.255,.07],[m*.95,y+.21,.12],.02,[150,98,84],5);mid.rod([m*.88,y+.29,.07],[m*.88,y+.44,.05],.02,[150,98,84],5)}
+k.tube([[0,2.17,.42],[.01,2.165,.56],[.04,2.18,.70],[.09,2.22,.80]],t=>.052*(1-t*.62)+.006,t=>t>.9?[150,110,60]:BAN,8);k.tube([[-.11,2.045,.405],[-.05,2.012,.425],[.05,2.012,.425],[.11,2.045,.405]],.014,[180,64,96],6);
+for(const y of[1.62,1.40])mid.raw(FRUITS.berry,0,y,.485+.02*(1.62-y)*5,.62);MODELS.SnowBody=body.done();MODELS.SnowMid=mid.done();MODELS.SnowHead=k.done()}
+const HAT=(c,d)=>{const k=kit();k.grid(12,24,(u,v)=>{const p=u*PI/2,a=v*TAU,r=sin(p)*(.445+.012*cos(a*12)),y=2.34+cos(p)*.42;return[sin(a)*r,y,.02+cos(a)*r,mix(c,d,.35+.35*cos(p)+.1*cos(a*12))]},1);k.tube([...Array(26)].map((_,i)=>{const a=i/26*TAU;return[sin(a)*.43,2.36+.03*cos(a),.02+cos(a)*.43]}),.085,CREAM,10,true);k.ball(0,2.83,.02,.15,.14,.15,CREAM,[255,248,240],8,12);return k.done()};
+const SCARF=(c,d)=>{const k=kit();k.tube([...Array(26)].map((_,i)=>{const a=i/26*TAU;return[sin(a)*.40,1.83-.03*cos(a),.01+cos(a)*.40]}),.105,u=>mix(c,d,Math.round(u*26)%4<2?.1:.8),10,true);k.soft(.20,1.54,.50,.11,.29,.045,c,-.06,8,14);k.soft(.21,1.33,.525,.112,.045,.048,d,-.06,6,12);k.soft(.21,1.45,.515,.112,.03,.048,d,-.06,6,12);k.ball(.18,1.80,.43,.12,.11,.09,c,d,7,10);return k.done()};
+const SNOWC=[[[244,78,135],[255,150,186]],[[190,164,240],[226,208,252]],[[255,206,92],[255,240,196]],[[255,236,214],[255,250,240]]];SNOWC.forEach(([c,d],i)=>{MODELS['Hat'+i]=HAT(c,d);MODELS['Scarf'+i]=SCARF(c,i===3?[250,196,212]:[255,248,236])});
+/* a ball being rolled, .75 in radius, its middle at 0 */
+{const k=kit();k.grid(16,26,(u,v)=>{const p=u*PI,a=v*TAU,w=1+(.022*sin(a*4+u*5)+.016*sin(a*7+2))*sin(p)**2,s=sin(p);return[s*sin(a)*.78*w,cos(p)*.76*w,s*cos(a)*.78*w,mix([252,238,244],[255,252,254],.5+.5*cos(p))]});MODELS.RollBall=k.done()}
+}
