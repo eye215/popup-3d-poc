@@ -21,8 +21,9 @@ r("sm(B.x-.03,B.x+.04,abs(o[0]))*(1-sm(.30,.40,o[2]))","sm(-.03,.04,abs(o[0])-(B
 # rims sparkled: colours were worked out for the middle of a pixel that the shape only touches
 for q in ('out','in'):
     for v in ('vec3 W,N,C;','vec2 T;','vec3 E;','vec4 B;'):s=s.replace(q+' '+v,'centroid '+q+' '+v)
-# no smoothie, no raised arm: the doll of a gift stood as if it held a cup
-r("!!SM.held||DR.L.hand>0","DR.L.hand>0")
+# the cup of a gift only shows in its kit picture: while it is being dressed the doll has none, so its arm stays down
+r("function person(o,yaw,c,wk,e,long=c%2===1,hue=hairs[c]){const own=o===S;if(own)RG.set(S,wk,!both(S)&&(!!SM.held||DR.L.hand>0),DR.L);","function person(o,yaw,c,wk,e,long=c%2===1,hue=hairs[c]){const own=o===S,me=DR.on&&!SM.held&&DR.L.hand===1?{...DR.L,hand:0}:DR.L;if(own)RG.set(S,wk,!both(S)&&(!!SM.held||me.hand>0),me);")
+r("const mine=!SM.held&&DR.L.hand===1&&!both(S)&&SM.room();wear(o,DR.L,","const mine=!SM.held&&me.hand===1&&!both(S)&&SM.room();wear(o,me,")
 # the dressing room, where one doll fills the screen, is drawn finer than the village: its edges looked like stairs on a phone
 r("const r=min(devicePixelRatio||1,S.hi?2.5:O.pr)*O.scale;","const r=min(devicePixelRatio||1,S.hi||fine?2.5:O.pr)*O.scale;")
 r("let w=1,h=1,tris=0;","let w=1,h=1,tris=0,fine=false;")
