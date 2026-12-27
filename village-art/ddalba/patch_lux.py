@@ -5,9 +5,12 @@ def r(a,b,n=1):
 import re
 s=re.sub(r"'(red|mint)/(coat|plaid|cherry|bow|cape|skirt|bag)\.webp'",r"'\1/\2-2.webp'",s)
 r("['ShoePink','boot',240,110,130]","['ShoePink','boot-2',240,110,130]")
-r("void main(){vec3 tx=texture(tex,T).rgb;","""vec3 fine(vec3 c,float al,vec3 n,vec3 V){vec3 m=faceforward(n,-V,n),L=normalize(vec3(-.5,.68,.54)),R=reflect(-V,m);float d=dot(m,L)*.5+.5,nv=max(dot(m,V),0.),f=1.-nv,g=smoothstep(1.,.79,al),me=smoothstep(.75,.69,al),gl=smoothstep(.65,.58,al);
+r("void main(){vec3 tx=texture(tex,T).rgb;","""// where one stands decides how the shade falls: lightTo = towards the light, shadeOf = its colour and its strength (SPOT below sets them). Pictures that set nothing get soft daylight
+uniform vec3 lightTo;uniform vec4 shadeOf;vec3 sunTo(){return dot(lightTo,lightTo)<.1?normalize(vec3(-.45,.72,.55)):normalize(lightTo);}vec4 shadeIs(){return shadeOf.a<.01?vec4(1.,.835,.830,1.):shadeOf;}
+vec3 fine(vec3 c,float al,vec3 n,vec3 V){float base=step(1.01,al)*step(al,1.03); // the white starting clothes: the shade of the place, never grey. All other clothes get their shade in patch_tone
+vec3 m=faceforward(n,-V,n),L=base>.5?sunTo():normalize(vec3(-.5,.68,.54)),R=reflect(-V,m);float d=dot(m,L)*.5+.5,nv=max(dot(m,V),0.),f=1.-nv,g=smoothstep(1.,.79,al),me=smoothstep(.75,.69,al),gl=smoothstep(.65,.58,al);
 vec3 deep=pow(max(c,vec3(.01)),vec3(1.22,1.30,1.26))*vec3(.86,.80,.84);
-vec3 cl=mix(deep,c*mix(1.05,.985,smoothstep(.82,.97,min(c.r,min(c.g,c.b)))),smoothstep(.18,.92,d));cl+=(c*.30+.035)*f*f*f*smoothstep(.25,.9,d);
+vec3 cl=mix(mix(deep,c*mix(vec3(1.),shadeIs().rgb*vec3(.985,.95,.95),.68*min(shadeIs().a,1.3))*vec3(.985,.985,1.),base*smoothstep(.70,.88,min(c.r,min(c.g,c.b)))),c*mix(1.05,.985,smoothstep(.82,.97,min(c.r,min(c.g,c.b)))),smoothstep(.18+.20*base,.92+.10*base,d));cl+=(c*.30+.035)*f*f*f*smoothstep(.25,.9,d);
 float box=smoothstep(.80,.93,dot(R,L)),strip=smoothstep(.90,1.,dot(R,normalize(vec3(.80,.30,.52))));
 vec3 en=mix(deep*.92,c*1.08,smoothstep(.12,.80,d))+vec3(1.,.95,.92)*(.40*box+.10*strip+.30*f*f*f*smoothstep(-.3,.6,R.y));
 vec3 go=mix(c*.62,c*1.12,smoothstep(-.5,.55,R.y))+vec3(1.,.93,.76)*(.60*box+.22*strip);
@@ -19,9 +22,15 @@ float quilt(vec2 q,float w){vec2 f=vec2(q.x+q.y,q.x-q.y)/.105,g=abs(f-floor(f+.5
 vec3 warm(float k){return pow(vec3(max(k,.01)),vec3(.62,1.04,1.10));}
 float seg(vec2 p,vec2 a,vec2 b){p-=a;b-=a;return length(p-b*clamp(dot(p,b)/dot(b,b),0.,1.));}
 float flake(vec2 p,float w){float a=atan(p.x,p.y),k=1.0472;a=abs(mod(a+k*.5,k)-k*.5);vec2 q=length(p)*vec2(sin(a),cos(a));float d=min(seg(q,vec2(0.),vec2(0.,1.)),min(seg(q,vec2(0.,.52),vec2(.27,.80)),seg(q,vec2(0.,.27),vec2(.17,.44))));return 1.-smoothstep(.075-w*.5,.075+w*.8,d);}
-vec3 skin(vec3 c,vec3 n,vec3 V){vec3 m=faceforward(n,-V,n),p=B.xyz;float d=dot(m,normalize(vec3(-.45,.72,.55)))*.5+.5,f=1.-max(dot(m,V),0.);vec2 a=vec2(abs(p.x),p.y);bool head=p.y>1.03&&abs(B.w)<50.;
-float s=.55*(1.-smoothstep(.22,.74,d))+.50*smoothstep(.30,.95,f),eye=0.;if(head&&p.z>0.){eye=1.-smoothstep(.85,1.45,length((a-vec2(.1316,1.236))/vec2(.098,.096)));s+=.34*smoothstep(1.34,1.52,p.y)+.20*smoothstep(.17,.34,a.x)+.30*smoothstep(1.075,1.03,p.y);}
-s=clamp(s*1.15,0.,.9)*(1.-eye);c*=mix(vec3(1.),vec3(.925,.735,.725),s);if(head&&p.z>.2)c+=vec3(.05,.035,.03)*(exp(-dot((p.xy-vec2(0.,1.158))/.016,(p.xy-vec2(0.,1.158))/.016))+.6*exp(-dot((a-vec2(.165,1.125))/.035,(a-vec2(.165,1.125))/.035)));return c;}
+// skin like a fine figure: shade away from the light of the place, a pearl towards it. Eyes, lashes, brows, lips and blush are drawn in patch_face.py
+vec3 skin(vec3 c,vec3 n,vec3 V){vec3 m=faceforward(n,-V,n),p=B.xyz;vec3 sun=sunTo();vec4 sh=shadeIs();float d=dot(m,sun)*.5+.5,f=1.-max(dot(m,V),0.);vec2 a=vec2(abs(p.x),p.y);bool head=p.y>1.03&&abs(B.w)<50.;vec3 k0=c*vec3(.992,.847,.804)/mSkin; // the picture as it is on the palest skin, to tell skin from lips and eyes
+float own=smoothstep(.03,.12,k0.r-k0.b)*smoothstep(.45,.62,k0.g),s=(head?.95:.90)*(1.-smoothstep(.34,.94,d))+.60*smoothstep(.22,.92,f);
+if(head&&p.z>0.)s=s*.85+.46*smoothstep(.14,.32,a.x)+(.28+.42*max(sun.y,0.))*smoothstep(1.125,1.03,p.y);
+if(!head)s+=.75*smoothstep(.93,1.,p.y)*(1.-smoothstep(.10,.16,a.x))+.45*smoothstep(.30,.44,p.y)*(1.-smoothstep(.50,.56,p.y))*(1.-smoothstep(.20,.26,a.x));
+if(head&&p.z>0.){vec2 q=(p.xy-vec2(0.,1.135))/vec2(.052,.040);s=mix(s,.10,exp(-dot(q,q)*dot(q,q)));}s=clamp(s*sh.a,0.,1.25)*own*(head?.62:.74);c*=mix(vec3(1.),sh.rgb*vec3(.965,.925,.915),s);
+// the light itself: a soft pearl where the skin turns to it, on arms, legs and forehead alike
+c=mix(c,mix(mSkin*vec3(1.10,1.13,1.14),vec3(1.,.97,.95),smoothstep(.45,.80,mSkin.g)),own*(head?.42:.62)*pow(max(dot(m,normalize(sun+V)),0.),head?16.:11.)*(1.-.6*min(s,1.)));
+if(!head)c=mix(c,c*vec3(.985,.93,.87),.25*own);return c;}
 void main(){vec3 tx=texture(tex,T).rgb;""")
 r("if(H>0.){float q=H*64.,","if(kit<.5&&hU.z>.5&&hU.z<1.5&&me<.5)c=fine(c,texture(strand,hU.xy).a,n,V);\nif(H>0.){float q=H*64.,")
 r("shoe:'heart'}[k],v)","shoe:'patent'}[k],v)")
@@ -43,4 +52,15 @@ r("wears.forEach(draw)","fabrics()",2)
 r("function person(o,yaw,","""const FAB=[[/^Chain[45]/,1],[/^BotFrill/,1.1],[/^(Pj|SetPj)/,1.2],[/^Chain/,.68],[/^ShoeBoots|^BootsLow/,.80],[/^BagLips|^Pin(?!Bow)/,.80],[/^BagMoon/,.86],[/^PinBow/,.9],[/^BagHeart/,.58],[/^Hand(Berry|Banana)|^Jar/,.86]];let fabOf=null;
 const fabrics=()=>{if(!fabOf||fabOf.size!==wears.length)fabOf=new Map(wears.map(m=>[m,(FAB.find(f=>f[0].test(Object.keys(WEAR).find(k=>WEAR[k]===m)||''))||[0,1])[1]]));for(const m of wears){if(!m.k)continue;gl.uniform1f(mesh.u.fab,fabOf.get(m)||1);draw(m)}gl.uniform1f(mesh.u.fab,0)};
 function person(o,yaw,""")
+# the light of each place: a high lamp in the dressing room, the sun outside, warm glass in the greenhouse, rose at night, a soft front light in the photo booth. It eases over when one walks in
+r("function person(o,yaw,","""const SPOT={now:null,sun:[-.62,.62,.48,.98,.865,.81,1.05],glass:[.15,.90,.40,1,.855,.81,.90],night:[-.35,.80,.48,.98,.80,.86,.90]};
+const placeLight=(e,inside)=>{let g;const at=[e[0]-S.x,e[2]-S.z],l=hypot(...at)||1,front=(x,y,z,...c)=>[(at[0]*z+at[1]*x)/l,y,(at[1]*z-at[0]*x)/l,...c];
+if(studio)g=front(-.22,.55,.83,.98,.865,.835,.85);else if(DR.on)g=front(-.62,.72,.50,.975,.855,.80,1.40);else{const k=(SKY?.tone.dark||0)*(inside?.35:1),a=inside?SPOT.glass:SPOT.sun,x=at[0]/l,z=at[1]/l;g=a.map((v,i)=>v+(SPOT.night[i]-v)*k);const[u,,w]=g;g[0]=x*w+z*u;g[2]=z*w-x*u}
+SPOT.now=SPOT.now&&SPOT.room===DR.on&&!still?SPOT.now.map((v,i)=>v+(g[i]-v)*.12):g;SPOT.room=DR.on;const n=SPOT.now;gl.uniform3f(mesh.u.lightTo,n[0],n[1],n[2]);gl.uniform4f(mesh.u.shadeOf,n[3],n[4],n[5],n[6])};
+const placeOff=()=>gl.uniform4f(mesh.u.shadeOf,0,0,0,0)+gl.uniform3f(mesh.u.lightTo,0,0,0);
+function person(o,yaw,""")
+r("gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);for(const m of folk)if(m!==chMe)draw(m);fabrics();","placeLight(e,inGlass(...mine));gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);for(const m of folk)if(m!==chMe)draw(m);fabrics();")
+r("use(mesh,a.vp,a.eye,0);RG.send();gl.useProgram(mesh.p);","use(mesh,a.vp,a.eye,0);RG.send();gl.useProgram(mesh.p);placeLight(a.eye);")
+r("pxH=N;use(mesh,vp,e,0);pxH=0;","pxH=N;use(mesh,vp,e,0);pxH=0;placeOff();")
+r("use(mesh,vp,e,0);gl.uniform2f(mesh.u.kitHeight,","use(mesh,vp,e,0);placeOff();gl.uniform2f(mesh.u.kitHeight,",1)
 open(d+'/index.html','w').write(s)

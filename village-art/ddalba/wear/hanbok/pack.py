@@ -29,7 +29,7 @@ h=json.dumps(head,separators=(',',':')).encode();h+=b' '*(-len(h)%4);open(O+'clo
 def hairs(k):
     s=open('public/village-ddalba/hairs-1.js').read();i=s.index('"'+k+'"');o=json.JSONDecoder().raw_decode(s[s.index('{',i):])[0];b=np.array(o['b']);return b[:3]+D(o['p'],'<u2').reshape(-1,3)/65535*b[3:],D(o['i'],'<u2').reshape(-1,3).astype(int),D(o['u'],'<u2').reshape(-1,2)/65000
 def pink():
-    s=open('public/village-ddalba/boots-1.js').read();o=json.JSONDecoder().raw_decode(s[s.index('m={')+2:])[0];b=np.array(o['b']);return b[:3]+D(o['p'],'<u2').reshape(-1,3)/65535*b[3:],D(o['i'],'<u2').reshape(-1,3).astype(int),D(o['u'],'<u2').reshape(-1,2)/65535
+    s=open('public/village-ddalba/boots-2.js').read();o=json.JSONDecoder().raw_decode(s[s.index('m={')+2:])[0];b=np.array(o['b']);return b[:3]+D(o['p'],'<u2').reshape(-1,3)/65535*b[3:],D(o['i'],'<u2').reshape(-1,3).astype(int),D(o['u'],'<u2').reshape(-1,2)/65535
 geo.update(jeog=geo['Jeog'],jeor=geo['Jeor'],pleat=geo['Pleat'],wrap=geo['Wrap'],fur=geo['Fur'],heart=pink(),bon=hairs('HatBon'),win=hairs('HatWin'),bun=hairs('BagBunny'))
 AT={'jeog':(.04,.80,.24),'jeor':(.04,.80,.24),'pleat':(0,.46,.26),'wrap':(.03,.44,.30),'fur':(.10,.15,.22),'heart':(.10,.12,.24),'bon':(0,1.02,.62),'win':(0,1.10,.90),'bun':None};T=132
 sheet=Image.new('RGB',(T*8,T*len(PIC)),(255,240,245));tot=0

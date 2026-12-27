@@ -4,8 +4,8 @@ d='w/make';s=open(d+'/index.html').read()
 def r(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:110]); s=s.replace(a,b)
 r("deep=pow(a,vec3(mix(1.28,1.75,pale)))*mix(.84,.91,pale)*vec3(1.06,.96,.98)","deep=pow(a,vec3(mix(1.62,2.5,pale)))*mix(.84,.86,pale)*vec3(1.05,.96,.97)")
-r("pic={f:`hairs/${i}.webp`,gray:1}","pic={f:`hairs/${i}-2.webp`,gray:1}") # the shade follows the shape of the hair: wear/hairs/hollow.py. In yellow and cream hair it goes to apricot, not to brown
-r("vec3 c=g<.55?mix(deep,a,smoothstep(-.06,.55,g)):mix(a,hi,smoothstep(.55,1.,g));","deep=mix(deep,deep*vec3(1.13,1.0,1.06)+vec3(.05,.0,.012),smoothstep(.05,.16,a.g-a.b)*step(a.g,a.r)*smoothstep(.5,.8,a.r));deep*=mix(.64,.72,pale);vec3 c=g<.55?mix(deep,a,smoothstep(-.02,.56,g)):mix(a,hi,.62*smoothstep(.55,1.,g));")
+r("pic={f:`hairs/${i}.webp`,gray:1}","pic={f:`hairs/${i}-3.webp`,gray:1}") # the shade follows the shape of the hair: wear/hairs/hollow.py, then its combed grooves: wear/hairs/grooves.py. In yellow and cream hair it goes to apricot, not to brown
+r("vec3 c=g<.55?mix(deep,a,smoothstep(-.06,.55,g)):mix(a,hi,smoothstep(.55,1.,g));","deep=mix(deep,deep*vec3(1.13,1.0,1.06)+vec3(.05,.0,.012),smoothstep(.05,.16,a.g-a.b)*step(a.g,a.r)*smoothstep(.5,.8,a.r));deep*=mix(.84,.86,pale);vec3 c=g<.55?mix(deep,a,smoothstep(-.02,.56,g)):mix(a,hi,.62*smoothstep(.55,1.,g));")
 r("c*=mix(.93,1.05,smoothstep(-.5,.7,dot(n,normalize(vec3(-.35,.75,.55)))));return c","c*=mix(.985,1.02,smoothstep(-.5,.7,n.y));c=c*vec3(1.02,1.03,1.02)+vec3(.008,.012,.008);return c")
 r('<script src="hairs-1.js"></script>','<script src="hairs-1.js"></script><script src="knots-1.js"></script>') # hair where a bow is taken off
 r("const load=(k,cap)=>{","""for(const[k,lo,hi]of[...[3,4,5,6,8].map(i=>['ChHair'+i,[238,194,190],[254,241,233]]),['ChHair7',[246,184,84],[255,226,128]]]){const c=new Uint8Array(MODELS[k].c);for(let i=0;i<c.length;i+=4)if(c[i+3]>=200){const l=(c[i]+c[i+1]+c[i+2])/3,t=Math.max(0,Math.min(1,k==='ChHair7'?(l-85)/115:(l-100)/125));for(let j=0;j<3;j++)c[i+j]=lo[j]+(hi[j]-lo[j])*t}} // bows and pins
@@ -49,10 +49,9 @@ float k=o*(1.-smoothstep(-px,px,d))*smoothstep(-.016,-.006,a.y);c=mix(c,mix(vec3
 if(part==5.){vec2 u=p.xy-vec2(0.,1.116);vec3 fl=vec3(1.004,mix(.892,.866,smoothstep(-.05,.05,u.x)),mix(.834,.812,smoothstep(-.05,.05,u.x)));c=mix(c,fl,o*smoothstep(.008,.035,length(c-fl))*(1.-smoothstep(.62,1.,length((u-vec2(0.,.016))/vec2(.088,.046)))));c=mix(c,mouth(c,(u-vec2(0.,.003))/.0232),o);}}return c*mix(sk,vec3(1),keep);""")
 # the light of the materials (patch_lux.py) stood still, so clothes went grey on whoever turned away from it. It comes along with the viewer too; in the wardrobe it is where it was
 r("vec3 fine(vec3 c,float al,","vec3 lit(vec3 l,vec3 V){vec3 f=normalize(vec3(V.x,0.,V.z)+vec3(0.,0.,1e-4));return normalize(vec3(0.,l.y,0.)+f*l.z+vec3(f.z,0.,-f.x)*l.x);}\nvec3 fine(vec3 c,float al,")
-r("s+=.34*smoothstep(1.34,1.52,p.y)+","s+=") # the forehead was red on every hair that leaves it open: each hair throws its own shade now
-r("L=normalize(vec3(-.5,.68,.54)),R","L=lit(vec3(-.5,.68,.54),V),R")
+# the forehead was red on every hair that leaves it open: each hair throws its own shade now
+r("sunTo():normalize(vec3(-.5,.68,.54)),R","sunTo():lit(vec3(-.5,.68,.54),V),R")
 r("dot(R,normalize(vec3(.80,.30,.52)))","dot(R,lit(vec3(.80,.30,.52),V))")
-r("dot(m,normalize(vec3(-.45,.72,.55)))*.5","dot(m,lit(vec3(-.45,.72,.55),V))*.5")
 r("dot(n,normalize(vec3(-.5,.68,.54)))),fl","dot(n,lit(vec3(-.5,.68,.54),V))),fl")
 r("gl.uniform4fv(mesh.u.mHide,q.hide);","gl.uniform4fv(mesh.u.mHide,q.hide);gl.uniform1f(mesh.u.hairNo,q.hair??-1);")
 r("gl.uniform1i(mesh.u.coat,12);","gl.uniform1i(mesh.u.coat,12);gl.uniform1i(mesh.u.faces,13);{const t=gl.createTexture(),im=new Image,put=(...a)=>{gl.activeTexture(gl.TEXTURE13);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,...a);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0)};put(1,1,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array(1));im.onload=()=>put(gl.RED,gl.UNSIGNED_BYTE,im);im.src='hairs/face-1.webp'}")
