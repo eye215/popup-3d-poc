@@ -28,16 +28,16 @@ vec3 features(vec3 c,vec3 p,float red){bool rt=p.x>0.;float lid=mood>0.?(rt?eyes
 vec2 g=mood>0.?vec2(rt?eyes.z:-eyes.z,-eyes.w)*vec2(22.,14.):vec2(0.),o=(e-vec2(17.,-1.))/vec2(113.,93.);float L=length(o),d=(L-1.)*100.,th=atan(-o.y,o.x),up=smoothstep(-.10,.25,th)*(1.-smoothstep(2.25,2.75,th)),ri=length((e-g)/vec2(89.,88.)),
 in0=1.-smoothstep(-w,w,d),iris=(1.-smoothstep(1.-w*.012,1.+w*.012,ri))*in0,lo=min(c.r,min(c.g,c.b)),pale=smoothstep(.42,.66,lo),v=(e.y-g.y)/88.;
 // iris
-vec3 ic=c*mix(vec3(1.),vec3(.74,.62,.68),(1.-smoothstep(-.95,.10,v))*(1.-pale));ic=mix(ic,mix(ic,vec3(1.,.93,.94),.42),smoothstep(.05,.95,v)*(1.-smoothstep(.80,1.,ri)));ic*=mix(vec3(1.),vec3(.78,.62,.66),smoothstep(.84,1.,ri)*(1.-.45*smoothstep(0.,.9,v)));c=mix(c,ic,iris*open);
+vec3 ic=c*mix(vec3(1.),vec3(.74,.62,.68),(1.-smoothstep(-.95,.10,v))*(1.-pale));ic=mix(ic,mix(ic,vec3(1.,.93,.94),.42),smoothstep(.05,.95,v)*(1.-smoothstep(.80,1.,ri)));ic*=mix(vec3(1.),vec3(.84,.70,.74),smoothstep(.91,1.,ri)*(1.-.45*smoothstep(0.,.9,v)));c=mix(c,ic,iris*open);
 // the white of the eye
 float wh=in0*(1.-iris)*pale;c=mix(c,c*vec3(1.,.955,.94)*mix(vec3(1.),vec3(.90,.80,.80),1.-smoothstep(-80.,0.,e.y)),wh*open);
 // round the lid
-float out0=1.-in0;c*=mix(vec3(1.),vec3(.90,.62,.60),out0*open*(.20*up*exp(-max(d,0.)/15.)+.05*(1.-up)*exp(-max(d,0.)/14.)));
-c=mix(c,mSkin*vec3(.80,.52,.56),.20*open*(1.-up)*smoothstep(-7.-w,-4.,d)*(1.-smoothstep(-2.,1.+w,d)));
+float out0=1.-in0;c*=mix(vec3(1.),vec3(.90,.62,.60),out0*open*(.07*up*exp(-max(d,0.)/3.)));
+c=mix(c,mSkin*vec3(.80,.52,.56),.12*open*(1.-up)*smoothstep(-4.-w,-3.,d)*(1.-smoothstep(-2.,w,d)));
 vec2 ic2=(e-vec2(-104.,28.))/vec2(9.,13.);c=mix(c,min(mSkin*1.18,vec3(1.,.965,.945)),.50*open*exp(-dot(ic2,ic2)));
 // lashes: one smooth line, thin at the nose, fuller outwards, with three neat tips
-vec3 tp=max(vec3(0.),1.-abs(vec3(th)-vec3(.16,.44,.74))/vec3(.13,.115,.10));tp*=tp;float th0=1.+mix(10.,3.,smoothstep(.30,1.60,th)),tip=dot(tp,vec3(21.,17.,12.)),lash=smoothstep(-7.-w,-7.+w,d)*(1.-smoothstep(th0+tip-w,th0+tip+w,d))*up;
-c=mix(c,vec3(.56,.345,.315),lash*open*.86);
+vec3 tp=max(vec3(0.),1.-abs(vec3(th)-vec3(.16,.44,.74))/vec3(.13,.115,.10));tp*=tp;float th0=1.+mix(6.,1.5,smoothstep(.30,1.60,th)),tip=dot(tp,vec3(19.,15.,10.)),lash=smoothstep(-5.-w,-5.+w,d)*(1.-smoothstep(th0+tip-w,th0+tip+w,d))*up;
+c=mix(c,vec3(.70,.49,.45),lash*open*.74);
 // the mouth
 vec2 m=vec2(p.x*1522.,(1.1256-p.y)*1522.);float sh=1.-min(mood,1.),lip=red*exp(-dot(m/vec2(50.,34.),m/vec2(50.,34.)));vec2 u=(m-vec2(0.,34.))/vec2(34.,11.),k=(vec2(abs(m.x),m.y)-vec2(40.,-2.))/vec2(13.,10.);
 c*=mix(vec3(1.),vec3(.95,.70,.68),sh*(.55*exp(-dot(u,u))+.40*exp(-dot(k,k)))*(1.-lip));c*=mix(vec3(1.),vec3(.96,.78,.82),lip*(1.-smoothstep(-22.,6.,m.y)));vec2 hl=(m-vec2(0.,13.))/vec2(13.,5.);c+=vec3(.16,.14,.14)*lip*sh*exp(-dot(hl,hl));return c;}
