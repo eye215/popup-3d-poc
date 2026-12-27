@@ -38,13 +38,16 @@ rng=np.random.default_rng(2);R=RayMeshIntersector(m);N_=48;ry=rng.normal(size=(N
 d,i=cKDTree(v).query(p,12,workers=-1);wa=np.where((vn[i]*dn[:,None]).sum(-1)>.3,1.,1e-4)*np.exp(-(d/.014)**2)+1e-9;A=(ao[i]*wa).sum(1)/wa.sum(1);kl=np.array([-.35,.75,.55]);kl/=L(kl)
 sh=np.maximum((.86+.14*A**.8)*(1+.42*((nn-dn)@kl))*(.97+.06*(dn@kl)),.45);M=np.zeros((Z,Z),bool);M[yy,xx]=True;j=distance_transform_edt(~M,return_distances=False,return_indices=True);
 # the colours: only the pink cloth and the bow change, fleece, embroidery, pearl and gold stay. Cloth, bow
-ss=lambda x:(lambda t:t*t*(3-2*t))(np.clip(x,0,1));rg=col[:,0]-col[:,1];pk=ss((rg-26)/34)*ss((22-(col[:,1]-col[:,2]))/16);pk=np.where((np.abs(p[:,0])<.09)&(p[:,1]<.79)&(p[:,2]>0),0,pk);lum=col@[.3,.59,.11];mid=np.median(lum[pk>.9]);bow=(pk>.5)&(rg>np.percentile(rg[pk>.9],70))&(np.abs(p[:,0])<.19)&(p[:,2]>.2)&(p[:,1]>.86);hx=lambda h:np.array([int(h[i:i+2],16) for i in(1,3,5)],float)
+ss=lambda x:(lambda t:t*t*(3-2*t))(np.clip(x,0,1));rg=col[:,0]-col[:,1];pk=ss((rg-26)/34)*ss((22-(col[:,1]-col[:,2]))/16);pk=np.where((np.abs(p[:,0])<.09)&(p[:,1]<.79)&(p[:,2]>0),0,pk);lum=col@[.3,.59,.11];mid=np.median(lum[pk>.9]);bow=(pk>.5)&(rg>np.percentile(rg[pk>.9],70))&(np.abs(p[:,0])<.19)&(p[:,2]>.2)&(p[:,1]>.86);z_=np.where((np.abs(p[:,0])<.22)&(p[:,2]>.15)&(p[:,1]>.80))[0];g_=cKDTree(p[z_]).query(p[z_],60,workers=-1)[1];y_=bow[z_].astype(float)
+for _ in range(4):y_=(y_[g_].mean(1)>.5).astype(float)
+bow[z_]=y_>.5
+hx=lambda h:np.array([int(h[i:i+2],16) for i in(1,3,5)],float)
 def paint(cl,bw):
     c=col
     if cl:t=np.where(bow[:,None],hx(bw),hx(cl));rel=np.clip(lum/np.where(bow,np.median(lum[bow]),mid),.6,1.35)[:,None];c=col*(1-pk[:,None])+np.minimum(t*rel**.8,252)*pk[:,None]
     else:c=col*(1+pk[:,None]*np.array([.05,-.10,-.06]))
     I=np.zeros((Z,Z,3));I[yy,xx]=np.clip(c/255*sh[:,None]**np.array([.85,1.05,1.1])*1.13,0,1)**.93;return Image.fromarray((I[j[0],j[1]]*255).round().astype('u1'))
-for k,q in enumerate([(None,None),('#f7ad92','#ec6f5f'),('#bda6e6','#8e6fcb'),('#93cfbb','#e9808f'),('#c2354a','#a51f38'),('#9dbfec','#f08da5')]):paint(*q).save(O+f'cape-{k}.webp',quality=84,method=6)
+for k,q in enumerate([(None,None),('#f3a596','#d9584f'),('#bda6e6','#8e6fcb'),('#acd4c5','#e59099'),('#c2354a','#a51f38'),('#b0c7e6','#e8a0b0')]):paint(*q).save(O+f'cape-{k}.webp',quality=84,method=6)
 d,i=T.query(v,4);w=1/(d+1e-5);w/=w.sum(1)[:,None];y=((W[i]*w[...,None]).sum(1))[vm]
 # --- under it, the white top the shearling jacket has under it too (the points without a picture)
 s=open(V+'cream-1.js').read();o=json.JSONDecoder().raw_decode(s[s.index('Object.assign(window.MODELS,')+28:])[0]['Shearling'];D=lambda k,t,n:np.frombuffer(base64.b64decode(o[k]),t).reshape(-1,n)

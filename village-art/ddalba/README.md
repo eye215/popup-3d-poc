@@ -32,7 +32,7 @@
 | `patch28.py` | 포토부스에서 입 내밀기, 눈썹 올리기(한쪽씩도), 찡그리기 따라 하기. 알아보는 쪽은 `public/jjim/photobooth/tracker.js`. 입은 인식 모델의 점수가 0으로 나와서 `readPout`이 입술 모양을 직접 잽니다 |
 | `patch29.py`, `wear/pinkboots.py` | 분홍 하트 부츠. 원본 GLB를 가볍게 줄이고 그림을 다시 구워 `boots-1.js`와 `hairs/boot.webp`로 만듦. 잠옷 바지 안에서는 목이 짧고 좁은 모양을 씀 |
 | `patch_boutique.py`, `landmark/boutique.py` | 입구에서 시계방향으로 첫 번째 집인 딸기 부티크와 문 앞 '꾸미기' 버튼. 위치와 크기는 `BQ`에서 고칩니다. 모델(`boutique-1.js`, `boutique-1.webp`)은 맵이 뜬 다음에 받습니다. 받은 원본 `딸기-부티크.glb`는 97MB라 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
-| `wear/cape.py` | 눈꽃 퍼 케이프(상의 15). 받은 GLB의 모양과 뼈 움직임을 그대로 쓰고, 분홍 천과 리본만 색을 바꿔 6색을 만듭니다. 맵에 넣는 코드는 `patch_hanbok.py`. GLB가 244MB라 저장소에는 없습니다. `build.sh`는 다시 굽지 않음 |
+| `wear/cape.py` | 눈꽃 퍼 케이프(상의 15). 받은 GLB의 모양과 뼈 움직임을 그대로 쓰고, 분홍 천과 리본만 색을 바꿔 6색(딸기, 코랄 핑크, 라벤더, 민트, 체리, 하늘)을 만듭니다. 맵에 넣는 코드는 `patch_hanbok.py`. GLB가 244MB라 저장소에는 없습니다. `build.sh`는 다시 굽지 않음 |
 | `patch_hanbok.py`, `wear/hanbok/` | 한복: 꽃 저고리·체크 저고리·주름치마·겹치마·털부츠, 그리고 보닛·방한모·토끼 가방·분홍 하트 부츠의 색. 색 이름과 순서는 `dress.js`의 `VAR`. 모양은 `hanbok/clothes-1.bin`에 묶여 맵이 뜬 다음에 받고, 색 그림은 입을 때 하나씩 받습니다. 여자 한복 옷고름은 고리를 캐릭터 기준 왼쪽 하나만 둡니다(`one_loop.py`). `colours.py`·`hats.py`·`heart.py`가 색 그림을, `pack.py`가 묶음을 만듦. 원본 GLB와 중간 파일은 커서 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
 | `wear/pajama_whole.py` | 파자마를 원본(`originals/pajama.glb`)에서 자르지 않고 한 벌로 만들기. 소매와 몸통이 맞닿은 곳만 떼어 팔을 들어도 안 찢어짐. `wear-10.js`를 읽어 `wear-12.js`를 만듦. 그다음 `wear/rig.py`를 돌림 |
 | `wear/trim.py` | 파자마 테두리 선을 매끈하게 (맨 마지막에 돌림). 두 번 돌리지 말고 다듬기 전 파일에서 시작합니다. |
