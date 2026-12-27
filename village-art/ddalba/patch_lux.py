@@ -52,8 +52,8 @@ r("wears.forEach(draw)","fabrics()",2)
 r("function person(o,yaw,","""const FAB=[[/^Chain[45]/,1],[/^BotFrill/,1.1],[/^(Pj|SetPj)/,1.2],[/^Chain/,.68],[/^ShoeBoots|^BootsLow/,.80],[/^BagLips|^Pin(?!Bow)/,.80],[/^BagMoon/,.86],[/^PinBow/,.9],[/^BagHeart/,.58],[/^Hand(Berry|Banana)|^Jar/,.86]];let fabOf=null;
 const fabrics=()=>{if(!fabOf||fabOf.size!==wears.length)fabOf=new Map(wears.map(m=>[m,(FAB.find(f=>f[0].test(Object.keys(WEAR).find(k=>WEAR[k]===m)||''))||[0,1])[1]]));for(const m of wears){if(!m.k)continue;gl.uniform1f(mesh.u.fab,fabOf.get(m)||1);draw(m)}gl.uniform1f(mesh.u.fab,0)};
 function person(o,yaw,""")
-# the light of each place: a high lamp in the dressing room, the sun outside, warm glass in the greenhouse, rose at night, a soft front light in the photo booth. It eases over when one walks in
-r("function person(o,yaw,","""const SPOT={now:null,sun:[-.62,.62,.48,.98,.865,.81,1.05],glass:[.15,.90,.40,1,.855,.81,.90],night:[-.35,.80,.48,.98,.80,.86,.90]};
+# the light of each place: a high lamp in the dressing room, the same outside by day so that one looks there as one did when dressing, warm glass in the greenhouse, rose at night, a soft front light in the photo booth. It eases over when one walks in
+r("function person(o,yaw,","""const SPOT={now:null,sun:[-.62,.72,.50,.975,.855,.80,1.40],glass:[.15,.90,.40,1,.855,.81,.90],night:[-.35,.80,.48,.98,.80,.86,.90]};
 const placeLight=(e,inside)=>{let g;const at=[e[0]-S.x,e[2]-S.z],l=hypot(...at)||1,front=(x,y,z,...c)=>[(at[0]*z+at[1]*x)/l,y,(at[1]*z-at[0]*x)/l,...c];
 if(studio)g=front(-.22,.55,.83,.98,.865,.835,.85);else if(DR.on)g=front(-.62,.72,.50,.975,.855,.80,1.40);else{const k=(SKY?.tone.dark||0)*(inside?.35:1),a=inside?SPOT.glass:SPOT.sun,x=at[0]/l,z=at[1]/l;g=a.map((v,i)=>v+(SPOT.night[i]-v)*k);const[u,,w]=g;g[0]=x*w+z*u;g[2]=z*w-x*u}
 SPOT.now=SPOT.now&&SPOT.room===DR.on&&!still?SPOT.now.map((v,i)=>v+(g[i]-v)*.12):g;SPOT.room=DR.on;const n=SPOT.now;gl.uniform3f(mesh.u.lightTo,n[0],n[1],n[2]);gl.uniform4f(mesh.u.shadeOf,n[3],n[4],n[5],n[6])};
