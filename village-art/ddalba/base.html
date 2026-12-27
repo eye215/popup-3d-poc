@@ -248,6 +248,8 @@ function render(){tris=0;M.calls=3;const as=w/h,top=S.view==='top';let e,t,up=[0
     if(S.view==='fountain'){const d=max(9.5/k[0],8/k[1])*S.od;t=[0,4,0];e=[sin(S.orb)*cos(S.op)*d,4+sin(S.op)*d,cos(S.orb)*cos(S.op)*d]}
     else if(S.view==='shop'){const d=max(11.5/k[0],8/k[1])*S.od,[X,Z]=toWorld(0,2.6);t=[X,as<1?1.5:2.6,Z];e=[X+sin(S.orb)*cos(S.op)*d,t[1]+sin(S.op)*d,Z+cos(S.orb)*cos(S.op)*d]}
     else{t=[S.x,2.3,S.z];e=[S.x-sin(S.yaw)*cos(S.pitch)*S.dist,2.3+sin(S.pitch)*S.dist,S.z-cos(S.yaw)*cos(S.pitch)*S.dist];const d=hypot(e[0],e[2]);if(d<7.8&&e[1]<8.5){e[0]*=7.8/d;e[2]*=7.8/d}}}
+  // Lift portrait walking view by 4.5% without changing distance or zoom.
+  if(as<1&&S.view==="walk"&&!DR.on&&!ARR.on)P[9]=-.09*(1-cosy)*(1-FW.night);
   const V=look(e,t,up),vp=mul(P,V),F=nrm(t.map((v,i)=>v-e[i])),fog=top?0:1;
   bench.k=lamp.k=lampLit.k=tree.k=far.k=0;for(const m of folk)m.k=0;let ns=0;const shade=(x,z,r,y=0)=>{if(O.shadow)sd.set([x,z,r,y],ns++*4)};
   const seen=(x,z,r)=>{if(top||!O.cull)return true;const cw=vp[3]*x+vp[7]*2+vp[11]*z+vp[15];if(cw<-r)return false;const cx=vp[0]*x+vp[4]*2+vp[8]*z+vp[12];return abs(cx)<cw+r*2/k[0]+r};
