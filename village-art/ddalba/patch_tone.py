@@ -15,7 +15,15 @@ if(me<.5&&B.y>1.2&&B.z>0.)sh*=1.-.85*max(exp(-dot((B.xy-vec2(.325,1.43))/.075,(B
 float hh=max(c.r,max(c.g,c.b)),sc=(hh-min(c.r,min(c.g,c.b)))/max(hh,.01);
 vec3 own=pow(max(c,vec3(.01)),vec3(1.42))*.92,milk=c*(lock?vec3(.92,.835,.79):vec3(.93,.80,.775));if(!lock){vec3 rich=pow(max(c,vec3(.01)),vec3(2.1));own=min(rich*(.68*dot(c,vec3(.32,.55,.13))/max(dot(rich,vec3(.32,.55,.13)),.01)),vec3(1.));} // its own colour, deeper; beige for what is white
 c=mix(c*1.03,mix(milk,own,smoothstep(.10,.28,sc)),clamp(sh,0.,hU.z>.5&&me<.5&&B.y>1.03?.42:.84));
-if(!lock){vec3 L=normalize(vec3(-.42,.74,.52));float g=pow(max(dot(m,normalize(L+V)),0.),22.);c+=(1.-c)*mix(c,vec3(1.),.30)*(.42*g+.20*smoothstep(.78,.98,d));}return c;}
+// everything beside the face shares its light (patch_face.py): cream satin from the top left, a rose bounce from below and round the edge, and no colour louder than the lips
+{vec3 L=normalize(vec3(-.42,.74,.52)),hv=normalize(L+V);float nh=max(dot(m,hv),0.),t=max(c.r,max(c.g,c.b)),u=(t-min(c.r,min(c.g,c.b)))/max(t,.01),ll=dot(c,vec3(.32,.55,.13));
+float co=smoothstep(.0,.35,(c.b-c.r)/max(t,.01)); // cool colours: cream over blue turns grey, so theirs is a pale tint of their own
+c=mix(c,vec3(t),(lock?.05:.13)*smoothstep(.42,.85,u));c*=mix(vec3(1.045,.985,.975),vec3(1.05,1.02,1.03),co); // softer means paler, not darker
+vec3 gl=mix(vec3(1.,.95,.92),min(c/max(t,.01)*.55+.52,1.),co);
+if(lock){c=mix(c,mix(vec3(1.,.90,.87),gl,co),.06);c+=(gl-c)*(.17*pow(nh,7.)+.15*pow(nh,30.));}
+else c+=max(gl-c,0.)*mix(c,vec3(1.),.45)*(.40*pow(nh,20.)+.18*smoothstep(.78,.98,d));
+c=mix(c,mix(c,vec3(1.,.70,.74),.5)*mix(.86,1.,ll),(lock?.30:.22)*(1.-.45*co)*max(smoothstep(-.10,-.85,m.y),f*f*smoothstep(.2,.9,f)));}
+return c;}
 void main(){vec3 tx=texture(tex,T).rgb;""")
 r("if(H>0.){float q=H*64.,","if(kit<.5&&!(me>.5&&T.x>=0.&&T.x<.5)&&abs(fab-1.02)>.005&&E.z<.5)c=tone(c,n,V);\nif(H>0.){float q=H*64.,")
 r("const FAB=[","const FAB=[[/^Base/,1.02],") # the starting clothes keep their white
