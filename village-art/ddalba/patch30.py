@@ -90,4 +90,86 @@ r(".085+.62*f+.62*hi",".06+.49*f+.49*hi+.34*windowLight")
 r("vec3(.93,.90,.98),vec3(1),max(f,hi)","vec3(.84,.61,.71),vec3(1.,.97,.95),clamp(hi+windowLight+.4*f,0.,1.)")
 r("vec3 mm=marble(", """if(mode==6)p=q.xy*vec2(.54,.48)+q.zy*vec2(.31,.18)+vec2(wa,wb)*1.82;
 vec3 mm=marble(""")
+# Light moves in room artwork coordinates so the glass stays registered when zoomed.
+r('uniform sampler2D pic;uniform vec4 at;', 'uniform sampler2D pic;uniform vec4 at;uniform float shimmer;')
+r('o=vec4(texture(pic,u).rgb,1);', '''o=vec4(texture(pic,u).rgb,1);
+vec2 glass=u*vec2(370.,510.)-vec2(97.,232.);
+glass.x-=.057*glass.y;
+float frame=max(abs(glass.x)-24.,max(length(vec2(glass.x,min(glass.y+44.,0.)))-24.,glass.y-84.));
+if(frame<1.){
+  float stripe=glass.x+.55*glass.y-70.*sin(shimmer*.54);
+  float gleam=.18*exp(-stripe*stripe*.007)+.21*exp(-abs(stripe-14.)*.6);
+  vec2 a=abs(glass-vec2(-12.,-38.));
+  float star=exp(-min(a.x*1.6+a.y*.23,a.y*1.6+a.x*.23));
+  vec3 tint=mix(vec3(.68,.78,1.),vec3(1.,.85,.89),smoothstep(-65.,75.,glass.y));
+  vec3 reflection=mix(o.rgb,tint,.28)+vec3(.22,.29,.30)*(gleam+star*(.7+.3*sin(shimmer*2.)));
+  o.rgb=mix(o.rgb,reflection,1.-smoothstep(-2.,1.,frame));
+}''')
+r('gl.uniform1i(backdrop.u.pic,11);','gl.uniform1i(backdrop.u.pic,11);gl.uniform1f(backdrop.u.shimmer,still?0:S.time);')
+# Use the existing skin matrices, keeping feet planted and gestures in control.
+r('if(g===3){lean(head,O,', '''if(o===S&&!still&&!studio&&!ARR.on&&!o.mix&&!o.aim){
+  const idle=(1-min(1,am))*(1-gk),t=S.time;
+  const breath=sin(t*2.08+.23*sin(t*.73))*idle;
+  lean(upper,O,.016*breath,.62,.08,0);
+  lean(head,O,-.012*breath+.035*idle*sin(t*1.37),1.05,.12,0);
+  const roll=.054*idle*sin(t*1.13)*(.5+.5*cos(t*.69)),cr=cos(roll),sr=sin(roll);
+  for(let j=0;j<n;j++)if(head[j])for(let k=0;k<4;k++){
+    const b=O+j*12+k,pivot=k===3?1.05:0,X=out[b],Y=out[b+4]-pivot;
+    out[b]=cr*X-sr*Y;out[b+4]=pivot+sr*X+cr*Y;
+  }
+}
+if(g===3){lean(head,O,''')
+# Local avatar secondary motion, disabled in the studio and during scripted poses.
+r('uniform float me,cut;', 'uniform float me,cut,sip,flutter;')
+r('if(rg){vec4 A=', '''if(rg&&flutter>0.){
+ float hem=1.-smoothstep(.32,.71,p.y);
+ if(c.a>.1&&c.a<.4)q.x+=.022*sin(flutter*2.2+p.y*3.)*(1.-smoothstep(.65,1.36,p.y));
+ else if(uv.x<0.&&abs(n.w*127.)<30.&&p.y>.30&&p.y<.71)
+   q.xz+=(p.xz-vec2(0.,.15))*hem*(.035*sin(flutter*2.3+8.*p.x)+.09*min(am,1.)*sin(ph*2.+p.x*6.));
+}
+if(rg){vec4 A=''')
+r('W=(m*vec4(q,1)).xyz;', '''if(sip>0.&&n.w*127.<-65.&&n.w*127.>-125.){
+ float grip=abs(n.w*127.+124.)<.5?1.:smoothstep(70.,119.,-n.w*127.);
+ q+=vec3(.27,.11,.07)*grip*sip;
+}
+W=(m*vec4(q,1)).xyz;''')
+r('ARR.face();gl.uniform1f(mesh.u.me,1);','ARR.face();gl.uniform1f(mesh.u.sip,SM.sip||0);gl.uniform1f(mesh.u.me,1);')
+r('if(ARR.on)gl.uniform1f(mesh.u.mood,0);','gl.uniform1f(mesh.u.mood,0);gl.uniform1f(mesh.u.sip,0);')
+r('if(p.u.pxk)', 'if(p.u.flutter)gl.uniform1f(p.u.flutter,still||studio||!fog?0:S.time);if(p.u.pxk)')
+r("if(!tex)tex=['happy','joy']", "loadFaces()};const loadFaces=()=>{if(!tex)tex=['happy','joy']")
+r('A.face=()=>{if(!A.on||!tex[0].ok', '''A.face=()=>{
+    if(!A.on&&(studio||still||SM.on))return;
+    loadFaces();
+    const phase=S.time%8.7,blink=max(0,1-min(abs(phase-3.1),abs(phase-7.8))/.14);
+    const grin=.16*max(0,sin(S.time*1.25))**4;
+    if(!A.on&&!blink&&!grin&&!SM.sip)return;
+    if(!tex[0].ok''')
+r('gl.uniform4f(mesh.u.eyes,laugh,laugh,0,0);gl.uniform1f(mesh.u.mood,smile)', '''const shut=A.on?laugh:max(blink,SM.sip||0);
+    gl.uniform4f(mesh.u.eyes,shut,shut,0,0);gl.uniform1f(mesh.u.mood,A.on?smile:max(grin,min(1,shut*3)))''')
+r('a*.26);','a*(.24+.24*exp(-12.*dot(q,q))));')
+r('draw(BQ.lit);','gl.uniform1f(mesh.u.gloss,.83);draw(BQ.lit);gl.uniform1f(mesh.u.gloss,.38);')
+r('if(mode==3){LN=vec3(0);','''if(mode==3){LN=vec3(0);
+ if(abs(gloss-.83)<.001)c=mix(c,vec3(1.,.82,.45),.4)+vec3(.16,.10,.035);''')
+r('c=mix(c,vec3(1.,.98,.97),clamp(l*.45,0.,.8));','''float swirl=sin(2.*atan(q.y,q.x)+r*4.+v*3.-time*.85);
+ c=mix(c,vec3(1.,.96,.84),.68*smoothstep(.45,.99,swirl));
+ c=mix(c,vec3(1.,.98,.97),clamp(l*.33,0.,.65));''')
+r('smoothstep(.45,.9,s)*.75','smoothstep(.36,.89,s)*.64+.19')
+r('const flake=prog(','''const powder=prog(`uniform mat4 vp;uniform vec3 feet;uniform float px,walk;
+void main(){
+ float i=float(gl_VertexID),t=fract(walk/3.14159+floor(i/7.)*.5);
+ float a=i*2.4,r=.06+.32*t;
+ vec3 d=vec3(cos(a)*r,.035+.62*t*(1.-t),sin(a)*r);
+ gl_Position=vp*vec4(feet+d,1.);
+ gl_PointSize=max(1.,px*.041*(1.-t)/gl_Position.w);
+}`,`out vec4 o;void main(){o=vec4(1.,.97,1.,.83*(1.-smoothstep(.12,.5,length(gl_PointCoord-.5))));}`);
+const flake=prog(''')
+r('use(flake,vp,e,fog);','''if(S.m>.12&&S.view==='walk'&&!SM.on&&!SM.fp&&!ARR.on&&level(S.x,S.z)<.05){
+    use(powder,vp,e,fog);gl.uniform3f(powder.u.feet,S.x,0,S.z);gl.uniform1f(powder.u.px,h);gl.uniform1f(powder.u.walk,S.walk);gl.drawArrays(gl.POINTS,0,14);
+  }use(flake,vp,e,fog);''')
+r('const V=look(e,t,up),vp=mul(P,V),F=', '''if(SM.portrait){
+  const d=max(2.7,1.05/k[0]),y=level(S.x,S.z)+1;
+  e=[S.x+sin(S.face)*d,y+.15,S.z+cos(S.face)*d];t=[S.x,y,S.z];P[9]=0;
+}
+const V=look(e,t,up),vp=mul(P,V),F=''')
+r('station:STATION,hands,','station:STATION,portrait:()=>{render();return cv},hands,')
 open(d+'/index.html','w').write(s)
