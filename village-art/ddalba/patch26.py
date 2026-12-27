@@ -40,7 +40,7 @@ body:has(#back:not([hidden])) #mp,body:has(#back:not([hidden])) #spin{display:no
 #back,#stop{background:var(--card);border:1.5px solid #fff;border-radius:99px;min-height:46px;padding:0 18px;font-weight:700;box-shadow:0 3px 8px #b04f7a26}#back{left:14px;top:calc(16px + env(safe-area-inset-top));bottom:auto}#back[hidden]{display:none!important}
 #map{background:#7a2a5259}#map div{background:#fff1f3;border:1.5px solid #fff;border-radius:28px}#map canvas{border-radius:18px}#map button{border-radius:99px;font-weight:650}
 #truck,#pbtag,#tag{background:#fff4eef2;color:#8a1f45;border:1.5px solid #fff;font:700 14px/1.2 Pretendard,sans-serif;padding:7px 14px;box-shadow:0 2px 7px #b04f7a33}
-#spin{position:fixed;left:0;top:0;width:52px;height:73px;pointer-events:none;filter:drop-shadow(0 0 5px #ffd27a)}#spin[hidden]{display:none}#spin svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#spin .p{fill:#fff6ee;stroke:#f3bd58;stroke-width:2.2}#spin .z{fill:none;stroke:#f5b94e;stroke-width:3.6;stroke-linecap:round}#spin i{position:absolute;left:11px;top:19px;width:30px;height:30px;background:url(ui/icons-1.webp) 0 0/400% 100%}
+#spin{position:fixed;left:0;top:0;width:52px;height:73px;pointer-events:none;filter:drop-shadow(0 0 5px #ffd27a)}#spin[hidden]{display:none}#spin svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#spin .p{fill:#fff6ee;stroke:#f3bd58;stroke-width:2.2}#spin .z{fill:none;stroke:#f5b94e;stroke-width:3.6;stroke-linecap:round}#spin i{position:absolute;left:11px;top:19px;width:30px;height:30px;background:url(ui/icons-2.webp) 0 0/400% 100%}
 /* what else shows up on the way: under the small map, in the same cream and pink */
 body #quest{top:148px!important}body #near,body #wnear,body #snap,body #thanks,body #prize{top:148px}
 body #quest .card{border:1.5px solid #fff;border-radius:22px;box-shadow:0 2px 7px #b04f7a26}
@@ -55,7 +55,7 @@ r('</style></head><body>',CSS+'</style></head><body>')
 s=re.sub(r'font:400 (\d+)px/([\d.]+(?:px)?) Jua,sans-serif',r'font:750 \1px/\2 Pretendard,sans-serif',s)
 # --- the painted map: one picture of the whole village, shown small around the player and whole in the window
 i=s.index('function drawMap(){');j=s.index('let last=0,fc=0,ft=0;function loop',i)
-s=s[:i]+'''const art=new Image;let chart=null;art.onload=()=>chart=null;art.src='ui/icons-1.webp';
+s=s[:i]+'''const art=new Image;let chart=null;art.onload=()=>chart=null;art.src='ui/icons-2.webp';
 const RANGE=42,PPM=16;/* metres each way from the fountain, dots for a metre */
 function paintMap(){const N=RANGE*2*PPM,c=chart=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),X=v=>(v+RANGE)*PPM,disc=(x,z,r,f)=>{g.beginPath();g.arc(X(x),X(z),r*PPM,0,TAU);g.fillStyle=f;g.fill()},pic=(n,x,z,m)=>art.naturalWidth&&g.drawImage(art,n*160,0,160,160,X(x)-m*PPM/2,X(z)-m*PPM/2,m*PPM,m*PPM);
   g.fillStyle='#f4e4f2';g.fillRect(0,0,N,N);g.lineCap='round';const line=(x0,z0,x1,z1,w,f)=>{g.strokeStyle=f;g.lineWidth=w*PPM;g.beginPath();g.moveTo(X(x0),X(z0));g.lineTo(X(x1),X(z1));g.stroke()};
@@ -98,4 +98,4 @@ r("const flake=prog(","""const backdrop=prog(`out vec2 q;void main(){q=vec2(gl_V
 const roomTex=gl.createTexture();{const put=i=>{gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,roomTex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);if(i)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([243,150,178,255]));for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.MIRRORED_REPEAT],[gl.TEXTURE_WRAP_T,gl.MIRRORED_REPEAT]]/* a wide screen sees the hall go on */)gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0)},i=new Image;put();i.onload=()=>put(i);if(!studio)i.src='ui/room-2.webp'}
 const flake=prog(""")
 open(d+'/index.html','w').write(s)
-m=open(d+'/mission-23.js').read();m=re.sub(r'font:400 (\d+)px/([\d.]+(?:px)?) Jua,sans-serif',r'font:750 \1px/\2 Pretendard,sans-serif',m);assert 'Jua' not in m,m[m.index('Jua')-80:m.index('Jua')+40];open(d+'/mission-23.js','w').write(m)
+m=open(d+'/mission-24.js').read();m=re.sub(r'font:400 (\d+)px/([\d.]+(?:px)?) Jua,sans-serif',r'font:750 \1px/\2 Pretendard,sans-serif',m);assert 'Jua' not in m,m[m.index('Jua')-80:m.index('Jua')+40];open(d+'/mission-24.js','w').write(m)
