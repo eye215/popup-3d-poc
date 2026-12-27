@@ -1,0 +1,34 @@
+/* 딸바 빌리지 디자인 토큰. 색·크기는 여기 이름으로만 씁니다. 새 값을 화면 코드에 직접 적지 않습니다. */
+:root{
+/* 색 */
+--ds-strawberry-pink:#f44e87; /* 기본 핑크, 주요 버튼 위쪽 */
+--ds-action-pink:#e72e72;     /* 주요 버튼 아래쪽, 선택 테두리, 체크 */
+--ds-baby-pink:#f8b6ca;       /* 배경, 부드러운 소품 */
+--ds-milk-cream:#fff1de;      /* 몰딩, 현재 단계 이름표 */
+--ds-banana-yellow:#ffd66b;   /* 게이지 목표 구간, 과일 포인트 */
+--ds-lavender-sky:#c6b7f0;    /* 하늘, 눈 그림자 */
+--ds-snow-white:#fff9fc;      /* 눈, 밝은 여백 */
+--ds-berry-ink:#87234d;       /* 아이콘과 글자는 모두 이 색 */
+--ds-selection-gold:#ffc95a;  /* 켜진 버튼, 현재 단계의 링 */
+/* 유리: 원형 버튼, 패널, 진행바, 알림, 팝업 */
+--ds-glass-white:rgba(255,255,255,.25);        /* .22~.32 안에서만 */
+--ds-glass-white-strong:rgba(255,255,255,.32); /* 뒤가 복잡하거나 밝을 때 */
+--ds-glass-line:rgba(255,255,255,.75);
+--ds-glass-blur:blur(16px) saturate(120%);
+--ds-glass-shadow:0 2px 8px rgba(100,39,73,.08);
+/* 크기 */
+--ds-touch:44px;      /* 누르는 것의 최소 크기 */
+--ds-icon:24px;
+--ds-icon-stroke:1.8; /* 24칸 기준 선 굵기 */
+--ds-cta:52px;
+--ds-joystick:120px;--ds-joystick-nub:46px;
+/* 간격 */
+--ds-gap-min:8px;--ds-gap:12px;--ds-margin:16px;--ds-panel-pad:16px;
+/* 둥글기 */
+--ds-radius-tile:16px;--ds-radius-panel:22px;--ds-radius-pill:99px;
+/* 글자 */
+--ds-font:Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+--ds-title:700 18px/1.35 var(--ds-font);
+--ds-cta-text:700 19px/1.2 var(--ds-font);
+--ds-body:500 14px/1.5 var(--ds-font);
+}
