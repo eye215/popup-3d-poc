@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="shop-2.js"></script>','<script src="shop-2.js"></script><script src="plump-2.js"></script>')
+r('<script src="shop-2.js"></script>','<script src="shop-2.js"></script><script src="plump-3.js"></script>')
 r("k==='OyTruck'})}","k==='OyTruck'})}\nfor(const[k,o,q]of[['BoothSnow',PB,PB.k],['TruckSnow',TK,1]]){const m=load(k,1);put(m,o.x,k==='BoothSnow'?.02:0,o.z,o.yaw,q);upload(m);parts.push({m,mode:0,g:.03,two:true,truck:k==='TruckSnow'})}")
 # tea tables at the edge of the plaza, on the side away from the photo booth
 r("const posts=[","const teas=[[13.9,11.6,.5],[-16.6,-7.6,1.9]].map(([x,z,yaw])=>({x,z,yaw}));for(const l of[benches,lamps])for(let i=l.length;i--;)if(teas.some(t=>hypot(l[i].x-t.x,l[i].z-t.z)<2.3))l.splice(i,1);{const m=load('TeaSet',teas.length);for(const t of teas)put(m,t.x,0,t.z,t.yaw,1.05);upload(m);parts.push({m,mode:0,g:.38,two:true})}\nconst posts=[...teas.map(t=>({...t,r:1.35})),")

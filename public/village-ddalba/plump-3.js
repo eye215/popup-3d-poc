@@ -6,11 +6,14 @@ const LEAF=[72,136,66],LEAF2=[136,192,88],WHITE=[255,252,250];
 {const k=kit(),puff=[[-.70,.02,.56,.27],[.0,-.04,.62,.33],[.70,.05,.54,.24]];
 k.grid(8,28,(u,v)=>{const a=v*TAU,p=u*2.0,r=p<PI/2?sin(p):1-.10*(p-PI/2),R=1+.05*cos(a*6+.8)+.03*cos(a*4),x=sin(a)*r*R*1.26,z=cos(a)*r*R*.56;let h=0;for(const[X,Z,q,H]of puff)h+=H*Math.exp(-((x-X)**2+((z-Z)*1.3)**2)/(q*q*.8));const f=p<PI/2?cos(p)**.8:0;return[x,p<PI/2?.07+h*f:.07-(p-PI/2)*.32,z,mix(DUSK,SNOW,p<PI/2?.45+.55*ss(.02,.30,h*f):.40)]},1);MODELS.Bank=k.done()}
 
-/* ---- the ring round the fountain: eight round bushes with flowers and the harvest's strawberries (fruit-2.js); the bananas lie between them */
-{const k=kit();for(let i=0;i<8;i++){const a0=(22.5+45*i-9)*PI/180;
-for(let j=0;j<7;j++){const a=a0+(j-3)*.062,r=6.08+(j%2?.10:-.12),q=j%2;k.ball(sin(a)*r,1.02+(q?.10:.02)+.05*cos(j-3),cos(a)*r,.32,.27,.30,[104,164,84],mix(LEAF2,[190,222,130],.4*q+.2),5,8)}
-for(const[d,y,r]of[[-.155,1.12,6.52],[.012,1.06,6.60],[.165,1.13,6.52]]){const a=a0+d;k.raw(FRUITS.mid.berry,sin(a)*r,y,cos(a)*r,2.2,a)}
-for(const[d,y,r]of[[-.075,1.38,6.30],[.09,1.36,6.34]]){const a=a0+d,X=sin(a)*r,Z=cos(a)*r;for(let l=0;l<5;l++){const w=l*TAU/5;k.ball(X+sin(w)*.085,y,Z+cos(w)*.085,.075,.04,.075,[255,232,240],WHITE,4,6)}k.ball(X,y+.022,Z,.05,.045,.05,GOLD,[255,220,96],4,6)}}
+/* ---- the ring round the fountain: the leaves and flowers it has always had (Flowers in village/models.js), a little fresher in colour; its plain red balls become the harvest's strawberries (fruit-2.js); the bananas lie between them */
+{const F=MODELS.Flowers,un=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer),P=un(F.p,Float32Array),N=un(F.n,Int8Array),C=un(F.c,Uint8Array),I=un(F.i,Uint16Array),n=P.length/3,red=v=>C[v*4]>C[v*4+1]*1.9&&C[v*4]>110;
+const up=[...Array(n).keys()],top=x=>up[x]===x?x:up[x]=top(up[x]),at=new Map;for(let v=0;v<n;v++){const h=[0,1,2].map(k=>Math.round(P[v*3+k]*500)).join();if(at.has(h))up[top(v)]=top(at.get(h));else at.set(h,v)}for(let t=0;t<I.length;t+=3){up[top(I[t])]=top(I[t+1]);up[top(I[t+1])]=top(I[t+2])}
+const balls=new Map;for(let v=0;v<n;v++)if(red(v)){const g=balls.get(top(v))||[0,0,0,0];for(let k=0;k<3;k++)g[k]+=P[v*3+k];g[3]++;balls.set(top(v),g)}
+const keep=[],col=Array.from(C);for(let t=0;t<I.length;t+=3)if(!red(I[t]))keep.push(I[t],I[t+1],I[t+2]);
+for(let v=0;v<n;v++){const g=C[v*4+1];if(g>C[v*4]&&g>C[v*4+2]){const l=cl((g-90)/80,0,1);col[v*4]=100+l*70;col[v*4+1]=165+l*48;col[v*4+2]=74+l*34}}
+const k=kit();k.raw({P:Array.from(P),N:Array.from(N),C:col,I:keep},0,0,0,1,0);
+for(const[x,y,z,m]of balls.values()){const a=Math.atan2(x,z);k.raw(FRUITS.mid.berry,x/m+sin(a)*.06,y/m,z/m+cos(a)*.06,2,a)}
 MODELS.Flowers=k.done();
 /* three of the harvest's bananas, one behind the other; patch3.py puts eight of these between the bushes, at .62 */
 const b=kit();for(const[x,y,z,yaw,t]of[[-.02,-.50,.16,PI-.1,.10],[.05,-.35,-.02,PI+.12,.02],[.0,-.23,-.18,PI-.05,-.06]])b.raw(FRUITS.banana,x,y,z,3.2,yaw,t);MODELS.JellyBanana=b.done()}
