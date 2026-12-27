@@ -481,7 +481,7 @@ function drawKitPart({source,crop,position,kind},trayDepth){
   function align(){
     ctx.translate(centerX,centerY);
     ctx.scale(reliefScale,reliefScale);
-    ctx.transform(...upright(x,y,doll||kind==='set'?-.165:undefined));
+    ctx.transform(...upright(x,y,doll||kind==='set'?-.165:kind==='hand'?.24:undefined));
   }
   ctx.save();
   align();
@@ -591,7 +591,7 @@ function packSuitcase(items,trayDepth,selection){
   }
 
   const clothes=slotFit('clothes',5);
-  clothes[0]-=3;clothes[1]+=3; // the wide sleeves lie high up, where the leaning well is further to the left
+  clothes[0]-=5;clothes[1]+=3; // the wide sleeves lie high up, where the leaning well is further to the left
   const positions={
     doll:slotFit('doll',10),
     // the same air round every outline
@@ -603,7 +603,7 @@ function packSuitcase(items,trayDepth,selection){
     hand:slotFit('spare',2)
   };
   // the floor of a well lies a little below the middle of its rim, as the camera looks in from the front
-  for(const [kind,dx,dy] of [['doll',0,moldSlots.doll[3]*.02],['top',1,4],['head',0,4],['bag',-4,4],['bot',1,4],['shoe',1,3],['hand',0,-1]]){positions[kind][0]+=dx;positions[kind][1]+=dy}
+  for(const [kind,dx,dy] of [['doll',0,moldSlots.doll[3]*.02],['top',1,4],['head',-3,4],['bag',-4,4],['bot',1,4],['shoe',-2,3],['hand',0,-1]]){positions[kind][0]+=dx;positions[kind][1]+=dy}
   if(trayVariant(selection)==='set')positions.top=clothes;
   if(selection.top===10){
     positions.lid=slotFit('top',12);
