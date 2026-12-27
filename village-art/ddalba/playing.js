@@ -1,4 +1,4 @@
-/* What there is to do in the snow: the sled run behind the village, building a snowman, the hidden outfit, and when the aurora shows. Shapes: play.js. Parts of the screen: design-system/. c: the few things of the page it needs */
+/* What there is to do in the snow: the sled gate, building a snowman, and when the aurora shows. Shapes: play.js. Parts of the screen: design-system/. c: the few things of the page it needs */
 window.setupPlay=c=>{
 const{S,PG,DR,SM,act,load,put,upload,draw,still,solid}=c,{sin,cos,min,max,abs,hypot,PI,atan2}=Math,P=PLAY,D=P.dir,Y=atan2(D[0],D[1]),clamp=(v,a,b)=>min(b,max(a,v)),ease=t=>t*t*(3-2*t);
 const el=(t,p={})=>Object.assign(document.createElement(t),p),mem={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
@@ -32,26 +32,11 @@ push.onkeydown=e=>{if(e.code==='Space'||e.code==='Enter')keys.add('Space')};
 const K=(...a)=>a.some(k=>keys.has(k));
 
 /* ---- shapes */
-const m={};for(const[k,q]of[['SledHill',1],['SledGate',1],['SledLit',1],['Sled',12],['RunBerry',8],['RunBanana',8],['SnowBody',1],['SnowMid',1],['SnowHead',1],['RollBall',3],...[0,1,2,3].flatMap(i=>[['Hat'+i,1],['Scarf'+i,1]])])m[k]=load(k,q);
+const m={};for(const[k,q]of[['SledHill',1],['SledGate',1],['SledLit',1],['Sled',12],['SnowBody',1],['SnowMid',1],['SnowHead',1],['RollBall',3],...[0,1,2,3].flatMap(i=>[['Hat'+i,1],['Scarf'+i,1]])])m[k]=load(k,q);
 const FIX=['SledHill','SledGate','SledLit'];for(const k of FIX){put(m[k],0,0,0,Y,1);upload(m[k])}const LOOSE=Object.keys(m).filter(k=>!FIX.includes(k));let list=[];
 /* the hands on the rope and the legs forward; arms out to the ball */
 const bones=o=>{const A={};for(const k in o){const i=RIG.names.indexOf(k);A[i]={to:o[k],w:1}}return A},both=f=>Object.assign({},...[['.L',1],['.R',-1]].map(([e,q])=>f(e,q)));
 const SIT=bones(both((e,q)=>({['Thigh'+e]:[q*.22,.02,1],['Shin'+e]:[q*.05,-.35,1],['UpperArm'+e]:[q*.55,-.55,.75],['Forearm'+e]:[-q*.05,-.05,1]}))),PUSH=bones(both((e,q)=>({['UpperArm'+e]:[q*.3,-.15,1],['Forearm'+e]:[0,.1,1]})));
-
-/* ---- the sled: about eight seconds down, seven pieces of fruit to steer through */
-const TOP=P.T1-7,END=20.6,FRUIT=[[69,1.2],[62.5,-1.1],[56,.9],[49.5,-1.3],[43,1.2],[37,-.9],[31.5,.8]];let run=null,was=null;
-const heading=s=>{const k=(P.C(s+.5)-P.C(s-.5));return atan2(-D[0]-cos(Y)*k,-D[1]+sin(Y)*k)};
-function sled(){run={t:0,s:TOP,u:0,du:0,v:0,got:0,fr:FRUIT.map(([s,u],i)=>({s,u,k:i%2,t:0,on:true})),over:false};S.aim=null;done.hidden=true;L.hidden=R.hidden=n.hidden=false;count();tell('좌우로 움직여 과일을 모아요');flash();place()}
-const count=()=>{n.innerHTML=dsIcon('strawberry')+`<span>${run.got} / ${FRUIT.length}</span>`};
-function place(){const r=run,u=r.u,[X,Z]=at(r.s,P.C(r.s)+u),f=heading(r.s)-r.du*.05,y=r.s<P.T0-1?0:P.top(r.s,u);S.x=X;S.z=Z;S.face=f;S.yaw=f;S.m=0;S.aim=SIT;r.y=max(0,y);r.f=f;r.lean=atan2(P.H(r.s+1)-P.H(r.s-1),2);
-  const e=[sin(f),cos(f)],b=5.2,q=[X-e[0]*b,Z-e[1]*b],[qs,qu]=back(...q),w=min(1,r.s/P.T1);PG.cam=[q[0],max(r.y+2.5,P.H(min(qs,P.T1))+2.2),q[1],X+e[0]*6,P.H(max(P.T0,r.s-6))+1.05,Z+e[1]*6]}
-function slide(dt){const r=run;r.t+=dt;if(r.over)return;const x=clamp((K('ArrowRight','KeyD')||held.has(1)?1:0)-(K('ArrowLeft','KeyA')||held.has(-1)?1:0),-1,1);
-  if(r.t>.9){r.v+=((r.s<P.T0+3?3.2:8.2)-r.v)*min(1,dt*(r.s<P.T0+3?2.2:1.1));if(r.t>3)tell('')}
-  /* right on the screen is towards +u */
-  r.du+=(x*4.6-r.du)*min(1,dt*9);r.u=clamp(r.u+r.du*dt*min(1,r.v/4),-P.W+.35,P.W-.35);r.s-=r.v*dt;
-  for(const q of r.fr){if(q.on&&abs(q.s-r.s)<.75&&abs(q.u-r.u)<.95){q.on=false;q.t=.35;r.got++;count()}else if(q.t>0)q.t-=dt}
-  if(r.s<=END){r.s=END;r.over=true;L.hidden=R.hidden=n.hidden=true;held.clear();tell('');finish()}place()}
-function finish(){const g=run.got,all=g===FRUIT.length;done.innerHTML='<h2></h2><p></p>';done.firstChild.textContent=all?'과일을 다 모았어요!':`과일 ${g}개를 모았어요`;done.children[1].textContent=all?'썰매 솜씨가 대단해요':'한 번 더 타면 더 모을 수 있어요';const a=cta('한 번 더 타기'),b=cta('마을로 가기','is-secondary');a.onclick=sled;b.onclick=stop;done.append(a,b);done.setAttribute('aria-label',done.firstChild.textContent);done.hidden=false;a.focus({preventScroll:true})}
 
 /* ---- the snowman: three balls are rolled, then a hat and a scarf are chosen. It stays, on this phone, until another one is made */
 const W=P.SNOW,FACE=atan2(-W.x,-W.z),SIZE=[.93,.67,.58],HIGH=[.60,1.46,2.16],NAMES=['몸통','가슴','머리'],COLOR=[['딸기','--ds-strawberry-pink'],['라벤더','--ds-lavender-sky'],['바나나','--ds-banana-yellow'],['크림','--ds-milk-cream']];
@@ -72,33 +57,27 @@ function dressUp(){push.hidden=pad.hidden=n.hidden=true;held.clear();tell('');ch
   const ok=cta('완성하기');ok.onclick=()=>{mine=[...man.pick];mem.set('ddalba-snowman-v1',mine.join(''));choose.hidden=true;man.end=1;S.face=FACE;act(S,2);tell('눈사람 완성!');n.hidden=true;setTimeout(()=>PG.mode==='snow'&&man?.end&&stop(),still?1500:2800)};choose.append(ok);choose.hidden=false}
 
 /* ---- into it and out again */
-const GAME={sled:['눈썰매 타기',sled],snow:['눈사람 만들기',snow]};
-function start(k){if(PG.mode||!free())return;was={x:S.x,z:S.z,yaw:S.yaw,face:S.face,aim:S.aim};PG.mode=k;S.g=0;S.gk=0;document.body.classList.add('play');box.hidden=false;go.hidden=true;for(const e of[pad,n,L,R,push,choose,done])e.hidden=true;tell('');GAME[k][1]();document.activeElement?.blur?.()}
-function stop(){if(!PG.mode)return;const k=PG.mode;PG.mode=null;PG.cam=null;S.aim=null;S.m=0;held.clear();keys.clear();if(k==='sled'){const[X,Z]=at(17.6);S.x=X;S.z=Z;S.yaw=S.face=atan2(-X,-Z)}else{S.x=W.x+inw[0]*3.1+along[0]*.6;S.z=W.z+inw[1]*3.1+along[1]*.6;S.face=S.yaw=FACE+PI}solid(S,.4);run=man=null;box.hidden=true;document.body.classList.remove('play');flash()}
-x.onclick=stop;go.onclick=()=>start(go.dataset.k);PG.start=start;PG.stop=stop;PG.state=()=>({run,man,mine});
+const GAME={sled:['눈썰매 타기',SM.winter.openSled],snow:['눈사람 만들기',snow]};
+function start(k){if(PG.mode||SM.winter.mode||!free())return;if(k==='sled'){go.hidden=true;GAME.sled[1]();return}PG.mode=k;S.g=0;S.gk=0;document.body.classList.add('play');box.hidden=false;go.hidden=true;for(const e of[pad,n,L,R,push,choose,done])e.hidden=true;tell('');GAME[k][1]();document.activeElement?.blur?.()}
+function stop(){if(!PG.mode)return;PG.mode=null;PG.cam=null;S.aim=null;S.m=0;held.clear();keys.clear();{S.x=W.x+inw[0]*3.1+along[0]*.6;S.z=W.z+inw[1]*3.1+along[1]*.6;S.face=S.yaw=FACE+PI}solid(S,.4);man=null;box.hidden=true;document.body.classList.remove('play');flash()}
+x.onclick=stop;go.onclick=()=>start(go.dataset.k);PG.start=start;PG.stop=stop;PG.state=()=>({man,mine});
 const free=()=>S.view==='walk'&&!DR.on&&!SM.on&&!(SM.fp>.2)&&!SM.portrait&&!c.busy();
 const [sx,sz]=at(20);
 
-/* ---- the hidden outfit: open once all five hidden pairs of fruit are found */
-const AU={top:16,topd:6,bot:13,botd:8,shoe:5,shoec:5},open=()=>SM.pairs===31;PG.open=open;
-DR.shut=(k,v)=>!open()&&(k==='top'?v===1606:k==='bot'?v===1308:k==='shoe'&&v===506);DR.locked=()=>tip(`숨은 딸바를 모두 찾으면 열려요 (${[0,1,2,3,4].filter(i=>SM.pairs>>i&1).length}/5)`);
-let told=mem.get('ddalba-aurora-v1')==='1',wait=0;
-function reward(){told=true;mem.set('ddalba-aurora-v1','1');PG.mode='gift';document.body.classList.add('play');box.hidden=false;for(const e of[pad,n,L,R,push,choose,x])e.hidden=true;tell('');done.innerHTML='<h2>시크릿 의상이 열렸어요!</h2><p>숨은 딸바를 모두 찾았어요.<br>오로라 망토와 치마, 털부츠를 입어 보세요</p>';const a=cta('바로 입기'),b=cta('나중에','is-secondary'),out=()=>{PG.mode=null;box.hidden=true;x.hidden=false;document.body.classList.remove('play')};a.onclick=()=>{out();DR.wear(AU);act(S,2)};b.onclick=out;done.append(a,b);done.setAttribute('aria-label','시크릿 의상이 열렸어요');done.hidden=false;a.focus({preventScroll:true})}
-
+// Keep obsolete outfit variants out of rotation and preserve existing variant IDs.
+DR.shut=(k,v)=>k==='top'?v===1606:k==='bot'?v===1308:k==='shoe'&&v===506;
+DR.locked=()=>{};
 /* ---- every frame */
 PG.step=dt=>{PG.aur=clamp((c.sky().dark-.4)/.35,0,1)*(1-c.fire());
   for(const o of c.others()){const q=track(o.x,o.z);if(q&&PG.height(o.x,o.z)>.02)o.aim=SIT;else if(o.aim===SIT)o.aim=null}
-  if(PG.mode==='gift')return;
   if(PG.mode&&(S.view!=='walk'||DR.on))stop();
-  if(PG.mode==='sled')slide(dt);else if(PG.mode==='snow')shape(dt);
+  if(PG.mode==='snow')shape(dt);
   const ok=!PG.mode&&free()&&!S.land,a=hypot(S.x-sx,S.z-sz),b=hypot(S.x-W.x,S.z-W.z),k=!ok?'':a<4.4?'sled':b<3.9?'snow':'';PG.near=k==='snow';if(go.hidden!==!k)go.hidden=!k;if(k&&go.dataset.k!==k){go.dataset.k=k;go.textContent=GAME[k][0]}
-  if(ok&&!told&&open()&&(wait+=dt)>2.4)reward()};
+};
 PG.gather=seen=>{list=[];
-  const T=S.time,r=run,ride=(X,Z,y,f,a)=>list.push(['Sled',X,y,Z,f,1.05,a]);
-  if(PG.mode==='sled'&&r){ride(S.x,S.z,r.y,r.f,r.lean)}
-  else{const[X,Z]=at(22.4,1.7);ride(X,Z,0,Y+2.6,0)}
+  const ride=(X,Z,y,f,a)=>list.push(['Sled',X,y,Z,f,1.05,a]);
+  {const[X,Z]=at(22.4,1.7);ride(X,Z,0,Y+2.6,0)}
   for(const o of c.others()){const y=PG.height(o.x,o.z);if(y>.02&&list.length<11){const[s]=back(o.x,o.z);ride(o.x,o.z,y,o.a??o.face??0,atan2(P.H(s+1)-P.H(s-1),2))}}
-  const fr=r&&PG.mode==='sled'?r.fr:FRUIT.map(([s,u],i)=>({s,u,k:i%2,on:true,t:0}));for(const q of fr)if(q.on||q.t>0){const[X,Z]=at(q.s,P.C(q.s)+q.u),up=q.on?0:1-q.t/.35;list.push([q.k?'RunBanana':'RunBerry',X,P.top(q.s,q.u)+.8+(still?0:.08*sin(T*2.4+q.s))+up*.9,Z,still?0:T*1.1+q.s,1.15*(1-up*.8)])}
   if(seen(W.x,W.z,5)){const q=PG.mode==='snow'?man:null,n=q?q.n:mine?3:0,pick=q?q.pick:mine,add=(k)=>list.push([k,W.x,0,W.z,FACE,1]);if(n>0)add('SnowBody');if(n>1)add('SnowMid');if(n>2){add('SnowHead');if(pick){add('Hat'+pick[0]);add('Scarf'+pick[1])}}
     if(q&&q.n<3){const e=ease(q.hop),X=q.x+(W.x-q.x)*e,Z=q.z+(W.z-q.z)*e,y=q.r+(HIGH[q.n]-q.r)*e+1.1*sin(e*PI);list.push(['RollBall',X,y,Z,atan2(-along[0],-along[1]),q.r/.75,q.turn])}
     if(!q&&!mine){list.push(['RollBall',W.x,.62,W.z,.4,.85],['RollBall',W.x+along[0]*1.25+inw[0]*.4,.40,W.z+along[1]*1.25+inw[1]*.4,1.9,.55])}}};

@@ -88,4 +88,33 @@ r("if(!room)SM.opaque();","dye(-2);if(!room)SM.opaque();dye(0);");r("if(!room)SM
 i=s.index("const backdrop=prog(");j=s.index("out vec4 o;",i);s=s[:j]+"out vec4 o;"+MOOD+s[j+11:]
 r("o=vec4(texture(pic,u).rgb,1);","vec3 pc=milky(texture(pic,u).rgb);float ph=max(pc.r,max(pc.g,pc.b)),pq=smoothstep(.06,.24,(ph-min(pc.r,min(pc.g,pc.b)))/ph)*smoothstep(-.02,.08,pc.b-pc.g+.05)*smoothstep(.0,.08,pc.r-pc.b),pl=dot(pc,vec3(.35,.5,.15));o=vec4(mix(pc,vec3(.998,.925,.895)*clamp(.74+.30*pl,0.,1.03),pq*.74),1);")
 r("daylight-5.js","daylight-6.js")
+# The long course starts from the existing sled gate and uses its own camera and height.
+r("function step(dt){S.time+=dt;", """function step(dt){S.time+=dt;
+if(SM.winter.mode){
+  SM.winter.tick(dt,Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA')));
+  return;
+}""")
+r("SKY.begin(DR.on||S.view==='top',cosy);", """const worldHour=SKY.at;
+if(SM.winter.ride())SKY.at=22;
+SKY.begin(DR.on||S.view==='top',cosy);SKY.at=worldHour;""")
+r("gl.uniform1f(sky.u.aur,PG.aur||0);", "gl.uniform1f(sky.u.aur,SM.winter.ride()?1:PG.aur||0);")
+r("const V=look(e,t,up),vp=mul(P,V),F=", """const raceCam=SM.winter.camera(as);
+if(raceCam){[e,t]=raceCam;P[9]=0}
+const V=look(e,t,up),vp=mul(P,V),F=""")
+r("if(seen(q.x,q.z,4)&&!blocks", "if(!SM.winter.clearsTree(q.x,q.z)&&seen(q.x,q.z,4)&&!blocks")
+r("if(ARR.on&&x===S.x&&z===S.z)return ARR.y;", "if(x===S.x&&z===S.z){if(SM.winter.ride())return SM.winter.height;if(ARR.on)return ARR.y;}")
+r("if(g===3){lean(head,O,", """if(o===S&&SM.winter.ride())lean(legs,O,-1.28,.58,.12,0);
+if(g===3){lean(head,O,""")
+# Replay is composited as transparent geometry with the rest of the glass.
+r("if(mode>=6){c=palette(c);", """if(mode==11){
+  float rim=pow(1.-max(0.,dot(n,V)),2.);
+  vec3 ice=mix(vec3(.69,.84,1.),vec3(.99,.95,1.),.37+.45*rim);
+  o=vec4(haze(ice,W),.45+.24*rim);return;
+}
+if(mode>=6){c=palette(c);""")
+# Lavender distance haze alongside the updated cream-toned palette.
+r("return mix(c,FC,fog*(1.-exp(-d*d*.000040)));", "return mix(c,vec3(.846,.794,.927),fog*min(.91,1.-exp(-d*d*.00012)+.10*smoothstep(3.2,9.5,d)));")
+r("float a=noise(p*.9+31.),b=noise(p*.8+5.);", "float a=noise(p*.9+31.),b=noise(p*.8+5.);if(mode==6){vec3 berries=mix(vec3(1.,.43,.56),vec3(1.,.65,.71),smoothstep(.12,.84,b));vec3 fruit=mix(berries,vec3(1.,.846,.44),smoothstep(.40,.80,a));float d=(a-.48)/.14;return mix(fruit,vec3(1.,.964,.88),exp(-d*d)*(.32+.27*b));}")
+for asset in ("mission-24.js","playing-1.js","shop-2.js","dress-32.js"):
+    r(f'src="{asset}"',f'src="{asset}?v=sled-race-1"')
 open(d+'/index.html','w').write(s)
