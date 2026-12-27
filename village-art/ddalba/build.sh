@@ -10,7 +10,7 @@ python3 "$here/make.py" "$t/vil/village.js"
 cd "$t"; python3 sm/patch.py; python3 sm/patch2.py; python3 sm/patch3.py; python3 sm/patch4.py; python3 sm/patch5.py; python3 sm/patch6.py; python3 sm/patch7.py; python3 sm/patch8.py; python3 sm/patch9.py; python3 sm/patch10.py; python3 sm/patch11.py; python3 sm/patch12.py; python3 sm/patch13.py; python3 sm/patch14.py; python3 sm/patch15.py; python3 sm/patch16.py; python3 sm/patch17.py; python3 sm/patch18.py; python3 sm/patch19.py; python3 sm/patch20.py; python3 sm/patch21.py; python3 sm/patch22.py; python3 sm/patch23.py; python3 sm/patch24.py; python3 sm/patch25.py; python3 sm/patch26.py; python3 sm/patch27.py; python3 sm/patch28.py; python3 sm/patch29.py; python3 sm/patch_boutique.py; python3 sm/patch_hanbok.py; python3 sm/patch_snow.py; python3 sm/patch30.py; python3 sm/patch_cape.py; python3 sm/patch31.py; python3 sm/patch_red.py; python3 sm/patch_mint.py; python3 sm/patch40.py; python3 sm/patch32.py; python3 sm/patch_lux.py; python3 sm/patch_tone.py
 # the big model files are the same as the other village's, so both pages load one copy
 sed -i -E 's#src="(models|props|shop|people|hair2|test|steps-3|relay-2|together-6)\.js"#src="../village/\1.js"#g' w/make/index.html
-cp w/make/index.html w/make/mission-23.js w/make/dress-30.js w/make/hair3-4.js w/make/village-4.js "$out/"
+cp w/make/index.html w/make/mission-24.js w/make/dress-31.js w/make/hair3-4.js w/make/village-4.js "$out/"
 cp "$here/gift.js" "$out/gift-39.js"
 cp "$here/soft.js" "$out/soft-1.js"; cp "$here/cosy.js" "$out/cosy-3.js"; cp "$here/houses.js" "$out/houses-2.js"; cp "$here/shop.js" "$out/shop-2.js"; cp "$here/plump.js" "$out/plump-2.js"
 cp "$here/wish.js" "$out/wish-1.js"; cp "$here/photo.js" "$out/photo-1.js"
