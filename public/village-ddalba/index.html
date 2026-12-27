@@ -108,8 +108,8 @@ if(kitPose>.5){
   vec3 neck=vec3(0.,1.06,.13);
   vec3 bodyAxis=vec3(0.,0.,.13);
   float head=smoothstep(.98,1.19,p.y);
-  bend(q,nn,neck,-.17*head,-.10*head);
-  float turn=.29,c=cos(turn),s=sin(turn);
+  bend(q,nn,neck,-.17*head,.10*head);
+  float turn=-.57,c=cos(turn),s=sin(turn);
   mat3 yaw=mat3(c,0.,-s,0.,1.,0.,s,0.,c);
   q=bodyAxis+yaw*(q-bodyAxis);
   nn=yaw*nn;
