@@ -185,7 +185,7 @@ return brows(mix(texture(expressionMap,q/vec2(800.,500.)).rgb,texture(closedMap,
 uniform float doll,me,kit,fab;float PT=-1.;uniform float kitRoughness,kitSoft;uniform vec2 kitHeight,kitWeave;uniform vec3 mSkin,mEye,mTop,mTink,mSkirt,mSink,mAcc,mShoe,mBag,mCup;uniform vec2 mPat;uniform vec4 mHide;layout(location=0) out vec4 o;layout(location=1) out vec4 kitSurface;uniform float time;uniform int mode;uniform float gloss,mixk,spin;uniform sampler2D tex,strand,coat;in vec3 hU,hT;${FOG}
 vec3 locks(vec3 n,vec3 V){float g=texture(strand,hU.xy).r,l=dot(hT,vec3(.3,.59,.11)),pale=smoothstep(.55,.9,l);vec3 a=max(hT,vec3(.02)),deep=pow(a,vec3(mix(1.62,2.5,pale)))*mix(.84,.86,pale)*vec3(1.05,.96,.97),hi=mix(a,vec3(1.,.95,.90),mix(.12,.42,l));
 deep=mix(deep,deep*vec3(1.13,1.0,1.06)+vec3(.05,.0,.012),smoothstep(.05,.16,a.g-a.b)*step(a.g,a.r)*smoothstep(.5,.8,a.r));deep*=mix(.84,.86,pale);vec3 c=g<.55?mix(deep,a,smoothstep(-.02,.56,g)):mix(a,hi,.62*smoothstep(.55,1.,g));float e=1.-max(dot(n,V),0.),s=max(dot(n,normalize(normalize(vec3(-.35,.95,.45))+V)),0.);
-c*=mix(.985,1.02,smoothstep(-.5,.7,n.y));c=c*vec3(1.02,1.03,1.02)+vec3(.008,.012,.008);return c+mix(vec3(1.,.93,.88),a,.45)*(.095*pow(s,8.)*smoothstep(.40,.85,g))+a*.08*e*e*e;}
+c*=mix(.985,1.02,smoothstep(-.5,.7,n.y));c=c*vec3(1.02,1.03,1.02)+vec3(.008,.012,.008);return c+mix(vec3(1.,.93,.88),a,.45)*((kit>.5?.03:.095)*pow(s,8.)*smoothstep(.40,.85,g))+a*.08*e*e*e;}
 float lum(vec3 c){return dot(c,vec3(.3,.5,.2));}
 uniform sampler2D faces;uniform float hairNo;const float DROP[8]=float[8](.045,.030,0.,.030,.020,.018,.008,.020);
 float spot(vec2 p,vec2 r){p/=r;return exp(-dot(p,p));}
@@ -363,7 +363,7 @@ c=mix(c*1.03,mix(milk,own,smoothstep(.10,.28,sc)),clamp(sh,0.,over?.42:.84));
 float co=smoothstep(.0,.35,(c.b-c.r)/max(t,.01)); // cool colours: cream over blue turns grey, so theirs is a pale tint of their own
 c=mix(c,vec3(t),(lock?.05:.13)*smoothstep(.42,.85,u));c*=mix(vec3(1.015,1.,.975),vec3(1.03,1.03,1.02),co); // softer means paler, not darker
 vec3 gl=mix(vec3(1.,.95,.92),min(c/max(t,.01)*.55+.52,1.),co);
-if(lock){c=mix(c,mix(vec3(1.,.90,.87),gl,co),.06);c+=(gl-c)*(.17*pow(nh,7.)+.15*pow(nh,30.))*(kit>.5?.45:1.);}
+if(lock){c=mix(c,mix(vec3(1.,.90,.87),gl,co),.06);c+=(gl-c)*(.17*pow(nh,7.)+.15*pow(nh,30.))*(kit>.5?.12:1.);}
 else c+=max(gl-c,0.)*mix(c,vec3(1.),.45)*(.40*pow(nh,20.)+.18*smoothstep(.78,.98,d))*(1.-.92*felt);
 c=mix(c,mix(c,vec3(1.,.85,.79),.5)*mix(.88,1.,ll),(lock?.18:.13)*(1.-.45*co)*max(smoothstep(-.10,-.85,m.y),f*f*smoothstep(.2,.9,f)));}
 // the finish of the character sheets: dusty colours, satin and no plastic. Hair is combed: long fine grooves, and every lock turns deeper towards its edge
@@ -454,11 +454,11 @@ if(kit>.5){
   // what turns away from the camera sinks into the pink of the case
   float turned=smoothstep(.05,.80,abs(dot(n,V)));
   vec3 lit=albedo*thread*(light+.165)*mix(me>.5?vec3(.97,.82,.80):vec3(.90,.72,.78),vec3(1.),turned);
-  vec3 photo=1.16*(lit+max(vec3(0.),1.-lit)*vec3(1.,.91,.88)*shine*mix(.82,.0,sqrt(kitRoughness)));
+  vec3 photo=1.16*(lit+max(vec3(0.),1.-lit)*vec3(1.,.91,.88)*shine*mix(.40,.0,sqrt(kitRoughness)));
   // bring back the pastel: grey left by the shade goes, the light side stays as it is
   photo=max(vec3(0.),mix(vec3(dot(photo,vec3(.30,.59,.11))),photo,1.08));
   // a broad milky light from the top left
-  photo+=(1.-photo)*vec3(1.,.95,.93)*.12*pow(max(0.,dot(n,normalize(vec3(-.60,.62,.50)))),7.);
+  photo+=(1.-photo)*vec3(1.,.95,.93)*.05*pow(max(0.,dot(n,normalize(vec3(-.60,.62,.50)))),7.);
   float peak=max(photo.r,max(photo.g,photo.b));
   float shoulder=min(peak,.74)+.21*(1.-exp(-max(0.,peak-.74)/.21));
   o=vec4(pow(photo*(shoulder/max(peak,.0001)),vec3(1./2.2)),1.);

@@ -105,13 +105,13 @@ const W=1216,H=1293,DOLL=[98,366,484,986],AT={top:[0,0],bot:[0,1],head:[1,0],bag
 const isSet=()=>look.top>=6&&look.top<11,slot=k=>{const[c,r]=AT[k],y=364+r*256;return!isSet()?[510+c*216,y,714+c*216,y+242]:c?[594+c*188,y,770+c*188,y+242]:[510,364,770,862]},places=()=>Object.keys(AT).filter(k=>k!=='bot'||!isSet());
 let art=null,look=null,page=null,base=null,shareBase=null,blob=null,photo=null;
 const trayVariant=selection=>selection.top>=6&&selection.top<10?'set':'split';
-const trayPath=selection=>'kit/arrival-tray-'+trayVariant(selection)+'-3.webp';
+const trayPath=selection=>'kit/arrival-tray-'+trayVariant(selection)+'-5.webp';
 const loadedDepth=new Map();
 function loadTrayDepth(selection){
   const variant=trayVariant(selection);
   if(!loadedDepth.has(variant)){
     const image=new Image();
-    image.src='kit/tray-depth-'+variant+'-2.png';
+    image.src='kit/tray-depth-'+variant+'-3.png';
     loadedDepth.set(variant,image.decode().then(()=>{
       const canvas=el('canvas',{width:image.width,height:image.height});
       const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -237,7 +237,7 @@ function sculpt(c,kind){
     }
     return a;
   };
-  const near=blurred(H,wide),far=sewn||kind==='doll'?blurred(H,wide*4):null,gleam=kind==='doll'?.27:sewn?.06:.08,bounce=kind==='doll'?.20:.16;
+  const near=blurred(H,wide),far=sewn||kind==='doll'?blurred(H,wide*4):null,gleam=kind==='doll'?.27:sewn?.03:.035,bounce=kind==='doll'?.20:.16;
   let head=h,foot=0;for(let i=0;i<w*h;i++)if(H[i]>-1e3){head=Math.min(head,i/w|0);foot=i/w|0}
   const span=foot-head,chin=head+span*.375;
   const white=new Float32Array(w*h);
@@ -255,7 +255,7 @@ function sculpt(c,kind){
     let body=0;
     if(kind==='doll'){const lo=Math.min(d[j+1],d[j+2])/255;body=d[j]>=d[j+2]-6?smooth(.42,.62,lo):0}
     const face=body?smooth(chin+span*.012,chin-span*.004,y):0; // the face more, the body lightly
-    const away=body*(.46*smooth(.62,.0,key)*(1-face)+.46*smooth(.66,.0,key)*face),pearl=body*(.10+.07*face)*smooth(.66,.97,key),shine=kind==='doll'?hi*.07+.03*(1-cloth)*smooth(.55,.98,key):hi; // on skin and hair one wide, soft light
+    const away=body*(.46*smooth(.62,.0,key)*(1-face)+.46*smooth(.66,.0,key)*face),pearl=body*(.05+.035*face)*smooth(.66,.97,key),shine=kind==='doll'?hi*.03+.015*(1-cloth)*smooth(.55,.98,key):hi; // on skin and hair one wide, soft light
     for(let k=0;k<3;k++){
       let v=d[j+k]/255;
       if(body){v*=1-away*[.10,.34,.40][k];v+=(1-v)*pearl*[1,.96,.94][k]}
@@ -378,10 +378,10 @@ function paintProjectedTray(target,flat,bounds){
 
 // Fixed rounded wells from the reference, in the plane of the open lid artwork.
 const moldSlots={
-  "doll":[7,12,126,160,24],"tag":[13,189,126,44,14],
-  "clothes":[152,8,89,136,17],"top":[154,7,88,60,14],"bot":[151,77,88,64,15],
-  "head":[250,7,64,62,14],"bag":[334,5,66,58,15],"shoe":[242,78,78,66,15],"spare":[330,80,62,64,15],
-  "jar":[151,150,92,82,18],"spoon":[258,153,30,84,13],"mirror":[302,154,85,84,19]
+  "doll":[14,12,138,166,24],"tag":[16,184,130,46,14],
+  "clothes":[167,10,75,134,17],"top":[167,10,76,68,15],"bot":[167,84,76,60,15],
+  "head":[251,11,66,66,15],"bag":[324,12,70,65,15],"shoe":[252,84,66,60,15],"spare":[326,85,68,61,15],
+  "jar":[164,152,86,75,18],"spoon":[262,153,34,74,13],"mirror":[307,153,86,76,19]
 };
 const trayWidth=planeWidth*reliefScale,trayHeight=planeHeight*reliefScale;
 
@@ -432,7 +432,7 @@ function upright(x,y){
 
 // Shadows in three layers, each thing its own: touching, near and spread. [strength, blur, how far down] in picture pixels (1280 wide)
 const SHADOWS={
-  doll:[[.80,1.1,1.6],[.50,3.4,5.5],[.44,10,14]],
+  doll:[[.86,1.1,1.8],[.60,3.6,6],[.52,10,14]],
   arm:[[.26,2.6,5],[.24,7,11]],
   foot:[[.62,1.5,2.8]],
   top:[[0.72,0.94,2.6],[.52,4,6.5],[.28,10,11]],
@@ -549,9 +549,9 @@ function drawKitPart({source,crop,position,kind},trayDepth){
       const shadowAlpha=shadow*(1-item);
       const combined=item+shadowAlpha;
       if(combined<.001)continue;
-      out.data[j]=(168*shadowAlpha+part[j]*item)/combined;
-      out.data[j+1]=(58*shadowAlpha+part[j+1]*item)/combined;
-      out.data[j+2]=(92*shadowAlpha+part[j+2]*item)/combined;
+      out.data[j]=(136*shadowAlpha+part[j]*item)/combined;
+      out.data[j+1]=(30*shadowAlpha+part[j+1]*item)/combined;
+      out.data[j+2]=(68*shadowAlpha+part[j+2]*item)/combined;
       out.data[j+3]=combined*255;
     }
   }
@@ -560,16 +560,7 @@ function drawKitPart({source,crop,position,kind},trayDepth){
 }
 
 // Object positions use the same 480 by 458 coordinate space as the empty tray.
-// The jar, spoon, mirror and name plate of the design picture lie in every kit; the picture fits the tray point for point.
-let alwaysIn=null;
-const loadAlways=()=>alwaysIn||(alwaysIn=(async()=>{
-  const image=new Image();
-  image.src='kit/arrival-parts.webp';
-  await image.decode();
-  return image;
-})().catch(error=>{alwaysIn=null;throw error}));
-
-function packSuitcase(items,always,trayDepth,selection){
+function packSuitcase(items,trayDepth,selection){
   const tray=el('canvas',{width:1920,height:1832});
   const flat=flatTray(),g=flat.getContext('2d');
   g.scale(reliefScale,reliefScale);
@@ -613,7 +604,6 @@ function packSuitcase(items,always,trayDepth,selection){
     g.drawImage(tile.canvas,tile.x,tile.y,tile.width,tile.height);
   }
   paintProjectedTray(tray,flat,[25,128,465,407]);
-  tray.getContext('2d').drawImage(always,0,0,tray.width,tray.height);
   return tray;
 }
 
@@ -622,8 +612,8 @@ function drawVelvetTag(canvas,label){
   const g=canvas.getContext('2d');
   g.save();
   g.scale(canvas.width/1306,canvas.height/1204);
-  g.translate(444,952);
-  g.rotate(-.058);
+  g.translate(433,945);
+  g.rotate(-.045);
   g.textAlign='center';
   g.textBaseline='middle';
   const text=label?label+' ♡':'♡';
@@ -637,8 +627,8 @@ function drawVelvetTag(canvas,label){
 async function prepareShareImage(items,selection){
   const shell=new Image();
   shell.src=trayPath(selection);
-  const [always,trayDepth]=await Promise.all([loadAlways(),loadTrayDepth(selection),shell.decode()]);
-  const tray=packSuitcase(items,always,trayDepth,selection);
+  const [trayDepth]=await Promise.all([loadTrayDepth(selection),shell.decode()]);
+  const tray=packSuitcase(items,trayDepth,selection);
   const canvas=el('canvas',{width:tray.width,height:tray.height});
   const g=canvas.getContext('2d');
   const backdrop=g.createLinearGradient(0,0,0,canvas.height);
@@ -754,7 +744,7 @@ unwrap.onclick=openAction.onclick=async()=>{
     await build(items);
     well.classList.toggle('has-art',!!trayDepth);
     openShell.hidden=!trayDepth;
-    const tray=trayDepth?packSuitcase(items,await loadAlways(),trayDepth,incoming):base;
+    const tray=trayDepth?packSuitcase(items,trayDepth,incoming):base;
     if(trayDepth)drawVelvetTag(tray,giftName);
     else drawTag(tray,giftName);
     tray.className='kit-tray';
@@ -804,7 +794,7 @@ step(dt){
     if(!parcel.open&&!window.openingOn&&!$('opening')){
       lid.querySelector('img').src='kit/arrival-case.webp';
       openShell.src=trayPath(incoming);
-      shellReady=Promise.all([loadTrayDepth(incoming),openShell.decode(),loadAlways()]).then(([depth])=>depth,()=>null);
+      shellReady=Promise.all([loadTrayDepth(incoming),openShell.decode()]).then(([depth])=>depth,()=>null);
       parcel.showModal();
       heading.focus({preventScroll:true});
       Promise.all([loadArt(),loadBody()]).catch(()=>{}); // build retries on tap

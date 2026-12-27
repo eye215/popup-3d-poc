@@ -50,7 +50,7 @@
 | `patch_face.py` | 얼굴 전체. 눈(`drawEye`), 속눈썹(`lash`), 눈썹, 코, 입술(`mouth`), 볼과 턱의 빛, 얼굴 폭(`cheek`). 앞 파일의 얼굴을 덮어쓰니 얼굴은 여기서 고침 |
 | `patch_body.py` | 몸의 살. 팔다리를 얼굴과 같은 살색으로 맞추고 왼쪽 위에서 오는 빛 하나로 둥글게 보이게 함. 목 그늘이 가슴 쪽으로 풀리게 함. 거친 팔다리 모델은 모양은 두고 빛 받는 방향만 고르게 함. `patch_face.py` 다음에 돎 |
 | `wear/hairs/knot.py`, `hollow.py`, `face_shade.py` | 머리 모양에서 계산한 음영. `knot.py`는 리본과 핀을 뺐을 때 파여 보이던 자리를 머리로 메움(`knots.npz`). `hollow.py`는 `wear/hairs/grey/`의 머릿결 그림에 가닥 사이의 좁은 그늘을 더해 `hairs/0-2.webp`~`7-2.webp`와 메운 자리 `knots-1.js`를 만듦. `face_shade.py`는 머리마다 얼굴에 드리우는 그림자를 `hairs/face-1.webp` 한 장(위에서부터 머리 0~7)으로 만듦. 화면에 넣는 곳은 `patch_hair.py`. 뺄 수 있는 리본과 핀은 그늘 계산에서 뺌 |
-| `patch_sit.py` | 옷과 머리가 놓이는 자리와 모직 재질. 머리마다 이마로 내리는 길이(`DROP`), 후드 밑단 안으로 들어가는 긴 치마(이름 끝 `H`), 코트 아래로 들어가는 벌룬 치마, 손이 소매 가운데로 나오는 후드 소매. 맨 마지막에 돕니다 |
+| `patch_fit.py` | 옷과 머리가 놓이는 자리와 모직 재질. 머리마다 이마로 내리는 길이(`DROP`), 후드 밑단 안으로 들어가는 긴 치마(이름 끝 `H`), 코트 아래로 들어가는 벌룬 치마, 손이 소매 가운데로 나오는 후드 소매. 맨 마지막에 돕니다 |
 | `wear/hairs/grooves.py`, `wear/hairs/shade/` | 머리 가닥을 따라 흐르는 결. `hollow.py`가 만든 음영(`shade/N-2.webp`)에 결을 더해 `hairs/N-3.webp`로 저장합니다. 빨강 칸은 음영, 초록 칸은 결이고 128이 평평한 곳입니다 |
 | `wear/cape_drape.py` | 받은 케이프가 옆으로 넓고 납작해서, 리본과 깃은 두고 아래 천을 길게 내리고 폭을 줄임. `wear/cape-1.bin`(`cape.py` 결과)을 읽어 `cape/cape-2.bin`을 만듦 |
 | `patch_snow.py`의 `MUFF` | 귀도리 자리. 머리 8가지마다 귀에서 얼마나 바깥, 앞인지 `AT`에 적음 |
