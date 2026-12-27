@@ -6,10 +6,10 @@ const LEAF=[72,136,66],LEAF2=[136,192,88],WHITE=[255,252,250];
 {const k=kit(),puff=[[-.70,.02,.56,.27],[.0,-.04,.62,.33],[.70,.05,.54,.24]];
 k.grid(8,28,(u,v)=>{const a=v*TAU,p=u*2.0,r=p<PI/2?sin(p):1-.10*(p-PI/2),R=1+.05*cos(a*6+.8)+.03*cos(a*4),x=sin(a)*r*R*1.26,z=cos(a)*r*R*.56;let h=0;for(const[X,Z,q,H]of puff)h+=H*Math.exp(-((x-X)**2+((z-Z)*1.3)**2)/(q*q*.8));const f=p<PI/2?cos(p)**.8:0;return[x,p<PI/2?.07+h*f:.07-(p-PI/2)*.32,z,mix(DUSK,SNOW,p<PI/2?.45+.55*ss(.02,.30,h*f):.40)]},1);MODELS.Bank=k.done()}
 
-/* ---- the ring round the fountain: eight round strawberry bushes with flowers; the bananas lie between them */
+/* ---- the ring round the fountain: eight round bushes with flowers and the harvest's strawberries (fruit-2.js); the bananas lie between them */
 {const k=kit();for(let i=0;i<8;i++){const a0=(22.5+45*i-9)*PI/180;
 for(let j=0;j<7;j++){const a=a0+(j-3)*.062,r=6.08+(j%2?.10:-.12),q=j%2;k.ball(sin(a)*r,1.02+(q?.10:.02)+.05*cos(j-3),cos(a)*r,.32,.27,.30,[104,164,84],mix(LEAF2,[190,222,130],.4*q+.2),5,8)}
-for(const[d,y,r]of[[-.155,1.12,6.52],[.012,1.06,6.60],[.165,1.13,6.52]]){const a=a0+d,K=kit();k.lathe([[0,-.25],[.07,-.225],[.13,-.13],[.175,0],[.19,.09],[.165,.17],[.09,.215],[0,.22]].map(([q,h])=>[q,h,mix([214,28,60],[255,96,112],(h+.25)/.47)]),12,sin(a)*r,y,cos(a)*r);for(let l=0;l<7;l++){const w=l*TAU*.38,h=.10-.036*l,q=.19-.013*l*l*.32;k.ball(sin(a)*r+sin(w)*q,y+h,cos(a)*r+cos(w)*q,.014,.02,.014,GOLD,[255,226,130],3,5)};for(let l=0;l<5;l++){const w=l*TAU/5;k.ball(sin(a)*r+sin(w)*.095,y+.205,cos(a)*r+cos(w)*.095,.085,.032,.085,LEAF,LEAF2,4,6)}}
+for(const[d,y,r]of[[-.155,1.12,6.52],[.012,1.06,6.60],[.165,1.13,6.52]]){const a=a0+d;k.raw(FRUITS.mid.berry,sin(a)*r,y,cos(a)*r,2.2,a)}
 for(const[d,y,r]of[[-.075,1.38,6.30],[.09,1.36,6.34]]){const a=a0+d,X=sin(a)*r,Z=cos(a)*r;for(let l=0;l<5;l++){const w=l*TAU/5;k.ball(X+sin(w)*.085,y,Z+cos(w)*.085,.075,.04,.075,[255,232,240],WHITE,4,6)}k.ball(X,y+.022,Z,.05,.045,.05,GOLD,[255,220,96],4,6)}}
 MODELS.Flowers=k.done()}
 

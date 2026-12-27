@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="cosy-3.js"></script>','<script src="fruit-1.js"></script><script src="cosy-3.js"></script>')
+r('<script src="cosy-3.js"></script>','<script src="fruit-2.js"></script><script src="cosy-3.js"></script>')
 r('<script src="shop-2.js"></script>','<script src="shop-2.js"></script><script src="play-1.js"></script>')
 r('<script src="photo-1.js"></script>','<script src="photo-1.js"></script><script src="playing-1.js"></script>')
 r("const $=i=>document.getElementById(i),cv=","const PG={},$=i=>document.getElementById(i),cv=")
