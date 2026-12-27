@@ -81,14 +81,20 @@ const css=el('style');css.textContent=`
 #near{position:fixed;left:14px;right:14px;top:84px;margin:auto;width:min(360px,calc(100vw - 28px));display:grid;gap:7px}#near[hidden],#kit[hidden],#kit [hidden],#thanks[hidden]{display:none!important}
 #near>*{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:7px 14px;border-radius:18px;font:400 16px/1.25 Pretendard,sans-serif;word-break:keep-all;text-decoration:none;color:var(--ink);background:#fffafcf2;box-shadow:0 2px 8px #a0406026}#near .main{background:var(--berry);color:#fff}
 #near a:focus-visible,#kit :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-#kit{position:fixed;inset:0;z-index:6;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:10px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(#fbdfe9,#f8cbd9);touch-action:manipulation}
-#kit h2{font:400 24px/1.25 Pretendard,sans-serif;margin:4px 0 0;text-align:center;word-break:keep-all}#kit .pic{width:100%;height:100%;min-height:0;display:grid;place-items:center}#kit .pic canvas{max-width:100%;max-height:100%;border-radius:22px;filter:drop-shadow(0 14px 16px #a0406040)}#kit .pic>*{grid-area:1/1}
+/* the sky is the one the friend opens the gift in; --ds-… come from design-system/tokens.css */
+#kit{--glass-soft:#ffffff73;--glass-full:#ffffffa6;position:fixed;inset:0;z-index:6;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:#b9a6e6 url('kit/arrival-sky.webp') center/cover no-repeat;color:var(--ds-berry-ink);touch-action:manipulation}
+#kit .head{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:12px;align-items:center}#kit h2{justify-self:center;margin:0;padding:9px 22px;border-radius:99px;background:var(--glass-soft);border:1px solid var(--ds-glass-line);font:var(--ds-title);text-align:center;word-break:keep-all}
+#kit svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#kit .pic{width:100%;height:100%;min-height:0;display:grid;place-items:center}#kit .pic canvas{max-width:100%;max-height:100%;filter:drop-shadow(0 18px 20px #43214a55)}#kit .pic>*{grid-area:1/1}
 #kit .packing{z-index:1;box-sizing:border-box;width:min(236px,80%);padding:16px;border-radius:var(--ds-radius-panel,22px);background:#fffafce6;border:1px solid var(--ds-glass-line,#ffffffbf);box-shadow:0 8px 24px #64274926;font:700 18px/1.35 Pretendard,sans-serif;color:var(--ds-berry-ink,#87234d);text-align:center;animation:packing .2s ease-out}@keyframes packing{from{opacity:0}}
 #kit .packing span{display:block;height:8px;margin-top:12px;border-radius:99px;overflow:hidden;background:#f8b6ca80}#kit .packing i{display:block;height:100%;border-radius:99px;background:var(--ds-action-pink,#e72e72);transform:scaleX(0);transform-origin:0 0}
-#kit .low{width:min(420px,100%);display:grid;gap:8px}#kit .ways{display:grid;gap:8px}#kit .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}#kit button{min-height:52px;font:400 19px/1.2 Pretendard,sans-serif;background:#fffafc}#kit .yes{background:var(--berry);color:#fff}#kit .talk{background:#fee500;color:#3c1e1e}#kit small{text-align:center;font-size:13px;min-height:18px}
-#kit label{display:flex;align-items:center;gap:10px;background:#fffafc99;border-radius:14px;padding:0 6px 0 14px;font:400 16px/1 Pretendard,sans-serif;white-space:nowrap}#kit input:focus{outline:0}#kit label:focus-within{outline:3px solid var(--berry)}#kit input{flex:1;height:44px;border:0;background:none;font:400 18px/1 Pretendard,sans-serif;color:var(--berry);user-select:text;-webkit-user-select:text}
+#kit .low{position:relative;width:min(420px,100%)}#kit .row{display:flex;align-items:center;gap:12px}#kit .ways{justify-content:center;gap:20px}
+#kit button{box-sizing:border-box;min-height:0;flex:none;width:56px;height:56px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid var(--ds-glass-line);background:var(--glass-full);color:inherit;box-shadow:var(--ds-glass-shadow)}#kit button svg{width:26px;height:26px}#kit button:active{transform:scale(.95)}#kit .yes{background:linear-gradient(var(--ds-strawberry-pink),var(--ds-action-pink));color:#fff}#kit .talk{background:#fee500;color:#3c1e1e}#kit .talk svg{fill:currentColor}#kit .yes:disabled{opacity:.5}
+#kit .round{width:44px;height:44px;background:var(--glass-soft)}#kit .round svg{width:24px;height:24px}#kit .back{grid-column:3}#kit h2{grid-area:1/2}
+#kit small{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);z-index:1;box-sizing:border-box;width:max-content;max-width:100%;text-align:center;font:500 14px/1.4 var(--ds-font);word-break:keep-all}#kit small:not(:empty){padding:8px 18px;border-radius:22px;background:#ffffffd9}
+#kit label{flex:1;min-width:0;box-sizing:border-box;height:56px;display:flex;align-items:center;gap:10px;background:#ffffffc7;border:1px solid var(--ds-glass-line);border-radius:99px;padding:0 18px}#kit input:focus{outline:0}#kit label:focus-within{outline:3px solid var(--ds-action-pink)}#kit input{flex:1;min-width:0;height:50px;border:0;background:none;font:600 17px/1 var(--ds-font);color:inherit;user-select:text;-webkit-user-select:text}#kit input::placeholder{color:#87234db3}
 #thanks{position:fixed;left:14px;right:14px;top:84px;margin:auto;width:max-content;max-width:calc(100vw - 28px);background:#fffafcf2;border-radius:20px;padding:12px 20px;text-align:center;font:400 19px/1.35 Pretendard,sans-serif;word-break:keep-all;pointer-events:none;box-shadow:0 2px 8px #a0406026}
-@media(max-height:480px){#near{top:14px;left:14px;right:auto;margin:0}#near>*{min-height:44px}#kit{grid-template:auto 1fr/minmax(0,1fr) minmax(0,1fr);column-gap:16px}#kit h2{grid-column:2;font-size:20px}#kit .pic{grid-column:1;grid-row:1/3}#kit .low{grid-column:2;align-self:end}#kit button{min-height:44px;font-size:17px}#thanks{top:14px}}`;document.head.append(css);
+@media(max-height:480px){#near{top:14px;left:14px;right:auto;margin:0}#near>*{min-height:44px}#kit{grid-template:auto 1fr/minmax(0,1fr) minmax(0,1fr);column-gap:16px}#kit .head{grid-column:2}#kit .pic{grid-column:1;grid-row:1/3}#kit .low{grid-column:2;align-self:end}#thanks{top:14px}}`;document.head.append(css);
 
 /* ---- at the truck ---- */
 const near=el('div',{id:'near',hidden:true},el('a',{href:LINKS.coupon,target:'_blank',rel:'noopener',textContent:'올리브영 쿠폰 받기'}),el('button',{className:'main',textContent:'친구에게 라네즈 딸바 립마스크 의상세트 선물하기'}),el('button',{textContent:'친구에게 공유하기'}));
@@ -101,7 +107,7 @@ async function send(title,text,url){if(navigator.share)try{await navigator.share
 
 /* ---- the kit ---- */
 const kit=el('div',{id:'kit',hidden:true});kit.setAttribute('role','dialog');kit.setAttribute('aria-modal','true');kit.setAttribute('aria-label','선물 키트');
-kit.innerHTML='<h2></h2><div class="pic"></div><div class="low"><label>이름표<input maxlength="8" placeholder="친구의 캐릭터 이름" autocomplete="off"></label><div class="two ask"><button class="no">아니요</button><button class="yes">네</button></div><div class="ways" hidden><button class="talk">카카오톡으로 선물하기</button><div class="two"><button class="link">링크 복사</button><button class="save">사진 저장</button></div><button class="back">돌아가기</button></div><small aria-live="polite"></small></div>';
+kit.innerHTML='<div class="head"><button class="no round" aria-label="의상 다시 고르기">'+dsIcon('back')+'</button><h2></h2><button class="back round" aria-label="맵으로 돌아가기" hidden>'+dsIcon('close')+'</button></div><div class="pic"></div><div class="low"><small aria-live="polite"></small><div class="row write"><label>'+dsIcon('pencil')+'<input maxlength="8" aria-label="친구의 캐릭터 이름" placeholder="친구 이름을 적어 주세요" autocomplete="off"></label><button class="yes" aria-label="선물하기">'+dsIcon('check')+'</button></div><div class="row ways" hidden><button class="talk" aria-label="카카오톡으로 선물하기">'+dsIcon('chat')+'</button><button class="link" aria-label="링크 복사">'+dsIcon('link')+'</button><button class="save" aria-label="사진 저장">'+dsIcon('save')+'</button></div></div>';
 const thanks=el('div',{id:'thanks',hidden:true,innerHTML:'친구가 보낸<br>라네즈 딸바 의상세트가 도착했어요!'});document.body.append(near,kit,thanks);const K=q=>kit.querySelector(q);
 const W=1216,H=1293,DOLL=[98,366,484,986],AT={top:[0,0],bot:[0,1],head:[1,0],bag:[2,0],shoe:[1,1],hand:[2,1]}; // the skirt lies under the top; a set takes both places as one big one
 const isSet=()=>look.top>=6&&look.top<11,slot=k=>{const[c,r]=AT[k],y=364+r*256;return!isSet()?[510+c*216,y,714+c*216,y+242]:c?[594+c*188,y,770+c*188,y+242]:[510,364,770,862]},places=()=>Object.keys(AT).filter(k=>k!=='bot'||!isSet());
@@ -758,7 +764,7 @@ const code=()=>DR.codeOf(look),giftLink=()=>{
   return url.href;
 };
 let sdk=null;const talk=()=>sdk||(sdk=new Promise((ok,no)=>{const s=el('script',{src:'https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js',crossOrigin:'anonymous'});s.onload=()=>{Kakao.isInitialized()||Kakao.init(LINKS.kakao);ok(Kakao)};s.onerror=()=>{sdk=null;no(Error('kakao'))};document.head.append(s)}));
-const stage=ask=>{K('h2').textContent=ask?'이대로 선물하시겠습니까?':'친구에게 선물을 보내요';K('.ask').hidden=!ask;K('label').hidden=!ask;K('.ways').hidden=ask;K('small').textContent=''};
+const stage=ask=>{K('h2').textContent=ask?'이대로 선물할까요?':'친구에게 보내요';K('.no').hidden=K('.write').hidden=!ask;K('.back').hidden=ask;K('.ways').hidden=ask;K('small').textContent=''};
 function dress(){
   // fetched while the friend's clothes are being chosen, so packing starts at once
   for(const get of [loadArt,loadBody])get().catch(()=>{});
@@ -787,7 +793,7 @@ async function finish(l){look=l;kit.hidden=false;stage(true);K('.yes').disabled=
     const prepared=await prepareShareImage(items,l).catch(()=>null);
     if(kit.hidden||look!==l)return;
     shareBase=prepared;
-    show();K('.yes').disabled=false;K('small').textContent=''}catch(e){console.error(e);K('small').textContent='키트를 만들지 못했어요. 아니요를 누르고 다시 해 주세요'}finally{card.remove();if(packed===mine)packed=null}}
+    show();K('.yes').disabled=false;K('small').textContent=''}catch(e){console.error(e);K('small').textContent='키트를 만들지 못했어요. 뒤로 갔다가 다시 해 주세요'}finally{card.remove();if(packed===mine)packed=null}}
 function returnToDress(){
   K('input').blur();
   K('.pic').replaceChildren();

@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="gift-40.js"></script>','<script src="gift-40.js"></script><script src="wish-1.js"></script>')
+r('<script src="gift-41.js"></script>','<script src="gift-41.js"></script><script src="wish-1.js"></script>')
 r('family=Jua&display=swap','family=Jua&family=Gaegu:wght@700&display=swap')
 r("let FP,WE,GF;","let FP,WE,GF,WI;")
 r("if(SM.on||DR.on)x=y=0;","if(SM.on||DR.on||WI?.on)x=y=0;")
