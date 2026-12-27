@@ -14,7 +14,7 @@ r("...Array(5).fill(''),'BaseBot']","...Array(5).fill(''),'BaseBot','','',l.botd
 r("if(l.shoe===1||l.shoe===4){","if(l.shoe===1||l.shoe===4||l.shoe===6){")
 r("l.top>12||l.bot>12||l.shoe===5?HB.load()","l.top>12&&l.top<15||l.bot>12&&l.bot<15||l.shoe===5?HB.load()")
 r("?l[k]>12:k==='shoe'","?l[k]>12&&l[k]<15:k==='shoe'")
-r("(l.bot===6||l.bot>11?1:0);","(l.bot===6||l.bot>11&&l.bot<15?1:0);") # the snow skirt stands out as far as the balloon skirts
+r("(l.bot===6||l.bot>11?1:0);","(l.bot===6||l.bot===12?1:0);") # the snow skirt stands out as far as the balloon skirts
 r("k==='chain'||k==='hand'?-1:DR.variant(k,l)","k==='chain'||k==='hand'||k==='bot'&&l.bot===15?-1:DR.variant(k,l)")
 r("hatOf=l=>l.head>=HATS&&l.top!==10?","hatOf=l=>l.head>=HATS&&l.head<7&&l.top!==10?")
 r("...(hatOf(l)<0?[]:['head'])","...(l.head<HATS||l.top===10?[]:['head'])")
