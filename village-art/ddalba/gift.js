@@ -277,6 +277,7 @@ const moldSlots={
 };
 const trayWidth=planeWidth*reliefScale,trayHeight=planeHeight*reliefScale;
 
+const kitPartScale={doll:1.18,top:1.13,bot:1.08,set:1.22,shoe:1.13,bag:1.17,jar:1.08};
 const protrusion={doll:.68,top:.39,bot:.35,set:.39,shoe:.57,bag:.65,head:.48,lid:.64,jar:.68,spoon:.35,mirror:.52};
 
 // Spatial profile used when a color render has no aligned depth buffer.
@@ -393,7 +394,7 @@ function drawKitPart({source,crop,position,kind},trayDepth){
       const onFloor=doll?(y>.49||useSurface&&volume<.38):kind!=='bag'||volume>.53;
       if(onFloor&&valid(top+row,left+col)&&depthAt(top+row,left+col)>4&&lift<raised+(doll?-.01:.12))contactMask[i]=1;
       if(lift>.24){
-        const reach=(doll?.64:1)*(2+8*lift);
+        const reach=(doll?.64:1)*(1.4+5.8*lift);
         const offsetX=Math.round(reach*.59*reliefScale);
         const offsetY=Math.round(reach*reliefScale);
         if(row+offsetY<h&&col+offsetX<w)castMask[(row+offsetY)*w+col+offsetX]=1;
@@ -409,10 +410,10 @@ function drawKitPart({source,crop,position,kind},trayDepth){
       const i=row*w+col,j=i*4,rawAlpha=part[j+3];
       const p=depthAt(top+row,left+col);
       const castGap=Math.sqrt(cast[i])/reliefScale;
-      const castAlpha=(doll?.16:.13+.15*raised)*Math.exp(-.5*(castGap/2.6)**2)*(1-smooth(5,9,castGap));
-      const contactY=Math.max(0,row-Math.round(2.4*reliefScale));
+      const castAlpha=(doll?.13:.10+.13*raised)*Math.exp(-.5*(castGap/2.0)**2)*(1-smooth(4,7,castGap));
+      const contactY=Math.max(0,row-Math.round(1.25*reliefScale));
       const gap=Math.sqrt(contact[contactY*w+col])/reliefScale;
-      const contactAlpha=.47*smooth(1.2,5,p)*Math.exp(-.5*(gap/1.65)**2);
+      const contactAlpha=.54*smooth(1.2,5,p)*Math.exp(-.5*(gap/1.15)**2);
       const shadow=1-(1-castAlpha)*(1-contactAlpha);
 
       const alpha=smooth(4,246,rawAlpha);
@@ -460,7 +461,11 @@ function packSuitcase(items,artwork,trayDepth,selection){
 
   const pieces=[];
   function place(source,crop,[x,y,maxWidth,maxHeight],kind){
-    const scale=.96*Math.min(maxWidth/crop[2],maxHeight/crop[3]);
+    const slot=kind==='set'?'clothes':kind==='lid'?'top':kind;
+    const [,,slotWidth,slotHeight]=moldSlots[slot];
+    const [, , imageWidth,imageHeight]=crop;
+    const preferred=.96*(kitPartScale[kind]||1)*Math.min(maxWidth/imageWidth,maxHeight/imageHeight);
+    const scale=Math.min(preferred,(slotWidth-4)/imageWidth,(slotHeight-4)/imageHeight);
     pieces.push({source,crop,kind,position:[x,y,crop[2]*scale,crop[3]*scale]});
   }
 
@@ -471,19 +476,21 @@ function packSuitcase(items,artwork,trayDepth,selection){
 
   function placeAccessory(kind,crop,outline,inset){
     const [x,y,w,h]=crop;
-    const image=el('canvas',{width:w,height:h}),ctx=image.getContext('2d');
+    const scale=3;
+    const image=el('canvas',{width:w*scale,height:h*scale}),ctx=image.getContext('2d');
+    ctx.scale(scale,scale);
     ctx.translate(-x,-y);
     ctx.clip(new Path2D(outline));
     ctx.drawImage(artwork,0,0,480,H/W*480);
-    place(image,[0,0,w,h],slotFit(kind,inset),kind);
+    place(image,[0,0,image.width,image.height],slotFit(kind,inset),kind);
   }
 
   placeAccessory('jar',[220,354,73,78],
     'M224 361 Q225 354 254 354 Q287 354 290 360 L289 422 Q283 429 255 431 Q229 429 223 423Z',9);
   placeAccessory('spoon',[310,355,23,77],
     'M320 357 Q327 355 329 368 Q331 377 323 388 L326 421 Q326 429 321 430 Q315 430 315 421 L317 388 Q311 379 313 369 Q315 359 320 357Z',7);
-  placeAccessory('mirror',[360,355,77,80],
-    'M375 357 Q390 353 397 365 Q412 355 426 365 Q442 382 422 396 L399 412 L390 405 L384 427 Q382 433 375 430 Q370 427 373 421 L378 401 Q359 383 365 369 Q369 360 375 357Z',8);
+  placeAccessory('mirror',[361,351,75,84],
+    'M373 356 C383 349 393 351 400 360 Q402 363 407 362 C420 357 432 362 434 374 C439 393 420 404 399 410 C396 416 394 425 389 431 Q383 438 374 431 Q368 428 371 420 L379 405 C370 397 364 386 363 376 Q362 364 373 356Z',8);
 
   for(const piece of pieces){
     const tile=drawKitPart(piece,trayDepth);

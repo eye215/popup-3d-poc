@@ -51,7 +51,7 @@ document.body.append(f);f.onload=()=>f.contentWindow?.focus()})();
 <div id="joy" aria-label="이동 조이스틱"><div id="nub"></div></div><div id="me" hidden></div>
 <div id="map" hidden><div><canvas id="mc" width="640" height="640"></canvas><p class="go2"><button id="vf" aria-pressed="false">분수 보기</button><button id="vs" aria-pressed="false">스무디샵 보기</button><button id="vt" aria-pressed="false">위에서 보기</button><button id="home">처음 위치로</button></p><button id="mx">닫기</button></div></div>
 <div id="msg">겨울 마을 준비 중…</div>
-<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="jar-1.js"></script><script src="truck-1.js"></script><script src="booth-2.js"></script><script src="plane-2.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-4.js"></script><script src="../village/test.js"></script><script src="mission-10.js"></script><script src="wear-12.js"></script><script src="long-1.js"></script><script src="legs-1.js"></script><script src="suit-1.js"></script><script src="base-2.js"></script><script src="rig-3.js"></script><script src="dress-19.js"></script><script src="gift-37.js"></script><script src="../village/steps-3.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-4.js"></script>
+<script src="../village/models.js"></script><script src="../village/props.js"></script><script src="../village/shop.js"></script><script src="village-4.js"></script><script src="jar-1.js"></script><script src="truck-1.js"></script><script src="booth-2.js"></script><script src="plane-2.js"></script><script src="../village/people.js"></script><script src="../village/hair2.js"></script><script src="hair3-4.js"></script><script src="../village/test.js"></script><script src="mission-10.js"></script><script src="wear-12.js"></script><script src="long-1.js"></script><script src="legs-1.js"></script><script src="suit-1.js"></script><script src="base-2.js"></script><script src="rig-3.js"></script><script src="dress-19.js"></script><script src="gift-38.js"></script><script src="../village/steps-3.js"></script><script src="../village/relay-2.js"></script><script src="../village/together-4.js"></script>
 <script>{
 const $=i=>document.getElementById(i),cv=$('gl'),studio=parent!==window&&location.hash==='#studio',gl=cv.getContext('webgl2',{alpha:studio,antialias:true,powerPreference:'high-performance'});
 const fail=t=>{$('msg').style.zIndex=5;$('msg').hidden=false;$('msg').textContent=t};
@@ -211,14 +211,16 @@ if(kit>.5){
   // Light and expose once in linear space before writing the standard canvas color.
   vec3 albedo=pow(clamp(c,0.,1.),vec3(2.2));
   vec3 light=.09*vec3(1.,.96,.97)
-    +.546*keyLambert*vec3(1.,.92,.86)
-    +.129*fillLambert*vec3(1.,.95,.93)
-    +.055*bounceLambert*vec3(.92,.54,.66);
+    +.642*keyLambert*vec3(1.,.92,.86)
+    +.14*fillLambert*vec3(1.,.95,.93)
+    +.070*bounceLambert*vec3(.92,.54,.66);
   float sharpness=mix(86.,8.,kitRoughness);
   float shine=pow(max(0.,dot(n,normalize(key+V))),sharpness)
     +.17*pow(max(0.,dot(n,normalize(fill+V))),sharpness);
-  vec3 lit=albedo*(light+.20);
-  vec3 photo=.85*(lit+max(vec3(0.),1.-lit)*vec3(1.,.91,.88)*shine*mix(.095,.012,kitRoughness));
+  vec3 lit=albedo*(light+.224);
+  vec3 photo=.915*(lit+max(vec3(0.),1.-lit)*vec3(1.,.91,.88)*shine*mix(.10,.012,kitRoughness));
+  float luminance=dot(photo,vec3(.2126,.7152,.0722));
+  photo=max(vec3(0.),mix(vec3(luminance),photo,me>.5?1.035:1.065));
   float peak=max(photo.r,max(photo.g,photo.b));
   float shoulder=min(peak,.74)+.16*(1.-exp(-max(0.,peak-.74)/.16));
   o=vec4(pow(photo*(shoulder/max(peak,.0001)),vec3(1./2.2)),1.);
@@ -448,7 +450,7 @@ function poseKitPart([x,y,z],kind){
   gl.uniform3f(mesh.u.kitPivot,x,y,z);
   gl.uniform4f(mesh.u.kitPose,pitch,roll,kind==='doll'?-.075:0,kind==='doll'?8*radians:0);
 }
-const kitRoughness={skin:.76,hair:.53,knit:.90,pajamas:.76,bag:.51,shoe:.43,jar:.34,head:.58};
+const kitRoughness={skin:.76,hair:.53,knit:.90,pajamas:.76,bag:.47,shoe:.43,jar:.34,head:.58};
 function setKitMaterial(material){gl.uniform1f(mesh.u.kitRoughness,kitRoughness[material]??.65)}
 function resetKitPose(){gl.uniform4f(mesh.u.kitPose,0,0,0,0)}
 function shot(c,k,l,big){if(k==='shoe')l={...l,top:0,bot:0};if(k==='bot'&&l.bot>6){k='top';l={...l,top:l.bot-1}} // the set has one picture

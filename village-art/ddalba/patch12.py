@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="dress-19.js"></script>','<script src="dress-19.js"></script><script src="gift-37.js"></script>')
+r('<script src="dress-19.js"></script>','<script src="dress-19.js"></script><script src="gift-38.js"></script>')
 r("function shot(c,k,l){if(","function shot(c,k,l,big){if(")
 r("N=min(176,w,h);let v=VIEW[k];","N=big?big*FINE:min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?1:0);let v=VIEW[k];")
 r("  const D=v[3]/2/Math.tan(.2),e=[v[0]+D*.10,v[1]+D*.16,v[2]+D]", "  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=big?kitEye(v,D):[v[0]+D*.10,v[1]+D*.16,v[2]+D]")
@@ -16,7 +16,7 @@ function poseKitPart([x,y,z],kind){
   gl.uniform3f(mesh.u.kitPivot,x,y,z);
   gl.uniform4f(mesh.u.kitPose,pitch,roll,kind==='doll'?-.075:0,kind==='doll'?8*radians:0);
 }
-const kitRoughness={skin:.76,hair:.53,knit:.90,pajamas:.76,bag:.51,shoe:.43,jar:.34,head:.58};
+const kitRoughness={skin:.76,hair:.53,knit:.90,pajamas:.76,bag:.47,shoe:.43,jar:.34,head:.58};
 function setKitMaterial(material){gl.uniform1f(mesh.u.kitRoughness,kitRoughness[material]??.65)}
 function resetKitPose(){gl.uniform4f(mesh.u.kitPose,0,0,0,0)}
 function shot(c,k,l,big){""")
@@ -120,14 +120,16 @@ r("c+=G*pow(max(dot(n,normalize(vec3(-.3,.75,.6)+V)),0.),26.)", """if(kit>.5){
   // Light and expose once in linear space before writing the standard canvas color.
   vec3 albedo=pow(clamp(c,0.,1.),vec3(2.2));
   vec3 light=.09*vec3(1.,.96,.97)
-    +.546*keyLambert*vec3(1.,.92,.86)
-    +.129*fillLambert*vec3(1.,.95,.93)
-    +.055*bounceLambert*vec3(.92,.54,.66);
+    +.642*keyLambert*vec3(1.,.92,.86)
+    +.14*fillLambert*vec3(1.,.95,.93)
+    +.070*bounceLambert*vec3(.92,.54,.66);
   float sharpness=mix(86.,8.,kitRoughness);
   float shine=pow(max(0.,dot(n,normalize(key+V))),sharpness)
     +.17*pow(max(0.,dot(n,normalize(fill+V))),sharpness);
-  vec3 lit=albedo*(light+.20);
-  vec3 photo=.85*(lit+max(vec3(0.),1.-lit)*vec3(1.,.91,.88)*shine*mix(.095,.012,kitRoughness));
+  vec3 lit=albedo*(light+.224);
+  vec3 photo=.915*(lit+max(vec3(0.),1.-lit)*vec3(1.,.91,.88)*shine*mix(.10,.012,kitRoughness));
+  float luminance=dot(photo,vec3(.2126,.7152,.0722));
+  photo=max(vec3(0.),mix(vec3(luminance),photo,me>.5?1.035:1.065));
   float peak=max(photo.r,max(photo.g,photo.b));
   float shoulder=min(peak,.74)+.16*(1.-exp(-max(0.,peak-.74)/.16));
   o=vec4(pow(photo*(shoulder/max(peak,.0001)),vec3(1./2.2)),1.);
