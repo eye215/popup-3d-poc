@@ -179,71 +179,6 @@ function squaredDistance(mask,width,height,target){
   return d;
 }
 
-// Measure broad bands only. The pocket follows the volume of the part rather
-// than the fine contours of curls, folds or a chain.
-function measurePocketBands(source,crop){
-  const width=48,height=72;
-  const sample=el('canvas',{width,height}).getContext('2d',{willReadFrequently:true});
-  sample.drawImage(source,...crop,0,0,width,height);
-  const {data}=sample.getImageData(0,0,width,height);
-  const rows=[];
-  for(let y=0;y<height;y++){
-    let left=width,right=-1;
-    for(let x=0;x<width;x++){
-      if(data[(y*width+x)*4+3]<95)continue;
-      left=Math.min(left,x);
-      right=x;
-    }
-    if(right>=left)rows.push({y:y/height,width:(right-left+1)/width,center:(left+right+1)/(2*width)-.5});
-  }
-  return (start,end)=>{
-    const band=rows.filter(row=>row.y>=start&&row.y<end).sort((a,b)=>a.width-b.width);
-    return band[Math.floor((band.length-1)*.78)]||{width:0,center:0};
-  };
-}
-
-function categoryPocketPath(source,crop,kind){
-  const measure=measurePocketBands(source,crop);
-  const band=(start,end)=>measure(start,end).width;
-  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
-  const path=new Path2D();
-
-  if(kind==='doll'){
-    const crown=measure(.03,.19),hair=measure(.20,.47),body=measure(.48,.69),feet=measure(.75,.98);
-    const head=clamp(hair.width*.56,.34,.55);
-    const shoulders=clamp(body.width*.57,.25,.44);
-    const legs=clamp(feet.width*.59,.20,.34);
-    const crownX=crown.center,hairX=hair.center,bodyX=body.center,feetX=feet.center;
-    return new Path2D(
-      `M${crownX} -.51 C${crownX+head*.72} -.51 ${hairX+head} -.39 ${hairX+head} -.21
-      C${hairX+head} -.05 ${bodyX+shoulders} .02 ${bodyX+shoulders} .1
-      Q${bodyX+shoulders} .24 ${feetX+legs} .3 L${feetX+legs} .41
-      Q${feetX+legs} .51 ${feetX} .51 Q${feetX-legs} .51 ${feetX-legs} .41
-      L${feetX-legs} .3 Q${bodyX-shoulders} .24 ${bodyX-shoulders} .1
-      C${bodyX-shoulders} .02 ${hairX-head} -.05 ${hairX-head} -.21
-      C${hairX-head} -.39 ${crownX-head*.72} -.51 ${crownX} -.51Z`);
-  }
-  if(kind==='top'||kind==='set'||kind==='bot'){
-    const upper=clamp(band(.06,.43)*.53,.29,.49);
-    const lower=clamp(band(.55,.94)*.53,.31,.51);
-    const shoulder=kind==='top'||kind==='set'?clamp(band(.2,.61)*.56,upper,.53):upper;
-    const edge=kind==='bot'?.42:.38;
-    return new Path2D(
-      `M${-upper*.73} -.5 Q0 -.53 ${upper*.73} -.5
-      C${upper} -.49 ${shoulder} -.25 ${shoulder} -.09
-      Q${lower} .26 ${lower} ${edge} Q${lower} .5 ${lower*.74} .5
-      L${-lower*.74} .5 Q${-lower} .5 ${-lower} ${edge}
-      Q${-lower} .26 ${-shoulder} -.09
-      C${-shoulder} -.25 ${-upper} -.49 ${-upper*.73} -.5Z`);
-  }
-  if(kind==='shoe'||kind==='jar'){
-    path.roundRect(-.49,-.5,.98,1,kind==='jar'?.2:.27);
-  }else{
-    path.ellipse(0,0,.52,.51,0,0,Math.PI*2);
-  }
-  return path;
-}
-
 // Corners of the open case's inner tray in artwork coordinates. All parts,
 // relief and shadows share the same plane before this projective transform.
 const planeWidth=390,planeHeight=250,reliefScale=4;
@@ -317,57 +252,40 @@ function paintProjectedTray(target,flat,bounds){
   ctx.restore();
 }
 
-// Part scale is relative to the previous layout. The second multiplier
-// sizes the mouth of the pocket relative to the scaled part or bag body.
-const pocketSize={
-  doll:[.93,1.22],top:[.88,1.27],bot:[.88,1.27],set:[.88,1.24],
-  shoe:[.88,1.22],bag:[.93,1.27],head:[.88,1.32],lid:[.93,1.17],jar:[.93,1.17]
+// Fixed rounded wells from the reference, in the plane of the open lid artwork.
+const moldSlots={
+  doll:[12,12,133,171,24],tag:[14,190,130,45,14],
+  clothes:[152,12,84,136,17],head:[243,12,65,63,14],
+  bag:[315,12,63,63,15],shoe:[243,82,65,66,15],spare:[315,82,63,66,15],
+  jar:[152,156,88,79,18],spoon:[247,156,29,79,13],mirror:[284,156,94,79,19]
 };
 const trayWidth=planeWidth*reliefScale,trayHeight=planeHeight*reliefScale;
 const velvetLight=[-.35,-.63,.692];
 
-function pocketShape({source,crop,kind,position:[x,y,width,height]}){
-  const ratio=pocketSize[kind][1];
-  const sample=el('canvas',{width:128,height:128});
-  const sampleContext=sample.getContext('2d',{willReadFrequently:true});
-  const path=categoryPocketPath(source,crop,kind);
-  sampleContext.setTransform(100,0,0,100,64,64);
-  sampleContext.fill(path);
-  const [left,top,spanX,spanY]=trim(sample);
-  const bag=kind==='bag'?bagBodies.get(source):null;
-  if(bag){
-    const [bx,by,bw,bh]=bag,[cx,cy,cw,ch]=crop;
-    x+=width*((bx+bw/2-cx)/cw-.5);
-    y+=height*((by+bh/2-cy)/ch-.5);
-    width*=bw/cw;
-    height*=bh/ch;
-  }
-  width*=ratio;
-  height*=ratio;
-
+function pocketShape([x,y,width,height,radius]){
   const feather=3,margin=(feather+1)*reliefScale;
   const w=Math.ceil(width*reliefScale)+2*margin,h=Math.ceil(height*reliefScale)+2*margin;
   const tile=el('canvas',{width:w,height:h});
   const ctx=tile.getContext('2d',{willReadFrequently:true});
-  const scaleX=width*reliefScale/spanX,scaleY=height*reliefScale/spanY;
-  ctx.setTransform(100*scaleX,0,0,100*scaleY,margin+(64-left)*scaleX,margin+(64-top)*scaleY);
-  ctx.fill(path);
+  ctx.beginPath();
+  ctx.roundRect(margin,margin,width*reliefScale,height*reliefScale,radius*reliefScale);
+  ctx.fill();
   const pixels=ctx.getImageData(0,0,w,h).data;
   const mask=new Uint8Array(w*h);
   for(let i=0;i<mask.length;i++)mask[i]=pixels[i*4+3]>=128?1:0;
   return {
-    x:Math.round(x*reliefScale-w/2),y:Math.round(y*reliefScale-h/2),
+    x:Math.round(x*reliefScale)-margin,y:Math.round(y*reliefScale)-margin,
     w,h,feather,inside:squaredDistance(mask,w,h,0),outside:squaredDistance(mask,w,h,1),
-    bevel:Math.min(21,Math.max(8,Math.min(width,height)*.23+feather)),
-    depth:kind==='doll'?15:9+4*(1-protrusion[kind])
+    bevel:Math.min(22,Math.max(10,Math.min(width,height)*.27)),
+    depth:Math.min(17,10+Math.min(width,height)*.085)
   };
 }
 
-function velvetSurface(pieces){
+function velvetSurface(){
   const size=trayWidth*trayHeight;
   const nearest=new Float32Array(size),second=new Float32Array(size);
   const owner=new Uint8Array(size),depth=new Float32Array(size);
-  const shapes=pieces.map(pocketShape);
+  const shapes=Object.values(moldSlots).map(pocketShape);
 
   // Reserve velvet along the gold rim and between competing pocket mouths.
   const rim=el('canvas',{width:480,height:458});
@@ -408,41 +326,44 @@ function velvetSurface(pieces){
       depth[i]=shape.depth*smooth(0,shape.bevel,d);
     }
   }
-  return {depth,owner,shapes};
+  return {depth,owner,shapes,nearest,rimDistance};
 }
 
-function drawVelvetSurface(flat,velvet,{depth,owner,shapes}){
+function drawVelvetSurface(flat,velvet,{depth,owner,shapes,nearest,rimDistance}){
   const ctx=flat.getContext('2d'),image=ctx.createImageData(trayWidth,trayHeight);
   const source=velvet.data,[lx,ly,lz]=velvetLight;
   const scale=velvet.width/trayWidth,ridgeSpan=4*reliefScale;
   for(let row=1;row<trayHeight-1;row++){
     const fabricRow=Math.floor(row*scale)*velvet.width;
+    const rimRow=Math.floor(row/reliefScale)*planeWidth;
     for(let col=1;col<trayWidth-1;col++){
+      const rim=Math.sqrt(rimDistance[rimRow+Math.floor(col/reliefScale)]);
+      if(rim<2)continue;
       const i=row*trayWidth+col,p=depth[i];
       const horizontal=col>ridgeSpan&&col<trayWidth-ridgeSpan?
         Math.min(depth[i-ridgeSpan],depth[i+ridgeSpan]):0;
       const vertical=row>ridgeSpan&&row<trayHeight-ridgeSpan?
         Math.min(depth[i-ridgeSpan*trayWidth],depth[i+ridgeSpan*trayWidth]):0;
       const ridge=smooth(.15,3,Math.max(horizontal,vertical)-p)*.045;
-      if(p<=0&&ridge<=0)continue;
       const dx=(depth[i+1]-depth[i-1])*reliefScale*.5;
       const dy=(depth[i+trayWidth]-depth[i-trayWidth])*reliefScale*.5;
       const normal=(dx*lx+dy*ly+lz)/Math.hypot(dx,dy,1);
       const floor=p>0?p/shapes[owner[i]-1].depth:0;
       const wall=.075*smooth(.17,.70,floor)*(1-smooth(.80,1,floor));
-      const shade=.21*floor+Math.max(0,lz-normal)*.43+wall;
-      const sheen=Math.max(0,normal-lz)*.20+ridge;
+      const shade=.24*floor+Math.max(0,lz-normal)*.52+wall;
+      const shoulder=nearest[i],lip=shoulder>0?Math.exp(-.5*((shoulder-3)/1.45)**2):0;
+      const sheen=Math.max(0,normal-lz)*.26+ridge+lip*.11;
       const sample=(fabricRow+Math.floor(col*scale))*4,j=i*4;
-      image.data[j]=source[sample]*(1-shade*.62)+sheen*85;
-      image.data[j+1]=source[sample+1]*(1-shade)+sheen*123;
-      image.data[j+2]=source[sample+2]*(1-shade*.81)+sheen*110;
-      image.data[j+3]=255*Math.max(smooth(0,.68,p),smooth(0,.045,ridge));
+      image.data[j]=(source[sample]*.72+74)*(1-shade*.60)+sheen*85;
+      image.data[j+1]=(source[sample+1]*.72+67)*(1-shade)+sheen*123;
+      image.data[j+2]=(source[sample+2]*.72+78)*(1-shade*.78)+sheen*110;
+      image.data[j+3]=255*smooth(2,7,rim);
     }
   }
   ctx.putImageData(image,0,0);
 }
 
-const protrusion={doll:.68,top:.39,bot:.35,set:.39,shoe:.57,bag:.65,head:.48,lid:.64,jar:.68};
+const protrusion={doll:.68,top:.39,bot:.35,set:.39,shoe:.57,bag:.65,head:.48,lid:.64,jar:.68,spoon:.35,mirror:.52};
 
 // Spatial profile used when a color render has no aligned depth buffer.
 // Keep the main body seated below loose accessories and raised features.
@@ -625,24 +546,30 @@ function packSuitcase(items,artwork,shell,selection=look){
   const texture=resample(fabric,2,planeWidth,planeHeight,2,trayProjection.toArt);
   const velvet=texture.getContext('2d').getImageData(0,0,texture.width,texture.height);
   g.scale(reliefScale,reliefScale);
+  function slotFit(key,inset=10){
+    const [x,y,w,h]=moldSlots[key];
+    return [x+w/2,y+h/2,w-inset*2,h-inset*2];
+  }
+
+  const clothes=slotFit('clothes',8);
   const positions={
-    doll:[132,248,177,215],
-    top:[257,185,117,77],
-    bot:[271,256,108,66],
-    head:[361,172,77,52],
-    shoe:[375,245,89,67],
-    bag:[283,329,101,77]
+    doll:slotFit('doll',7),
+    top:[clothes[0],48,clothes[2],52],
+    bot:[clothes[0],111,clothes[2],52],
+    head:slotFit('head',9),
+    shoe:slotFit('shoe',7),
+    bag:slotFit('bag',6)
   };
-  if(selection.top>=6)positions.top=[264,217,116,143];
+  if(selection.top>=6)positions.top=clothes;
   if(selection.top===10){
-    positions.lid=[257,171,69,56];
-    positions.top=[270,244,83,64];
+    positions.lid=[clothes[0],46,clothes[2]-12,38];
+    positions.top=[clothes[0],104,clothes[2]-9,61];
   }
 
   const pieces=[];
   function place(source,crop,[x,y,maxWidth,maxHeight],kind){
-    const scale=.96*pocketSize[kind][0]*Math.min(maxWidth/crop[2],maxHeight/crop[3]);
-    pieces.push({source,crop,kind,position:[...trayProjection.toPlane(x,y),crop[2]*scale,crop[3]*scale]});
+    const scale=.96*Math.min(maxWidth/crop[2],maxHeight/crop[3]);
+    pieces.push({source,crop,kind,position:[x,y,crop[2]*scale,crop[3]*scale]});
   }
 
   for(const {source,crop,kind} of items){
@@ -650,13 +577,23 @@ function packSuitcase(items,artwork,shell,selection=look){
     place(source,crop,positions[kind],category);
   }
 
-  const jar=el('canvas',{width:73,height:78}),jarContext=jar.getContext('2d');
-  jarContext.translate(-220,-354);
-  jarContext.clip(new Path2D('M224 361 Q225 354 254 354 Q287 354 290 360 L289 422 Q283 429 255 431 Q229 429 223 423Z'));
-  jarContext.drawImage(artwork,0,0,480,H/W*480);
-  place(jar,[0,0,73,78],[389,331,94,77],'jar');
+  function placeAccessory(kind,crop,outline,inset){
+    const [x,y,w,h]=crop;
+    const image=el('canvas',{width:w,height:h}),ctx=image.getContext('2d');
+    ctx.translate(-x,-y);
+    ctx.clip(new Path2D(outline));
+    ctx.drawImage(artwork,0,0,480,H/W*480);
+    place(image,[0,0,w,h],slotFit(kind,inset),kind);
+  }
 
-  const surface=velvetSurface(pieces);
+  placeAccessory('jar',[220,354,73,78],
+    'M224 361 Q225 354 254 354 Q287 354 290 360 L289 422 Q283 429 255 431 Q229 429 223 423Z',9);
+  placeAccessory('spoon',[310,355,23,77],
+    'M320 357 Q327 355 329 368 Q331 377 323 388 L326 421 Q326 429 321 430 Q315 430 315 421 L317 388 Q311 379 313 369 Q315 359 320 357Z',7);
+  placeAccessory('mirror',[360,355,77,80],
+    'M375 357 Q390 353 397 365 Q412 355 426 365 Q442 382 422 396 L399 412 L390 405 L384 427 Q382 433 375 430 Q370 427 373 421 L378 401 Q359 383 365 369 Q369 360 375 357Z',8);
+
+  const surface=velvetSurface();
   drawVelvetSurface(flat,velvet,surface);
   for(const piece of pieces){
     const tile=drawVelvetPocket(piece,surface);
@@ -670,7 +607,8 @@ function drawVelvetTag(canvas,label){
   if(!label)return;
   const flat=flatTray(),g=flat.getContext('2d');
   g.scale(reliefScale,reliefScale);
-  g.translate(...trayProjection.toPlane(150,375));
+  const [x,y,w,h]=moldSlots.tag;
+  g.translate(x+w/2,y+h/2);
   g.scale(.79,.79);
   const outline=new Path2D();
   outline.roundRect(-53,-13,106,26,7);
@@ -698,7 +636,7 @@ function drawVelvetTag(canvas,label){
   g.textBaseline='middle';
   g.font='700 16px Pretendard,sans-serif';
   g.fillText(label+' ♡',0,1,90);
-  paintProjectedTray(canvas,flat,[85,348,219,404]);
+  paintProjectedTray(canvas,flat,[50,330,232,404]);
 }
 
 async function prepareShareImage(items,selection){
