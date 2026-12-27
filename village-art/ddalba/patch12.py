@@ -10,7 +10,7 @@ r("function shot(c,k,l,big){", """// Negative pitch moves the camera toward the 
 const kitPitch=-15;
 function kitEye([x,y,z],distance,kind){
   const partPitch=kind==='bag'?-5:kind==='lid'||kind==='jar'?-7:kitPitch;
-  const pitch=partPitch*Math.PI/180,yaw=8*Math.PI/180,horizontal=distance*Math.cos(pitch);
+  const pitch=partPitch*Math.PI/180,yaw=-8*Math.PI/180,horizontal=distance*Math.cos(pitch);
   return [x+horizontal*Math.sin(yaw),y+distance*Math.sin(pitch),z+horizontal*Math.cos(yaw)];
 }
 function shot(c,k,l,big){""")
@@ -78,15 +78,16 @@ let plain=null,paint=null;function picture(k,l,N){const c=document.createElement
   all.forEach((m,i)=>{m.k=0;put(m,0,0,0,0,1,0,i===0?DR.hue(l):undefined);limbs(m,o,0)});hair.d[15]=l.hair<2?-1.25:-1.05;all.forEach(upload);const D=1.16/Math.tan(.13),target=[0,1.03,0],e=kitEye(target,D),vp=mul(persp(.26,1,D*.5,D*2),look(e,target,[0,1,0]));
   gl.viewport(0,0,N,N);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);use(mesh,vp,e,0);gl.uniform2f(mesh.u.kitHeight,.15,.65);gl.uniform1f(mesh.u.kitPose,1);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);gl.disable(gl.CULL_FACE);
   gl.uniform1f(mesh.u.kit,.7);gl.bindTexture(gl.TEXTURE_2D,paint);draw(hair);draw(plain[1]);gl.uniform1f(mesh.u.kit,1);gl.uniform1f(mesh.u.me,1);wearIt({...q,hide:[0,0,0,0]});draw(plain[0]);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.uniform1f(mesh.u.kit,0);gl.uniform1f(mesh.u.kitPose,0);all.forEach(m=>m.k=0);return film(c)}""")
-# Give the lying character an independent upward gaze toward the center of the tray.
+# Roll the lying character as one model, with a small independent head tilt.
 r("uniform mat4 vp;uniform float me,cut;","uniform mat4 vp;uniform float me,cut;uniform float kitPose;")
 r("W=(m*vec4(q,1)).xyz;N=mat3(m)*nn;", """if(kitPose>.5){
   vec3 neck=vec3(0.,1.06,.13);
+  vec3 bodyAxis=vec3(0.,0.,.13);
   float head=smoothstep(.98,1.19,p.y);
   bend(q,nn,neck,-.17*head,-.10*head);
-  float turn=.39*head,c=cos(turn),s=sin(turn);
+  float turn=.29,c=cos(turn),s=sin(turn);
   mat3 yaw=mat3(c,0.,-s,0.,1.,0.,s,0.,c);
-  q=neck+yaw*(q-neck);
+  q=bodyAxis+yaw*(q-bodyAxis);
   nn=yaw*nn;
 }
 W=(m*vec4(q,1)).xyz;N=mat3(m)*nn;""")

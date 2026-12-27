@@ -106,11 +106,12 @@ if(m[3].w<-1.02&&c.a>.5&&p.y>1.2)q=vec3(0,1.2,0); // hair without its own pins
 if(m[3].w<0.&&uv.x<0.&&abs(n.w*127.+124.)<.5)q=vec3(-.27,.80,.24); // holding a home-made drink: tuck the ready-made cup away
 if(kitPose>.5){
   vec3 neck=vec3(0.,1.06,.13);
+  vec3 bodyAxis=vec3(0.,0.,.13);
   float head=smoothstep(.98,1.19,p.y);
   bend(q,nn,neck,-.17*head,-.10*head);
-  float turn=.39*head,c=cos(turn),s=sin(turn);
+  float turn=.29,c=cos(turn),s=sin(turn);
   mat3 yaw=mat3(c,0.,-s,0.,1.,0.,s,0.,c);
-  q=neck+yaw*(q-neck);
+  q=bodyAxis+yaw*(q-bodyAxis);
   nn=yaw*nn;
 }
 if(rg){vec4 A=vec4(0),D=A,F=A;for(int i=0;i<4;i++)if(bw[i]>0.){int k=int(bj[i]+.5)*3;A+=bw[i]*texelFetch(bones,ivec2(k,row),0);D+=bw[i]*texelFetch(bones,ivec2(k+1,row),0);F+=bw[i]*texelFetch(bones,ivec2(k+2,row),0);}vec4 v=vec4(q,1);q=vec3(dot(A,v),dot(D,v),dot(F,v));nn=vec3(dot(A.xyz,nn),dot(D.xyz,nn),dot(F.xyz,nn));if(c.a>.1&&c.a<.4)for(int i=0;i<2;i++)part(q,armAt[i],row,i==0?1.:-1.);}
@@ -419,7 +420,7 @@ const VIEW={hair:[0,1.20,0,1.42],top:[0,.89,.1,.82],bot:[0,.63,.15,.80],bag:[.15
 const kitPitch=-15;
 function kitEye([x,y,z],distance,kind){
   const partPitch=kind==='bag'?-5:kind==='lid'||kind==='jar'?-7:kitPitch;
-  const pitch=partPitch*Math.PI/180,yaw=8*Math.PI/180,horizontal=distance*Math.cos(pitch);
+  const pitch=partPitch*Math.PI/180,yaw=-8*Math.PI/180,horizontal=distance*Math.cos(pitch);
   return [x+horizontal*Math.sin(yaw),y+distance*Math.sin(pitch),z+horizontal*Math.cos(yaw)];
 }
 function shot(c,k,l,big){if(k==='shoe')l={...l,top:0,bot:0};if(k==='bot'&&l.bot>6){k='top';l={...l,top:l.bot-1}} // the set has one picture
