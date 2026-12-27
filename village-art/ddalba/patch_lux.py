@@ -36,8 +36,8 @@ float out0=1.-in0;c*=mix(vec3(1.),vec3(.90,.62,.60),out0*open*(.07*up*exp(-max(d
 c=mix(c,mSkin*vec3(.80,.52,.56),.12*open*(1.-up)*smoothstep(-4.-w,-3.,d)*(1.-smoothstep(-2.,w,d)));
 vec2 ic2=(e-vec2(-104.,28.))/vec2(9.,13.);c=mix(c,min(mSkin*1.18,vec3(1.,.965,.945)),.50*open*exp(-dot(ic2,ic2)));
 // lashes: one smooth line, thin at the nose, fuller outwards, with three neat tips
-vec3 tp=max(vec3(0.),1.-abs(vec3(th)-vec3(.16,.44,.74))/vec3(.13,.115,.10));tp*=tp;float th0=1.+mix(6.,1.5,smoothstep(.30,1.60,th)),tip=dot(tp,vec3(19.,15.,10.)),lash=smoothstep(-5.-w,-5.+w,d)*(1.-smoothstep(th0+tip-w,th0+tip+w,d))*up;
-c=mix(c,vec3(.70,.49,.45),lash*open*.74);
+vec3 tp=max(vec3(0.),1.-abs(vec3(th)-vec3(.16,.44,.74))/vec3(.13,.115,.10));tp*=tp;float th0=1.+mix(7.5,2.2,smoothstep(.30,1.60,th)),tip=dot(tp,vec3(20.,16.,11.)),lash=smoothstep(-5.-w,-5.+w,d)*(1.-smoothstep(th0+tip-w,th0+tip+w,d))*up;
+c=mix(c,vec3(.53,.325,.295),lash*open*.88);
 // the mouth
 vec2 m=vec2(p.x*1522.,(1.1256-p.y)*1522.);float sh=1.-min(mood,1.),lip=red*exp(-dot(m/vec2(50.,34.),m/vec2(50.,34.)));vec2 u=(m-vec2(0.,34.))/vec2(34.,11.),k=(vec2(abs(m.x),m.y)-vec2(40.,-2.))/vec2(13.,10.);
 c*=mix(vec3(1.),vec3(.95,.70,.68),sh*(.55*exp(-dot(u,u))+.40*exp(-dot(k,k)))*(1.-lip));c*=mix(vec3(1.),vec3(.96,.78,.82),lip*(1.-smoothstep(-22.,6.,m.y)));vec2 hl=(m-vec2(0.,13.))/vec2(13.,5.);c+=vec3(.16,.14,.14)*lip*sh*exp(-dot(hl,hl));return c;}
@@ -73,7 +73,6 @@ r("vec3 wear(vec3 c,vec3 raw){","vec3 wear(vec3 c,vec3 raw){PT=-1.;")
 r("if(mHide.z==5.)return mSkin;","PT=part;if(mHide.z==5.)return mSkin;")
 r("if(kit<.5&&hU.z>.5&&hU.z<1.5&&me<.5)c=fine(c,texture(strand,hU.xy).a,n,V);","""if(kit<.5&&hU.z>.5&&hU.z<1.5&&me<.5)c=fine(c,texture(strand,hU.xy).a,n,V);
 else if(kit<.5&&me<.5&&fab>0.&&hU.z<.5){vec2 q=vec2(atan(B.x,B.z-.15)*.27,B.y);if(fab>1.15&&K1.w<.5)c*=warm(quilt(q,pix()));c=fine(c,fab,n,V);if(fab>1.05&&fab<1.15){float f=1.-max(dot(faceforward(n,-V,n),V),0.);c=c*mix(.80,1.,f)+(c*.9+.05)*f*f*.55;}}
-else if(me>.5&&kit>.5){if(T.x>=0.&&T.x<.5)c=mix(c,skin(c,n,V),.80);}
 else if(me>.5&&kit<.5){if(PT==1.){float w=pix();vec2 q=vec2(atan(B.x,B.z-.15)*.27,B.y)*.42;float hi=max(tx.r,max(tx.g,tx.b)),ac=smoothstep(.22,.42,(hi-min(tx.r,min(tx.g,tx.b)))/max(hi,.01)),kn=mix(1.,mix(.86,1.04,knit(q)),1.-smoothstep(.35,.9,w*76.));if(mPat.x<.5&&B.y<1.0)kn*=mix(cable(q/.42,w),1.,ac);c=fine(c*warm(mix(kn,1.,ac)),mix(1.,.9,ac),n,V);}
 else if((PT==5.||PT==6.)&&T.x>=0.&&T.x<.5)c=skin(c,n,V);
 else if(PT==9.){float fl=0.;if(mPat.y<.5&&mHide.w<.5){float an=atan(B.x,B.z-.15),k=6.2832/11.;fl=flake(vec2((mod(an,k)-k*.5)*.33,B.y-.60)/.066,pix()/.066);}c=fine(c,.95,n,V);c=mix(c,vec3(1.,.985,.975)*(.90+.10*dot(n,normalize(vec3(-.5,.68,.54)))),fl*.92);}else if(PT==2.){float hi=max(tx.r,max(tx.g,tx.b));c=mix(fine(c,1.,n,V),fine(c,.80,n,V),smoothstep(.16,.32,(hi-min(tx.r,min(tx.g,tx.b)))/max(hi,.01)));}}""")
@@ -82,7 +81,7 @@ r("function person(o,yaw,","""const FAB=[[/^Chain[45]/,1],[/^BotFrill/,1.1],[/^(
 const fabrics=()=>{if(!fabOf||fabOf.size!==wears.length)fabOf=new Map(wears.map(m=>[m,(FAB.find(f=>f[0].test(Object.keys(WEAR).find(k=>WEAR[k]===m)||''))||[0,1])[1]]));for(const m of wears){if(!m.k)continue;gl.uniform1f(mesh.u.fab,fabOf.get(m)||1);draw(m)}gl.uniform1f(mesh.u.fab,0)};
 function person(o,yaw,""")
 # the light of each place: a high lamp in the dressing room, the sun outside, warm glass in the greenhouse, rose at night, a soft front light in the photo booth. It eases over when one walks in
-r("function person(o,yaw,","""const SPOT={now:null,sun:[-.62,.62,.48,1,.82,.80,1.05],glass:[.15,.90,.40,1,.85,.72,.95],night:[-.35,.80,.48,.98,.80,.86,.90]};
+r("function person(o,yaw,","""const SPOT={now:null,sun:[-.62,.62,.48,1,.82,.80,1.05],glass:[.15,.90,.40,1,.855,.81,.90],night:[-.35,.80,.48,.98,.80,.86,.90]};
 const placeLight=(e,inside)=>{let g;const at=[e[0]-S.x,e[2]-S.z],l=hypot(...at)||1,front=(y,z,...c)=>[at[0]/l*z,y,at[1]/l*z,...c];
 if(studio)g=front(.55,.83,1,.83,.83,.85);else if(DR.on)g=front(.90,.44,1,.77,.75,1.30);else{const k=(SKY?.tone.dark||0)*(inside?.35:1),a=inside?SPOT.glass:SPOT.sun;g=a.map((v,i)=>v+(SPOT.night[i]-v)*k)}
 SPOT.now=SPOT.now&&SPOT.room===DR.on&&!still?SPOT.now.map((v,i)=>v+(g[i]-v)*.12):g;SPOT.room=DR.on;const n=SPOT.now;gl.uniform3f(mesh.u.lightTo,n[0],n[1],n[2]);gl.uniform4f(mesh.u.shadeOf,n[3],n[4],n[5],n[6])};
