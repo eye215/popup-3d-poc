@@ -67,33 +67,19 @@ export function createClouds(atlas, list, { light = '#FFF9F4', shade = '#B9A9CC'
   const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.uniforms = uniforms; return mesh;
 }
 
-// ---- fruit: glossy strawberry and a proper curved banana (shared geometry and materials) ----
+// ---- fruit: the strawberry and the banana of the harvest, from village-ddalba/fruit-1.js (index.html loads it first) ----
 let fruitKit = null;
-function fruit() {
-  if (fruitKit) return fruitKit;
-  const P = (o) => new THREE.MeshPhysicalMaterial({ roughness: .38, clearcoat: .6, clearcoatRoughness: .25, envMapIntensity: .5, ...o });
-  // Strawberry: a lathe pushed slightly out of round, with a seed sunk in every dimple.
-  const R = u => .52 * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.42)), .72) * (.94 + .06 * u), pts = []; for (let i = 0; i <= 60; i++) { const u = i / 60; pts.push(new THREE.Vector2(i % 60 ? Math.max(.001, R(u)) : 0, -.66 + u * 1.12)); }
-  const seeds = []; for (let i = 0; i < 74; i++) { const u = .09 + .8 * (i + .5) / 74, a = i * 2.39996; seeds.push([u, a]); }
-  const g = new THREE.LatheGeometry(pts, 90), p = g.attributes.position, v = new THREE.Vector3(), s = new THREE.Vector3(), at = ([u, a], k = 1) => new THREE.Vector3(Math.sin(a) * R(u) * k, -.66 + u * 1.12, Math.cos(a) * R(u) * k), dots = seeds.map(x => at(x));
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); let dip = 0; for (const d of dots) { const q = v.distanceToSquared(d); if (q < .014) dip += Math.exp(-q / .0022); } const k = 1 - dip * .055 + .02 * Math.sin(Math.atan2(v.x, v.z) * 3 + 1); p.setXYZ(i, v.x * k, v.y, v.z * k); }
-  g.computeVertexNormals();
-  const color = new Float32Array(p.count * 3), c = new THREE.Color(); for (let i = 0; i < p.count; i++) { const h = (p.getY(i) + .66) / 1.12; c.set('#C9102F').lerp(new THREE.Color('#EE3B44'), smooth(h, .35, .85)).lerp(new THREE.Color('#F9B08C'), smooth(h, .9, 1) * .8); color.set([c.r, c.g, c.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(color, 3));
-  const o = new THREE.Object3D(), seedM = seeds.map(x => { o.position.copy(at(x, .955)); s.copy(o.position).setY(o.position.y + (.35 - x[0]) * -.4); o.lookAt(o.position.x * 3, o.position.y + (x[0] - .55) * 1.4, o.position.z * 3); o.scale.set(.018, .03, .011); o.updateMatrix(); return o.matrix.clone(); });
-  // Leaves: a pointed, folded blade.
-  const leaf = new THREE.PlaneGeometry(1, 1, 6, 12), q = leaf.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i) + .5, x = q.getX(i), w = Math.sin(Math.PI * Math.pow(y, .62)) * .2 * (1 - y * .25); q.setXYZ(i, x * w, .05 * Math.sin(y * 3) - y * y * .17 + Math.abs(x) * .06, y * .46); } leaf.computeVertexNormals();
-  // Banana: a five-sided tube swept along an arc, thin neck, blunt tip.
-  const N = 64, M = 40, pos = [], col = [], idx = [], A = new THREE.Color('#FFC928'), G = new THREE.Color('#C9C24A'), K = new THREE.Color('#5B3A22');
-  for (let i = 0; i <= N; i++) { const t = i / N, a = lerp(-1.02, .92, t), cx = Math.sin(a) * .95, cy = -Math.cos(a) * .95 + .72, neck = smooth(t, 0, .2), tip = 1 - smooth(t, .9, 1), r = (.052 + .165 * Math.pow(neck, 1.1)) * (.28 + .72 * Math.pow(tip, .7)) * (i === N ? 0 : 1) * (1 + .1 * Math.sin(Math.PI * t));
-    for (let j = 0; j <= M; j++) { const b = j / M * Math.PI * 2, k = r * (1 + .065 * Math.cos(b * 5)); pos.push(cx + Math.sin(a) * Math.cos(b) * k, cy - Math.cos(a) * Math.cos(b) * k, Math.sin(b) * k); c.copy(G).lerp(A, smooth(t, .05, .26)); c.lerp(K, Math.max(smooth(t, .955, .985), 1 - smooth(t, .008, .03)) * .92); col.push(c.r, c.g, c.b); } }
-  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const x = i * (M + 1) + j, y = x + M + 1; idx.push(x, x + 1, y, x + 1, y + 1, y); }
-  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); bg.setIndex(idx); bg.computeVertexNormals();
-  return fruitKit = { berry: g, seedM, seed: new THREE.SphereGeometry(1, 8, 6), leaf, banana: bg, red: P({ vertexColors: true, color: '#D9CCCC' }), seedMat: P({ color: '#F6CF72', roughness: .5 }), green: P({ color: '#4C7F3B', roughness: .6, clearcoat: .15, side: THREE.DoubleSide }), yellow: P({ vertexColors: true, roughness: .5, clearcoat: .3, side: THREE.DoubleSide }) };
+function fruit(kind) {
+  if (!fruitKit) {
+    const material = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .5, clearcoat: .3, clearcoatRoughness: .35, envMapIntensity: .3 }), c = new THREE.Color();
+    const shape = ({ P, N, C, I }, mid, size) => {
+      const g = new THREE.BufferGeometry(), n = P.length / 3, normal = new Float32Array(n * 3), color = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) normal[i * 3 + k] = N[i * 4 + k] / 127; c.setRGB(C[i * 4] / 255, C[i * 4 + 1] / 255, C[i * 4 + 2] / 255, THREE.SRGBColorSpace); const red = c.r > c.g * 3 ? 1 : 0; color.set([c.r * .9, Math.pow(c.g, 1 + red * .7) * .9, Math.pow(c.b, 1 + red * .45) * .9], i * 3); } // this film is lit brighter than the village
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(normal, 3)); g.setAttribute('color', new THREE.BufferAttribute(color, 3)); g.setIndex(I);
+      return g.translate(...mid).scale(size, size, size);
+    };
+    fruitKit = { material, strawberry: shape(window.FRUITS.berry, [0, -.01, 0], 5), banana: shape(window.FRUITS.banana, [-.055, -.12, 0], 4.6) };
+  }
+  const g = new THREE.Group(), m = new THREE.Mesh(fruitKit[kind], fruitKit.material); m.castShadow = true; g.add(m); return g;
 }
-export function strawberry() {
-  const k = fruit(), g = new THREE.Group(), body = new THREE.Mesh(k.berry, k.red), seeds = new THREE.InstancedMesh(k.seed, k.seedMat, k.seedM.length); k.seedM.forEach((m, i) => seeds.setMatrixAt(i, m)); g.add(body, seeds);
-  for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(k.leaf, k.green); l.position.y = .44; l.rotation.y = i / 9 * Math.PI * 2 + (i % 2) * .2; l.scale.setScalar(.85 + (i % 3) * .14); g.add(l); }
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(.022, .035, .24, 10), k.green); stem.position.set(.02, .55, 0); stem.rotation.z = -.2; g.add(stem);
-  g.traverse(o => { o.castShadow = true; }); return g;
-}
-export function banana() { const k = fruit(), g = new THREE.Group(), m = new THREE.Mesh(k.banana, k.yellow); m.castShadow = true; g.add(m); return g; }
+export const strawberry = () => fruit('strawberry'), banana = () => fruit('banana');

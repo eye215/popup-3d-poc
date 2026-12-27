@@ -449,14 +449,14 @@ G.berryPin=(x,y,z,s)=>{
   return m.done(62);
 };
 /* other people who made one hold the same drink. b: their body, just placed; false when there are too many */
-const OTHERS=24;let theirs=null;
+const LOOK=2.87,OTHERS=24;let theirs=null;
 G.give=b=>{theirs=theirs||drink(SWIRL,OTHERS);if(theirs.liq.k>=OTHERS)return false;const row=b.d.subarray((b.k-1)*20,b.k*20);for(const k in theirs){const m=theirs[k],o=m.k++*20;m.d.set(row,o);m.d[o+15]=k==='liq'?4+1/HS:1;m.d[o+16]=m.d[o+17]=m.d[o+18]=1}return true};
 G.room=()=>!theirs||theirs.liq.k<OTHERS;
 let sample;
 G.pictureDrink=one=>{
   const {liq,cream,glass}=sample||(sample=drink(SWIRL));
   gl.disable(gl.CULL_FACE);
-  gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,0);
+  gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,LOOK);
   set(6,.22);one(liq,[1,1,1],4+1/HS);
   set(7,.05);one(cream,[1,1,1],1);
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -554,10 +554,11 @@ const set=(mode,g)=>{gl.uniform1i(mesh.u.mode,mode);gl.uniform1f(mesh.u.gloss,g)
 const holdSet=(m,flag)=>{m.k=0;const b=c.folk0(),d=m.d;put(m,0,0,0,0,1);d.set(b.subarray(0,20),0);d[15]=flag;d[16]=d[17]=d[18]=1;upload(m)};
 function opaque(){gl.disable(gl.CULL_FACE);set(7,.10);if(G.shopOn!==false)for(const k of FIXED)draw(B[k]);set(7,.05);for(const m of[B.table,B.milk,B.bead,B.tip,B.basket,B.straw])draw(m);set(7,.43);for(const m of[B.pearls,B.ban,B.bunch,B.slice,B.half,B.berry,B.raw,B.bowl])draw(m);set(7,.72);draw(B.base);draw(B.lid);draw(B.handle);
   gl.uniform1f(mesh.u.mixk,G.on?G.step==='pour'||G.step==='cream'||G.step==='straw'?1:G.mix:1);gl.uniform1f(mesh.u.spin,G.step==='blend'?G.spin||0:0);set(6,.22);draw(B.jarLiq);draw(B.liq);if(G.step==='pour')draw(stream);
-  if(held&&!hideMe()&&!(S.g===6&&S.gk>0)){holdSet(held.liq,4+1/HS);holdSet(held.cream,1);holdSet(held.glass,1);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,0);gl.uniform1f(mesh.u.sip,G.sip||0);draw(held.liq);set(7,.05);draw(held.cream);gl.uniform1f(mesh.u.sip,0)}
-  if(theirs&&theirs.liq.k){for(const k in theirs)upload(theirs[k]);set(6,.22);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,0);draw(theirs.liq);set(7,.05);draw(theirs.cream)}
+  if(held&&!hideMe()&&!(S.g===6&&S.gk>0)){holdSet(held.liq,4+1/HS);holdSet(held.cream,1);holdSet(held.glass,1);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,LOOK);gl.uniform1f(mesh.u.sip,G.sip||0);draw(held.liq);set(7,.05);draw(held.cream);gl.uniform1f(mesh.u.sip,0)}
+  if(theirs&&theirs.liq.k){for(const k in theirs)upload(theirs[k]);set(6,.22);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,LOOK);draw(theirs.liq);set(7,.05);draw(theirs.cream)}
   if(G.mi&&!G.on&&!hideMe()){makeBag();holdSet(bag,1);set(7,.08);draw(bag)}
   if(G.step!=='pour'){set(7,.1);draw(stream)}gl.enable(gl.CULL_FACE)}
 function glass(){gl.disable(gl.CULL_FACE);set(8,0);draw(B.jar);draw(B.jug);draw(B.cup);if(held&&!hideMe()&&!(S.g===6&&S.gk>0)){gl.uniform1f(mesh.u.sip,G.sip||0);draw(held.glass);gl.uniform1f(mesh.u.sip,0)}if(theirs){draw(theirs.glass);for(const k in theirs)theirs[k].k=0}}
 G.pots=POTS;G.FRUITS=FRUITS;G.enter=enter;G.dare=dare;G.leave=leave;G.pick=pick;G.world=world;G.screen=screen;G.CUP=CUP;G.CL=CL;G.station=[bx,bz];
+Object.defineProperty(G,'pairs',{get:()=>found}); // the hidden pairs found so far, a bit each
 return Object.assign(G,{step_:step,camera_:camera,build,opaque,glass,hideMe,near,pointer,auto,route,solidAt})};

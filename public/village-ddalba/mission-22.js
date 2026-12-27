@@ -228,14 +228,12 @@ mi.onclick=()=>{mission();mi.hidden=true};
 /* ---- the 10 second challenge: 3 strawberries, then 2 bananas, as many as the smoothie needs, picked in the same first-person view. Small pale fruit is not ripe yet.
    The clock stands still while walking to the bananas. Fruit counts for the smoothie too, up to what it needs. G.ch: where the challenge is; go, count, play, end ---- */
 const DARE={time:10,goal:NEED.strawberry+NEED.banana,first:NEED.strawberry,combo:1.6,ripen:{strawberry:[.9,2.6],banana:[.9,1.6]}};
-/* how fast pale fruit ripens. After two misses in a row it ripens twice as fast, until the challenge is won */
-const ripen=(kind,k)=>{const w=DARE.ripen[kind];return k/(w[0]+Math.random()*(w[1]-w[0]))*(G.misses>=2?2:1)};
 const calm=()=>{for(const f of FRUITS){f.rate=0;f.pop=0}},noDare=()=>{if(!G.ch)return;if(G.ch.at!=='end')Object.assign(G.basket,G.ch.before);G.ch=null;calm();res.hidden=true;big.hidden=true};
 function dare(){if(!G.mi)return;for(const f of FRUITS){f.grow=1;f.wait=0;f.rate=0;f.pop=0}res.hidden=true;G.ch={before:{...G.basket},at:'go',begun:false,left:DARE.time,n:3,score:0,run:0,best:0,last:-9,time:0};G.mi.run=true;plan('strawberry');greenAt()}
 res.querySelector('.more').onclick=dare;res.querySelector('.yes').onclick=()=>{noDare();if(ready())plan();else dare()};
 const ripeAt=()=>FRUITS.filter(f=>f.kind===G.mi.kind&&f.pot[0]===G.mi.at[0]&&f.pot[1]===G.mi.at[1]);
 /* one is ripe at the start, the others turn ripe one after another once the clock runs */
-const greenAt=()=>{const l=ripeAt(),k=Math.random()*l.length|0;l.forEach((f,i)=>{f.grow=i===k?1:.3;f.wait=0;f.rate=i===k?0:ripen(f.kind,.7)})};
+const greenAt=()=>{const l=ripeAt(),k=Math.random()*l.length|0;l.forEach((f,i)=>{const w=DARE.ripen[f.kind];f.grow=i===k?1:.3;f.wait=0;f.rate=i===k?0:.7/(w[0]+Math.random()*(w[1]-w[0]))})};
 function harvestBurst(x,y,combo){
   if(still||!Element.prototype.animate)return;
   const power=min(4,combo),n=4+power*2;
@@ -249,7 +247,7 @@ function harvestBurst(x,y,combo){
 }
 function dareEnd(won){
   const C=G.ch,q=s=>res.querySelector(s);
-  C.at='end';C.won=won;G.misses=won?0:(G.misses||0)+1;
+  C.at='end';C.won=won;
   const stars=C.score>=DARE.goal+2?3:won?2:C.score?1:0;
   G.harvestStars=max(G.harvestStars||0,stars);
   q('small').textContent=stars?'★'.repeat(stars)+'☆'.repeat(3-stars)+(won?'  도전 성공!':'  시간 끝!'):'시간 끝!';
@@ -280,7 +278,7 @@ function dareStep(dt){const C=G.ch,M=G.mi;C.time+=dt;
   else if(C.at==='play')pickingTime(C)}
 /* one tap in the challenge: ripe fruit is picked, pale fruit only breaks the row */
 function darePick(f){const C=G.ch;if(!pickingTime(C))return;const q=screen([f.x,f.y,f.z])||[innerWidth/2,innerHeight/2];if(f.grow<1){C.run=0;plus('아직이에요',q[0],q[1]);return}
-  C.run=C.time-C.last<=DARE.combo?C.run+1:1;C.last=C.time;C.best=max(C.best,C.run);C.score++;const extra=G.basket[f.kind]>=NEED[f.kind];f.grow=0;f.wait=.35;f.rate=ripen(f.kind,1);G.fly.push({n:extra?C.score:G.basket[f.kind],kind:f.kind,a:[f.x,f.y,f.z],t:0,yaw:f.yaw,extra});if(!extra)G.basket[f.kind]++;
+  const w=DARE.ripen[f.kind];C.run=C.time-C.last<=DARE.combo?C.run+1:1;C.last=C.time;C.best=max(C.best,C.run);C.score++;const extra=G.basket[f.kind]>=NEED[f.kind];f.grow=0;f.wait=.35;f.rate=1/(w[0]+Math.random()*(w[1]-w[0]));G.fly.push({n:extra?C.score:G.basket[f.kind],kind:f.kind,a:[f.x,f.y,f.z],t:0,yaw:f.yaw,extra});if(!extra)G.basket[f.kind]++;
   harvestBurst(q[0],q[1],C.run);plus(C.run>1?C.run+'콤보!':'+1',q[0],q[1]);try{navigator.vibrate?.(12)}catch{}
   if(C.score===DARE.first){C.at='go';C.last=-9;plan('banana');greenAt()}}
 /* called while walking: the direction to take, or null to leave the joystick in charge */
@@ -309,7 +307,7 @@ function pick(f){f.grow=0;f.wait=14;G.fly.push({n:G.basket[f.kind],kind:f.kind,a
 const act=()=>{if(G.ch){if(G.ch.at==='play'){const f=ripeAt().find(f=>f.grow===1);if(f)darePick(f)}return}if(target==='make')enter();else if(target)pick(target);look4()};go.onclick=act;
 /* ---- making ---- */
 const ITEMS=[['strawberry',-.368,.150,.44,0,-.05,.38],['strawberry',-.258,.145,.45,0,-.02,-.42],['strawberry',-.318,.205,.375,0,-.12,.14],...[.42,-.02].map(a=>['banana',.215-.2245*cos(a),0,.51+.2245*sin(a),a]),['milk',.37,0,.42,-.5]];
-function setStep(s){G.step=s;G.tip=false;G.t=0;G.snap=false;G.drag=null;cid=null;G.lf=G.sf=null;G.after=0;const T={add:['재료를 담아요','딸기, 바나나, 우유를 하나씩 눌러요'],lid:['뚜껑을 닫아요','뚜껑을 블렌더 위로 끌어다 놓아요'],blend:['꾹 눌러 갈아요','노란 구간에서 손을 떼세요'],pour:['컵에 따라요','블렌더를 톡 누르거나 컵 쪽으로 끌어요'],cream:['크림을 짜요','화면을 꾹 누르고 있으면 예쁘게 짜져요'],straw:['빨대를 꽂아요','빨대를 컵으로 끌어다 놓아요'],walk:['','']}[s];setText(Q('.hint b'),T[0]);setText(Q('.hint span'),T[1]);Q('.hint span').hidden=!T[1];
+function setStep(s){G.step=s;G.t=0;G.snap=false;G.drag=null;cid=null;G.lf=G.sf=null;G.after=0;const T={add:['재료를 담아요','딸기, 바나나, 우유를 하나씩 눌러요'],lid:['뚜껑을 닫아요','뚜껑을 블렌더 위로 끌어다 놓아요'],blend:['꾹 눌러 갈아요','노란 구간에서 손을 떼세요'],pour:['컵에 따라요','블렌더를 잡고 컵 쪽으로 쭉 끌어요'],cream:['크림을 짜요','화면을 꾹 누르고 있으면 예쁘게 짜져요'],straw:['빨대를 꽂아요','빨대를 컵으로 끌어다 놓아요'],walk:['','']}[s];setText(Q('.hint b'),T[0]);setText(Q('.hint span'),T[1]);Q('.hint span').hidden=!T[1];
   Q('.foot').hidden=!(s==='blend'||s==='cream');Q('.foot').dataset.s=s;Q('.again').hidden=s!=='cream';$('gauge').hidden=s!=='blend';setText(Q('.main span'),s==='blend'?'꾹 눌러 갈기':'다 짰어요');$('fillbar').style.transform='scaleX(0)';foot()}
 const ZONE=[.56,.74],HOLD=4.2,LEAST=.3; // the same numbers as the first try-out of this game
 const judge=()=>{G.judge=G.g>=ZONE[0]&&G.g<=ZONE[1]?'perfect':'good';G.jt=0;G.down=G.was=false;shout(G.judge==='perfect'?'Perfect!':'Good!',G.judge==='perfect',1.2);foot()};
@@ -394,7 +392,7 @@ let cid=null;
 const pointer={down(e){if(G.step==='add'){let b=80,h=null;for(const i of G.items)if(!i.s){const q=screen(world(i.x,i.y+(i.kind==='milk'?.15:0),i.z)),d=q?hypot(q[0]-e.clientX,q[1]-e.clientY):99;if(d<b){b=d;h=i}}drop(h);return}
     if(cid!==null||G.snap)return;cid=e.pointerId;G.drag={x:e.clientX,y:e.clientY,dx:0,dy:0,far:0};if(G.step==='cream')G.down=true},
   move(e){if(e.pointerId!==cid||!G.drag)return;const d=G.drag;d.dx=e.clientX-d.x;d.dy=e.clientY-d.y;d.far=max(d.far,hypot(d.dx,d.dy))},
-  up(e){if(e.pointerId!==cid)return;cid=null;const d=G.drag;G.drag=null;if(G.step==='cream')G.down=false;if((G.step==='lid'||G.step==='straw')&&d&&d.far<10&&e.type==='pointerup')G.snap=true;if(G.step==='pour'&&d&&d.far<10&&e.type==='pointerup')G.tip=true}}; // a tap pours the whole cup
+  up(e){if(e.pointerId!==cid)return;cid=null;const d=G.drag;G.drag=null;if(G.step==='cream')G.down=false;if((G.step==='lid'||G.step==='straw')&&d&&d.far<10&&e.type==='pointerup')G.snap=true}};
 /* where a dragged thing is: its resting place moved by the finger, on an upright plane through z */
 function held3(rest,z){if(!G.drag)return rest;const q=screen(world(...rest));if(!q)return rest;const{e,F,R,U,k}=G.camera,nx=(q[0]+G.drag.dx)/innerWidth*2-1,ny=1-(q[1]+G.drag.dy)/innerHeight*2,d=[0,1,2].map(i=>F[i]+R[i]*nx*k[0]+U[i]*ny*k[1]),loc=(a,b)=>[a*sc-b*sn,a*sn+b*sc],E=loc(e[0]-bx,e[2]-bz),D=loc(d[0],d[2]),t=(z-E[1])/(D[1]||-1e-3);return[clamp(E[0]+D[0]*t,-.6,.7),max(.03,e[1]+d[1]*t-y0),z]}
 /* cream: holding squeezes, the swirl steers itself. Each dab is a point on a rising spiral that narrows to a peak */
@@ -449,14 +447,14 @@ G.berryPin=(x,y,z,s)=>{
   return m.done(62);
 };
 /* other people who made one hold the same drink. b: their body, just placed; false when there are too many */
-const OTHERS=24;let theirs=null;
+const LOOK=2.87,OTHERS=24;let theirs=null;
 G.give=b=>{theirs=theirs||drink(SWIRL,OTHERS);if(theirs.liq.k>=OTHERS)return false;const row=b.d.subarray((b.k-1)*20,b.k*20);for(const k in theirs){const m=theirs[k],o=m.k++*20;m.d.set(row,o);m.d[o+15]=k==='liq'?4+1/HS:1;m.d[o+16]=m.d[o+17]=m.d[o+18]=1}return true};
 G.room=()=>!theirs||theirs.liq.k<OTHERS;
 let sample;
 G.pictureDrink=one=>{
   const {liq,cream,glass}=sample||(sample=drink(SWIRL));
   gl.disable(gl.CULL_FACE);
-  gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,0);
+  gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,LOOK);
   set(6,.22);one(liq,[1,1,1],4+1/HS);
   set(7,.05);one(cream,[1,1,1],1);
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -475,7 +473,7 @@ function step(dt){G.t+=dt;G.dt=dt;villageLife(dt);noteT-=dt;G.time=S.time;
   else if(G.step==='lid'){if(G.snap){G.lid=min(1,G.lid+dt*2.4);if(G.lid>=1){G.snap=false;setStep('blend')}}else if(G.drag&&G.lp&&abs(G.lp[0])<.17&&G.lp[1]>.72){G.lf=G.lp;G.lid=.45;G.snap=true}}
   else if(G.step==='blend'){if(G.judge){G.mix=min(1,G.mix+dt/.9);G.spin+=dt*7;if((G.jt+=dt)>1.2)setStep('pour')}else{if(G.down){G.g=min(1,G.g+dt/HOLD);G.mix=max(G.mix,G.g);G.spin=(G.spin||0)+dt*(6+6*G.g);if(G.g>=1)judge()}else if(G.was){if(G.g<LEAST)setText(Q('.hint span'),'조금만 더 갈아요. 다시 꾹!');else judge()}G.was=G.down}
     G.fill=.34+.44*ease(min(1,G.mix*1.6));$('gauge').querySelector('em').style.left=G.g*100+'%';$('gauge').classList.toggle('in',G.g>=ZONE[0]&&G.g<=ZONE[1])}
-  else if(G.step==='pour'){const want=G.poured?0:G.down||G.tip?1:G.drag?clamp(G.drag.dx/clamp(innerWidth*.34,100,190),0,1):0;G.a+=(want-G.a)*min(1,dt*9);if(G.a>.9&&G.cup<1){G.cup=min(1,G.cup+dt/2.2);G.fill=.78*(1-G.cup*.93);if(G.cup>=1){G.poured=true;G.down=false}}if(G.poured&&G.a<.02){G.a=0;setStep('cream')}}
+  else if(G.step==='pour'){const want=G.poured?0:G.down?1:G.drag?clamp(G.drag.dx/clamp(innerWidth*.34,100,190),0,1):0;G.a+=(want-G.a)*min(1,dt*9);if(G.a>.9&&G.cup<1){G.cup=min(1,G.cup+dt/2.2);G.fill=.78*(1-G.cup*.93);if(G.cup>=1){G.poured=true;G.down=false}}if(G.poured&&G.a<.02){G.a=0;setStep('cream')}}
   else if(G.step==='cream')pipe(dt)
   else if(G.step==='straw'){if(G.straw>0||G.snap){G.straw=min(1,G.straw+dt*2.2);if(G.straw>=1){if(!G.after){setText(Q('.hint b'),'딸바 스무디 완성!');setText(Q('.hint span'),G.harvestStars>=3?'딸기와 슈가펄을 올렸어요':G.harvestStars>=2?'딸기를 올렸어요':'');Q('.hint span').hidden=!(G.harvestStars>=2)}if((G.after+=dt)>2.25)leave(true)}}else{G.after=0;if(G.drag&&G.sp&&abs(G.sp[0]-CUP[0])<.10&&G.sp[1]<CL+.36&&G.drag.far>10){G.sf=G.sp;G.snap=true}}}}
 let needTxt='';function setNeed(){const n=k=>G.items.filter(i=>i.kind===k&&i.s===2).length,t=['strawberry','banana','milk'].map(k=>`${NAME[k]} ${n(k)}/${NEED[k]}`).join('  ·  ');if(t!==needTxt)setText(Q('.hint span'),needTxt=t)}
@@ -554,10 +552,11 @@ const set=(mode,g)=>{gl.uniform1i(mesh.u.mode,mode);gl.uniform1f(mesh.u.gloss,g)
 const holdSet=(m,flag)=>{m.k=0;const b=c.folk0(),d=m.d;put(m,0,0,0,0,1);d.set(b.subarray(0,20),0);d[15]=flag;d[16]=d[17]=d[18]=1;upload(m)};
 function opaque(){gl.disable(gl.CULL_FACE);set(7,.10);if(G.shopOn!==false)for(const k of FIXED)draw(B[k]);set(7,.05);for(const m of[B.table,B.milk,B.bead,B.tip,B.basket,B.straw])draw(m);set(7,.43);for(const m of[B.pearls,B.ban,B.bunch,B.slice,B.half,B.berry,B.raw,B.bowl])draw(m);set(7,.72);draw(B.base);draw(B.lid);draw(B.handle);
   gl.uniform1f(mesh.u.mixk,G.on?G.step==='pour'||G.step==='cream'||G.step==='straw'?1:G.mix:1);gl.uniform1f(mesh.u.spin,G.step==='blend'?G.spin||0:0);set(6,.22);draw(B.jarLiq);draw(B.liq);if(G.step==='pour')draw(stream);
-  if(held&&!hideMe()&&!(S.g===6&&S.gk>0)){holdSet(held.liq,4+1/HS);holdSet(held.cream,1);holdSet(held.glass,1);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,0);gl.uniform1f(mesh.u.sip,G.sip||0);draw(held.liq);set(7,.05);draw(held.cream);gl.uniform1f(mesh.u.sip,0)}
-  if(theirs&&theirs.liq.k){for(const k in theirs)upload(theirs[k]);set(6,.22);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,0);draw(theirs.liq);set(7,.05);draw(theirs.cream)}
+  if(held&&!hideMe()&&!(S.g===6&&S.gk>0)){holdSet(held.liq,4+1/HS);holdSet(held.cream,1);holdSet(held.glass,1);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,LOOK);gl.uniform1f(mesh.u.sip,G.sip||0);draw(held.liq);set(7,.05);draw(held.cream);gl.uniform1f(mesh.u.sip,0)}
+  if(theirs&&theirs.liq.k){for(const k in theirs)upload(theirs[k]);set(6,.22);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,LOOK);draw(theirs.liq);set(7,.05);draw(theirs.cream)}
   if(G.mi&&!G.on&&!hideMe()){makeBag();holdSet(bag,1);set(7,.08);draw(bag)}
   if(G.step!=='pour'){set(7,.1);draw(stream)}gl.enable(gl.CULL_FACE)}
 function glass(){gl.disable(gl.CULL_FACE);set(8,0);draw(B.jar);draw(B.jug);draw(B.cup);if(held&&!hideMe()&&!(S.g===6&&S.gk>0)){gl.uniform1f(mesh.u.sip,G.sip||0);draw(held.glass);gl.uniform1f(mesh.u.sip,0)}if(theirs){draw(theirs.glass);for(const k in theirs)theirs[k].k=0}}
 G.pots=POTS;G.FRUITS=FRUITS;G.enter=enter;G.dare=dare;G.leave=leave;G.pick=pick;G.world=world;G.screen=screen;G.CUP=CUP;G.CL=CL;G.station=[bx,bz];
+Object.defineProperty(G,'pairs',{get:()=>found}); // the hidden pairs found so far, a bit each
 return Object.assign(G,{step_:step,camera_:camera,build,opaque,glass,hideMe,near,pointer,auto,route,solidAt})};
