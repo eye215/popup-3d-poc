@@ -19,7 +19,7 @@ i=s.index("float ba=smoothstep(.45,.53");j=s.index("c=mode>=9?mm*c:",i)
 s=s[:i]+"vec3 mm=marble((mode==6?vec2(1.7,.9):mode==10&&dot(W.xz,W.xz)>225.?vec2(3.1,1.2):vec2(0.))+p*(mode==6?1.08:mode==10?dot(W.xz,W.xz)>225.?W.y>3.3?2.3:9.:2.1:1.9));"+s[j:]
 r("vec3 haze(vec3 c,vec3 w){","""vec3 haze(vec3 c,vec3 w){if(berry<-.5)c=c*vec3(1.10,.99,1.02)+vec3(.05,.01,.025);if(berry>.5){float q=smoothstep(.20,.38,c.r-max(c.g,c.b))*(1.-smoothstep(.03,.14,c.g-c.b)),l=dot(c,vec3(.4,.35,.25));c=mix(c,mix(vec3(.88,.17,.43),vec3(1.,.44,.63),smoothstep(.12,.55,l)),q);}""")
 r("deep,rosy,blush;","deep,rosy,blush,berry;")
-r("void main(){vec3 tx=texture(tex,T).rgb;","""vec3 marble(vec2 p){vec2 w=vec2(noise(p*.8+3.7),noise(p*.8+17.3))-.5;p+=w*1.5;float a=noise(p*.9+31.),b=noise(p*.8+5.);vec3 c=mix(vec3(1.,.40,.50),vec3(1.,.56,.62),smoothstep(.25,.75,b));c=mix(c,vec3(1.,.80,.27),smoothstep(.45,.76,a));float d=(a-.51)/.139;return mix(c,vec3(1.,.93,.87),exp(-d*d)*smoothstep(.25,.7,noise(p*.7+44.))*.9);}
+r("void main(){vec3 tx=texture(tex,T).rgb;","""vec3 marble(vec2 p){vec2 w=vec2(noise(p*.8+3.7),noise(p*.8+17.3))-.5;p+=w*1.5;float a=noise(p*.9+31.),b=noise(p*.8+5.);vec3 c=mix(vec3(1.,.40,.50),vec3(1.,.56,.62),smoothstep(.25,.75,b));c=mix(c,vec3(1.,.80,.27),smoothstep(.53,.79,a));float d=(a-.51)/.139;return mix(c,vec3(1.,.93,.87),exp(-d*d)*smoothstep(.25,.7,noise(p*.7+44.))*.9);}
 void main(){vec3 tx=texture(tex,T).rgb;""")
 # wine red things become strawberry pink (fruit keeps its red)
 r("&&!(p.roof&&noRoof)){","&&!(p.roof&&noRoof)){gl.uniform1f(mesh.u.berry,p.haze?2:p.mode||p.red?0:1);")
@@ -69,4 +69,25 @@ r("br=mix(br,br*mix(.90,1.,j),det);","""float bevel=(smoothstep(.0,.06,f.x)-smoo
 (smoothstep(.0,.10,f.y)-smoothstep(.10,.20,f.y));
 br=mix(br,br*mix(.85,1.,j)+vec3(.049,.041,.031)*bevel,det);""",2)
 r("vec3(.935,.70,.80),vec3(.965,.765,.85)","vec3(.935,.735,.79),vec3(.985,.83,.845)",2)
+# View-relative studio lighting on enamel; preserve the village lighting elsewhere.
+r("if(mode>=6){float l=", """if(mode==7&&abs(gloss-.72)<.001){
+  vec3 m=faceforward(n,-V,n);
+  float x=dot(m,cross(vec3(0.,1.,0.),V)),y=m.y;
+  float key=smoothstep(-.85,.65,-x*.74+y*.6);
+  float edge=1.-abs(dot(m,V));
+  float strip=exp(-50.*(x+.54)*(x+.54))*smoothstep(-.24,.38,y+.25);
+  float glint=pow(max(dot(m,normalize(V+vec3(0.,.54,0.)-cross(vec3(0.,1.,0.),V)*.38)),0.),48.);
+  vec3 enamel=c*mix(vec3(.79,.56,.69),vec3(1.07,1.02,.98),key);
+  enamel+=vec3(1.,.89,.85)*(.17*strip+.34*glint+.19*edge*edge);
+  o=vec4(haze(enamel,W),1.);return;
+}
+if(mode>=6){float l=""")
+r("if(mode==8){float f=", """if(mode==8){
+float side=dot(n,cross(vec3(0.,1.,0.),V));
+float windowLight=exp(-170.*pow(abs(side+.73),2.))+.65*exp(-260.*pow(abs(side-.84),2.));
+float f=""")
+r(".085+.62*f+.62*hi",".06+.49*f+.49*hi+.34*windowLight")
+r("vec3(.93,.90,.98),vec3(1),max(f,hi)","vec3(.84,.61,.71),vec3(1.,.97,.95),clamp(hi+windowLight+.4*f,0.,1.)")
+r("vec3 mm=marble(", """if(mode==6)p=q.xy*vec2(.54,.48)+q.zy*vec2(.31,.18)+vec2(wa,wb)*1.82;
+vec3 mm=marble(""")
 open(d+'/index.html','w').write(s)

@@ -5,12 +5,12 @@ const{gl,S,PL,shop,toWorld,toShop,inShop,inGlass,model,put,upload,draw,mul,nrm,c
 const{sin,cos,min,max,abs,PI,hypot,atan2}=Math,TAU=PI*2,$=i=>document.getElementById(i),clamp=(v,a,b)=>min(b,max(a,v)),ease=t=>t*t*(3-2*t);
 const NEED={strawberry:3,banana:2,milk:1},NAME={strawberry:'딸기',banana:'바나나',milk:'우유'};
 /* ---- small mesh kit: every builder adds to one part list, so an object is one draw call ---- */
-const kit=(bone=0)=>{const P=[],N=[],C=[],I=[],K={
+const kit=(bone=0,profileScale=null)=>{const P=[],N=[],C=[],I=[],K={
   grid(rows,cols,f){const o=P.length/3,pt=[];for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++)pt.push(f(i/rows,j/cols));const at=(i,j)=>pt[i*(cols+1)+j].p;
     for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){const q=pt[i*(cols+1)+j],e=1e-3,u=i/rows,v=j/cols,a=f(u-e,v).p,b=f(u+e,v).p,d=f(u,v-e).p,g=f(u,v+e).p;let n=crs([g[0]-d[0],g[1]-d[1],g[2]-d[2]],[b[0]-a[0],b[1]-a[1],b[2]-a[2]]);n=hypot(...n)<1e-12?q.n||[0,1,0]:nrm(n);if(q.flip)n=n.map(x=>-x);P.push(...q.p);N.push(n[0]*127,n[1]*127,n[2]*127,bone);C.push(...q.c,255);
       if(i<rows&&j<cols){const e=o+i*(cols+1)+j;I.push(e,e+cols+1,e+1,e+1,e+cols+1,e+cols+2)}}return K},
   /* profile [[radius,y,[r,g,b]?],...] turned around y */
-  lathe(pr,col,seg=28,[x=0,y=0,z=0]=[]){const n=pr.length-1;return K.grid(n,seg,(u,v)=>{const t=clamp(u,0,1)*n+(u<0?u*n:u>1?(u-1)*n:0),i=clamp(Math.floor(t),0,n-1),k=t-i,A=pr[i],B=pr[i+1],r=A[0]+(B[0]-A[0])*k,a=v*TAU;return{p:[x+sin(a)*r,y+A[1]+(B[1]-A[1])*k,z+cos(a)*r],c:(k>.5?B:A)[2]||col,flip:true}})},
+  lathe(pr,col,seg=28,[x=0,y=0,z=0]=[]){const n=pr.length-1;return K.grid(n,seg,(u,v)=>{const t=clamp(u,0,1)*n+(u<0?u*n:u>1?(u-1)*n:0),i=clamp(Math.floor(t),0,n-1),k=t-i,A=pr[i],B=pr[i+1],r=A[0]+(B[0]-A[0])*k,a=v*TAU,scale=profileScale?profileScale(a,r):[1,1];return{p:[x+sin(a)*r*scale[0],y+A[1]+(B[1]-A[1])*k,z+cos(a)*r*scale[1]],c:(k>.5?B:A)[2]||col,flip:true}})},
   tube(path,seg,col){const n=path.length-1,fr=path.map((_,i)=>{const a=path[max(0,i-1)],b=path[min(n,i+1)],t=nrm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),w=nrm(crs(t,abs(t[2])>.8?[1,0,0]:[0,0,1]));return[w,crs(w,t)]});return K.grid(n,seg,(u,v)=>{const i=clamp(Math.round(u*n),0,n),q=path[i],a=v*TAU,k=(u*n-i),b=path[clamp(i+(k>0?1:-1),0,n)],m=abs(k),[w,U]=fr[i];return{p:[0,1,2].map(j=>q[j]+(b[j]-q[j])*m+(w[j]*cos(a)+U[j]*sin(a))*(q[3]+(b[3]-q[3])*m)),c:col(i/n),flip:true}})},
   ball(x,y,z,a,b,d,col,r=8,s=12){return K.grid(r,s,(u,v)=>{const p=u*PI,q=v*TAU,n=[sin(p)*sin(q),cos(p),sin(p)*cos(q)];return{p:[x+n[0]*a,y+n[1]*b,z+n[2]*d],c:col,n,flip:true}})},
   box(x,y,z,a,b,d,col){for(const[u,v,w]of[[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,1,0],[0,0,-1]],[[0,0,1],[0,1,0],[-1,0,0]],[[0,0,-1],[0,1,0],[1,0,0]],[[1,0,0],[0,0,-1],[0,1,0]]]){const h=[a,b,d];K.grid(1,1,(s,t)=>{const i=s*2-1,j=t*2-1;return{p:[0,1,2].map(k=>[x,y,z][k]+(u[k]*i+v[k]*j+w[k])*h[k]),c:col,n:w}});const o=N.length-16;for(let q=0;q<4;q++)for(let k=0;k<3;k++)N[o+q*4+k]=w[k]*127}return K},
@@ -45,34 +45,43 @@ const milkKit=kit();milkKit.lathe([[0,.012],[.076,.012],[.088,.04],[.088,.10],[.
 milkKit.tube(Array.from({length:12},(_,i)=>{const a=i/11*PI;return[.076+sin(a)*.062,.215-.155*i/11,0,.0125]}),8,()=>BLUSH);
 const jugKit=kit();jugKit.lathe([[0,.003],[.082,.003],[.096,.035],[.096,.105],[.078,.175],[.072,.215],[.084,.252]],[236,226,240],28);jugKit.lathe([[.081,.247],[.089,.253],[.081,.259]],[255,255,255],28);
 /* the blender */
-const ROSE=[255,136,168],shell=[255,218,191],baseKit=kit();
+// Superellipse cross-section shared by the jar, liquid and housing.
+const squareSection=(a,r)=>{
+  const round=clamp((r-.076)/.07,0,1),d=(sin(a)**4+cos(a)**4)**(-.25);
+  return [1+round*(1.14*d-1),1+round*(d-1)];
+};
+const appliance=()=>kit(0,squareSection);
+const ROSE=[255,136,168],shell=[255,218,191],baseKit=appliance();
 baseKit.lathe(turned([
   [shell,[0,.028],[.24,.028],[.263,.034],[.273,.047],[.274,.071],[.269,.084],[.258,.091]],
   [ROSE,[.255,.091],[.254,.113],[.244,.17],[.226,.232],[.207,.277],[.198,.29],[.184,.297]],
-  [DEEP,[.174,.298],[.179,.308],[.181,.319]],
-  [ROSE,[.181,.32],[.182,.352],[.177,.365],[.163,.37],[0,.37]]
+  [DEEP,[.184,.298],[.187,.308],[.187,.319]],
+  [ROSE,[.187,.32],[.19,.352],[.184,.365],[.163,.37],[0,.37]]
 ]),ROSE,64);
 baseKit.ball(0,.185,.228,.083,.083,.039,DEEP,16,36);
 baseKit.ball(0,.185,.244,.077,.077,.036,ROSE,16,36);
 baseKit.ball(0,.185,.263,.059,.059,.029,shell,16,36);
-for(const x of [-.17,.17])for(const z of [-.146,.146])
-  baseKit.ball(x,.023,z,.048,.023,.044,shell,10,20);
-const lidKit=kit();lidKit.lathe(turned([
+for(const x of [-.215,.215])for(const z of [-.205,.205])
+  baseKit.ball(x,.029,z,.048,.029,.044,shell,10,20);
+const lidKit=appliance();lidKit.lathe(turned([
   [DEEP,[0,-.012],[.216,-.012],[.239,-.006],[.25,.005]],
   [ROSE,[.254,.015],[.253,.035],[.246,.045],[.236,.049],[.225,.049],[.217,.058],[.195,.072],[.15,.088],[.092,.098],[.042,.10]],
-  [shell,[.044,.101],[.063,.108],[.074,.125],[.071,.143],[.055,.158],[.026,.165],[0,.166]]
+  [shell,[.044,.101],[.063,.108],[.075,.129],[.072,.153],[.054,.172],[.026,.181],[0,.182]]
 ]),ROSE,64);
-const JR=y=>.166+.071*clamp(y/.56,0,1),jarKit=kit();
-jarKit.lathe([[.10,0],[.152,.005],[.168,.019],[JR(.12),.12],[JR(.52),.52],[JR(.56),.56]],[236,226,240],48);
+const JR=y=>.18+.057*clamp(y/.56,0,1),jarKit=appliance();
+jarKit.lathe([[.10,0],[.168,.005],[.181,.019],[JR(.12),.12],[JR(.52),.52],[JR(.56),.56]],[236,226,240],48);
 jarKit.lathe([[.231,.53],[.245,.543],[.248,.558],[.245,.566],[.234,.57],[.227,.558]],[252,241,249],48);
-const SPOUT=.283;
-jarKit.tube([[.224,.544,-.066,.009],[.256,.55,-.04,.012],[SPOUT,.552,0,.014],[.256,.55,.04,.012],[.224,.544,.066,.009]],10,()=>[255,245,250]);
+// Glass foot and the rolled lip catch the light separately.
+jarKit.lathe([[.17,.005],[.185,.013],[.187,.029],[.184,.038]],[252,249,251],56);
+jarKit.lathe([[.234,.519],[.245,.526],[.243,.534],[.233,.536]],[255,247,249],56);
+const SPOUT=.324;
+jarKit.tube([[.258,.544,-.066,.009],[.292,.55,-.04,.012],[SPOUT,.552,0,.014],[.292,.55,.04,.012],[.258,.544,.066,.009]],10,()=>[255,245,250]);
 for(const angle of [-.91,1.02]){
-  jarKit.tube([.05,.09,.28,.47,.519].map((y,i)=>[sin(angle)*JR(y),y,-cos(angle)*JR(y),i===0||i===4?.001:.004]),8,()=>WHITE);
+  jarKit.tube([.05,.09,.28,.47,.519].map((y,i)=>[1.14*sin(angle)*JR(y)*squareSection(angle,JR(y))[1],y,-cos(angle)*JR(y)*squareSection(angle,JR(y))[1],i===0||i===4?.001:.004]),8,()=>WHITE);
 }
-for(let i=0;i<5;i++){const y=.12+i*.085,w=i%2?.17:.26;jarKit.tube(Array.from({length:7},(_,k)=>{const a=.62-w+w*k/6,r=JR(y)+.003;return[sin(a)*r,y,cos(a)*r,k%6?.0048:.002]}),5,()=>[255,255,255])}
-const handleKit=kit();{const p=smooth([[JR(.49)-.022,.485],[.311,.492],[.358,.456],[.365,.36],[.354,.198],[.316,.15],[JR(.12)-.022,.130]],6);handleKit.tube(p.map(([x,y],i)=>[x,y,0,.027+.005*sin(i/(p.length-1)*PI)]),18,()=>[255,201,188])}
-const jl=Array.from({length:9},(_,i)=>[JR(i/8*.5)-.012,i/8*.5]),jarLiq=kit().lathe([[0,0],...jl,[JR(.5)-.07,.503],[0,.506]],WHITE,28);
+for(let i=0;i<5;i++){const y=.12+i*.085,w=i%2?.17:.26;jarKit.tube(Array.from({length:7},(_,k)=>{const a=.62-w+w*k/6,r=(JR(y)+.003)*squareSection(a,JR(y))[1];return[1.14*sin(a)*r,y,cos(a)*r,k%6?.0048:.002]}),5,()=>[255,255,255])}
+const handleKit=kit();{const p=smooth([[JR(.49)-.022,.485],[.349,.492],[.398,.464],[.405,.36],[.399,.183],[.353,.15],[JR(.12)-.022,.130]],6);handleKit.tube(p.map(([x,y],i)=>[x,y,0,.027+.005*sin(i/(p.length-1)*PI)]),18,()=>[255,201,188])}
+const jl=Array.from({length:9},(_,i)=>[JR(i/8*.5)-.012,i/8*.5]),jarLiq=appliance().lathe([[0,0],...jl,[JR(.5)-.07,.503],[0,.506]],WHITE,28);
 const CH=.36,CL=.335,CR=y=>.105+.05*clamp(y/CH,0,1);
 const cupGlass=(k)=>{k.lathe([[0,.004],[CR(0),.004],[CR(CH/2),CH/2],[CR(CH),CH]],[236,226,240],28);k.lathe([[CR(CH)-.006,CH-.006],[CR(CH)+.006,CH],[CR(CH)-.004,CH+.008]],[255,255,255],28);return k},cupLiq=k=>k.lathe([[0,.012],[CR(.02)-.008,.014],...[1,2,3,4,5,6].map(i=>[CR(i/6*CL)-.008,i/6*CL]),[CR(CL)-.05,CL+.004],[0,CL+.006]],WHITE,28);
 /* one dab of cream: a ridged bead; dabs overlap along the finger's path and read as one piped rope */
@@ -378,13 +387,13 @@ function build(cx,vp){G.vp=vp;G.camera=cx;for(const k in B)if(!FIXED.has(k))B[k]
   const L=(m,x,y,z,o={})=>pm(m,mul(ST,M4(x,y,z,o.rx,o.ry,o.rz,o.s,o.yy)),o.flag);
   L(B.base,0,0,0);
   /* jar: sits on the base, or lifts and tips over the cup */
-  G.tilt=0;let J=M4(0,.37,0,0,PI,0);if(G.step==='pour'){const up=ease(clamp(G.a/.6,0,1)),tilt=ease(clamp((G.a-.5)/.45,0,1));G.tilt=tilt;J=M4(up*(CUP[0]-.60),.37+up*.36,up*CUP[2],0,PI,tilt*1.35)}
+  G.tilt=0;let J=M4(0,.37,0,0,PI,0);if(G.step==='pour'){const up=ease(clamp(G.a/.6,0,1)),tilt=ease(clamp((G.a-.5)/.45,0,1));G.tilt=tilt;J=M4(up*(CUP[0]-.598),.37+up*.36,up*CUP[2],0,PI,tilt*1.35)}
   const JM=mul(ST,J),jp=(x,y,z,o={})=>mul(JM,M4(x,y,z,o.rx,o.ry,o.rz,o.s,o.yy));const turn=PI*(1-ease(clamp(G.a/.54,0,1)));
   pm(B.jar,jp(0,0,0,{ry:turn}));pm(B.handle,jp(0,0,0,{ry:turn}));
   const after=G.step==='pour'||G.step==='cream'||G.step==='straw';
   if(!G.on||G.step==='blend')pm(B.lid,jp(0,.575,0));
   else if(!after&&G.step!=='add'){const top=[0,.945,0];let q=LID;if(G.step==='lid'){if(G.snap){const a=G.lf||LID,k=G.lf?(G.lid-.45)/.55:G.lid,t=ease(clamp(k,0,1));q=mixv(a,top,t);q[1]+=sin(t*PI)*(G.lf?.03:.55)}else G.lp=q=held3(LID,.12)}L(B.lid,q[0],q[1],q[2],{rx:G.step==='lid'&&!G.snap&&!G.drag&&!still?sin(S.time*5)*.05:0})}
-  if(G.on&&G.step!=='add'||G.on&&G.fill>0){if(G.fill>.01){const w=G.tilt||0,q=1-w*(1-clamp(.15+G.fill*.8,0,1)),m=jp(-(1-q)*.232*w,.01,0,{s:1,yy:G.fill/.9*(1-w)+1.10*w});for(let i=0;i<3;i++)m[i]*=q;pm(B.jarLiq,m,5)} /* tipped: the drink runs along the lower side */}
+  if(G.on&&G.step!=='add'||G.on&&G.fill>0){if(G.fill>.01){const w=G.tilt||0,q=1-w*(1-clamp(.15+G.fill*.8,0,1)),m=jp(-(1-q)*.264*w,.01,0,{s:1,yy:G.fill/.81*(1-w)+1.10*w});for(let i=0;i<3;i++)m[i]*=q;pm(B.jarLiq,m,5)} /* tipped: the drink runs along the lower side */}
   if(G.on){if(G.cam>.35)L(B.table,0,0,0);if(G.step==='add')L(B.bowl,...BK);for(const i of G.items){const m={strawberry:B.berry,banana:B.ban,milk:B.milk}[i.kind],ly=i.y;
       if(i.s===0){L(m,i.x,ly+(still?0:abs(sin(S.time*2.4+i.ry))*.012),i.z,{ry:i.ry,rx:i.rx,rz:i.rz})}
       else if(i.s===1){const t=ease(i.t),h=sin(i.t*PI);if(i.kind==='milk'){const q=ease(clamp(i.t*2.2,0,1));L(m,i.x+(.24-i.x)*q,.98*q+.02,i.z*(1-q),{rz:q*1.9})}else L(m,i.x*(1-t),ly+(.62-ly)*t+h*.62,i.z*(1-t),{ry:i.ry+t*5,rx:i.rx+t*3,rz:i.rz})}
@@ -418,7 +427,7 @@ function guide(){const n=S.view==='walk'&&!target&&G.mi&&!G.mi.run?next():null;t
   const side=!q||q[0]<0||q[0]>W?(a>0?-1:1):0,txt=(side<0?'← ':'')+t+(d>3?` ${d}m`:'')+(side>0?' →':side?'':' ↓');setText(tag,txt);const w=tag.offsetWidth/2+10,py=side?H*.4:clamp(q[1],H<480?200:300,H<480?H-130:H*.5);tag.style.transform=`translate(${clamp(side?side*1e4:q[0],w,W-w)}px,${py}px) translate(-50%,-100%)`}
 const set=(mode,g)=>{gl.uniform1i(mesh.u.mode,mode);gl.uniform1f(mesh.u.gloss,g)};
 const holdSet=(m,flag)=>{m.k=0;const b=c.folk0(),d=m.d;put(m,0,0,0,0,1);d.set(b.subarray(0,20),0);d[15]=flag;d[16]=d[17]=d[18]=1;upload(m)};
-function opaque(){gl.disable(gl.CULL_FACE);set(7,.10);if(G.shopOn!==false)for(const k of FIXED)draw(B[k]);set(7,.05);for(const m of[B.table,B.milk,B.handle,B.bead,B.tip,B.basket,B.straw])draw(m);set(7,.43);for(const m of[B.ban,B.bunch,B.slice,B.half,B.berry,B.raw,B.base,B.lid,B.bowl])draw(m);
+function opaque(){gl.disable(gl.CULL_FACE);set(7,.10);if(G.shopOn!==false)for(const k of FIXED)draw(B[k]);set(7,.05);for(const m of[B.table,B.milk,B.bead,B.tip,B.basket,B.straw])draw(m);set(7,.43);for(const m of[B.ban,B.bunch,B.slice,B.half,B.berry,B.raw,B.bowl])draw(m);set(7,.72);draw(B.base);draw(B.lid);draw(B.handle);
   gl.uniform1f(mesh.u.mixk,G.on?G.step==='pour'||G.step==='cream'||G.step==='straw'?1:G.mix:1);gl.uniform1f(mesh.u.spin,G.step==='blend'?G.spin||0:0);set(6,.22);draw(B.jarLiq);draw(B.liq);if(G.step==='pour')draw(stream);
   if(held&&!hideMe()&&!(S.g===6&&S.gk>0)){holdSet(held.liq,4+1/HS);holdSet(held.cream,1);holdSet(held.glass,1);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,0);draw(held.liq);set(7,.05);draw(held.cream)}
   if(theirs&&theirs.liq.k){for(const k in theirs)upload(theirs[k]);set(6,.22);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,0);draw(theirs.liq);set(7,.05);draw(theirs.cream)}
