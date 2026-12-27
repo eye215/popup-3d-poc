@@ -2,24 +2,92 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="dress-19.js"></script>','<script src="dress-19.js"></script><script src="gift-29.js"></script>')
+r('<script src="dress-19.js"></script>','<script src="dress-19.js"></script><script src="gift-30.js"></script>')
 r("function shot(c,k,l){if(","function shot(c,k,l,big){if(")
 r("N=min(176,w,h);let v=VIEW[k];","N=big?big*FINE:min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?(k==='top'&&l.top>4&&l.top!==10||k==='bot'&&l.bot===6?.7:1):0);/* .7: cloth, no shine */let v=VIEW[k];")
-r("  const D=v[3]/2/Math.tan(.2),e=","  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=") # room for wide sleeves
+r("  const D=v[3]/2/Math.tan(.2),e=[v[0]+D*.10,v[1]+D*.16,v[2]+D]", "  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=big?kitEye(v,D):[v[0]+D*.10,v[1]+D*.16,v[2]+D]")
+r("function shot(c,k,l,big){", """// Keep the game thumbnails frontal. Kit parts share a 24° pitch and 8° yaw.
+function kitEye([x,y,z],distance){
+  const pitch=24*Math.PI/180,yaw=8*Math.PI/180,horizontal=distance*Math.cos(pitch);
+  return [x+horizontal*Math.sin(yaw),y+distance*Math.sin(pitch),z+horizontal*Math.cos(yaw)];
+}
+function shot(c,k,l,big){""")
 r("gl.clearColor(.992,.937,.957,1);gl.clear(","if(big)gl.clearColor(0,0,0,0);else gl.clearColor(.992,.937,.957,1);gl.clear(")
-r("const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}","gl.uniform1f(mesh.u.kit,0);if(film)return film(c);const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}\n"+"""/* a see-through square to draw into, away from the screen; the returned function copies it into a canvas */
-const FINE=2;function reel(N){const f=[gl.createFramebuffer(),gl.createFramebuffer()],b=[0,1,2].map(()=>gl.createRenderbuffer()),n=N>1024?0:min(4,gl.getParameter(gl.MAX_SAMPLES)),R=gl.RENDERBUFFER,F=gl.FRAMEBUFFER;[gl.RGBA8,gl.DEPTH_COMPONENT24,gl.RGBA8].forEach((t,i)=>{gl.bindRenderbuffer(R,b[i]);gl.renderbufferStorageMultisample(R,i<2?n:0,t,N,N);gl.bindFramebuffer(F,f[i>>1]);gl.framebufferRenderbuffer(F,i===1?gl.DEPTH_ATTACHMENT:gl.COLOR_ATTACHMENT0,R,b[i])});gl.bindFramebuffer(F,f[0]);
-return c=>{gl.bindFramebuffer(gl.READ_FRAMEBUFFER,f[0]);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,f[1]);gl.blitFramebuffer(0,0,N,N,0,0,N,N,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(F,f[1]);const d=new Uint8Array(N*N*4);gl.readPixels(0,0,N,N,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.bindFramebuffer(F,null);f.forEach(x=>gl.deleteFramebuffer(x));b.forEach(x=>gl.deleteRenderbuffer(x));
-  /* drawn FINE times too big: the outermost line of dots goes (its colours are off); then every FINE x FINE dots become one, so edges are smooth */
-  const rim=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=(y*N+x)*4+3;if(d[i]&&(!x||!y||x===N-1||y===N-1||!d[i-4]||!d[i+4]||!d[i-N*4]||!d[i+N*4]))rim.push(i)}for(const i of rim)d[i]=0;
-  const M=N/FINE,g=(c.width=c.height=M,c.getContext('2d')),q=g.createImageData(M,M);for(let y=0;y<M;y++)for(let x=0;x<M;x++){let R=0,G=0,B=0,a=0;for(let v=0;v<FINE;v++)for(let u=0;u<FINE;u++){const i=((N-1-y*FINE-v)*N+x*FINE+u)*4;if(d[i+3]){R+=d[i];G+=d[i+1];B+=d[i+2];a+=d[i+3]}}if(a){const j=(y*M+x)*4;q.data[j]=min(255,R*255/a);q.data[j+1]=min(255,G*255/a);q.data[j+2]=min(255,B*255/a);q.data[j+3]=a/FINE/FINE}}g.putImageData(q,0,0);return c}}
+r("  gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,N,N);","  if(big)gl.uniform2f(mesh.u.kitHeight,v[2],k==='shoe'?2.6:k==='head'||k==='lid'?2.1:k==='bag'?1.65:.78);\n  gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,N,N);")
+r("const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}","gl.uniform1f(mesh.u.kit,0);if(film)return film(c);const g=c.getContext('2d');g.drawImage(cv,0,h-N,N,N,0,0,c.width,c.height)}\n"+"""/* Render color and packed surface data from the same visible fragments. */
+const FINE=2;
+function reel(N){
+  const F=gl.FRAMEBUFFER,R=gl.RENDERBUFFER,views=[gl.createFramebuffer(),gl.createFramebuffer()];
+  const buffers=[0,1,2,3].map(()=>gl.createRenderbuffer());
+  const samples=N>1024?0:min(4,gl.getParameter(gl.MAX_SAMPLES));
+  const attachments=[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT,gl.COLOR_ATTACHMENT1,gl.COLOR_ATTACHMENT0];
+  for(let i=0;i<buffers.length;i++){
+    gl.bindFramebuffer(F,views[i===3?1:0]);
+    gl.bindRenderbuffer(R,buffers[i]);
+    gl.renderbufferStorageMultisample(R,i===3?0:samples,i===1?gl.DEPTH_COMPONENT24:gl.RGBA8,N,N);
+    gl.framebufferRenderbuffer(F,attachments[i],R,buffers[i]);
+  }
+  gl.bindFramebuffer(F,views[0]);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
+
+  function resolve(attachment){
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,views[0]);
+    gl.readBuffer(attachment);
+    gl.blitFramebuffer(0,0,N,N,0,0,N,N,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,views[1]);
+    const data=new Uint8Array(N*N*4);
+    gl.readPixels(0,0,N,N,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    return data;
+  }
+
+  function downsample(data,canvas){
+    const size=N/FINE;
+    canvas.width=canvas.height=size;
+    const ctx=canvas.getContext('2d'),out=ctx.createImageData(size,size);
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      let red=0,green=0,blue=0,alpha=0;
+      for(let v=0;v<FINE;v++)for(let u=0;u<FINE;u++){
+        const i=((N-1-y*FINE-v)*N+x*FINE+u)*4;
+        red+=data[i];green+=data[i+1];blue+=data[i+2];alpha+=data[i+3];
+      }
+      if(!alpha)continue;
+      const i=(y*size+x)*4;
+      out.data[i]=red*255/alpha;
+      out.data[i+1]=green*255/alpha;
+      out.data[i+2]=blue*255/alpha;
+      out.data[i+3]=alpha/(FINE*FINE);
+    }
+    ctx.putImageData(out,0,0);
+    return canvas;
+  }
+
+  return canvas=>{
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,views[1]);
+    const color=resolve(gl.COLOR_ATTACHMENT0),surface=resolve(gl.COLOR_ATTACHMENT1);
+    gl.bindFramebuffer(F,null);
+    views.forEach(view=>gl.deleteFramebuffer(view));
+    buffers.forEach(buffer=>gl.deleteRenderbuffer(buffer));
+    canvas.kitSurface=downsample(surface,document.createElement('canvas'));
+    return downsample(color,canvas);
+  };
+}
 /* one thing of look l, or for 'doll' the chosen hair on the plain body (kit/base-2), for the gift kit */
 let plain=null,paint=null;function picture(k,l,N){const c=document.createElement('canvas');if(k!=='doll')return shot(c,k,l,N);if(!plain){plain=[load('BaseSkin',1),load('BaseWear',1)];paint=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,paint);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,MODELS.BasePaint);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}N*=FINE;const film=reel(N),hair=[chLong,chHair,chBraid][l.hair],all=[hair,...plain],o={x:0,z:0},q=DR.paint(l);
-  all.forEach((m,i)=>{m.k=0;put(m,0,0,0,0,1,0,i===0?DR.hue(l):undefined);limbs(m,o,0)});hair.d[15]=l.hair<2?-1.25:-1.05;all.forEach(upload);const D=1.16/Math.tan(.13),e=[0,1.35,D],vp=mul(persp(.26,1,D*.5,D*2),look(e,[0,1.0,0],[0,1,0]));
-  gl.viewport(0,0,N,N);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);use(mesh,vp,e,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);gl.disable(gl.CULL_FACE);
+  all.forEach((m,i)=>{m.k=0;put(m,0,0,0,0,1,0,i===0?DR.hue(l):undefined);limbs(m,o,0)});hair.d[15]=l.hair<2?-1.25:-1.05;all.forEach(upload);const D=1.16/Math.tan(.13),target=[0,1.03,0],e=kitEye(target,D),vp=mul(persp(.26,1,D*.5,D*2),look(e,target,[0,1,0]));
+  gl.viewport(0,0,N,N);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);use(mesh,vp,e,0);gl.uniform2f(mesh.u.kitHeight,.15,.65);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1i(mesh.u.tex,0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);gl.disable(gl.CULL_FACE);
   gl.uniform1f(mesh.u.kit,.7);gl.bindTexture(gl.TEXTURE_2D,paint);draw(hair);draw(plain[1]);gl.uniform1f(mesh.u.kit,1);gl.uniform1f(mesh.u.me,1);wearIt({...q,hide:[0,0,0,0]});draw(plain[0]);gl.bindTexture(gl.TEXTURE_2D,chTex);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.uniform1f(mesh.u.kit,0);all.forEach(m=>m.k=0);return film(c)}""")
 # in the kit the light comes from the top left, like on the case, and follows the shape; faces get less of it
-r("uniform float doll,me;","uniform float doll,me,kit;")
+r("uniform float doll,me;","uniform float doll,me,kit;uniform vec2 kitHeight;")
+r("out vec4 o;uniform float time;uniform int mode;uniform float gloss,mixk,spin;","layout(location=0) out vec4 o;layout(location=1) out vec4 kitSurface;uniform float time;uniform int mode;uniform float gloss,mixk,spin;")
+r("vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;","""vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;
+if(kit>.5){
+  // The items lie face up along +Z. Pack model height and an octahedral normal.
+  vec3 surfaceNormal=dot(n,eye-W)<0.?-n:n;
+  vec2 oct=surfaceNormal.xy/(abs(surfaceNormal.x)+abs(surfaceNormal.y)+abs(surfaceNormal.z));
+  if(surfaceNormal.z<0.)oct=(1.-abs(oct.yx))*mix(vec2(-1.),vec2(1.),greaterThanEqual(oct,vec2(0.)));
+  kitSurface=vec4(clamp(.5+(W.z-kitHeight.x)*kitHeight.y,0.,1.),oct*.5+.5,1.);
+}""")
+
 r("c+=G*pow(max(dot(n,normalize(vec3(-.3,.75,.6)+V)),0.),26.)","if(kit>.5){vec3 m=normalize(N);if(dot(m,V)<0.)m=-m;vec3 L=normalize(vec3(-.55,.62,.56));float cl=step(kit,.9),a=me>.5?.5:1.-.42*cl,e=1.-max(dot(m,V),0.),w=smoothstep(.70,.95,lum(c));if(me<.5&&abs(kit-.95)>.01)c=mix(c,c/max(max(c.r,max(c.g,c.b)),.01),.45*(1.-smoothstep(.45,.95,max(c.r,max(c.g,c.b)))));c*=mix(vec3(1),mix(mix(vec3(.88,.62,.70),vec3(.93,.80,.85),w),mix(vec3(1.17,1.13,1.11),vec3(1.0,.985,.98),w),smoothstep(mix(.22,.30,w),mix(.92,1.02,w),dot(m,L)*.5+.5)),a);c+=a*(1.-.6*w)*(1.-cl)*(vec3(1.,.94,.95)*(.07*pow(max(dot(m,normalize(L+V)),0.),9.)+.07*pow(max(dot(m,normalize(L+V)),0.),40.))+vec3(1.,.90,.94)*.14*e*e*e*smoothstep(0.,.7,dot(m,normalize(vec3(-.7,.7,.1)))));}\nc+=G*pow(max(dot(n,normalize(vec3(-.3,.75,.6)+V)),0.),26.)")
 # grey left in the painted cloth: shade keeps the cloth's own colour, and the specks at the skirt's waist go
 r("vec3 wear(vec3 c,vec3 raw){","vec3 shade(vec3 k,float s){s=min(s,1.);return pow(max(k,vec3(.001)),vec3(1.+1.1*(1.-s)))*mix(1.,s,.35);}\nvec3 wear(vec3 c,vec3 raw){")
