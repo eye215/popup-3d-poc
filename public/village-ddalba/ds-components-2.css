@@ -1,0 +1,61 @@
+/* 딸바 빌리지 공통 컴포넌트. tokens.css 다음에 불러옵니다. 생김새는 preview.html, 규칙은 README.md */
+.ds-icon-btn,.ds-cta,.ds-tile,.ds-swatch,.ds-pattern{box-sizing:border-box;padding:0;margin:0;border:0;font:inherit;color:var(--ds-berry-ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ds-icon{display:block;width:var(--ds-icon);height:var(--ds-icon);fill:none;stroke:currentColor;stroke-width:var(--ds-icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+.ds-icon *{vector-effect:non-scaling-stroke;stroke-width:var(--ds-icon-stroke)} /* 크기를 바꿔도 선은 1.8px */
+.ds-icon-btn:focus-visible,.ds-cta:focus-visible,.ds-tile:focus-visible,.ds-swatch:focus-visible,.ds-pattern:focus-visible{outline:3px solid var(--ds-berry-ink);outline-offset:3px}
+
+/* 유리 */
+.ds-icon-btn,.ds-cta.is-secondary,.ds-panel,.ds-toast,.ds-steps,.ds-gauge,.ds-joystick,.ds-marker{background:var(--ds-glass-white);-webkit-backdrop-filter:var(--ds-glass-blur);backdrop-filter:var(--ds-glass-blur);border:1px solid var(--ds-glass-line);box-shadow:var(--ds-glass-shadow)}
+.is-busy-background{--ds-glass-white:var(--ds-glass-white-strong)}
+
+/* GlassIconButton, InteractionMarker */
+.ds-icon-btn,.ds-marker{width:var(--ds-touch);height:var(--ds-touch);border-radius:50%;display:grid;place-items:center;flex:none}
+.ds-icon-btn:active{transform:scale(.95)}
+.ds-icon-btn[aria-pressed=true],.ds-icon-btn[aria-expanded=true]{box-shadow:0 0 0 2px var(--ds-selection-gold),var(--ds-glass-shadow)}
+.ds-icon-btn:disabled{cursor:default}.ds-icon-btn:disabled .ds-icon{opacity:.4}
+
+/* PrimaryButton, SecondaryButton */
+.ds-cta{min-height:var(--ds-cta);padding:0 24px;border-radius:var(--ds-radius-pill);font:var(--ds-cta-text);display:inline-flex;align-items:center;justify-content:center;gap:8px;color:#fff;background:linear-gradient(var(--ds-strawberry-pink),var(--ds-action-pink));border:1px solid var(--ds-glass-line);box-shadow:var(--ds-glass-shadow)}
+.ds-cta:active{transform:scale(.98)}
+.ds-cta.is-secondary{color:var(--ds-berry-ink)}
+.ds-cta:disabled{opacity:.45;cursor:default}
+.ds-cta[aria-busy=true]{pointer-events:none}.ds-cta[aria-busy=true]:before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid currentColor;border-right-color:#fff0;animation:ds-spin .8s linear infinite}
+@keyframes ds-spin{to{transform:rotate(1turn)}}
+
+/* GlassPanel, Modal, RewardBadge, Toast */
+.ds-panel{box-sizing:border-box;border-radius:var(--ds-radius-panel);padding:var(--ds-panel-pad);color:var(--ds-berry-ink);font:var(--ds-body)}
+.ds-panel h2{font:var(--ds-title);margin:0 0 var(--ds-gap)}
+.ds-modal{text-align:center}.ds-modal .ds-cta{width:100%;margin-top:var(--ds-margin)}
+.ds-toast{display:inline-block;padding:12px 24px;border-radius:var(--ds-radius-pill);font:var(--ds-title);color:var(--ds-berry-ink)}
+
+/* ProgressSteps: 3단계 */
+.ds-steps{display:flex;list-style:none;margin:0;padding:12px 16px 10px;border-radius:var(--ds-radius-panel);background:rgba(222,36,108,.68);color:#fff;font:700 14px/1 var(--ds-font)}
+.ds-steps li{flex:1;display:grid;justify-items:center;gap:6px;position:relative}
+.ds-steps li+li:before{content:"";position:absolute;top:19px;right:calc(50% + 24px);width:calc(100% - 48px);height:1px;background:#fff}
+.ds-steps i{width:38px;height:38px;border-radius:50%;border:1px solid var(--ds-glass-line);display:grid;place-items:center}
+.ds-steps span{padding:5px 12px;border-radius:var(--ds-radius-pill)}
+.ds-steps [aria-current=step] i{border-color:#fff0;box-shadow:0 0 0 2px var(--ds-selection-gold)}
+.ds-steps [aria-current=step] span{background:var(--ds-milk-cream);color:var(--ds-berry-ink)}
+
+/* TimingGauge: --from, --to = 목표 구간, --at = 지금 위치 (0~100%) */
+.ds-gauge{padding:16px;border-radius:var(--ds-radius-panel)}
+.ds-gauge>div{height:20px;border-radius:var(--ds-radius-pill);position:relative;border:1px solid #fff;background:linear-gradient(90deg,#fff0 var(--from),var(--ds-banana-yellow) var(--from) var(--to),#fff0 var(--to)),var(--ds-strawberry-pink)}
+.ds-gauge b{position:absolute;left:var(--at);top:-6px;width:7px;height:32px;margin-left:-3.5px;border-radius:4px;background:#fff;box-shadow:0 0 0 1px var(--ds-berry-ink)}
+
+/* ItemTile, ColorSwatch, PatternSwatch */
+.ds-row{display:flex;gap:var(--ds-gap)}
+.ds-tile,.ds-pattern{position:relative;border:1px solid var(--ds-glass-line);background:var(--ds-glass-white) center/cover;border-radius:var(--ds-radius-tile)}
+.ds-tile{width:72px;height:72px;display:grid;place-items:center}.ds-pattern{width:72px;height:44px}
+.ds-tile img{width:100%;height:100%;object-fit:contain}
+.ds-swatch{width:var(--ds-touch);height:var(--ds-touch);background:none;display:grid;place-items:center}
+.ds-swatch i{width:30px;height:30px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px #fff,var(--ds-glass-shadow)}
+.ds-tile[aria-pressed=true],.ds-pattern[aria-pressed=true]{box-shadow:0 0 0 2px var(--ds-action-pink)}
+.ds-swatch[aria-pressed=true] i{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ds-action-pink)}
+.ds-tile[aria-pressed=true]:after,.ds-pattern[aria-pressed=true]:after{content:"";position:absolute;right:-7px;top:-7px;width:22px;height:22px;border-radius:50%;background:var(--ds-action-pink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7l-9 9.500-5-5'/%3E%3C/svg%3E") center/14px no-repeat;box-shadow:0 0 0 1px #fff}
+.ds-tile:disabled,.ds-swatch:disabled,.ds-pattern:disabled{opacity:.4;cursor:default}
+
+/* Joystick */
+.ds-joystick{width:var(--ds-joystick);height:var(--ds-joystick);border-radius:50%;display:grid;place-items:center;touch-action:none}
+.ds-joystick i{width:var(--ds-joystick-nub);height:var(--ds-joystick-nub);border-radius:50%;background:var(--ds-glass-white-strong);border:1px solid var(--ds-glass-line)}
+
+@media(prefers-reduced-motion:reduce){.ds-cta[aria-busy=true]:before{animation:none}.ds-icon-btn:active,.ds-cta:active{transform:none}}
