@@ -11,7 +11,7 @@ cd "$t"; python3 sm/patch.py; python3 sm/patch2.py; python3 sm/patch3.py; python
 # the big model files are the same as the other village's, so both pages load one copy
 sed -i -E 's#src="(models|props|shop|people|hair2|test|steps-3|relay-2|together-6)\.js"#src="../village/\1.js"#g' w/make/index.html
 cp w/make/index.html w/make/mission-24.js w/make/dress-32.js w/make/hair3-4.js w/make/village-4.js "$out/"
-cp "$here/gift.js" "$out/gift-38.js"
+cp "$here/gift.js" "$out/gift-44.js"
 cp "$here/soft.js" "$out/soft-1.js"; cp "$here/cosy.js" "$out/cosy-3.js"; cp "$here/houses.js" "$out/houses-2.js"; cp "$here/shop.js" "$out/shop-2.js"; cp "$here/plump.js" "$out/plump-2.js"
 cp "$here/wish.js" "$out/wish-1.js"; cp "$here/photo.js" "$out/photo-1.js"
 python3 "$here/fruit.py" "$here/smoothie.js" "$out/fruit-2.js"; cp "$here/play.js" "$out/play-1.js"; cp "$here/playing.js" "$out/playing-1.js"
