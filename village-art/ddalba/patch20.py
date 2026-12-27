@@ -10,7 +10,6 @@ r("void main(){T=uv;","void main(){bool ht=c.a>.57&&c.a<.60&&uv.x>=0.;T=ht?vec2(
 r("G=c.a>.1&&c.a<.9?1.:0.;","G=c.a>.1&&c.a<.9&&!ht?1.:0.;")
 r("uniform sampler2D tex;${FOG}\n","uniform sampler2D tex,strand;in vec3 hU;${FOG}\n")
 r("vec3 c=mix(C,tx*mix(vec3(1),C*2.,doll),step(0.,T.x));if(abs(K1.w-9.)<.1","vec3 c=hU.z>.5?texture(strand,hU.xy).rgb*(.92+.12*dot(n,S)):mix(C,tx*mix(vec3(1),C*2.,doll),step(0.,T.x));if(abs(K1.w-9.)<.1")
-r("if(kit>.5){vec3 m=","if(kit>.5&&hU.z<.5){vec3 m=")
 r("const draw=m=>{if(!m.k)return;","const draw=m=>{if(!m.k)return;if(m.hx){gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,m.hx);gl.activeTexture(gl.TEXTURE0)}")
 r("gl.uniform1i(mesh.u.bones,7);","gl.uniform1i(mesh.u.bones,7);gl.uniform1i(mesh.u.strand,8);")
 r("const CROWD=2100,chBody=","""const strands=(m,f)=>{const t=m.hx=gl.createTexture(),im=new Image;gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([232,214,198,255]));im.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const a=gl.getExtension('EXT_texture_filter_anisotropic');if(a)gl.texParameterf(gl.TEXTURE_2D,a.TEXTURE_MAX_ANISOTROPY_EXT,4)};im.src=f;return m};
