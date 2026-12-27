@@ -13,6 +13,6 @@ U=np.array([0,.86,.51]);rng=np.random.default_rng(3);z=rng.normal(size=(260,3));
 for n in NAMES:
     h,_,g,u=shape(n);g=g[(u[g]<=65000).all((1,2))];X=RayMeshIntersector(trimesh.Trimesh(h,g,process=False));s=np.zeros(W*H);t=0*s
     for v in z: # light from above and in front, so a lock shades what is under and beside it, softer the farther it hangs
-        c=np.clip(M@v,0,1)*(.22+3.2*max((v@U-.45)/.55,0)**1.2);q,ri,_=X.intersects_location(P+M*.004,np.tile(v,(W*H,1)),multiple_hits=False);r=np.full(W*H,9.);r[ri]=np.sqrt(((q-P[ri])**2).sum(1));s+=c*np.exp(-(r/.17)**2);t+=c
-    s=gaussian_filter((s/np.maximum(t,1e-6)).reshape(H,W),.8);print(n,np.percentile(s,[10,50,90]).round(2),flush=True);out.append(ss(.10,.62,s))
+        c=np.clip(M@v,0,1)*(.22+3.2*max((v@U-.45)/.55,0)**1.2);q,ri,_=X.intersects_location(P+M*.004,np.tile(v,(W*H,1)),multiple_hits=False);r=np.full(W*H,9.);r[ri]=np.sqrt(((q-P[ri])**2).sum(1));s+=c*np.exp(-(r/(.06 if n in NAMES[:2] else .105))**2);t+=c
+    s=gaussian_filter((s/np.maximum(t,1e-6)).reshape(H,W),.8);print(n,np.percentile(s,[10,50,90]).round(2),flush=True);out.append(ss(.08,.55,s))
 Image.fromarray((np.concatenate(out)*255).round().astype('u1')).save('public/village-ddalba/hairs/face-1.webp',lossless=True)

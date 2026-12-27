@@ -59,7 +59,7 @@ def add(q):
     blob+=b'\0'*(-len(blob)%4);s=[len(blob),len(q)];blob+=q;return s
 lo=p.min(0);sz=p.max(0)-lo;head['Cape']={'b':[round(float(q),6) for q in(*lo,*sz)],'p':add(((p-lo)/sz*65535).round().astype('<u2').tobytes()),'n':add(n.tobytes()),'c':add(c.tobytes()),'u':add((uv*65535).round().astype('<u2').tobytes()),'plain':int(len(vm)),'i':add(f.astype('<u2').tobytes()),'w':add(w.tobytes())}
 h=json.dumps(head,separators=(',',':')).encode();h+=b' '*(-len(h)%4);open('village-art/ddalba/wear/cape-1.bin','wb').write(struct.pack('<I',len(h))+h+blob);print('cape',len(ix),'faces, white top',len(sf),(len(h)+len(blob))//1024,'KB, picture',os.path.getsize(O+'cape-0.webp')//1024,'KB',p.min(0).round(2),p.max(0).round(2))
-# its line in the pattern row, under those of the hanbok; wear/tone.py then makes cape/swatch-3.webp of it
+# its line in the pattern row, under those of the hanbok
 T_=132;old=Image.open('village-art/ddalba/wear/hanbok/swatch-1.webp').convert('RGB');sw=Image.new('RGB',(old.width,old.height+T_),(255,240,245));sw.paste(old,(0,0));X,Y=np.meshgrid(np.linspace(-.13,.13,T_)+.17,np.linspace(.13,-.13,T_)+.84);q=trimesh.Trimesh(v[vm],ix,process=False);l,i,t=RayMeshIntersector(q).intersects_location(np.c_[X.ravel(),Y.ravel(),np.full(T_*T_,3.)],np.tile([0,0,-1.],(T_*T_,1)),multiple_hits=False);at_=(uv[ix[t]]*trimesh.triangles.points_to_barycentric(q.triangles[t],l)[...,None]).sum(1)
 for k in range(6):g=np.asarray(Image.open(O+f'cape-{k}.webp').convert('RGB'));I=np.full((T_*T_,3),(255,240,245),'u1');I[i]=g[(at_[:,1]*Z).astype(int).clip(0,Z-1),(at_[:,0]*Z).astype(int).clip(0,Z-1)];sw.paste(Image.fromarray(I.reshape(T_,T_,3)),(k*T_,old.height))
-sw.save('village-art/ddalba/wear/swatch-2.webp',quality=86,method=6)
+sw.save('public/village-ddalba/cape/swatch-2.webp',quality=86,method=6)
