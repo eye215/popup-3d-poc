@@ -161,31 +161,66 @@ function distanceToMask(mask,width,height,target){
   return distance;
 }
 
-function fillEnclosedMaskHoles(mask,width,height){
-  const outside=new Uint8Array(mask.length),queue=new Uint32Array(mask.length);
-  let end=0;
-  function visit(i){
-    if(!outside[i]&&!mask[i]){
-      outside[i]=1;
-      queue[end++]=i;
-    }
-  }
-  for(let x=0;x<width;x++){
-    visit(x);
-    visit((height-1)*width+x);
-  }
+// Measure broad bands only. The pocket follows the volume of the part rather
+// than the fine contours of curls, folds or a chain.
+function measurePocketBands(source,crop){
+  const width=48,height=72;
+  const sample=el('canvas',{width,height}).getContext('2d',{willReadFrequently:true});
+  sample.drawImage(source,...crop,0,0,width,height);
+  const {data}=sample.getImageData(0,0,width,height);
+  const rows=[];
   for(let y=0;y<height;y++){
-    visit(y*width);
-    visit(y*width+width-1);
+    let left=width,right=-1;
+    for(let x=0;x<width;x++){
+      if(data[(y*width+x)*4+3]<95)continue;
+      left=Math.min(left,x);
+      right=x;
+    }
+    rows.push(Math.max(0,right-left+1)/width);
   }
-  for(let start=0;start<end;start++){
-    const i=queue[start],x=i%width;
-    if(x>0)visit(i-1);
-    if(x<width-1)visit(i+1);
-    if(i>=width)visit(i-width);
-    if(i+width<mask.length)visit(i+width);
+  return (start,end)=>{
+    const band=rows.slice(Math.floor(start*height),Math.ceil(end*height)).sort((a,b)=>a-b);
+    return band[Math.floor((band.length-1)*.78)]||0;
+  };
+}
+
+function categoryPocketPath(source,crop,kind){
+  const band=measurePocketBands(source,crop);
+  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+  const path=new Path2D();
+
+  if(kind==='doll'){
+    const head=clamp(band(.04,.46)*.56,.39,.53);
+    const shoulders=clamp(band(.44,.68)*.59,.31,.46);
+    const legs=clamp(band(.72,.98)*.59,.2,.33);
+    return new Path2D(
+      `M0 -.51 C${head*.7} -.51 ${head} -.39 ${head} -.21
+      C${head} -.05 ${shoulders} .02 ${shoulders} .1
+      Q${shoulders} .24 ${legs} .3 L${legs} .41
+      Q${legs} .51 0 .51 Q${-legs} .51 ${-legs} .41
+      L${-legs} .3 Q${-shoulders} .24 ${-shoulders} .1
+      C${-shoulders} .02 ${-head} -.05 ${-head} -.21
+      C${-head} -.39 ${-head*.7} -.51 0 -.51Z`);
   }
-  for(let i=0;i<mask.length;i++)if(!outside[i])mask[i]=1;
+  if(kind==='top'||kind==='set'||kind==='bot'){
+    const upper=clamp(band(.06,.43)*.53,.29,.49);
+    const lower=clamp(band(.55,.94)*.53,.31,.51);
+    const shoulder=kind==='top'||kind==='set'?clamp(band(.2,.61)*.56,upper,.53):upper;
+    const edge=kind==='bot'?.42:.38;
+    return new Path2D(
+      `M${-upper*.73} -.5 Q0 -.53 ${upper*.73} -.5
+      C${upper} -.49 ${shoulder} -.25 ${shoulder} -.09
+      Q${lower} .26 ${lower} ${edge} Q${lower} .5 ${lower*.74} .5
+      L${-lower*.74} .5 Q${-lower} .5 ${-lower} ${edge}
+      Q${-lower} .26 ${-shoulder} -.09
+      C${-shoulder} -.25 ${-upper} -.49 ${-upper*.73} -.5Z`);
+  }
+  if(kind==='shoe'||kind==='jar'){
+    path.roundRect(-.49,-.5,.98,1,kind==='jar'?.2:.27);
+  }else{
+    path.ellipse(0,0,.52,.51,0,0,Math.PI*2);
+  }
+  return path;
 }
 
 // Local affine projection of the shared plane: width follows the front rim,
@@ -194,7 +229,7 @@ const trayPlane=[1,-.105,.16,.96];
 
 function drawVelvetPocket(source,crop,position,kind,velvet,seating){
   const [x,y,width,height]=position;
-  const spread=kind==='doll'?17:kind==='shoe'?8:Math.max(9,Math.min(15,Math.round(width*.09)));
+  const spread=kind==='doll'?13:kind==='shoe'?6:Math.max(7,Math.min(12,Math.round(width*.08)));
   const bevel=Math.max(5,Math.min(9,Math.round(spread*.62)));
   const pad=spread+bevel*2;
   const [xx,xy,yx,yy]=trayPlane;
@@ -227,15 +262,24 @@ function drawVelvetPocket(source,crop,position,kind,velvet,seating){
   paint.getContext('2d').putImageData(rendered,0,0);
   const pixels=ctx.createImageData(w,h);
 
-  // Expand the alpha mask first. The bag's chain and body share one recess.
+  // Exact alpha is kept for the contact edge, but the recess uses the category outline.
   const fromPart=distanceToMask(mask,w,h,1);
   // The lowest edge in each column is where the foreground velvet can occlude the object.
   const bottomEdge=new Int16Array(w).fill(-1);
   for(let row=1;row<h-1;row++){
     for(let col=1;col<w-1;col++)if(mask[row*w+col])bottomEdge[col]=row;
   }
-  for(let i=0;i<mask.length;i++)mask[i]=fromPart[i]<=spread?1:0;
-  if(kind==='bag')fillEnclosedMaskHoles(mask,w,h);
+  ctx.clearRect(0,0,w,h);
+  ctx.save();
+  ctx.translate(w/2,h/2);
+  ctx.transform(...trayPlane,0,0);
+  ctx.scale(width,height);
+  ctx.fill(categoryPocketPath(source,crop,kind));
+  ctx.restore();
+  const outline=ctx.getImageData(0,0,w,h).data;
+  for(let i=0;i<mask.length;i++)mask[i]=outline[i*4+3]>=128?1:0;
+  const fromOutline=distanceToMask(mask,w,h,1);
+  for(let i=0;i<mask.length;i++)mask[i]=fromOutline[i]<=spread?1:0;
   const fromPocket=distanceToMask(mask,w,h,1);
   const fromOutside=distanceToMask(mask,w,h,0);
   const depth=fromPocket.map((out,i)=>fromOutside[i]-out);
@@ -346,7 +390,10 @@ function packSuitcase(items,artwork,shell,selection=look){
     }
   }
 
-  for(const {source,crop,kind} of items)place(source,crop,positions[kind],kind);
+  for(const {source,crop,kind} of items){
+    const category=kind==='top'&&selection.top>=6&&selection.top!==10?'set':kind;
+    place(source,crop,positions[kind],category);
+  }
 
   const jar=el('canvas',{width:73,height:78}),jarContext=jar.getContext('2d');
   jarContext.translate(-220,-354);
