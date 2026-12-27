@@ -386,7 +386,7 @@ const moldSlots={
 const trayWidth=planeWidth*reliefScale,trayHeight=planeHeight*reliefScale;
 
 // how much bigger each thing lies in its well than the even margin allows
-const ZOOM={doll:1.04,set:1.17,top:1.13,shoe:1.12,hand:.94,bot:1.06};
+const ZOOM={doll:1.04,set:1.15,top:1.13,shoe:1.12,bot:1.06,head:.84,hand:.93};
 const smooth=(a,b,value)=>{
   const t=Math.max(0,Math.min(1,(value-a)/(b-a)));
   return t*t*(3-2*t);
@@ -418,6 +418,26 @@ function drawPocketPart(ctx,source,crop,width,height,kind,reference=source){
     }
   }
   ctx.drawImage(source,...crop,-width/2,-height/2,width,height);
+}
+
+// A long straw makes the cup small and pushes it aside: most of what stands above the drink is cut off, and the cup itself is what lies in the middle.
+function shortStraw(source,[sx,sy,sw,sh]){
+  const {data}=source.getContext('2d').getImageData(sx,sy,sw,sh),row=y=>{
+    let a=sw,b=-1;
+    for(let x=0;x<sw;x++)if(data[(y*sw+x)*4+3]>95){a=Math.min(a,x);b=x}
+    return [a,b];
+  };
+  let straw=0;
+  while(straw<sh*.6){const [a,b]=row(straw);if(b-a>sw*.34)break;straw++}
+  const cut=Math.round(straw*.66);
+  let left=sw,right=0,low=sw,high=0;
+  for(let y=cut;y<sh;y++){
+    const [a,b]=row(y);
+    left=Math.min(left,a);right=Math.max(right,b);
+    if(y>sh*.6){low=Math.min(low,a);high=Math.max(high,b)}
+  }
+  const pad=2,x0=Math.max(0,left-pad),x1=Math.min(sw,right+pad);
+  return {crop:[sx+x0,sy+cut,x1-x0,sh-cut],aside:((x0+x1)-(low+high))/2};
 }
 
 // The tray leans in the picture, and laying a thing on its plane as it is would skew it. The things keep their own shape,
@@ -461,7 +481,7 @@ function drawKitPart({source,crop,position,kind},trayDepth){
   function align(){
     ctx.translate(centerX,centerY);
     ctx.scale(reliefScale,reliefScale);
-    ctx.transform(...upright(x,y,doll?-.165:undefined));
+    ctx.transform(...upright(x,y,doll||kind==='set'?-.165:undefined));
   }
   ctx.save();
   align();
@@ -582,7 +602,7 @@ function packSuitcase(items,trayDepth,selection){
     hand:slotFit('spare',2)
   };
   // the floor of a well lies a little below the middle of its rim, as the camera looks in from the front
-  for(const [kind,dx,dy] of [['doll',0,moldSlots.doll[3]*.02],['top',1,4],['head',0,4],['bag',0,5],['bot',1,4],['shoe',1,3],['hand',0,2]]){positions[kind][0]+=dx;positions[kind][1]+=dy}
+  for(const [kind,dx,dy] of [['doll',0,moldSlots.doll[3]*.02],['top',1,4],['head',0,4],['bag',0,5],['bot',1,4],['shoe',1,3],['hand',0,-1]]){positions[kind][0]+=dx;positions[kind][1]+=dy}
   if(trayVariant(selection)==='set')positions.top=clothes;
   if(selection.top===10){
     positions.lid=slotFit('top',12);
@@ -597,7 +617,10 @@ function packSuitcase(items,trayDepth,selection){
 
   for(const {source,crop,kind} of items){
     const category=kind==='top'&&trayVariant(selection)==='set'?'set':kind;
-    place(source,crop,positions[kind],category);
+    if(kind==='hand'&&selection.hand===1){
+      const cup=shortStraw(source,crop),[x,y,w,h]=positions.hand,k=Math.min(w/cup.crop[2],h/cup.crop[3]);
+      place(source,cup.crop,[x+cup.aside*k,y,w,h],category);
+    }else place(source,crop,positions[kind],category);
   }
 
   for(const piece of pieces){
