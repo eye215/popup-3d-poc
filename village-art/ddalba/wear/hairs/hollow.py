@@ -1,5 +1,5 @@
 # shade that follows the shape of each hair: the grooves between the locks and the insides of the curls get deeper, the round of every lock stays light.
-# python3 village-art/ddalba/wear/hairs/hollow.py   from the top of the repository: the grey pictures of bake.py (wear/hairs/grey/N.webp) + the shapes in hairs-1.js -> public/village-ddalba/hairs/N-2.webp. Bows and pins can be taken off, so they throw no shade. Needs trimesh, embreex, scipy
+# python3 village-art/ddalba/wear/hairs/hollow.py   from the top of the repository: the grey pictures of bake.py (wear/hairs/grey/N.webp) + the shapes in hairs-1.js -> wear/hairs/shade/N-2.webp; then run grooves.py. Bows and pins can be taken off, so they throw no shade. Needs trimesh, embreex, scipy
 import json,base64,re,sys,numpy as np,trimesh
 from PIL import Image
 from scipy.ndimage import distance_transform_edt,gaussian_filter
@@ -53,7 +53,7 @@ def run(i):
         for _ in range(1500):q_=A@kv/dg;kv=np.where(rim,.6*near_+.4*q_,q_)
         kv=(kv*(.93-.40*ss(.006,.045,dd[:,0]))).clip(0,1);n_=max(SW,SH);g_=np.linspace(0,1,n_);o[r:r+SH,q:q+SW]=g_[:,None] if up else g_[None];a_=.5+kv*(n_-1);U=np.c_[np.full(nk,(q+SW/2)/Z),(r+a_)/H] if up else np.c_[(q+a_)/Z,np.full(nk,(r+SH/2)/H)]
         np.savez(f'/tmp/knot{i}.npz',u=U)
-    Image.fromarray((o.clip(0,1)*255).round().astype('u1')).save(V+f'hairs/{i}-2.webp',quality=88,method=6)
+    Image.fromarray((o.clip(0,1)*255).round().astype('u1')).save(f'village-art/ddalba/wear/hairs/shade/{i}-2.webp',quality=88,method=6)
 if __name__=='__main__':
     from multiprocessing import Pool
     with Pool(4) as q:q.map(run,range(8),chunksize=1)

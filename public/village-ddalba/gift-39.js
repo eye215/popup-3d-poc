@@ -208,7 +208,7 @@ function sculpt(c,kind){
   }
   // a hem: a sewn line runs just inside the lower edge, and the edge itself rolls away
   const sewn=kind==='top'||kind==='bot',hem=w*.020;
-  const soft=new Float32Array(w*h),b=2,force=kind==='doll'?.72:sewn?.80:.74;
+  const soft=new Float32Array(w*h),b=2,force=kind==='doll'?.50:sewn?.80:.74;
   for(let y=b;y<h-b;y++)for(let x=b;x<w-b;x++){
     const i=y*w+x;if(H[i]<-1e3)continue;
     let sum=0,n=0;
@@ -251,10 +251,10 @@ function sculpt(c,kind){
     let body=0;
     if(kind==='doll'){const lo=Math.min(d[j+1],d[j+2])/255;body=d[j]>=d[j+2]-6?smooth(.42,.62,lo):0}
     const face=body?smooth(chin+span*.012,chin-span*.004,y):0; // the face more, the body lightly
-    const away=body*(.42*smooth(.57,.02,key)*(1-face)+.80*smooth(.60,.04,key)*face),pearl=body*(.26+.38*face)*smooth(.66,.97,key),shine=hi*(1-body*.7);
+    const away=body*(.46*smooth(.62,.0,key)*(1-face)+.46*smooth(.66,.0,key)*face),pearl=body*(.26+.12*face)*smooth(.66,.97,key),shine=hi*(1-body*.7);
     for(let k=0;k<3;k++){
       let v=d[j+k]/255;
-      if(body){v*=1-away*[.09,.40,.38][k];v+=(1-v)*pearl*[1,.96,.94][k]}
+      if(body){v*=1-away*[.10,.34,.40][k];v+=(1-v)*pearl*[1,.96,.94][k]}
       if(fold)v=fold<0?v*(1+fold*[.10,.20,.17][k]):v+(1-v)*fold*.10;
       v+=(1-v)*shine*[1,.95,.93][k];
       v+=([.98,.60,.74][k]-v)*low;
@@ -262,10 +262,10 @@ function sculpt(c,kind){
     }
   }
   // crisp: every pixel moves away from the average of its neighbours
-  const old=new Uint8ClampedArray(d);
+  const old=new Uint8ClampedArray(d),crisp=kind==='doll'?.12:.26;
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
     const i=y*w+x,j=i*4;if(H[i]<-1e3||H[i-1]<-1e3||H[i+1]<-1e3||H[i-w]<-1e3||H[i+w]<-1e3)continue;
-    for(let k=0;k<3;k++)d[j+k]=old[j+k]+.26*(old[j+k]*4-old[j+k-4]-old[j+k+4]-old[j+k-w*4]-old[j+k+w*4])/4*1.6;
+    for(let k=0;k<3;k++)d[j+k]=old[j+k]+crisp*(old[j+k]*4-old[j+k-4]-old[j+k+4]-old[j+k-w*4]-old[j+k+w*4])/4*1.6;
   }
   g.putImageData(im,0,0);
   return c;
@@ -413,7 +413,7 @@ function upright(x,y){
 
 // Shadows in three layers, each thing its own: touching, near and spread. [strength, blur, how far down] in picture pixels (1280 wide)
 const SHADOWS={
-  doll:[[0.84,1.05,2.8],[.46,3.8,6.5],[.24,10,12]],
+  doll:[[0.60,1.5,2.4],[.50,5.5,9],[.40,13,19]],
   top:[[0.72,0.94,2.6],[.36,4,6.5],[.17,10,11]],
   set:[[0.72,0.94,2.6],[.36,4,6.5],[.17,10,11]],
   bot:[[0.78,1.08,3],[.38,4.5,7],[.18,11,12]],

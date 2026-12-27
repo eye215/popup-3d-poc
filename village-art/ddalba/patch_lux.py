@@ -30,7 +30,7 @@ if(!head)s+=.75*smoothstep(.93,1.,p.y)*(1.-smoothstep(.10,.16,a.x))+.45*smoothst
 if(head&&p.z>0.){vec2 q=(p.xy-vec2(0.,1.135))/vec2(.052,.040);s=mix(s,.10,exp(-dot(q,q)*dot(q,q)));}s=clamp(s*sh.a,0.,1.25)*own*(head?.62:.74);c*=mix(vec3(1.),sh.rgb*vec3(.965,.925,.915),s);
 // the light itself: a soft pearl where the skin turns to it, on arms, legs and forehead alike
 c=mix(c,mix(mSkin*vec3(1.10,1.13,1.14),vec3(1.,.97,.95),smoothstep(.45,.80,mSkin.g)),own*(head?.42:.62)*pow(max(dot(m,normalize(sun+V)),0.),head?16.:11.)*(1.-.6*min(s,1.)));
-if(!head)c=mix(c,c*vec3(1.,.86,.86),.25*own);return c;}
+if(!head)c=mix(c,c*vec3(.985,.93,.87),.25*own);return c;}
 void main(){vec3 tx=texture(tex,T).rgb;""")
 r("if(H>0.){float q=H*64.,","if(kit<.5&&hU.z>.5&&hU.z<1.5&&me<.5)c=fine(c,texture(strand,hU.xy).a,n,V);\nif(H>0.){float q=H*64.,")
 r("shoe:'heart'}[k],v)","shoe:'patent'}[k],v)")
@@ -53,9 +53,9 @@ r("function person(o,yaw,","""const FAB=[[/^Chain[45]/,1],[/^BotFrill/,1.1],[/^(
 const fabrics=()=>{if(!fabOf||fabOf.size!==wears.length)fabOf=new Map(wears.map(m=>[m,(FAB.find(f=>f[0].test(Object.keys(WEAR).find(k=>WEAR[k]===m)||''))||[0,1])[1]]));for(const m of wears){if(!m.k)continue;gl.uniform1f(mesh.u.fab,fabOf.get(m)||1);draw(m)}gl.uniform1f(mesh.u.fab,0)};
 function person(o,yaw,""")
 # the light of each place: a high lamp in the dressing room, the sun outside, warm glass in the greenhouse, rose at night, a soft front light in the photo booth. It eases over when one walks in
-r("function person(o,yaw,","""const SPOT={now:null,sun:[-.62,.62,.48,1,.82,.80,1.05],glass:[.15,.90,.40,1,.855,.81,.90],night:[-.35,.80,.48,.98,.80,.86,.90]};
+r("function person(o,yaw,","""const SPOT={now:null,sun:[-.62,.62,.48,.98,.865,.81,1.05],glass:[.15,.90,.40,1,.855,.81,.90],night:[-.35,.80,.48,.98,.80,.86,.90]};
 const placeLight=(e,inside)=>{let g;const at=[e[0]-S.x,e[2]-S.z],l=hypot(...at)||1,front=(x,y,z,...c)=>[(at[0]*z+at[1]*x)/l,y,(at[1]*z-at[0]*x)/l,...c];
-if(studio)g=front(-.22,.55,.83,1,.83,.83,.85);else if(DR.on)g=front(-.62,.72,.50,1,.80,.785,1.40);else{const k=(SKY?.tone.dark||0)*(inside?.35:1),a=inside?SPOT.glass:SPOT.sun,x=at[0]/l,z=at[1]/l;g=a.map((v,i)=>v+(SPOT.night[i]-v)*k);const[u,,w]=g;g[0]=x*w+z*u;g[2]=z*w-x*u}
+if(studio)g=front(-.22,.55,.83,.98,.865,.835,.85);else if(DR.on)g=front(-.62,.72,.50,.975,.855,.80,1.40);else{const k=(SKY?.tone.dark||0)*(inside?.35:1),a=inside?SPOT.glass:SPOT.sun,x=at[0]/l,z=at[1]/l;g=a.map((v,i)=>v+(SPOT.night[i]-v)*k);const[u,,w]=g;g[0]=x*w+z*u;g[2]=z*w-x*u}
 SPOT.now=SPOT.now&&SPOT.room===DR.on&&!still?SPOT.now.map((v,i)=>v+(g[i]-v)*.12):g;SPOT.room=DR.on;const n=SPOT.now;gl.uniform3f(mesh.u.lightTo,n[0],n[1],n[2]);gl.uniform4f(mesh.u.shadeOf,n[3],n[4],n[5],n[6])};
 const placeOff=()=>gl.uniform4f(mesh.u.shadeOf,0,0,0,0)+gl.uniform3f(mesh.u.lightTo,0,0,0);
 function person(o,yaw,""")

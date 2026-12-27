@@ -1,4 +1,4 @@
-# python3 village-art/ddalba/wear/pinkboots.py strawberry-pink-heart-boots.glb   from the top of the repository -> boots-1.js, hairs/boot.webp
+# python3 village-art/ddalba/wear/pinkboots.py strawberry-pink-heart-boots.glb   from the top of the repository -> boots-2.js, hairs/boot.webp
 # needs numpy, scipy, trimesh, fast-simplification, xatlas, opencv, pillow
 import sys,json,struct,io,numpy as np
 from PIL import Image
@@ -54,11 +54,11 @@ p=np.r_[p,p*[-1,1,1]];n=np.r_[n,n*[-1,1,1]];u2=np.r_[uv,uv];f=np.r_[f,f[:,::-1]+
 e64=lambda a:base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 def js(name,key):
     t=open('public/village-ddalba/'+name).read();x=t.index('{',t.index(key));return json.JSONDecoder().raw_decode(t[x:])[0]
-old=js('wear-12.js','window.MODELS,')['ShoeBoots'];q=np.frombuffer(base64.b64decode(old['p']),'f4').reshape(-1,3)
+old=js('shoes-2.js','window.MODELS,')['ShoeBoots'];q=np.frombuffer(base64.b64decode(old['p']),'f4').reshape(-1,3)
 near=cKDTree(q).query(p)[1]
 lo,hi=p.min(0),p.max(0);print(lo.round(3),hi.round(3))
 m=dict(b=[round(float(x),5) for x in[*lo,*(hi-lo)]],p=e64(np.round((p-lo)/(hi-lo)*65535).astype('u2')),n=e64((n*127).round().astype('i1')),u=e64(np.round(u2.clip(0,1)*65535).astype('u2')),i=e64(f.astype('u2')),w=e64(near.astype('u2')))
-open('public/village-ddalba/boots-1.js','w').write("""/* Pink heart boots. Built by village-art/ddalba/wear/pinkboots.py; the picture is hairs/boot.webp */
+open('public/village-ddalba/boots-2.js','w').write("""/* Pink heart boots. Built by village-art/ddalba/wear/pinkboots.py; the picture is hairs/boot.webp */
 {const B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,m="""+json.dumps(m,separators=(',',':'))+""",b=m.b,q=new Uint16Array(B(m.p)),n=new Int8Array(B(m.n)),l=q.length/3,p=new Float32Array(l*3),low=new Float32Array(l*3),N=new Int8Array(l*4),c=new Uint8Array(l*4),i=new Uint16Array(B(m.i)),u=Float32Array.from(new Uint16Array(B(m.u)),x=>x/65535);
 for(let j=0;j<l;j++){for(let k=0;k<3;k++){p[j*3+k]=b[k]+q[j*3+k]/65535*b[3+k];N[j*4+k]=n[j*3+k];c[j*4+k]=255}c[j*4+3]=150;
 /* under pajama trousers: narrower towards the top, and cut off inside them */

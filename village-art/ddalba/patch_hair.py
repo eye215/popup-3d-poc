@@ -4,7 +4,7 @@ d='w/make';s=open(d+'/index.html').read()
 def r(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:110]); s=s.replace(a,b)
 r("deep=pow(a,vec3(mix(1.28,1.75,pale)))*mix(.84,.91,pale)*vec3(1.06,.96,.98)","deep=pow(a,vec3(mix(1.62,2.5,pale)))*mix(.84,.86,pale)*vec3(1.05,.96,.97)")
-r("pic={f:`hairs/${i}.webp`,gray:1}","pic={f:`hairs/${i}-2.webp`,gray:1}") # the shade follows the shape of the hair: wear/hairs/hollow.py. In yellow and cream hair it goes to apricot, not to brown
+r("pic={f:`hairs/${i}.webp`,gray:1}","pic={f:`hairs/${i}-3.webp`,gray:1}") # the shade follows the shape of the hair: wear/hairs/hollow.py, then its combed grooves: wear/hairs/grooves.py. In yellow and cream hair it goes to apricot, not to brown
 r("vec3 c=g<.55?mix(deep,a,smoothstep(-.06,.55,g)):mix(a,hi,smoothstep(.55,1.,g));","deep=mix(deep,deep*vec3(1.13,1.0,1.06)+vec3(.05,.0,.012),smoothstep(.05,.16,a.g-a.b)*step(a.g,a.r)*smoothstep(.5,.8,a.r));deep*=mix(.84,.86,pale);vec3 c=g<.55?mix(deep,a,smoothstep(-.02,.56,g)):mix(a,hi,.62*smoothstep(.55,1.,g));")
 r("c*=mix(.93,1.05,smoothstep(-.5,.7,dot(n,normalize(vec3(-.35,.75,.55)))));return c","c*=mix(.985,1.02,smoothstep(-.5,.7,n.y));c=c*vec3(1.02,1.03,1.02)+vec3(.008,.012,.008);return c")
 r('<script src="hairs-1.js"></script>','<script src="hairs-1.js"></script><script src="knots-1.js"></script>') # hair where a bow is taken off
