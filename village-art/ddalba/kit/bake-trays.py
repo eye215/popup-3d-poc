@@ -32,7 +32,7 @@ def bake():
             np.maximum(pocket, falloff[:pocket.shape[0], :pocket.shape[1]], out=pocket)
 
         packed = Image.fromarray(np.uint8(np.clip(np.round(depth/.08), 0, 255)))
-        packed.resize((WIDTH*2, HEIGHT*2), Image.Resampling.BOX).save(ASSETS / f'tray-depth-{variant}.png', optimize=True)
+        packed.resize((WIDTH*2, HEIGHT*2), Image.Resampling.BOX).save(Path(__file__).resolve().parent / f'tray-depth-{variant}.png', optimize=True)
 
 
 if __name__ == '__main__':

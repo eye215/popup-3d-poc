@@ -32,12 +32,27 @@ curve=np.array(curve);ok=~np.isnan(curve[:,0]);curve=np.stack([np.interp(at,at[o
 curve=np.stack([np.convolve(np.pad(curve[:,c],2,'edge'),[.1,.2,.4,.2,.1],'valid') for c in range(3)],-1)
 curve=np.maximum.accumulate(curve,0);print(np.c_[at,curve[:,::-1]].round())
 soft=cv2.GaussianBlur(inner.astype(np.float32),(0,0),6)[...,None]
+# the wall between shoes and drink moves to the right: a pair is wide, a cup is tall. The floors beside it stretch and shrink,
+# the rails above and below stay. Measured on the plane of the tray (390 x 250, as in gift.js), for the picture and the depths alike.
+WALL=10
+def moved(X,Y):
+    ease=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
+    return WALL*np.interp(X,[258,304+WALL,331+WALL,376],[0,1,1,0])*ease(74.3,77.3,Y)*(1-ease(150,152.6,Y))
+art=np.float32([[34.8,155.1],[375.6,134],[451.2,374.8],[75.6,402.1]])*np.float32([w/480,h/458])
+TO=cv2.getPerspectiveTransform(art,np.float32([[0,0],[390,0],[390,250],[0,250]]));BACK=np.linalg.inv(TO)
+gy,gx=np.mgrid[0:h,0:w].astype(np.float64)
+plane=cv2.perspectiveTransform(np.stack([gx,gy],-1),TO);plane[...,0]-=moved(plane[...,0],plane[...,1])
+FROM=cv2.perspectiveTransform(plane,BACK).astype(np.float32);FROM=np.where((np.abs(FROM-np.stack([gx,gy],-1)).max(-1)<.02)[...,None],np.stack([gx,gy],-1),FROM).astype(np.float32)
+for k in tray:
+    z=cv2.imread(str(HERE/f'tray-depth-{k}.png'),0);H,W=z.shape;yy,xx=np.mgrid[0:H,0:W].astype(np.float32);u=390/W
+    cv2.imwrite(str(KIT/f'tray-depth-{k}-2.png'),cv2.remap(z,(xx-moved((xx+.5)*u,(yy+.5)*u)/u).astype(np.float32),yy,cv2.INTER_LINEAR))
 for k,im in tray.items():
     l=light(im);new=np.stack([np.interp(l,at,curve[:,c]) for c in range(3)],-1)
     new=np.where((l>232)[...,None],np.maximum(new,im*.97),new)
     new=new*(1-.055*np.exp(-((l-182)/26)**4))[...,None] # the floors a touch deeper still; the bright rims stay
     new=new*(1-.10*np.clip((166-l)/30,0,1))[...,None] # the wall under the upper rim
     v=im*(1-soft)+new*soft
+    v=cv2.remap(v.astype(np.float32),FROM[...,0],FROM[...,1],cv2.INTER_CUBIC)
     # a very fine matt grain on the floors and walls of the wells, none on the bright rims
     g=np.random.default_rng(3).normal(size=(h,w)).astype(np.float32);g=cv2.GaussianBlur(g,(0,0),.65);g/=g.std()
     v=v*(1+.012*g*soft[...,0]*(1-np.clip((l-196)/24,0,1)))[...,None]

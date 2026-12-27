@@ -111,7 +111,7 @@ function loadTrayDepth(selection){
   const variant=trayVariant(selection);
   if(!loadedDepth.has(variant)){
     const image=new Image();
-    image.src='kit/tray-depth-'+variant+'.png';
+    image.src='kit/tray-depth-'+variant+'-2.png';
     loadedDepth.set(variant,image.decode().then(()=>{
       const canvas=el('canvas',{width:image.width,height:image.height});
       const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -322,7 +322,7 @@ function paintProjectedTray(target,flat,bounds){
 const moldSlots={
   "doll":[7,12,126,160,24],"tag":[13,189,126,44,14],
   "clothes":[152,8,89,136,17],"top":[154,7,88,60,14],"bot":[151,77,88,64,15],
-  "head":[250,7,64,62,14],"bag":[334,5,66,58,15],"shoe":[242,78,68,66,15],"spare":[320,80,72,64,15],
+  "head":[250,7,64,62,14],"bag":[334,5,66,58,15],"shoe":[242,78,78,66,15],"spare":[330,80,62,64,15],
   "jar":[151,150,92,82,18],"spoon":[258,153,30,84,13],"mirror":[302,154,85,84,19]
 };
 const trayWidth=planeWidth*reliefScale,trayHeight=planeHeight*reliefScale;
@@ -497,7 +497,7 @@ function packSuitcase(items,always,trayDepth,selection){
     hand:slotFit('spare',7)
   };
   // the floor of a well lies a little below the middle of its rim, as the camera looks in from the front
-  for(const [kind,dx,dy] of [['doll',1,2],['top',1,4],['head',0,4],['bag',-4,7],['bot',1,4],['shoe',1,4],['hand',0,3]]){positions[kind][0]+=dx;positions[kind][1]+=dy}
+  for(const [kind,dx,dy] of [['doll',1,2],['top',1,4],['head',0,4],['bag',-4,7],['bot',1,4],['shoe',3.5,4],['hand',0,3]]){positions[kind][0]+=dx;positions[kind][1]+=dy}
   if(trayVariant(selection)==='set')positions.top=clothes;
   if(selection.top===10){
     positions.lid=slotFit('top',12);
@@ -559,17 +559,13 @@ async function prepareShareImage(items,selection){
 }
 const recipient=()=>DR.giftName(K('input').value.trim());
 function drawTag(canvas,label){const g=canvas.getContext('2d');const t=(label||'딸바')+' ♡';g.fillStyle='#d0487a';g.textAlign='center';g.textBaseline='middle';let z=44;do g.font=`600 ${z}px Pretendard,sans-serif`;while(g.measureText(t).width>200&&(z-=2)>20);g.fillText(t,332,1104,200)}
+// the sender sees the very case the friend will open; the older drawing only when that one could not be loaded
 function name(){
-  page.getContext('2d').drawImage(base,0,0);
-  drawTag(page,recipient());
+  page.getContext('2d').drawImage(shareBase||base,0,0);
+  (shareBase?drawVelvetTag:drawTag)(page,recipient());
 }
 const ready=()=>{
-  const image=shareBase?el('canvas',{width:shareBase.width,height:shareBase.height}):page;
-  if(shareBase){
-    image.getContext('2d').drawImage(shareBase,0,0);
-    drawVelvetTag(image,recipient());
-  }
-  blob=new Promise(r=>image.toBlob(r,'image/jpeg',.92));photo=null;if(LINKS.kakao)photo=Promise.race([new Promise(r=>setTimeout(r,9000,null)),talk().then(async k=>(await k.Share.uploadImage({file:[new File([await blob],'laneige-kit.jpg',{type:'image/jpeg'})]})).infos.original.url).catch(()=>null)])};
+  blob=new Promise(r=>page.toBlob(r,'image/jpeg',.92));photo=null;if(LINKS.kakao)photo=Promise.race([new Promise(r=>setTimeout(r,9000,null)),talk().then(async k=>(await k.Share.uploadImage({file:[new File([await blob],'laneige-kit.jpg',{type:'image/jpeg'})]})).infos.original.url).catch(()=>null)])};
 const code=()=>DR.codeOf(look),giftLink=()=>{
   const url=new URL('gift/',home());
   url.searchParams.set('k',code());
@@ -588,7 +584,7 @@ async function finish(l){look=l;kit.hidden=false;stage(true);K('.yes').disabled=
     const prepared=await prepareShareImage(items,l).catch(()=>null);
     if(kit.hidden||look!==l)return;
     shareBase=prepared;
-    page=el('canvas',{width:W,height:H});page.setAttribute('role','img');page.setAttribute('aria-label','고른 옷이 담긴 라네즈 선물 키트');name();K('.pic').replaceChildren(page);K('.yes').disabled=false;K('small').textContent=''}catch(e){console.error(e);K('small').textContent='키트를 만들지 못했어요. 아니요를 누르고 다시 해 주세요'}}
+    page=el('canvas',shareBase?{width:shareBase.width,height:shareBase.height}:{width:W,height:H});page.setAttribute('role','img');page.setAttribute('aria-label','고른 옷이 담긴 라네즈 선물 키트');name();K('.pic').replaceChildren(page);K('.yes').disabled=false;K('small').textContent=''}catch(e){console.error(e);K('small').textContent='키트를 만들지 못했어요. 아니요를 누르고 다시 해 주세요'}}
 function returnToDress(){
   K('input').blur();
   K('.pic').replaceChildren();
