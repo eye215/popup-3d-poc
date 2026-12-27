@@ -191,7 +191,7 @@ function fillEnclosedMaskHoles(mask,width,height){
 function drawVelvetPocket(source,crop,position,kind){
   const [x,y,width,height,angle]=position;
   const spread=kind==='doll'?15:kind==='shoe'?8:Math.max(8,Math.min(14,Math.round(width*.08)));
-  const bevel=Math.max(4,Math.min(8,Math.round(spread*.5)));
+  const bevel=Math.max(5,Math.min(9,Math.round(spread*.62)));
   const pad=spread+bevel*2;
   const cos=Math.cos(angle),sin=Math.sin(angle);
   const halfWidth=(width*Math.abs(cos)+height*Math.abs(sin))/2;
@@ -209,16 +209,35 @@ function drawVelvetPocket(source,crop,position,kind){
 
   // Expand the alpha mask first. The bag's chain and body share one recess.
   const fromPart=distanceToMask(mask,w,h,1);
+  const partInset=distanceToMask(mask,w,h,0);
   for(let i=0;i<mask.length;i++)mask[i]=fromPart[i]<=spread?1:0;
   if(kind==='bag')fillEnclosedMaskHoles(mask,w,h);
   const fromPocket=distanceToMask(mask,w,h,1);
   const fromOutside=distanceToMask(mask,w,h,0);
   const depth=fromPocket.map((out,i)=>fromOutside[i]-out);
+  const front=ctx.createImageData(w,h);
+  const partDepth=partInset.map((inset,i)=>inset-fromPart[i]);
+  const gaussian=t=>Math.exp(-.5*t*t);
+
+  // The near wall overlaps the bottom contour rather than darkening the whole part.
+  for(let row=1;row<h-1;row++){
+    for(let col=1;col<w-1;col++){
+      const i=row*w+col,j=i*4,d=partDepth[i];
+      if(d< -2||d>bevel*1.2)continue;
+      const dx=partDepth[i+1]-partDepth[i-1],dy=partDepth[i+w]-partDepth[i-w];
+      const facing=Math.max(0,-dy/(Math.hypot(dx,dy)||1));
+      const alpha=facing*.68*gaussian((d-1.25)/(bevel*.45));
+      if(alpha<.01)continue;
+      front.data[j]=218;
+      front.data[j+1]=112;
+      front.data[j+2]=153;
+      front.data[j+3]=alpha*255;
+    }
+  }
   pixels.data.fill(0);
 
   // Directional lighting over a Gaussian bevel. Keep it translucent so the
   // existing velvet fibers and color remain visible through the relief.
-  const gaussian=t=>Math.exp(-.5*t*t);
   for(let row=1;row<h-1;row++){
     for(let col=1;col<w-1;col++){
       const i=row*w+col,d=depth[i];
@@ -226,8 +245,8 @@ function drawVelvetPocket(source,crop,position,kind){
       const dx=depth[i+1]-depth[i-1],dy=depth[i+w]-depth[i-w];
       const light=(dy+.24*dx)/(Math.hypot(dx,dy)||1);
       const inside=d>0?1-.5*gaussian(d/(bevel*.7)):.5*gaussian(d/(bevel*.7));
-      const shade=inside*(.12+Math.max(0,light)*.47*gaussian((d-bevel*.85)/bevel));
-      const highlight=Math.max(0,-light)*.46*gaussian((d+bevel*.12)/(bevel*.68));
+      const shade=inside*(.2+Math.max(0,light)*.47*gaussian((d-bevel*.9)/(bevel*1.08)));
+      const highlight=Math.max(0,-light)*.54*gaussian((d+bevel*.12)/(bevel*.75));
       const alpha=shade+highlight*(1-shade);
       if(alpha<.007)continue;
       const rose=highlight*(1-shade)/alpha,j=i*4;
@@ -238,7 +257,9 @@ function drawVelvetPocket(source,crop,position,kind){
     }
   }
   ctx.putImageData(pixels,0,0);
-  return {canvas,x:x-w/2,y:y-h/2};
+  const lip=el('canvas',{width:w,height:h});
+  lip.getContext('2d').putImageData(front,0,0);
+  return {canvas,lip,x:x-w/2,y:y-h/2};
 }
 
 function locateShoeGap(source,[sx,sy,sw,sh]){
@@ -295,13 +316,12 @@ function packSuitcase(items,artwork,selection=look){
   jarContext.drawImage(artwork,0,0,480,H/W*480);
   place(jar,[0,0,73,78],[316,352,82,67,-.13],'jar');
 
-  for(const {source,crop,position,kind} of pieces){
-    const pocket=drawVelvetPocket(source,crop,position,kind);
-    g.drawImage(pocket.canvas,pocket.x,pocket.y);
-  }
-  for(const {source,crop,position:[x,y,width,height,angle]} of pieces){
+  const pockets=pieces.map(({source,crop,position,kind})=>drawVelvetPocket(source,crop,position,kind));
+  for(const pocket of pockets)g.drawImage(pocket.canvas,pocket.x,pocket.y);
+  for(const [i,{source,crop,position:[x,y,width,height,angle]}] of pieces.entries()){
+    const seating=4;
     g.save();
-    g.translate(x,y);
+    g.translate(x,y+seating);
     g.rotate(angle);
     g.shadowColor='#8c2d50a0';
     g.shadowBlur=6;
@@ -309,6 +329,8 @@ function packSuitcase(items,artwork,selection=look){
     g.shadowOffsetY=3;
     g.drawImage(source,...crop,-width/2,-height/2,width,height);
     g.restore();
+    const {lip,x:left,y:top}=pockets[i];
+    g.drawImage(lip,left,top+seating);
   }
   return tray;
 }
