@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2,numpy as np
 HERE=Path(__file__).resolve().parent;KIT=HERE.parents[2]/'public/village-ddalba/kit'
 full=cv2.imread(sys.argv[1])[:,:,:3].astype(np.float32)
-tray={k:cv2.imread(str(KIT/f'arrival-tray-{k}.webp')).astype(np.float32) for k in('split','set')}
+tray={k:cv2.imread(str(HERE/f'arrival-tray-{k}.webp')).astype(np.float32) for k in('split','set')}
 h,w=full.shape[:2]
 # the things in the picture: boxes x,y,w,h in it
 BOX=[(170,445,320,415),(505,425,190,120),(740,412,120,130),(912,420,140,112),(540,628,185,96),(775,602,155,122),(985,580,105,142),(590,768,200,200),(828,775,75,185),(948,755,185,200),(212,860,345,155)]
