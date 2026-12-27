@@ -15,5 +15,5 @@ cp "$here/gift.js" "$out/gift-40.js"
 cp "$here/soft.js" "$out/soft-1.js"; cp "$here/cosy.js" "$out/cosy-3.js"; cp "$here/houses.js" "$out/houses-2.js"; cp "$here/shop.js" "$out/shop-2.js"; cp "$here/plump.js" "$out/plump-2.js"
 cp "$here/bagline.js" "$out/bagline-1.js"; cp "$here/wish.js" "$out/wish-1.js"; cp "$here/photo.js" "$out/photo-1.js"
 python3 "$here/fruit.py" "$here/smoothie.js" "$out/fruit-2.js"; cp "$here/play.js" "$out/play-1.js"; cp "$here/playing.js" "$out/playing-1.js"; cp "$here/sitting.js" "$out/sitting-1.js"
-ds=$root/design-system; cp "$ds/tokens.css" "$out/ds-tokens-2.css"; cp "$ds/components.css" "$out/ds-components-2.css"; cp "$ds/icons.js" "$out/ds-icons-2.js" # change the numbers here and in patch31.py when they change
-cp "$here/fireworks/fireworks.js" "$out/fireworks-3.js"; cp "$here/fireworks/daylight.js" "$out/daylight-6.js" # their pictures: fireworks/sprites.py
+ds=$root/design-system; cp "$ds/tokens.css" "$out/ds-tokens-3.css"; cp "$ds/components.css" "$out/ds-components-2.css"; cp "$ds/icons.js" "$out/ds-icons-2.js" # change the numbers here and in patch31.py when they change
+cp "$here/fireworks/fireworks.js" "$out/fireworks-3.js"; cp "$here/fireworks/daylight.js" "$out/daylight-7.js" # their pictures: fireworks/sprites.py
