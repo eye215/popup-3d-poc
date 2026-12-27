@@ -9,7 +9,8 @@ from skimage.measure import marching_cubes
 from trimesh.ray.ray_pyembree import RayMeshIntersector
 from hollow import shape,NAMES,L,V as OUT
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1));G=.005
-SKIP={(5,-1)};DB={2:.075,6:.060};LIFT={6:.0085,7:.0048,2:.003};RAD={2:.080,4:.085,5:.075,6:.080,7:.085}
+MIRROR={2} # the bow had pressed one side of this hair in; the other side is good and is the same turned round, so the whole good half is turned over to it when the page opens
+SKIP={(5,-1),(2,-1)};DB={2:.075,6:.060};LIFT={6:.0085,7:.0048,2:.006};RAD={2:.080,4:.085,5:.075,6:.080,7:.085}
 SRC='village-art/ddalba/wear/hairs/shade/';BAND=224;TO={(6,1):(.10,-.06),(6,-1):(.12,.21)};PX=.00135 # the strip that is added under each picture, and how much hair one point of it shows
 def run(k):
     p,n,f,u=shape(NAMES[k]);bow=(u>65000).any(1);h=f[~bow[f].any(1)];S=trimesh.Trimesh(p,h,process=False);q,qf=trimesh.sample.sample_surface(S,900000,seed=1);qn=n[h[qf]].mean(1);qn/=L(qn);tq=cKDTree(q)
@@ -49,8 +50,33 @@ def run(k):
         c=v.mean(0);dr=nn.mean(0);dr/=np.linalg.norm(dr);e1=np.cross([0,1.,0],dr);e1/=np.linalg.norm(e1);e2=np.cross(dr,e1);xy=np.c_[(v-c)@e1,-(v-c)@e2];xy-=xy.min(0);sc=max(PX,xy[:,1].max()/(BAND-8),xy[:,0].max()/500);xy=xy/sc+4
         XS.append(v);NS.append(nn);US.append(xy);FS.append(t+o);PG.append((s,kv,hid));o+=len(v);print(NAMES[k],s,'points',len(v),'triangles',len(t),'dents',len(dent),'one point is',round(sc,5),flush=True)
     im,US=strands(k,p,n,h,u,XS,NS,US,FS,PG)
+    if k in SKIN:o=skin(k,p,n,h,u,XS,NS,US,FS,im,o)
     Image.fromarray(im).save(OUT+f'hairs/{k}-4.webp',quality=84,method=6)
     return np.concatenate(XS),np.concatenate(NS),np.concatenate(US),np.concatenate(FS)
+SKIN={2:((.402,1.448,.128),.150,(.948,.142,.284))} # hair and filling meet in many small steps here: one skin over all of it. Middle, size, the way it faces
+def skin(k,p,n,h,u,XS,NS,US,FS,im,o):
+    c,r_,d=[np.array(a) for a in SKIN[k]];d=d/np.linalg.norm(d);H,W=im.shape[:2];P=np.r_[p,np.concatenate(XS)];N=np.r_[n,np.concatenate(NS)];U=np.r_[u/65000.*[1,(H-BAND)/H],np.concatenate(US)];F=np.r_[h,np.concatenate(FS)+len(p)];F=F[(np.linalg.norm(P[F]-c,axis=2)<r_+.12).any(1)]
+    q,qf=trimesh.sample.sample_surface(trimesh.Trimesh(P,F,process=False),500000,seed=3);B=trimesh.triangles.points_to_barycentric(P[F[qf]],q)[...,None];qn=(N[F[qf]]*B).sum(1);qn/=L(qn);qu=(U[F[qf]]*B).sum(1)*[W,H];pic=im.astype(float);qt=np.stack([map_coordinates(pic[:,:,a],[qu[:,1]-.5,qu[:,0]-.5],order=1,mode='nearest') for a in(0,1)],1)
+    g=.005;rad=.013;lo=c-r_-.11;M=np.full(3,int((2*r_+.22)/g));ii=np.stack(np.meshgrid(*[np.arange(a) for a in M],indexing='ij'),-1)*g+lo;sh=(((ii-[0,1.42,.08])/[.25,.26,.21])**2).sum(-1)<1;w=((q-lo)/g).round().astype(int);w=w[((w>=0)&(w<M)).all(1)];sh[tuple(w.T)]=True
+    e1=np.cross([0,1.,0],d);e1/=np.linalg.norm(e1);e2=np.cross(d,e1);cell=lambda x:(np.clip(((x-c)@e1+.5)/.005,0,199).astype(int),np.clip(((x-c)@e2+.5)/.005,0,199).astype(int));top=np.full((200,200),-9.);np.maximum.at(top,cell(q),(q-c)@d);sh|=(ii-c)@d<top[cell(ii)] # the hair is a hollow shell: what lies behind it counts as hair
+    D_=distance_transform_edt(~sh)*g;lab,_=label(D_>rad);at=np.argwhere(lab>0);out=lab[tuple(at[np.argmax((at*g+lo)@d)])];e=gaussian_filter(distance_transform_edt(lab!=out)*g,1.6);v,t,_,_=marching_cubes(e,rad,spacing=(g,)*3);v=v+lo
+    G_=np.stack([map_coordinates(a,((v-lo)/g).T,order=1) for a in np.gradient(gaussian_filter(e,1.))],1);nn=-G_/L(G_)
+    if np.median((nn*(v-[0,1.42,.08])).sum(1))<0:nn=-nn
+    fn=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]);t=t[:,::-1] if np.median((fn*nn[t[:,0]]).sum(1))<0 else t
+    a_=(1-ss(r_-.02,r_+.03,np.linalg.norm(v-c,axis=1)))*ss(-.15,.15,nn@d);tq=cKDTree(q);dd,j=tq.query(v,60);ok=((qn[j]*nn[:,None]).sum(-1)>.35)*np.exp(-(dd/.007)**2)+1e-9;ok/=ok.sum(1)[:,None];tone=(qt[j]*ok[...,None]).sum(1);hn=(qn[j]*ok[...,None]).sum(1);hn/=L(hn);foot=(q[j]*ok[...,None]).sum(1);h_=((v-foot)*nn).sum(1) # how far the skin stands off the hair
+    ed=np.r_[t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]];A=sp.coo_matrix((np.ones(len(ed)*2),(np.r_[ed[:,0],ed[:,1]],np.r_[ed[:,1],ed[:,0]])),(len(v),len(v))).tocsr();A.data[:]=1;dg=np.maximum(np.asarray(A.sum(1)).ravel(),1);far=np.clip(a_*1.6,0,1)[:,None]
+    for _ in range(8):tone=tone+.6*far*((A@tone)/dg[:,None]-tone)
+    side=((q[j]-v[:,None])*nn[:,None]).sum(-1);near=dd<.012;need=np.where(near&((qn[j]*nn[:,None]).sum(-1)>0),side,-9).max(1);need=np.where(need<-1,-h_,need) # the highest hair under each point
+    lift=np.maximum(0,need+.0022)
+    for _ in range(12):lift=np.maximum(need+.0022,(A@lift)/dg)
+    v=v+nn*(lift*ss(.10,.45,a_)-(h_+.007)*(1-ss(.10,.45,a_)))[:,None];w_=ss(.3,.8,a_)[:,None]
+    for _ in range(6):v=v+.5*w_*((A@v)/dg[:,None]-v)
+    fn=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]);nn=np.zeros_like(v);[np.add.at(nn,t[:,a],fn) for a in range(3)];nn/=L(nn)+1e-12
+    for _ in range(3):nn=(A@nn)/dg[:,None];nn/=L(nn)
+    nn=nn*ss(.35,.9,a_)[:,None]+hn*(1-ss(.35,.9,a_))[:,None];nn/=L(nn);t=t[(a_[t]>.02).all(1)];z=trimesh.graph.connected_component_labels(trimesh.Trimesh(v,t,process=False).face_adjacency,node_count=len(t));t=t[z==np.bincount(z).argmax()];i=np.unique(t);mp=np.zeros(len(v),int);mp[i]=np.arange(len(i));v,nn,tone=v[i],nn[i],tone[i];t=mp[t]
+    e1=np.cross([0,1.,0],d);e1/=np.linalg.norm(e1);e2=np.cross(d,e1);xy=np.c_[(v-c)@e1,-(v-c)@e2];xy-=xy.min(0);xy=xy/max(xy[:,1].max()/(BAND-8),PX)+4;x0=int(np.ceil(np.concatenate(US)[:,0].max()*W))+6;wd=int(np.ceil(xy[:,0].max()))+4;assert x0+wd<=W,(x0,wd,W)
+    K,_,(Z,)=paint(xy,t,BAND,wd,(tone,));ix=distance_transform_edt(~K,return_distances=False,return_indices=True);Z=Z[ix[0],ix[1]];im[H-BAND:,x0:x0+wd]=np.dstack([Z[:,:,0],Z[:,:,1],Z[:,:,1]]).round().clip(0,255)
+    XS.append(v);NS.append(nn);US.append((xy+[x0,H-BAND])/[W,H]);FS.append(t+o);print(NAMES[k],'one skin',len(v),len(t),'at',x0,wd,flush=True);return o+len(v)
 def paint(uv,f,H,W,at): # what lies at every point of a picture
     out=[np.zeros((H,W,a.shape[1])) for a in at];K=np.zeros((H,W),bool);T=np.full((H,W),-1)
     for i,t in enumerate(f):
@@ -95,7 +121,15 @@ def strands(k,p,n,h,u,XS,NS,US,FS,PG):
     return new,UV
 if __name__=='__main__':
     from multiprocessing import Pool
-    ks=[2,4,5,6,7];e=lambda a,t:base64.b64encode(np.asarray(a).astype(t).tobytes()).decode();J={}
+    ks=[int(a) for a in sys.argv[1:]] or [2,4,5,6,7];e=lambda a,t:base64.b64encode(np.asarray(a).astype(t).tobytes()).decode();J={}
+    if len(ks)<5:J=open(OUT+'seams-1.js').read();J=json.JSONDecoder().raw_decode(J[J.index('M={')+2:])[0] # the others stay as they are
     with Pool(3) as P:R=P.map(run,ks,chunksize=1)
     for k,(x,m,U,t) in zip(ks,R):lo=x.min(0);sz=x.max(0)-lo;J[NAMES[k]]=dict(b=[round(float(a),5) for a in(*lo,*sz)],p=e(((x-lo)/sz*65535).round(),'<u2'),n=e((m/L(m)*127).round(),'i1'),u=e((U*65000).round(),'<u2'),i=e(t,'<u2'))
-    s=open(OUT+'knots-1.js').read();a=s.index('M={')+2;_,b=json.JSONDecoder().raw_decode(s[a:]);s=s.replace('for(const k in M){const m=M[k],h=MODELS[k]','for(const k in M){{const u=new Float32Array(MODELS[k].u.slice(0));for(let i=1;i<u.length;i+=2)if(u[i]>=0)u[i]*=1024/%d;MODELS[k].u=u.buffer} /* the picture has a strip more below */const m=M[k],h=MODELS[k]'%(1024+BAND)) if 0 else s;s='/* Hair under the bows and pins that can be taken off. Built by village-art/ddalba/wear/hairs/seam.py; joined to the hairs of hairs-1.js */\n{const M='+json.dumps(J)+s[a+b:].replace('for(const k in M){const m=M[k],h=MODELS[k]','for(const k in M){{const u=new Float32Array(MODELS[k].u.slice(0));for(let i=1;i<u.length;i+=2)if(u[i]>=0)u[i]*=1024/%d;MODELS[k].u=u.buffer} /* the picture has a strip more below */const m=M[k],h=MODELS[k]'%(1024+BAND));assert '1024/' in s;open(OUT+'seams-1.js','w').write(s);print(len(s)//1024,'KB, was',len(open(OUT+'knots-1.js').read())//1024)
+    for k in MIRROR: # turned round below
+        if k in ks:J[NAMES[k]]['x']=1
+    s=open(OUT+'knots-1.js').read();a=s.index('M={')+2;_,b=json.JSONDecoder().raw_decode(s[a:]);s=s.replace('for(const k in M){const m=M[k],h=MODELS[k]','for(const k in M){{const u=new Float32Array(MODELS[k].u.slice(0));for(let i=1;i<u.length;i+=2)if(u[i]>=0)u[i]*=1024/%d;MODELS[k].u=u.buffer} /* the picture has a strip more below */const m=M[k],h=MODELS[k]'%(1024+BAND)) if 0 else s;s='/* Hair under the bows and pins that can be taken off. Built by village-art/ddalba/wear/hairs/seam.py; joined to the hairs of hairs-1.js */\n{const M='+json.dumps(J)+s[a+b:].replace('for(const k in M){const m=M[k],h=MODELS[k]','for(const k in M){{const u=new Float32Array(MODELS[k].u.slice(0));for(let i=1;i<u.length;i+=2)if(u[i]>=0)u[i]*=1024/%d;MODELS[k].u=u.buffer} /* the picture has a strip more below */const m=M[k],h=MODELS[k]'%(1024+BAND)).replace('const m=M[k],h=MODELS[k],q=','''const m=M[k],h=MODELS[k],q=''',1);assert '1024/' in s;tail='''Uint16Array)}}}''';assert s.count(tail)==1;s=s.replace(tail,'''Uint16Array)};
+if(m.x){const g=MODELS[k],p=new Float32Array(g.p),n=new Int8Array(g.n),c=new Uint8Array(g.c),u=new Float32Array(g.u),t=new Uint16Array(g.i),I=[],J=[],id={},P=[],N=[],C=[],U=[],top=p.length/3;let z=top; /* the bad half goes, the good half is turned over to it; they meet in the middle */
+const mir=v=>id[v]??=(P.push(-p[v*3],p[v*3+1],p[v*3+2]),N.push(-n[v*4],n[v*4+1],n[v*4+2],n[v*4+3]),C.push(c[v*4],c[v*4+1],c[v*4+2],c[v*4+3]),U.push(u[v*2],u[v*2+1]),z++);
+for(let i=0;i<t.length;i+=3){const a=t[i],b=t[i+1],d=t[i+2];if(u[a*2]<0||u[b*2]<0||u[d*2]<0){I.push(a,b,d);continue}if(p[a*3]<0&&p[b*3]<0&&p[d*3]<0)continue;J.push(a,b,d)}
+for(const v of J)if(p[v*3]<0)p[v*3]=0,n[v*4]=0;for(let i=0;i<J.length;i+=3){const[a,b,d]=J.slice(i,i+3);I.push(a,b,d,mir(b),mir(a),mir(d))}if(z>65535)throw Error('too many points '+z);
+MODELS[k]={...g,p:add(p.buffer,P,Float32Array),n:add(n.buffer,N,Int8Array),c:add(c.buffer,C,Uint8Array),u:add(u.buffer,U,Float32Array),i:Uint16Array.from(I).buffer}}}}''');open(OUT+'seams-1.js','w').write(s);print(len(s)//1024,'KB, was',len(open(OUT+'knots-1.js').read())//1024)
