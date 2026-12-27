@@ -2,7 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b):
     global s; assert s.count(a)==1,(s.count(a),a[:110]); s=s.replace(a,b)
-r('<script src="dress-34.js"></script>','<script src="dress-34.js"></script><script src="gift-39.js"></script>')
+r('<script src="dress-34.js"></script>','<script src="dress-34.js"></script><script src="gift-40.js"></script>')
 r("function shot(c,k,l){if(","function shot(c,k,l,big){if(")
 r("N=min(176,w,h);let v=VIEW[k];","N=big?big*FINE:min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?1:0);let v=VIEW[k];")
 r("  const D=v[3]/2/Math.tan(.2),e=[v[0]+D*.10,v[1]+D*.16,v[2]+D]", "  const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=big?kitEye(v,D):[v[0]+D*.10,v[1]+D*.16,v[2]+D]")
@@ -177,7 +177,7 @@ r("  {GF.step(0);DR.names(","  {GF.step(0);DR.signs(vp,WE.list,!top&&S.view==='w
 r("if(!DR.on)for(const o of WE.list)if(seen(o.x,o.z,2))","if(!DR.on)for(const o of WE.list)if(!SM.near(o.x,o.z)&&seen(o.x,o.z,2))")
 # a smoothie somebody else made looks like mine
 r("if(!far)wear(o,l,b,h,y,o.face,t,o.walk,false);","if(!far){const own=l.hand===1&&SM.room();wear(o,l,b,h,y,o.face,t,o.walk,own);if(own)SM.give(b)}")
-r("<style>","<meta property=\"og:title\" content=\"LANEIGE 딸바 빌리지\"><meta property=\"og:description\" content=\"딸기 바나나 스무디를 만들고 친구에게 의상세트를 선물해요\"><meta property=\"og:image\" content=\"https://eye215.github.io/popup-3d-poc/village-ddalba/kit/share-2.jpg\">\n<style>")
+r("<style>","<meta property=\"og:title\" content=\"LANEIGE 딸바 빌리지\"><meta property=\"og:description\" content=\"딸기 바나나 스무디를 만들고 친구에게 의상세트를 선물해요\"><meta property=\"og:image\" content=\"https://eye215.github.io/popup-3d-poc/village-ddalba/kit/share-3.jpg\">\n<style>")
 # Render the same finished drink as the smoothie counter.
 r('const one=(m,t)=>{m.k=0;', 'const one=(m,t,flag)=>{m.k=0;')
 r('limbs(m,at,0);if(k===', 'limbs(m,at,0);if(flag)m.d[15]=flag;if(k===')
