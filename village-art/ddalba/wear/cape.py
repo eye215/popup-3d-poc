@@ -1,4 +1,4 @@
-# the pink fur cape (top 15), from the user's file chibi-animated-v7-strawberry-pink-fur-separate-sleeves.glb (244 MB, too big for the repository). The bones are the file's own.
+# the pink fur cape (top 16), from the user's file chibi-animated-v7-strawberry-pink-fur-separate-sleeves.glb (244 MB, too big for the repository). The bones are the file's own.
 # python3 -I village-art/ddalba/wear/cape.py THE.glb   from the top of the repository -> public/village-ddalba/cape/: cape-1.bin (same layout as hanbok/clothes-1.bin) and cape-0.webp. Needs xatlas and embreex
 import json,struct,io,base64,sys,os,mmap,numpy as np,trimesh,xatlas,fast_simplification as fs
 from PIL import Image
