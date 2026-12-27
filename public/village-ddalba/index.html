@@ -107,8 +107,8 @@ if(m[3].w<0.&&uv.x<0.&&abs(n.w*127.+124.)<.5)q=vec3(-.27,.80,.24); // holding a 
 if(kitPose>.5){
   vec3 neck=vec3(0.,1.06,.13);
   float head=smoothstep(.98,1.19,p.y);
-  bend(q,nn,neck,-.14*head,-.07*head);
-  float turn=.12*head,c=cos(turn),s=sin(turn);
+  bend(q,nn,neck,-.14*head,.07*head);
+  float turn=-.24*head,c=cos(turn),s=sin(turn);
   mat3 yaw=mat3(c,0.,-s,0.,1.,0.,s,0.,c);
   q=neck+yaw*(q-neck);
   nn=yaw*nn;
