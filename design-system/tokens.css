@@ -19,7 +19,7 @@
 /* 크기 */
 --ds-touch:44px;      /* 누르는 것의 최소 크기 */
 --ds-icon:24px;
---ds-icon-stroke:1.8; /* 24칸 기준 선 굵기 */
+--ds-icon-stroke:1.8px; /* 화면에 보이는 선 굵기. 아이콘 크기와 상관없이 같음 */
 --ds-cta:52px;
 --ds-joystick:120px;--ds-joystick-nub:46px;
 /* 간격 */
