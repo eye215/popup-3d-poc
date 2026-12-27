@@ -34,7 +34,7 @@ D.variant=(k,l)=>{const a=varOf(k,l),v=isCloth(k)?l[k+'d']:l[k+'c']+1;return!a?-
 /* the pictures in prints/, in the order the graphics card keeps them */
 const FILES=[...HOOD.slice(0,11).map((x,i)=>'h'+(i+1)),...NIGHT.map((x,i)=>'p'+(i+1)),...SKIRT.flatMap((x,i)=>x[2]?['s'+(i+1)]:[])],DESIGN={top:HOOD,bot:SKIRT,set:NIGHT};
 /* accessories. free: takes a colour. tint: the colour it has by itself ('' follows the outfit) */
-const HEAD=[['없음'],['딸기 핀'],['별 핀',[.83,.24,.42]],['리본',[1,.96,.92]],['수면 안대',[1,.816,.784]],['꽃 보닛'],['방한모']],BAG=[['없음'],['입술 가방',[1,.45,.55]],['하트 가방',[1,.84,.97]],['달 가방',[1,.86,.64]],['토끼 가방']],SHOE=[['통굽 구두',''],['구름 슬리퍼',[1,1,1]],['하트 부츠',[.788,.659,.941]],['없음'],['분홍 하트 부츠'],['털부츠']],HAND=[['없음'],['딸바 스무디',''],['딸기'],['바나나']];
+const HEAD=[['없음'],['딸기 핀'],['별 핀',[.83,.24,.42]],['리본',[1,.96,.92]],['수면 안대',[1,.816,.784]],['꽃 보닛'],['방한모']],BAG=[['없음'],['입술 가방',[1,.45,.55]],['하트 가방',[1,.84,.97]],['달 가방',[1,.86,.64]],['토끼 가방'],['딸기 컵케이크 가방']],SHOE=[['통굽 구두',''],['구름 슬리퍼',[1,1,1]],['하트 부츠',[.788,.659,.941]],['없음'],['분홍 하트 부츠'],['털부츠']],HAND=[['없음'],['딸바 스무디',''],['딸기'],['바나나']];
 const LISTS={skin:SKIN,eye:EYE,hair:HAIR,hue:HUE,top:TOP,topc:COL,bot:BOT,botc:COL,head:HEAD,headc:COL,bag:BAG,bagc:COL,shoe:SHOE,shoec:COL,hand:HAND,handc:COL,topp:COL,botp:COL};LISTS.shoec=[...COL,['립 마스크 통']];LISTS.hue=[...LISTS.shoec,...HUE.slice(9)];LISTS.set=[['없음'],...TOP.slice(6,11)];LISTS.topd=LISTS.botd=['',...HOOD];
 const DEF={skin:0,eye:0,hair:0,hue:0,top:0,topc:-1,bot:0,botc:-1,head:1,headc:-1,bag:1,bagc:-1,shoe:0,shoec:-1,hand:0,handc:-1,topp:-1,botp:-1,topd:0,botd:0},ORDER=Object.keys(DEF);
 /* a look from this browser or from another visitor: anything out of range becomes the default */
