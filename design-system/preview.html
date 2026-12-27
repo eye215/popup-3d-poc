@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>딸바 빌리지 디자인 시스템</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css">
+<style>/* 이 아래는 보기용 배치입니다 */
+body{margin:0;padding:24px 16px 40px;font:var(--ds-body);color:var(--ds-berry-ink);background:radial-gradient(60% 24% at 85% 12%,var(--ds-baby-pink),#fff0),radial-gradient(60% 24% at 10% 45%,var(--ds-baby-pink),#fff0),radial-gradient(70% 26% at 90% 82%,var(--ds-baby-pink),#fff0),#e3d9f7}
+main{max-width:760px;margin:auto;display:grid;gap:16px}h1{font:700 24px/1.3 var(--ds-font);text-align:center;margin:0 0 4px}
+.set{display:flex;flex-wrap:wrap;gap:16px 12px}.set figure{margin:0;width:64px;display:grid;justify-items:center;gap:6px;text-align:center;font-size:13px}
+.big .ds-icon-btn{width:64px;height:64px}.big .ds-icon{width:34px;height:34px}.big figure{width:100px}
+.col i{display:block;width:64px;height:44px;border-radius:12px;box-shadow:0 0 0 1px #fff}.col figure{width:104px}.two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.stack{display:grid;gap:12px}h3{font:700 14px/1.4 var(--ds-font);margin:8px 0}
+</style><main><h1>딸바 빌리지 디자인 시스템</h1>
+<section class="ds-panel"><h2>색</h2><div class="set col" id="col"></div></section>
+<section class="ds-panel"><h2>아이콘</h2><div id="ic"></div></section>
+<div class="two">
+<section class="ds-panel"><h2>원형 버튼 (44px)</h2><div class="set"><figure><button class="ds-icon-btn" aria-label="모션" data-i="motion"></button>기본</figure><figure><button class="ds-icon-btn" aria-label="모션" aria-pressed="true" data-i="motion"></button>선택</figure><figure><button class="ds-icon-btn" aria-label="모션" disabled data-i="motion"></button>못 누름</figure><figure><span class="ds-marker" role="img" aria-label="부티크" data-i="hanger"></span>장소 표시</figure></div>
+<h3>이동 조이스틱</h3><div class="ds-joystick" aria-label="이동 조이스틱"><i></i></div></section>
+<section class="ds-panel stack"><h2 style="margin:0">주요 버튼</h2><button class="ds-cta">다음 <span data-i="next"></span></button><button class="ds-cta" aria-busy="true">저장 중</button><button class="ds-cta" disabled>완료</button><button class="ds-cta is-secondary">취소</button></section>
+<section class="ds-panel stack"><h2 style="margin:0">고르기</h2><div class="ds-row"><button class="ds-tile" aria-label="딸기 상의" aria-pressed="true" data-i="strawberry"></button><button class="ds-tile" aria-label="옷" data-i="hanger"></button><button class="ds-tile" aria-label="선물" data-i="gift"></button></div>
+<div class="ds-row" style="gap:0"><button class="ds-swatch" aria-label="크림" aria-pressed="true" style="--c:#fff1de"><i></i></button><button class="ds-swatch" aria-label="연분홍" style="--c:#f8b6ca"><i></i></button><button class="ds-swatch" aria-label="딸기" style="--c:#f44e87"><i></i></button><button class="ds-swatch" aria-label="라벤더" style="--c:#c6b7f0"><i></i></button><button class="ds-swatch" aria-label="바나나" style="--c:#ffd66b"><i></i></button></div>
+<div class="ds-row"><button class="ds-pattern" aria-label="무지" style="background:#fff1de"></button><button class="ds-pattern" aria-label="체크" aria-pressed="true" style="background:repeating-linear-gradient(#f44e8755 0 11px,#fff0 0 22px),repeating-linear-gradient(90deg,#f44e8755 0 11px,#fff0 0 22px),#fff1de"></button><button class="ds-pattern" aria-label="줄무늬" style="background:repeating-linear-gradient(90deg,#f8b6ca 0 9px,#fff9fc 0 18px)"></button></div></section>
+<section class="ds-panel stack"><h2 style="margin:0">진행과 알림</h2><ol class="ds-steps"><li><i data-i="strawberry"></i><span>재료</span></li><li aria-current="step"><i data-i="swirl"></i><span>갈기</span></li><li><i data-i="cup"></i><span>꾸미기</span></li></ol><div class="ds-gauge" style="--from:42%;--to:66%;--at:30%"><div><b></b></div></div><div style="text-align:center"><div class="ds-toast" role="status">저장했어요</div></div></section>
+<section class="ds-panel ds-modal" role="dialog" aria-label="보상"><h2>과일 발자국 획득!</h2>걸을 때 딸기·바나나 발자국이 남아요<button class="ds-cta">확인</button></section>
+</div></main><script src="icons.js"></script><script>
+document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=dsIcon(e.dataset.i));
+const C=getComputedStyle(document.documentElement);document.querySelector('#col').innerHTML=['strawberry-pink','action-pink','baby-pink','milk-cream','banana-yellow','lavender-sky','snow-white','berry-ink','selection-gold'].map(n=>`<figure><i style="background:var(--ds-${n})"></i>${n}<br>${C.getPropertyValue('--ds-'+n).trim()}</figure>`).join('');
+document.querySelector('#ic').innerHTML=Object.entries({'기본 조작':{settings:'설정',back:'뒤로',close:'닫기',check:'확인',map:'지도',pin:'위치'},'마을과 꾸미기':{motion:'모션',camera:'사진',hanger:'부티크',shuffle:'랜덤',pencil:'이름',gift:'선물'},'모션 메뉴':{wave:'손인사',heart:'하트',vee:'브이',clap:'박수',bow:'인사',joy:'기쁨'},'체험과 포토':{strawberry:'재료',swirl:'갈기',cup:'꾸미기',timer:'타이머',flip:'전환',save:'저장'}}).map(([t,o])=>`<h3>${t}</h3><div class="set big">${Object.entries(o).map(([k,v])=>`<figure><span class="ds-icon-btn">${dsIcon(k)}</span>${v}<br><code>${k}</code></figure>`).join('')}</div>`).join('');
+</script></html>
