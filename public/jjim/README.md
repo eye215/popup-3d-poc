@@ -29,3 +29,4 @@ MediaPipe(Apache-2.0)·Three.js(MIT) 라이선스는 vendor/ 안에 있습니다
 - 표정 이름: `neutral happy joy surprised sad angry wink smug bored`, 눈 깜빡임용 `blink`
 - 코드: `expression/expressions.js`의 `createExpressions(THREE, gltf)` → `face.set('joy')`, 매 프레임 `face.update(dt)`
 - 다시 만들기: `node scripts/expressions/run.mjs <basic_body.glb>` (Python의 numpy·scipy·pillow, playwright 필요). 눈썹·눈·입 모양은 `scripts/expressions/art.js`의 좌표를 고칩니다.
+- 공통 맵에서 여는 인트로(`?for=map`)만 맵과 같은 비행기(`plane-map.js`)를 씁니다. 이 체험을 따로 열 때는 원래 비행기(`plane.js`)입니다. 이 부분은 원본 저장소에 없으니 다시 복사할 때 지워지지 않게 합니다.

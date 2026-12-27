@@ -3,8 +3,10 @@
 // Everything is a function of the time `t` (and of `open`, the seconds since the seal was pressed).
 import { ease } from '../common/style.js?v=mg-1';
 import { THREE, clamp, lerp, smooth, random, cloudAtlas, createClouds, environment, gradientTexture, strawberry, banana, GOLD, IVORY } from './kit.js?v=op-10';
-import { createPlane } from './plane.js?v=op-10';
 import { createFolder, FOLDER, LEAVE, OPENED, shutting } from './papers.js?v=op-10';
+
+// Before the map, the plane is the one that stands on the map.
+const { createPlane } = await import(new URLSearchParams(location.search).get('for') === 'map' ? './plane-map.js?v=1' : './plane.js?v=op-10');
 
 const DROP = 3.1, LAND = 6.3; // the hatch lets go; the invitation faces the viewer
 export const HOLD = 6.7;      // everything is at rest
