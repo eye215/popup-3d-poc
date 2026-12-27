@@ -117,6 +117,6 @@ if(mode>=6){c=palette(c);""")
 # Lavender distance haze alongside the updated cream-toned palette.
 r("return mix(c,FC,fog*(1.-exp(-d*d*.000040)));", "return mix(c,vec3(.846,.794,.927),fog*min(.91,1.-exp(-d*d*.00012)+.10*smoothstep(3.2,9.5,d)));")
 r("float a=noise(p*.9+31.),b=noise(p*.8+5.);", "float a=noise(p*.9+31.),b=noise(p*.8+5.);if(mode==6){vec3 berries=mix(vec3(1.,.43,.56),vec3(1.,.65,.71),smoothstep(.12,.84,b));vec3 fruit=mix(berries,vec3(1.,.846,.44),smoothstep(.40,.80,a));float d=(a-.48)/.14;return mix(fruit,vec3(1.,.964,.88),exp(-d*d)*(.32+.27*b));}")
-for asset in ("mission-24.js","playing-1.js","shop-2.js","dress-33.js"):
+for asset in ("mission-24.js","playing-1.js","shop-2.js","dress-34.js"):
     r(f'src="{asset}"',f'src="{asset}?v=sled-race-1"')
 open(d+'/index.html','w').write(s)
