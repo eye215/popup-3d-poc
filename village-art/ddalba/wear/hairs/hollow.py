@@ -40,7 +40,7 @@ def run(i):
     d,j=cKDTree(pt).query(pt,16,distance_upper_bound=.012,workers=-1);j=np.where(j==len(pt),np.arange(len(pt))[:,None],j);same=(nm[j]*nm[:,None]).sum(-1)>.2;soft=lambda a:(a[j]*same).sum(1)/same.sum(1)
     near=soft(near);wide=soft(wide);print(i,Z,'near',np.percentile(near,[5,50,90,98]).round(2),'wide',np.percentile(wide,[5,50,90,98]).round(2),flush=True)
     hollow=np.clip(.80*ss(.06,.46,near)+.22*ss(.30,.80,wide),0,1);h=np.zeros((H,Z));m=np.zeros((H,Z),bool);h[y,x]=hollow;m[y,x]=True;e=distance_transform_edt(~m,return_distances=False,return_indices=True);h=h[e[0],e[1]]
-    g=np.where(G0<top,G0+(top-G0)*.55,G0);o=g*(1-.80*h)+.10*(1-h)*(g>top-.1)
+    g=np.where(G0<top,G0+(top-G0)*.55,G0);o=g*(1-.80*h)+.10*(1-h)*(g>top-.1);F=np.where(K,G0,top);thin=np.clip(gaussian_filter(F,11)-gaussian_filter(F,1.2)-.012,0,.25);o=o-gaussian_filter(np.minimum(1.6*thin,.24),1.5)*(1-h) # the fine lines between the locks, thin and deep
     if kn:
         sm=lambda a:np.cumsum(np.cumsum(np.pad(a.astype(int),((1,0),(1,0))),0),1);c=sm(K)
         for SW,SH,up in((96,20,0),(20,96,1),(64,14,0),(14,64,1),(48,10,0),(10,48,1),(32,8,0),(8,32,1)):
