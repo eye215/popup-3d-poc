@@ -10,6 +10,9 @@ r("if(shopOn)partsOf(false);","if(shopOn){gl.uniform1f(mesh.u.rosy,S.view==='wal
 r("shopSet('Planter',0,0,PL.pot,{two:true});","")
 r("upload(m);shopParts.push({m,mode:0,g:.06,two:true});\n  P.length","\n  P.length")
 r("shopParts.push({m:handM,mode:0,g:.06,two:true})}","}")
-r("for(let r=0;r<2;r++)hands.push({x:X+.17*k*cos(w),y:shop.y+y+(1.39-r*.15)*k,z:Z-.17*k*sin(w),yaw:w+r*.5,k:k*(1+.1*r),pot:[X,Z]})","for(let r=0;r<2;r++){const b=shop.yaw+a-PI/2+(r?-1.3:1.3);hands.push({x:X+.13*k*cos(b),y:shop.y+y+(1.36-r*.05)*k,z:Z-.13*k*sin(b),yaw:b,k:k*1.05,pot:[X,Z]})}")
-r("  const partsOf=glass=>","  SM.shopOn=shopOn;const partsOf=glass=>")
+r("for(let r=0;r<2;r++)hands.push({x:X+.17*k*cos(w),y:shop.y+y+(1.39-r*.15)*k,z:Z-.17*k*sin(w),yaw:w+r*.5,k:k*(1+.1*r),pot:[X,Z]})","for(let r=0;r<2;r++){const b=shop.yaw+a-PI/2+(r?1.15:-1.05);hands.push({x:X+.13*k*cos(b),y:shop.y+y+(1.36-r*.05+(y>.03?.20:0))*k,z:Z-.13*k*sin(b),yaw:b,k:k*1.05,pot:[X,Z]})}")
+r("  const partsOf=glass=>","  SM.shopOn=shopOn&&(top||seen(shop.x,shop.z,12));const partsOf=glass=>")
+r("gl.bufferSubData(gl.ARRAY_BUFFER,0,sd,0,ns*4);use(blob","if(SM.shade){const[x,z,q]=SM.shade;sd.set([x,z,q,shop.y+.04],ns*4);ns++}gl.bufferSubData(gl.ARRAY_BUFFER,0,sd,0,ns*4);use(blob")
+r('<script src="hairs-1.js"></script>','<script src="hairs-1.js"></script><script src="soft-1.js"></script>') # round snowy trees: soft.js
+r('q.z-e[2])<19?tree:far','q.z-e[2])<12?tree:far')
 open(d+'/index.html','w').write(s)

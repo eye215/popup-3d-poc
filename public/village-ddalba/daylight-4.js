@@ -4,7 +4,7 @@ window.setupDaylight=({gl,prog,use,night})=>{
 const RAD=Math.PI/180,LAT=37.57*RAD,DEC=-18.3*RAD,NOON=12.75; // Seoul on 28 January
 const height=h=>Math.asin(Math.sin(LAT)*Math.sin(DEC)+Math.cos(LAT)*Math.cos(DEC)*Math.cos((h-NOON)*15*RAD))/RAD;
 // sun height in degrees: sky above, sky at the horizon, light on everything, stars and lamps
-const K=[[-15,[.20,.21,.48],[.62,.52,.78],[.91,.87,.97],1],[-7,[.27,.28,.56],[.74,.56,.76],[.91,.86,.95],.65],[-1.5,[.40,.43,.73],[1.,.70,.70],[.95,.88,.91],.2],[5,[.52,.65,.92],[1.,.80,.76],[1.,.93,.91],0],[14,[.53,.72,.97],[1.,.86,.90],[1.,1.,1.],0]];
+const K=[[-15,[.20,.21,.48],[.62,.52,.78],[.91,.87,.97],1],[-7,[.27,.28,.56],[.74,.56,.76],[.91,.86,.95],.65],[-1.5,[.40,.43,.73],[1.,.70,.70],[.95,.88,.91],.2],[5,[.60,.60,.93],[1.,.80,.76],[1.,.93,.91],0],[14,[.66,.65,.98],[1.,.87,.94],[1.,1.,1.],0]];
 const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 const tone=a=>{let i=0;while(i<K.length-2&&a>K[i+1][0])i++;const p=K[i],q=K[i+1],k=Math.max(0,Math.min(1,(a-p[0])/(q[0]-p[0])));return{zen:mix(p[1],q[1],k),hor:mix(p[2],q[2],k),lit:mix(p[3],q[3],k),dark:p[4]+(q[4]-p[4])*k}};
 const DAY=tone(90),SHOW=[[.31,.21,.44],[.52,.35,.55],[.60,.48,.70]]; // SHOW: the purple evening behind the fireworks in the picture
