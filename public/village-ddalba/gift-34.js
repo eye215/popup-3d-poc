@@ -317,6 +317,131 @@ function paintProjectedTray(target,flat,bounds){
   ctx.restore();
 }
 
+// Part scale is relative to the previous layout. The second multiplier
+// sizes the mouth of the pocket relative to the scaled part or bag body.
+const pocketSize={
+  doll:[.93,1.22],top:[.88,1.27],bot:[.88,1.27],set:[.88,1.24],
+  shoe:[.88,1.22],bag:[.93,1.27],head:[.88,1.32],lid:[.93,1.17],jar:[.93,1.17]
+};
+const trayWidth=planeWidth*reliefScale,trayHeight=planeHeight*reliefScale;
+const velvetLight=[-.35,-.63,.692];
+
+function pocketShape({source,crop,kind,position:[x,y,width,height]}){
+  const ratio=pocketSize[kind][1];
+  const sample=el('canvas',{width:128,height:128});
+  const sampleContext=sample.getContext('2d',{willReadFrequently:true});
+  const path=categoryPocketPath(source,crop,kind);
+  sampleContext.setTransform(100,0,0,100,64,64);
+  sampleContext.fill(path);
+  const [left,top,spanX,spanY]=trim(sample);
+  const bag=kind==='bag'?bagBodies.get(source):null;
+  if(bag){
+    const [bx,by,bw,bh]=bag,[cx,cy,cw,ch]=crop;
+    x+=width*((bx+bw/2-cx)/cw-.5);
+    y+=height*((by+bh/2-cy)/ch-.5);
+    width*=bw/cw;
+    height*=bh/ch;
+  }
+  width*=ratio;
+  height*=ratio;
+
+  const feather=3,margin=(feather+1)*reliefScale;
+  const w=Math.ceil(width*reliefScale)+2*margin,h=Math.ceil(height*reliefScale)+2*margin;
+  const tile=el('canvas',{width:w,height:h});
+  const ctx=tile.getContext('2d',{willReadFrequently:true});
+  const scaleX=width*reliefScale/spanX,scaleY=height*reliefScale/spanY;
+  ctx.setTransform(100*scaleX,0,0,100*scaleY,margin+(64-left)*scaleX,margin+(64-top)*scaleY);
+  ctx.fill(path);
+  const pixels=ctx.getImageData(0,0,w,h).data;
+  const mask=new Uint8Array(w*h);
+  for(let i=0;i<mask.length;i++)mask[i]=pixels[i*4+3]>=128?1:0;
+  return {
+    x:Math.round(x*reliefScale-w/2),y:Math.round(y*reliefScale-h/2),
+    w,h,feather,inside:squaredDistance(mask,w,h,0),outside:squaredDistance(mask,w,h,1),
+    bevel:Math.min(21,Math.max(8,Math.min(width,height)*.23+feather)),
+    depth:kind==='doll'?15:9+4*(1-protrusion[kind])
+  };
+}
+
+function velvetSurface(pieces){
+  const size=trayWidth*trayHeight;
+  const nearest=new Float32Array(size),second=new Float32Array(size);
+  const owner=new Uint8Array(size),depth=new Float32Array(size);
+  const shapes=pieces.map(pocketShape);
+
+  // Reserve velvet along the gold rim and between competing pocket mouths.
+  const rim=el('canvas',{width:480,height:458});
+  rim.getContext('2d').fill(trayRim);
+  const localRim=resample(rim,1,planeWidth,planeHeight,1,trayProjection.toArt);
+  const rimPixels=localRim.getContext('2d').getImageData(0,0,planeWidth,planeHeight).data;
+  const rimMask=new Uint8Array(planeWidth*planeHeight);
+  for(let i=0;i<rimMask.length;i++)rimMask[i]=rimPixels[i*4+3]>127?1:0;
+  const rimDistance=squaredDistance(rimMask,planeWidth,planeHeight,0);
+
+  for(const [index,shape] of shapes.entries()){
+    const {x,y,w,h,feather,inside,outside}=shape;
+    for(let row=Math.max(1,-y+1);row<Math.min(h,trayHeight-y-1);row++){
+      for(let col=Math.max(1,-x+1);col<Math.min(w,trayWidth-x-1);col++){
+        const i=row*w+col;
+        const d=feather+(Math.sqrt(inside[i])-Math.sqrt(outside[i]))/reliefScale;
+        if(d<=0)continue;
+        const j=(y+row)*trayWidth+x+col;
+        if(d>nearest[j]){
+          second[j]=nearest[j];
+          nearest[j]=d;
+          owner[j]=index+1;
+        }else if(d>second[j]){
+          second[j]=d;
+        }
+      }
+    }
+  }
+
+  for(let row=1;row<trayHeight-1;row++){
+    const rimRow=Math.floor(row/reliefScale)*planeWidth;
+    for(let col=1;col<trayWidth-1;col++){
+      const i=row*trayWidth+col;
+      if(!owner[i])continue;
+      const edge=Math.sqrt(rimDistance[rimRow+Math.floor(col/reliefScale)])-3;
+      const d=Math.min(nearest[i],nearest[i]-second[i]-Math.min(1,second[i]),edge);
+      const shape=shapes[owner[i]-1];
+      depth[i]=shape.depth*smooth(0,shape.bevel,d);
+    }
+  }
+  return {depth,owner,shapes};
+}
+
+function drawVelvetSurface(flat,velvet,{depth,owner,shapes}){
+  const ctx=flat.getContext('2d'),image=ctx.createImageData(trayWidth,trayHeight);
+  const source=velvet.data,[lx,ly,lz]=velvetLight;
+  const scale=velvet.width/trayWidth,ridgeSpan=4*reliefScale;
+  for(let row=1;row<trayHeight-1;row++){
+    const fabricRow=Math.floor(row*scale)*velvet.width;
+    for(let col=1;col<trayWidth-1;col++){
+      const i=row*trayWidth+col,p=depth[i];
+      const horizontal=col>ridgeSpan&&col<trayWidth-ridgeSpan?
+        Math.min(depth[i-ridgeSpan],depth[i+ridgeSpan]):0;
+      const vertical=row>ridgeSpan&&row<trayHeight-ridgeSpan?
+        Math.min(depth[i-ridgeSpan*trayWidth],depth[i+ridgeSpan*trayWidth]):0;
+      const ridge=smooth(.15,3,Math.max(horizontal,vertical)-p)*.045;
+      if(p<=0&&ridge<=0)continue;
+      const dx=(depth[i+1]-depth[i-1])*reliefScale*.5;
+      const dy=(depth[i+trayWidth]-depth[i-trayWidth])*reliefScale*.5;
+      const normal=(dx*lx+dy*ly+lz)/Math.hypot(dx,dy,1);
+      const floor=p>0?p/shapes[owner[i]-1].depth:0;
+      const wall=.075*smooth(.17,.70,floor)*(1-smooth(.80,1,floor));
+      const shade=.21*floor+Math.max(0,lz-normal)*.43+wall;
+      const sheen=Math.max(0,normal-lz)*.20+ridge;
+      const sample=(fabricRow+Math.floor(col*scale))*4,j=i*4;
+      image.data[j]=source[sample]*(1-shade*.62)+sheen*85;
+      image.data[j+1]=source[sample+1]*(1-shade)+sheen*123;
+      image.data[j+2]=source[sample+2]*(1-shade*.81)+sheen*110;
+      image.data[j+3]=255*Math.max(smooth(0,.68,p),smooth(0,.045,ridge));
+    }
+  }
+  ctx.putImageData(image,0,0);
+}
+
 const protrusion={doll:.68,top:.39,bot:.35,set:.39,shoe:.57,bag:.65,head:.48,lid:.64,jar:.68};
 
 // Spatial profile used when a color render has no aligned depth buffer.
@@ -367,27 +492,24 @@ function drawPocketPart(ctx,source,crop,width,height,kind,reference=source){
   ctx.drawImage(source,...crop,-width/2,-height/2,width,height);
 }
 
-function drawVelvetPocket(source,crop,position,kind,velvet){
+function drawVelvetPocket({source,crop,position,kind},surfaceMap){
   const [x,y,width,height]=position;
   const raised=protrusion[kind],doll=kind==='doll';
-  const seating=4+8*(1-raised);
-  const spread=doll?10:kind==='shoe'?8:Math.max(7,Math.min(12,Math.round(width*.08)));
-  const softPocket=kind==='top'||kind==='set'||kind==='bot'||kind==='shoe';
-  const wall=spread*(softPocket?1.63:1.23);
-  const pocketDepth=spread*(1.06+.62*(1-raised));
-  const pad=spread+15;
-  const halfWidth=width/2,halfHeight=height/2;
-  const w=Math.ceil((halfWidth+pad)*2*reliefScale),h=Math.ceil((halfHeight+pad)*2*reliefScale);
+  const pad=17;
+  const w=Math.ceil((width+pad*2)*reliefScale),h=Math.ceil((height+pad*2)*reliefScale);
   const tile=el('canvas',{width:w,height:h});
   const ctx=tile.getContext('2d',{willReadFrequently:true});
-  const left=x-w/(2*reliefScale),top=y-h/(2*reliefScale);
+  const left=Math.round(x*reliefScale-w/2),top=Math.round(y*reliefScale-h/2);
+  const centerX=x*reliefScale-left,centerY=y*reliefScale-top;
+  const {depth,owner,shapes}=surfaceMap;
+  const valid=(row,col)=>row>0&&row<trayHeight-1&&col>0&&col<trayWidth-1;
 
-  function align(down){
-    ctx.translate(w/2,h/2+down*reliefScale);
+  function align(){
+    ctx.translate(centerX,centerY);
     ctx.scale(reliefScale,reliefScale);
   }
   ctx.save();
-  align(seating);
+  align();
   ctx.imageSmoothingQuality='high';
   drawPocketPart(ctx,source,crop,width,height,kind);
   ctx.restore();
@@ -397,7 +519,7 @@ function drawVelvetPocket(source,crop,position,kind,velvet){
   ctx.clearRect(0,0,w,h);
   if(surface){
     ctx.save();
-    align(seating);
+    align();
     drawPocketPart(ctx,surface,crop,width,height,kind,source);
     ctx.restore();
     geometry=ctx.getImageData(0,0,w,h).data;
@@ -410,41 +532,20 @@ function drawVelvetPocket(source,crop,position,kind,velvet){
     highHeight=heights[Math.floor(heights.length*.94)]||0;
     ctx.clearRect(0,0,w,h);
   }
-  ctx.save();
-  align(doll?seating*.45:0);
   const bagBody=kind==='bag'?bagBodies.get(source):null;
   let bodyBounds;
   if(bagBody){
     const [bx,by,bw,bh]=bagBody,[cx,cy,cw,ch]=crop;
     bodyBounds=[(bx-cx)/cw,(by-cy)/ch,(bx+bw-cx)/cw,(by+bh-cy)/ch];
-    ctx.translate(width*((bx+bw/2-cx)/cw-.5),height*((by+bh/2-cy)/ch-.5));
-    ctx.scale(width*bw/cw,height*bh/ch);
-  }else{
-    ctx.scale(width,height);
   }
-  ctx.fill(categoryPocketPath(source,crop,kind));
-  ctx.restore();
-  const outline=ctx.getImageData(0,0,w,h).data;
-  const mask=new Uint8Array(w*h);
-  for(let i=0;i<mask.length;i++)mask[i]=outline[i*4+3]>=128?1:0;
-  const outside=squaredDistance(mask,w,h,1);
-  const inside=squaredDistance(mask,w,h,0);
-  const profile=new Float32Array(w*h),distance=new Float32Array(w*h);
-  for(let i=0;i<mask.length;i++){
-    const signed=(Math.sqrt(inside[i])-Math.sqrt(outside[i]))/reliefScale;
-    const d=signed+spread;
-    distance[i]=d;
-    profile[i]=pocketDepth*smooth(-2,wall*1.24,d);
-  }
-
   const heightMap=new Float32Array(w*h);
   const contactMask=new Uint8Array(w*h),castMask=new Uint8Array(w*h);
   for(let row=1;row<h-1;row++){
-    const y=(row-h/2-seating*reliefScale)/(height*reliefScale)+.5;
+    const y=(row-centerY)/(height*reliefScale)+.5;
     for(let col=1;col<w-1;col++){
       const i=row*w+col;
       if(part[i*4+3]<96)continue;
-      const x=(col-w/2)/(width*reliefScale)+.5;
+      const x=(col-centerX)/(width*reliefScale)+.5;
       const fallback=partHeight(kind,x,y,bodyBounds);
       const k=i*4;
       const useSurface=geometry&&geometry[k+3]>125&&highHeight-lowHeight>8;
@@ -454,7 +555,8 @@ function drawVelvetPocket(source,crop,position,kind,velvet){
       // The doll rests on its torso and legs. Only low strands supported by
       // the cavity floor contribute contact near the hair.
       const onFloor=doll?(y>.49||useSurface&&volume<.38):kind!=='bag'||volume>.53;
-      if(onFloor&&distance[i]>wall*.65&&lift<raised+(doll?-.01:.17))contactMask[i]=1;
+      const trayIndex=(top+row)*trayWidth+left+col;
+      if(onFloor&&valid(top+row,left+col)&&depth[trayIndex]>4&&lift<raised+(doll?-.01:.12))contactMask[i]=1;
       if(lift>.24){
         const reach=(doll?.64:1)*(2+8*lift);
         const offsetX=Math.round(reach*.59*reliefScale);
@@ -466,46 +568,31 @@ function drawVelvetPocket(source,crop,position,kind,velvet){
   const contact=squaredDistance(contactMask,w,h,1);
   const cast=squaredDistance(castMask,w,h,1);
   const out=ctx.createImageData(w,h);
-  const lightX=-.35,lightY=-.63,lightZ=.692;
   for(let row=1;row<h-1;row++){
     for(let col=1;col<w-1;col++){
-      const i=row*w+col,j=i*4,d=distance[i],rawAlpha=part[j+3];
+      if(!valid(top+row,left+col))continue;
+      const i=row*w+col,j=i*4,rawAlpha=part[j+3];
+      const trayIndex=(top+row)*trayWidth+left+col;
+      const p=depth[trayIndex];
       const castGap=Math.sqrt(cast[i])/reliefScale;
       const castAlpha=(doll?.16:.13+.15*raised)*Math.exp(-.5*(castGap/2.6)**2)*(1-smooth(5,9,castGap));
-      if(d < -2 && rawAlpha<12 && castAlpha<.001)continue;
-      const coverage=smooth(-2,1.15,d);
-      const dx=(profile[i+1]-profile[i-1])*reliefScale*.5;
-      const dy=(profile[i+w]-profile[i-w])*reliefScale*.5;
-      const diffuse=(dx*lightX+dy*lightY+lightZ)/Math.hypot(dx,dy,1);
-      const floor=profile[i]/pocketDepth;
-      const garment=kind==='top'||kind==='set'||kind==='bot';
-      const wallShade=Math.max(0,lightZ-diffuse)*(softPocket?.41:.55);
-      const bounce=Math.max(0,diffuse-lightZ)*(softPocket?.24:.34);
-      const ambient=.17*floor;
-      const wallAO=(softPocket?.105:.15)*smooth(.4,.82,floor)*(1-smooth(.86,1,floor));
       const contactY=Math.max(0,row-Math.round(2.4*reliefScale));
       const gap=Math.sqrt(contact[contactY*w+col])/reliefScale;
-      const contactAlpha=.47*smooth(.2,wall*.72,d)*Math.exp(-.5*(gap/1.65)**2);
-      const sampleX=Math.max(0,Math.min(velvet.width-1,Math.round(left*2+col*.5)));
-      const sampleY=Math.max(0,Math.min(velvet.height-1,Math.round(top*2+row*.5)));
-      const sample=(sampleY*velvet.width+sampleX)*4;
-
-      const dark=(ambient+wallShade+wallAO)*coverage;
-      const sheen=bounce*coverage;
+      const contactAlpha=.47*smooth(1.2,5,p)*Math.exp(-.5*(gap/1.65)**2);
       const shadow=1-(1-castAlpha)*(1-contactAlpha);
-      const r=(velvet.data[sample]*(1-dark*.62)+sheen*85)*(1-shadow)+117*shadow;
-      const g=(velvet.data[sample+1]*(1-dark)+sheen*123)*(1-shadow)+35*shadow;
-      const b=(velvet.data[sample+2]*(1-dark*.81)+sheen*110)*(1-shadow)+63*shadow;
 
       const alpha=smooth(4,246,rawAlpha);
-      const frontWall=smooth(.12,.91,-dy)*(1-smooth(.36,.88,floor))*coverage;
+      const dy=(depth[trayIndex+trayWidth]-depth[trayIndex-trayWidth])*reliefScale*.5;
+      const floor=owner[trayIndex]?p/shapes[owner[trayIndex]-1].depth:0;
+      const frontWall=smooth(.12,.91,-dy)*(1-smooth(.36,.88,floor))*smooth(0,2,p);
       const submerged=1-smooth(.15,.65,heightMap[i]);
       const item=alpha*(1-.89*frontWall*submerged);
-      const depthTone=smooth(0,wall*1.6,d);
+      const depthTone=smooth(0,8,p);
       const white=Math.max(0,(Math.min(part[j],part[j+1],part[j+2])-202)/53);
-      const velvetAlpha=Math.max(coverage,1-smooth(4,9,castGap))*(1-item);
+      const velvetAlpha=shadow*(1-item);
       const combined=item+velvetAlpha;
       if(combined<.001)continue;
+      const garment=kind==='top'||kind==='set'||kind==='bot';
       const key=smooth(.14,.85,(1-col/w)*.38+(1-row/h)*.62);
       let surfaceKey=key;
       if(geometry&&geometry[j+3]>125){
@@ -519,14 +606,14 @@ function drawVelvetPocket(source,crop,position,kind,velvet){
       }
       const volume=1+(surfaceKey-.52)*(garment?.25:.16)*(.7+.5*smooth(.08,.82,heightMap[i]));
       const glint=key*key*(1-white)*5;
-      out.data[j]=(r*velvetAlpha+(part[j]*volume+glint+4*depthTone)*item)/combined;
-      out.data[j+1]=(g*velvetAlpha+(part[j+1]*volume*(1-.10*depthTone)+glint-9*white)*item)/combined;
-      out.data[j+2]=(b*velvetAlpha+(part[j+2]*volume*(1-.05*depthTone)+glint-4*white)*item)/combined;
+      out.data[j]=(117*velvetAlpha+(part[j]*volume+glint+4*depthTone)*item)/combined;
+      out.data[j+1]=(35*velvetAlpha+(part[j+1]*volume*(1-.10*depthTone)+glint-9*white)*item)/combined;
+      out.data[j+2]=(63*velvetAlpha+(part[j+2]*volume*(1-.05*depthTone)+glint-4*white)*item)/combined;
       out.data[j+3]=combined*255;
     }
   }
   ctx.putImageData(out,0,0);
-  return {canvas:tile,x:left,y:top,width:w/reliefScale,height:h/reliefScale};
+  return {canvas:tile,x:left/reliefScale,y:top/reliefScale,width:w/reliefScale,height:h/reliefScale};
 }
 
 // Object positions use the same 480 by 458 coordinate space as the empty tray.
@@ -539,7 +626,7 @@ function packSuitcase(items,artwork,shell,selection=look){
   const velvet=texture.getContext('2d').getImageData(0,0,texture.width,texture.height);
   g.scale(reliefScale,reliefScale);
   const positions={
-    doll:[132,252,177,215],
+    doll:[132,248,177,215],
     top:[257,185,117,77],
     bot:[271,256,108,66],
     head:[361,172,77,52],
@@ -554,7 +641,7 @@ function packSuitcase(items,artwork,shell,selection=look){
 
   const pieces=[];
   function place(source,crop,[x,y,maxWidth,maxHeight],kind){
-    const scale=.96*Math.min(maxWidth/crop[2],maxHeight/crop[3]);
+    const scale=.96*pocketSize[kind][0]*Math.min(maxWidth/crop[2],maxHeight/crop[3]);
     pieces.push({source,crop,kind,position:[...trayProjection.toPlane(x,y),crop[2]*scale,crop[3]*scale]});
   }
 
@@ -569,8 +656,10 @@ function packSuitcase(items,artwork,shell,selection=look){
   jarContext.drawImage(artwork,0,0,480,H/W*480);
   place(jar,[0,0,73,78],[389,331,94,77],'jar');
 
-  for(const {source,crop,position,kind} of pieces){
-    const tile=drawVelvetPocket(source,crop,position,kind,velvet);
+  const surface=velvetSurface(pieces);
+  drawVelvetSurface(flat,velvet,surface);
+  for(const piece of pieces){
+    const tile=drawVelvetPocket(piece,surface);
     g.drawImage(tile.canvas,tile.x,tile.y,tile.width,tile.height);
   }
   paintProjectedTray(tray,flat,[25,128,465,407]);
@@ -583,15 +672,22 @@ function drawVelvetTag(canvas,label){
   g.scale(reliefScale,reliefScale);
   g.translate(...trayProjection.toPlane(150,375));
   g.scale(.9,.9);
-  g.shadowColor='#a8325e66';
-  g.shadowBlur=2*reliefScale;
-  g.shadowOffsetX=1*reliefScale;
-  g.shadowOffsetY=3*reliefScale;
-  g.beginPath();
-  g.roundRect(-53,-13,106,26,7);
+  const outline=new Path2D();
+  outline.roundRect(-53,-13,106,26,7);
+  g.save();
+  g.filter=`blur(${2.8*reliefScale}px)`;
+  g.translate(2,3.6);
+  g.fillStyle='rgba(114,34,64,.36)';
+  g.fill(outline);
+  g.restore();
+  g.save();
+  g.filter=`blur(${.85*reliefScale}px)`;
+  g.translate(.6,1.35);
+  g.fillStyle='rgba(103,32,58,.48)';
+  g.fill(outline);
+  g.restore();
   g.fillStyle='#fff1dc';
-  g.fill();
-  g.shadowColor='transparent';
+  g.fill(outline);
   g.strokeStyle='#d7a88f';
   g.setLineDash([2,2]);
   g.beginPath();
