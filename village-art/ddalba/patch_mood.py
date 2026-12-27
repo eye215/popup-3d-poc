@@ -87,7 +87,11 @@ r("if(!room)SM.opaque();","dye(-2);if(!room)SM.opaque();dye(0);");r("if(!room)SM
 # the dressing room picture: the same colours, its large pinks towards peach cream
 i=s.index("const backdrop=prog(");j=s.index("out vec4 o;",i);s=s[:j]+"out vec4 o;"+MOOD+s[j+11:]
 r("o=vec4(texture(pic,u).rgb,1);","vec3 pc=milky(texture(pic,u).rgb);float ph=max(pc.r,max(pc.g,pc.b)),pq=smoothstep(.06,.24,(ph-min(pc.r,min(pc.g,pc.b)))/ph)*smoothstep(-.02,.08,pc.b-pc.g+.05)*smoothstep(.0,.08,pc.r-pc.b),pl=dot(pc,vec3(.35,.5,.15));o=vec4(mix(pc,vec3(.998,.925,.895)*clamp(.74+.30*pl,0.,1.03),pq*.74),1);")
-r("daylight-5.js","daylight-6.js")
+# Carry the daytime sky colour into distant hills and cloud shadows only.
+r("vec3 c=mix(hor,zen,smoothstep(.02,.50,h));","float clearDay=smoothstep(.045,.11,hor.b-hor.r)*(1.-smoothstep(.02,.30,dark));vec3 c=mix(hor,zen,smoothstep(.02,.50,h));")
+r("mix(hor,vec3(.93,.83,.97),.55)","mix(mix(hor,vec3(.93,.83,.97),.55),hor,clearDay)")
+r("mix(vec3(.97,.80,.80),vec3(.80,.76,.92),min(dark*2.,1.))","mix(mix(vec3(.97,.80,.80),vec3(.80,.76,.92),min(dark*2.,1.)),mix(zen,hor,.65),clearDay)")
+r("daylight-5.js","daylight-7.js")
 # The long course starts from the existing sled gate and uses its own camera and height.
 r("function step(dt){S.time+=dt;", """function step(dt){S.time+=dt;
 if(SM.winter.mode){
@@ -112,8 +116,17 @@ r("if(mode>=6){c=palette(c);", """if(mode==11){
   o=vec4(haze(ice,W),.45+.24*rim);return;
 }
 if(mode>=6){c=palette(c);""")
-# Lavender distance haze alongside the updated cream-toned palette.
-r("return mix(c,FC,fog*(1.-exp(-d*d*.000040)));", "return mix(c,vec3(.846,.794,.927),fog*min(.91,1.-exp(-d*d*.00012)+.10*smoothstep(3.2,9.5,d)));")
+# Nearby characters look as they do in the dressing room: no haze on them up to 10 m, then slowly that of the place (their light: SPOT.sun in patch_lux.py).
+r("uniform float doll,me,kit,fab;", "uniform float doll,me,kit,fab,mapAvatar;")
+r("return mix(c,FC,fog*(1.-exp(-d*d*.000040)));", """float mist=min(.91,1.-exp(-d*d*.00012)+.10*smoothstep(3.2,9.5,d));
+#ifdef PEOPLE
+if(mapAvatar>.5&&doll>.5)mist*=smoothstep(10.,20.,d);
+#endif
+return mix(c,vec3(.846,.794,.927),fog*mist);""")
+r("gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);for(const m of folk)",
+  "gl.uniform1f(mesh.u.mapAvatar,room||top?0:1);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);for(const m of folk)")
+r("drawPals();drawArms();gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);",
+  "drawPals();drawArms();gl.uniform1f(mesh.u.mapAvatar,0);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);")
 r("float a=noise(p*.9+31.),b=noise(p*.8+5.);", "float a=noise(p*.9+31.),b=noise(p*.8+5.);if(mode==6){vec3 berries=mix(vec3(1.,.43,.56),vec3(1.,.65,.71),smoothstep(.12,.84,b));vec3 fruit=mix(berries,vec3(1.,.846,.44),smoothstep(.40,.80,a));float d=(a-.48)/.14;return mix(fruit,vec3(1.,.964,.88),exp(-d*d)*(.32+.27*b));}")
 for asset in ("mission-24.js","playing-1.js","shop-2.js","dress-34.js"):
     r(f'src="{asset}"',f'src="{asset}?v=sled-race-1"')
