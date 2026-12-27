@@ -47,7 +47,7 @@ const jugKit=kit();jugKit.lathe([[0,.003],[.082,.003],[.096,.035],[.096,.105],[.
 /* the blender */
 // Superellipse cross-section shared by the jar, liquid and housing.
 const squareSection=(a,r)=>{
-  const round=clamp((r-.076)/.07,0,1),d=(sin(a)**4+cos(a)**4)**(-.25);
+  const round=clamp((r-.076)/.07,0,1),power=3.2,d=(abs(sin(a))**power+abs(cos(a))**power)**(-1/power);
   return [1+round*(1.14*d-1),1+round*(d-1)];
 };
 const appliance=()=>kit(0,squareSection);
