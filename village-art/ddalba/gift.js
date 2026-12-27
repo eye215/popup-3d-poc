@@ -237,28 +237,47 @@ function sculpt(c,kind){
     }
     return a;
   };
-  const near=blurred(H,wide),far=sewn?blurred(H,wide*4):null,gleam=kind==='doll'?.27:sewn?.10:.13,bounce=kind==='doll'?.20:.16;
+  const near=blurred(H,wide),far=sewn||kind==='doll'?blurred(H,wide*4):null,gleam=kind==='doll'?.27:sewn?.06:.08,bounce=kind==='doll'?.20:.16;
   let head=h,foot=0;for(let i=0;i<w*h;i++)if(H[i]>-1e3){head=Math.min(head,i/w|0);foot=i/w|0}
   const span=foot-head,chin=head+span*.375;
+  const white=new Float32Array(w*h);
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
     const i=y*w+x,j=i*4;if(H[i]<-1e3)continue;
     const L=near[i-1],R=near[i+1],U=near[i-w],D=near[i+w];
+    // the doll is no shinier than the things beside it; its hair already has its light, the same as in the dressing room
     let nx=L&&R?(L-R)*.5:0,ny=U&&D?(U-D)*.5:0;
     const l=1/Math.hypot(nx,ny,1);nx*=l;ny*=l;
     const key=Math.max(0,-nx*.52-ny*.60+l*.61),hi=gleam*smooth(.80,.99,key),low=bounce*smooth(.15,.95,nx*.55+ny*.75);
-    const fold=far?Math.max(-1,Math.min(1,(near[i]-far[i])/(w*.012))):0;
+    const cloth=kind==='doll'&&y>chin?smooth(.20,.10,(Math.max(d[j],d[j+1],d[j+2])-Math.min(d[j],d[j+1],d[j+2]))/Math.max(1,d[j],d[j+1],d[j+2]))*smooth(150,190,Math.min(d[j],d[j+1],d[j+2])):0;
+    white[i]=cloth;
+    const fold=far&&(sewn||cloth)?Math.max(-1,Math.min(1,(near[i]-far[i])/(w*.012))):0;
     // skin and the white clothes are pale and lose their shape beside the hair: what turns away from the light goes peach, what turns to it gets a soft pearl, and what looks at the camera keeps its milky colour
     let body=0;
     if(kind==='doll'){const lo=Math.min(d[j+1],d[j+2])/255;body=d[j]>=d[j+2]-6?smooth(.42,.62,lo):0}
     const face=body?smooth(chin+span*.012,chin-span*.004,y):0; // the face more, the body lightly
-    const away=body*(.46*smooth(.62,.0,key)*(1-face)+.46*smooth(.66,.0,key)*face),pearl=body*(.26+.12*face)*smooth(.66,.97,key),shine=hi*(1-body*.7);
+    const away=body*(.46*smooth(.62,.0,key)*(1-face)+.46*smooth(.66,.0,key)*face),pearl=body*(.10+.07*face)*smooth(.66,.97,key),shine=kind==='doll'?hi*.07+.03*(1-cloth)*smooth(.55,.98,key):hi; // on skin and hair one wide, soft light
     for(let k=0;k<3;k++){
       let v=d[j+k]/255;
       if(body){v*=1-away*[.10,.34,.40][k];v+=(1-v)*pearl*[1,.96,.94][k]}
-      if(fold)v=fold<0?v*(1+fold*[.10,.20,.17][k]):v+(1-v)*fold*.10;
+      if(cloth){const f=Math.max(-1,Math.min(1,fold*2.2));v=f<0?v*(1+f*cloth*[.07,.165,.145][k]):v;v*=1-cloth*[.055,.125,.11][k]*smooth(.74,.30,key)} // the folds of the white clothes: a middle tone, warm, not grey
+      else if(fold)v=fold<0?v*(1+fold*[.10,.20,.17][k]):v+(1-v)*fold*.10;
       v+=(1-v)*shine*[1,.95,.93][k];
-      v+=([.98,.60,.74][k]-v)*low;
+      v+=([.98,.60,.74][k]-v)*low*(kind==='doll'?.6+.4*body:1);
       d[j+k]=v*255;
+    }
+  }
+  // the white clothes have a thickness: a light roll along the neck and the hems, and a soft shade on the skin right beside it
+  if(kind==='doll'){
+    const out=w*.011,edge=[];
+    for(let q=1;q<=4;q++)edge.push(Math.round(out*q/4));
+    for(let y=edge[3];y<h-edge[3];y++)for(let x=1;x<w-1;x++){
+      const i=y*w+x,j=i*4;if(H[i]<-1e3||y<chin)continue;
+      let above=0,below=0;
+      for(const q of edge){above+=white[i-q*w];below+=1-white[i+q*w]}
+      above/=4;below/=4;
+      const own=white[i];
+      const cast=(1-own)*above,roll=own*smooth(.45,.95,below),lift=own*smooth(.05,.35,below)*(1-smooth(.45,.8,below));
+      for(let k=0;k<3;k++){let v=d[j+k]/255;v*=1-cast*[.13,.27,.25][k];v*=1-roll*[.03,.085,.075][k];v+=(1-v)*lift*.35;d[j+k]=v*255}
     }
   }
   // crisp: every pixel moves away from the average of its neighbours
@@ -413,15 +432,17 @@ function upright(x,y){
 
 // Shadows in three layers, each thing its own: touching, near and spread. [strength, blur, how far down] in picture pixels (1280 wide)
 const SHADOWS={
-  doll:[[0.60,1.5,2.4],[.50,5.5,9],[.40,13,19]],
-  top:[[0.72,0.94,2.6],[.36,4,6.5],[.17,10,11]],
-  set:[[0.72,0.94,2.6],[.36,4,6.5],[.17,10,11]],
-  bot:[[0.78,1.08,3],[.38,4.5,7],[.18,11,12]],
-  shoe:[[0.78,0.79,2.4],[.32,2.8,4.5],[.12,8,8]],
-  head:[[0.74,1.22,3.2],[.38,4.5,7],[.17,8,10]],
-  bag:[[0.72,1.01,2.6],[.32,3.6,5.5],[.14,9,9]],
+  doll:[[.80,1.1,1.6],[.50,3.4,5.5],[.44,10,14]],
+  arm:[[.26,2.6,5],[.24,7,11]],
+  foot:[[.62,1.5,2.8]],
+  top:[[0.72,0.94,2.6],[.52,4,6.5],[.28,10,11]],
+  set:[[0.72,0.94,2.6],[.52,4,6.5],[.28,10,11]],
+  bot:[[0.78,1.08,3],[.54,4.5,7],[.28,11,12]],
+  shoe:[[0.78,0.79,2.4],[.50,3.2,5],[.24,8,8]],
+  head:[[0.74,1.22,3.2],[.54,4.5,7],[.28,8,10]],
+  bag:[[0.72,1.01,2.6],[.50,3.6,5.5],[.26,9,9]],
   chain:[[0.74,0.72,2],[.28,2.2,3.4],[0,8,5]],
-  hand:[[0.70,0.86,2.4],[.30,3.6,5.5],[.14,9,9]],
+  hand:[[0.70,0.86,2.4],[.48,3.6,5.5],[.26,9,9]],
   lid:[[0.78,1.30,3],[.38,4.5,7],[.18,11,12]]
 };
 function drawKitPart({source,crop,position,kind},trayDepth){
@@ -473,14 +494,45 @@ function drawKitPart({source,crop,position,kind},trayDepth){
     }
   }
   const layers=SHADOWS[kind]||SHADOWS.top;
+  const inBody=(q,r)=>{
+    const u=(q-centerX)/(width*reliefScale)+.5,v=(r-centerY)/(height*reliefScale)+.5;
+    return u>bodyBounds[0]-.02&&u<bodyBounds[2]+.02&&v>bodyBounds[1]-.02&&v<bodyBounds[3]+.02;
+  };
   if(chain){
-    const inBody=(q,r)=>{
-      const u=(q-centerX)/(width*reliefScale)+.5,v=(r-centerY)/(height*reliefScale)+.5;
-      return u>bodyBounds[0]-.02&&u<bodyBounds[2]+.02&&v>bodyBounds[1]-.02&&v<bodyBounds[3]+.02;
-    };
     throwShadow(layers,inBody);
     throwShadow(SHADOWS.chain,(q,r)=>!inBody(q,r));
+  }else if(doll){
+    // back, hair and feet touch the floor: short and dark. The arms are a little off it: only a pale, soft shade
+    const arm=(q,r)=>{const u=Math.abs(q-centerX)/(height*reliefScale),v=(r-centerY)/(height*reliefScale)+.5;return u>.085&&u<.25&&v>.47&&v<.70};
+    throwShadow(layers,(q,r)=>!arm(q,r));
+    throwShadow(SHADOWS.arm,arm);
+    throwShadow(SHADOWS.foot,(q,r)=>(r-centerY)/(height*reliefScale)>.38);
   }else throwShadow(layers);
+  // The thing lies in the well, not on the picture of it. The edges that turn down to the floor take the deep pink of the tray,
+  // most on the side away from the light; the wall above throws a little shade on it, and its colours are as warm and as deep as the case.
+  const near=(blur,dx,dy)=>{
+    const solid=el('canvas',{width:w,height:h}),m=solid.getContext('2d'),im=m.createImageData(w,h);
+    for(let i=0;i<w*h;i++)im.data[i*4+3]=part[i*4+3];
+    m.putImageData(im,0,0);
+    const c=el('canvas',{width:w,height:h}).getContext('2d',{willReadFrequently:true});
+    c.filter=`blur(${blur*unit}px)`;
+    c.drawImage(solid,dx*unit,dy*unit);
+    return c.getImageData(0,0,w,h).data;
+  };
+  const small=doll?1:.8,rim=near(3.2*small,0,0),turn=near(8*small,-5*small,-6*small),deep=[.80,.36,.52],tall=height*reliefScale;
+  function settle(i,row){
+    const j=i*4,thick=chain&&!inBody(i%w,row)?0:smooth(.34,.48,rim[j+3]/255); // a chain or a straw is too thin to turn away
+    const edge=thick*Math.min(1,Math.max(0,1-rim[j+3]/255)*1.9),away=thick*Math.min(1,Math.max(0,1-turn[j+3]/255)*1.7);
+    const wall=.16*smooth(.46,0,(row-centerY)/tall+.5),k=1-(1-.42*edge*edge)*(1-.46*away)*(1-wall);
+    const hi=Math.max(part[j],part[j+1],part[j+2]),sat=(hi-Math.min(part[j],part[j+1],part[j+2]))/Math.max(1,hi);
+    const calm=doll?.17*smooth(.22,.42,sat)*smooth(150,205,hi):0,grey=.3*part[j]+.59*part[j+1]+.11*part[j+2]; // bright hair must not turn neon in the pink light
+    for(let q=0;q<3;q++){
+      let v=(part[j+q]*(1-calm)+grey*calm)/255;
+      v=v*v*(3-2*v)*.30+v*.70;   // a little more depth
+      v*=[1.02,.955,.965][q];    // and the pink light of the case, which calms every colour
+      part[j+q]=255*v*(1-k*(1-deep[q]));
+    }
+  }
   const out=ctx.createImageData(w,h);
   for(let row=1;row<h-1;row++){
     for(let col=1;col<w-1;col++){
@@ -492,13 +544,14 @@ function drawKitPart({source,crop,position,kind},trayDepth){
       const shadow=p>.3?under[i]*smooth(.3,2.4,p):0;
 
       const alpha=smooth(4,246,rawAlpha);
+      if(rawAlpha)settle(i,row);
       const item=alpha;
       const shadowAlpha=shadow*(1-item);
       const combined=item+shadowAlpha;
       if(combined<.001)continue;
-      out.data[j]=(112*shadowAlpha+part[j]*item)/combined;
-      out.data[j+1]=(30*shadowAlpha+part[j+1]*item)/combined;
-      out.data[j+2]=(52*shadowAlpha+part[j+2]*item)/combined;
+      out.data[j]=(168*shadowAlpha+part[j]*item)/combined;
+      out.data[j+1]=(58*shadowAlpha+part[j+1]*item)/combined;
+      out.data[j+2]=(92*shadowAlpha+part[j+2]*item)/combined;
       out.data[j+3]=combined*255;
     }
   }
@@ -537,7 +590,7 @@ function packSuitcase(items,always,trayDepth,selection){
     hand:slotFit('spare',3.5)
   };
   // the floor of a well lies a little below the middle of its rim, as the camera looks in from the front
-  for(const [kind,dx,dy] of [['doll',1,2],['top',1,4],['head',0,4],['bag',-4,7],['bot',1,4],['shoe',3.5,4],['hand',0,3]]){positions[kind][0]+=dx;positions[kind][1]+=dy}
+  for(const [kind,dx,dy] of [['doll',1,2+moldSlots.doll[3]*.04],['top',1,4],['head',0,4],['bag',-4,7],['bot',1,4],['shoe',3.5,4],['hand',0,3]]){positions[kind][0]+=dx;positions[kind][1]+=dy}
   if(trayVariant(selection)==='set')positions.top=clothes;
   if(selection.top===10){
     positions.lid=slotFit('top',12);

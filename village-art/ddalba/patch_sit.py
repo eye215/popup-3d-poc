@@ -49,3 +49,20 @@ const WEAR={};""")
 r("k==='bot'&&l.top>11&&l.bot===6?'FrillSlim'","k==='bot'&&l.top>10&&l.bot===6?'FrillSlim'")
 r("k==='top'&&l.top===11&&l.bot===6?'BaseTuck':","")
 open(d+'/index.html','w').write(s)
+
+# the doll in the gift kit has the very hair of the dressing room: same colour, same satin, no light of the kit on top (gift.js keeps its gleam off it too)
+s=open(d+'/index.html').read()
+r("else if(kit>.5&&hU.z>1.5){float t=max(c.r,max(c.g,c.b));c=mix(c,vec3(t),.20*smoothstep(.45,.65,t));} // the doll in the gift kit has the same dusty hair","else if(kit>.5&&hU.z>1.5){o=vec4(clamp(tone(c,n,V),0.,1.),1.);return;}")
+r("float rm=smoothstep(1.06,1.38,shadeIs().a);","float rm=kit>.5?1.:smoothstep(1.06,1.38,shadeIs().a);")
+open(d+'/index.html','w').write(s)
+
+# in pictures the star pin is the star itself: the frame used to cut one of its two side crystals in half
+s=open(d+'/index.html').read()
+r("// Match the clip position and thumbnail camera to each hairstyle.","""// Match the clip position and thumbnail camera to each hairstyle.
+for(const i of [0]){const m=MODELS['PinStar'+i];if(!m)continue;const p=new Float32Array(new Uint8Array(bytes(m.p)).slice().buffer),a=[9,9,9],b=[-9,-9,-9];let q=[0,-9,0];for(let k=0;k<p.length;k+=3)if(p[k+1]>q[1])q=[p[k],p[k+1]];
+for(let t=0;t<9;t++){let x=0,y=0,n=0;for(let k=0;k<p.length;k+=3)if(Math.hypot(p[k]-q[0],p[k+1]-q[1])<.16){x+=p[k];y+=p[k+1];n++}q=[x/n,y/n]}
+for(let k=0;k<p.length;k+=3)if(Math.hypot(p[k]-q[0],p[k+1]-q[1])<.16)for(let j=0;j<3;j++){a[j]=Math.min(a[j],p[k+j]);b[j]=Math.max(b[j],p[k+j])}
+boxes['PinStar'+i]=[...a.map((q,j)=>(q+b[j])/2),Math.max(b[0]-a[0],b[1]-a[1])*1.5]}""")
+r("k==='head'&&l.hair>2?{...l,hair:0}:l","k==='head'&&(l.hair>2||l.head===2)?{...l,hair:0}:l") # and the same star whatever the hair: on some it sits edge on
+r("c+=(gl-c)*(.17*pow(nh,7.)+.15*pow(nh,30.));","c+=(gl-c)*(.17*pow(nh,7.)+.15*pow(nh,30.))*(kit>.5?.45:1.);") # and less light on it in the kit
+open(d+'/index.html','w').write(s)

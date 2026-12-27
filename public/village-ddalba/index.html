@@ -363,13 +363,13 @@ c=mix(c*1.03,mix(milk,own,smoothstep(.10,.28,sc)),clamp(sh,0.,over?.42:.84));
 float co=smoothstep(.0,.35,(c.b-c.r)/max(t,.01)); // cool colours: cream over blue turns grey, so theirs is a pale tint of their own
 c=mix(c,vec3(t),(lock?.05:.13)*smoothstep(.42,.85,u));c*=mix(vec3(1.015,1.,.975),vec3(1.03,1.03,1.02),co); // softer means paler, not darker
 vec3 gl=mix(vec3(1.,.95,.92),min(c/max(t,.01)*.55+.52,1.),co);
-if(lock){c=mix(c,mix(vec3(1.,.90,.87),gl,co),.06);c+=(gl-c)*(.17*pow(nh,7.)+.15*pow(nh,30.));}
+if(lock){c=mix(c,mix(vec3(1.,.90,.87),gl,co),.06);c+=(gl-c)*(.17*pow(nh,7.)+.15*pow(nh,30.))*(kit>.5?.45:1.);}
 else c+=max(gl-c,0.)*mix(c,vec3(1.),.45)*(.40*pow(nh,20.)+.18*smoothstep(.78,.98,d))*(1.-.92*felt);
 c=mix(c,mix(c,vec3(1.,.85,.79),.5)*mix(.88,1.,ll),(lock?.18:.13)*(1.-.45*co)*max(smoothstep(-.10,-.85,m.y),f*f*smoothstep(.2,.9,f)));}
 // the finish of the character sheets: dusty colours, satin and no plastic. Hair is combed: long fine grooves, and every lock turns deeper towards its edge
 {float l=dot(c,vec3(.32,.55,.13)),t=max(c.r,max(c.g,c.b)),u=(t-min(c.r,min(c.g,c.b)))/max(t,.01),co=smoothstep(.0,.30,(max(c.g,c.b)-c.r)/max(t,.01)+.10);vec3 dp=mix(vec3(.85,.655,.67),vec3(.74,.78,.76),co);dp.b=mix(dp.b,.88,(1.-co)*smoothstep(.07,.20,(c.b-c.g)/max(t,.01))); // violet is shaded with violet
 float pl=(1.-smoothstep(.16,.36,u))*smoothstep(.55,.8,t),dk=1.-smoothstep(.40,.62,t);dp=mix(mix(dp,vec3(.92,.835,.75),pl),vec3(.74,.70,.72),dk); // cream hair with beige, black and brown with themselves
-float rm=smoothstep(1.06,1.38,shadeIs().a); // out on the map the light of the place deepens hair once more, so it starts paler there
+float rm=kit>.5?1.:smoothstep(1.06,1.38,shadeIs().a); // out on the map the light of the place deepens hair once more, so it starts paler there
 if(lock){c+=(1.-c)*c*.34*(1.-rm)*(1.-dk);c*=mix(vec3(1.),vec3(1.10,.93,.86),dk*smoothstep(.10,.25,sa));c=mix(c,vec3(t),(.16+.16*smoothstep(.02,.16,(c.r-c.b)/max(t,.01))*smoothstep(.10,.0,abs(c.g-c.b-.09)))*(1.-dk)*smoothstep(.12,.40,u))*mix(vec3(1.,.995,1.01),vec3(1.06),co);c*=mix(vec3(1.),dp,clamp(.36*(1.-smoothstep(.30,.76,d))+.46*f*f,0.,.8)); // paler, not greyer: the shade keeps the colour of the lock
 if(hU.z>1.5){float g=(texture(strand,hU.xy).g-.502)*2.9;c*=mix(vec3(1.),dp,clamp(-g*mix(.30,.44,rm),0.,.80));c+=(1.-c)*clamp(g*.12,0.,.12);}}
 else{c=mix(c,vec3(t),.10*smoothstep(.35,.80,u))*mix(1.,.82,smoothstep(.45,.80,u));c+=felt*(c*.55+.03)*smoothstep(.45,1.,f)*(.35+.65*d);// clothes and little things are as round and as calm as the face: chalky colours, one wide soft light, the shade turning round the form like on the cheeks
@@ -415,7 +415,7 @@ else if(me>.5&&kit<.5){if(PT==1.){float w=pix();vec2 q=vec2(atan(B.x,B.z-.15)*.2
 else if((PT==5.||PT==6.)&&T.x>=0.&&T.x<.5)c=skin(c,n,V);
 else if(PT==9.){float fl=0.;if(mPat.y<.5&&mHide.w<.5){float an=atan(B.x,B.z-.15),k=6.2832/11.;fl=flake(vec2((mod(an,k)-k*.5)*.33,B.y-.60)/.066,pix()/.066);}c=fine(c,.95,n,V);c=mix(c,vec3(1.,.985,.975)*(.90+.10*dot(n,lit(vec3(-.5,.68,.54),V))),fl*.92);}else if(PT==2.){float hi=max(tx.r,max(tx.g,tx.b));c=mix(fine(c,1.,n,V),fine(c,.80,n,V),smoothstep(.16,.32,(hi-min(tx.r,min(tx.g,tx.b)))/max(hi,.01)));}}
 if(kit<.5&&me<.5&&fab>1.25&&hU.z>.5&&hU.z<1.5){felt=smoothstep(.90,.98,texture(strand,hU.xy).a)*smoothstep(.10,.30,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)));vec2 q=hU.xy;float w=1.-smoothstep(.35,.9,length(fwidth(q))*170.);c*=mix(1.,.80+.40*(.6*noise(q*170.)+.4*noise(q.yx*370.)),felt*w);}
-if(kit<.5&&!(me>.5&&T.x>=0.&&T.x<.5)&&abs(fab-1.02)>.005&&E.z<.5)c=tone(c,n,V);else if(kit>.5&&hU.z>1.5){float t=max(c.r,max(c.g,c.b));c=mix(c,vec3(t),.20*smoothstep(.45,.65,t));} // the doll in the gift kit has the same dusty hair
+if(kit<.5&&!(me>.5&&T.x>=0.&&T.x<.5)&&abs(fab-1.02)>.005&&E.z<.5)c=tone(c,n,V);else if(kit>.5&&hU.z>1.5){o=vec4(clamp(tone(c,n,V),0.,1.),1.);return;}
 if(H>0.){float q=H*64.,l=pow(.5+.5*sin(q),4.)*(1.-smoothstep(.5,1.6,fwidth(q)));c*=mix(vec3(1),vec3(.90,.72,.78),l*.10);}
 if(kit>.5){
   // cloth: knitted loops or a fine weave stand out of the surface
@@ -851,7 +851,7 @@ const kitRoughness={skin:.62,hair:.34,knit:.95,pajamas:.84,bag:.28,shoe:.24,jar:
 function setKitMaterial(material){gl.uniform1f(mesh.u.kitSoft,material==='hair'?.45:material==='skin'?.25:0);gl.uniform1f(mesh.u.kitRoughness,kitRoughness[material]??.65)}
 function resetKitPose(){gl.uniform4f(mesh.u.kitPose,0,0,0,0)}
 function shot(c,k,l,big){if(k==='shoe')l={...l,top:0,bot:0};if(k==='bot'&&l.bot>6&&l.bot<12){k='top';l={...l,top:l.bot-1}} // the set has one picture
-const n=wearOf(k==='hair'?'head':k,k==='head'&&l.hair>2?{...l,hair:0}:l),own=k==='hair'||!n,N=big?big*FINE:min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?1:0);let v=VIEW[k];
+const n=wearOf(k==='hair'?'head':k,k==='head'&&(l.hair>2||l.head===2)?{...l,hair:0}:l),own=k==='hair'||!n,N=big?big*FINE:min(176,w,h),film=big&&reel(N);gl.useProgram(mesh.p);gl.uniform1f(mesh.u.kit,big?1:0);let v=VIEW[k];
   if(!own)v=boxes[n]||(boxes[n]=(()=>{const p=new Float32Array(bytes(MODELS[n].p)),a=[9,9,9],b=[-9,-9,-9];p.forEach((q,i)=>{if(n==='BotFrill'&&i%3===1)q=min(q,.65);a[i%3]=min(a[i%3],q);b[i%3]=max(b[i%3],q)});return[...a.map((q,i)=>(q+b[i])/2),max(b[0]-a[0],b[1]-a[1])*1.16]})());
   const D=v[3]*(big&&k==='top'?1.45:1)/2/Math.tan(.2),e=big?kitEye(v,D):[v[0]+D*.10,v[1]+D*.16,v[2]+D],vp=mul(persp(.4,1,D*.2,D*3),look(e,v.slice(0,3),[0,1,0])),q=DR.paint(l),at={x:0,z:0};
   if(big){poseKitPart(v,n==='JarSuit'?'jar':k);setKitMaterial(n==='JarSuit'||k==='lid'?'jar':k==='top'?l.top>=6&&l.top<10?'pajamas':'knit':k==='bot'?'knit':k);{const deep=k==='shoe'?2.6:k==='head'||k==='lid'?2.1:k==='bag'?1.65:.78;gl.uniform2f(mesh.u.kitHeight,v[2],deep);film.rise=N/FINE/(2*Math.tan(.2)*D*deep);}const cloth=n==='JarSuit'?0:k==='top'?(l.top>=6&&l.top<10?2:1):k==='bot'?2:0;gl.uniform2f(mesh.u.kitWeave,cloth,(cloth>1?52:38)/v[3]);}
@@ -1028,6 +1028,10 @@ const fetchIt=i=>{has[i]=1;const f=DR.FILES[i];if(f[0]==='p')pk=pk||get('pocket'
 Promise.all([get(f),f[0]==='p'?pk:0]).then(([im])=>{at(cloth,512,DR.FILES.length,()=>lay(im,0,512,i));has[i]=2},()=>{has[i]=3;setTimeout(()=>has[i]=0,8000)})};
 DR.ready=i=>{if(!has[i])fetchIt(i);return has[i]===2};DR.wait=i=>{if(i<0)return false;if(!has[i])fetchIt(i);return has[i]===1}}
 // Match the clip position and thumbnail camera to each hairstyle.
+for(const i of [0]){const m=MODELS['PinStar'+i];if(!m)continue;const p=new Float32Array(new Uint8Array(bytes(m.p)).slice().buffer),a=[9,9,9],b=[-9,-9,-9];let q=[0,-9,0];for(let k=0;k<p.length;k+=3)if(p[k+1]>q[1])q=[p[k],p[k+1]];
+for(let t=0;t<9;t++){let x=0,y=0,n=0;for(let k=0;k<p.length;k+=3)if(Math.hypot(p[k]-q[0],p[k+1]-q[1])<.16){x+=p[k];y+=p[k+1];n++}q=[x/n,y/n]}
+for(let k=0;k<p.length;k+=3)if(Math.hypot(p[k]-q[0],p[k+1]-q[1])<.16)for(let j=0;j<3;j++){a[j]=Math.min(a[j],p[k+j]);b[j]=Math.max(b[j],p[k+j])}
+boxes['PinStar'+i]=[...a.map((q,j)=>(q+b[j])/2),Math.max(b[0]-a[0],b[1]-a[1])*1.5]}
 [[.31,1.59,.35,1],[.25,1.57,.41,1],[.15,1.59,.39,.84],...HAIRS.berry.map(b=>[...b,1])].map(([x,y,z,s],i)=>[x,y-DROP[i],z,s]).forEach(([x,y,z,s],i)=>{
   const key='PinBerry'+i;
   boxes[key]=[x,y,z,.275*s];
