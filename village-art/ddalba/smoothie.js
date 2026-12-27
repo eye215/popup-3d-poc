@@ -45,31 +45,33 @@ const milkKit=kit();milkKit.lathe([[0,.012],[.076,.012],[.088,.04],[.088,.10],[.
 milkKit.tube(Array.from({length:12},(_,i)=>{const a=i/11*PI;return[.076+sin(a)*.062,.215-.155*i/11,0,.0125]}),8,()=>BLUSH);
 const jugKit=kit();jugKit.lathe([[0,.003],[.082,.003],[.096,.035],[.096,.105],[.078,.175],[.072,.215],[.084,.252]],[236,226,240],28);jugKit.lathe([[.081,.247],[.089,.253],[.081,.259]],[255,255,255],28);
 /* the blender */
-const ROSE=[255,167,195],trim=[255,222,185],baseKit=kit();
+const ROSE=[255,136,168],shell=[255,218,191],baseKit=kit();
 baseKit.lathe(turned([
-  [CREAM,[0,0],[.205,0],[.228,.009],[.235,.024],[.235,.04]],
-  [CREAM,[.239,.041],[.235,.057],[.225,.062]],
-  [ROSE,[.222,.062],[.225,.072],[.219,.125],[.199,.21],[.18,.256],[.195,.28],[.162,.292]],
-  [CREAM,[.162,.293],[.17,.302],[.17,.318]],
-  [ROSE,[.171,.319],[.171,.334],[.165,.34]],
-  [DEEP,[.156,.341],[.154,.366],[0,.37]]
+  [shell,[0,.028],[.24,.028],[.263,.034],[.273,.047],[.274,.071],[.269,.084],[.258,.091]],
+  [ROSE,[.255,.091],[.254,.113],[.244,.17],[.226,.232],[.207,.277],[.198,.29],[.184,.297]],
+  [DEEP,[.174,.298],[.179,.308],[.181,.319]],
+  [ROSE,[.181,.32],[.182,.352],[.177,.365],[.163,.37],[0,.37]]
 ]),ROSE,64);
-// Rounded enamel push button and a raised collar.
-baseKit.ball(0,.159,.224,.08,.08,.032,DEEP,16,36);
-baseKit.ball(0,.159,.24,.067,.067,.029,ROSE,16,36);
-baseKit.ball(0,.159,.257,.053,.053,.024,CREAM,16,36);
-for(const x of [-.149,.149])for(const z of [-.127,.127])
-  baseKit.ball(x,.016,z,.038,.025,.038,CREAM,8,14);
+baseKit.ball(0,.185,.228,.083,.083,.039,DEEP,16,36);
+baseKit.ball(0,.185,.244,.077,.077,.036,ROSE,16,36);
+baseKit.ball(0,.185,.263,.059,.059,.029,shell,16,36);
+for(const x of [-.17,.17])for(const z of [-.146,.146])
+  baseKit.ball(x,.023,z,.048,.023,.044,shell,10,20);
 const lidKit=kit();lidKit.lathe(turned([
-  [CREAM,[0,-.02],[.207,-.02],[.221,-.012],[.225,.002]],
-  [trim,[.226,.003],[.226,.013]],
-  [ROSE,[.226,.014],[.224,.04],[.214,.056],[.19,.068],[.072,.078]],
-  [trim,[.064,.079],[.065,.09]],
-  [CREAM,[.061,.091],[.074,.11],[.072,.13],[.06,.143],[0,.148]]
+  [DEEP,[0,-.012],[.216,-.012],[.239,-.006],[.25,.005]],
+  [ROSE,[.254,.015],[.253,.035],[.246,.045],[.236,.049],[.225,.049],[.217,.058],[.195,.072],[.15,.088],[.092,.098],[.042,.10]],
+  [shell,[.044,.101],[.063,.108],[.074,.125],[.071,.143],[.055,.158],[.026,.165],[0,.166]]
 ]),ROSE,64);
-const JR=y=>.135+.075*clamp(y/.56,0,1),jarKit=kit();jarKit.lathe([[.10,0],[JR(0),.005],[JR(.28),.28],[JR(.56),.56]],[236,226,240],36);jarKit.lathe([[JR(.55),.55],[JR(.56)+.014,.562],[JR(.56)+.008,.572],[JR(.56)-.004,.577]],[255,255,255],36);
-for(let i=0;i<5;i++){const y=.12+i*.085,w=i%2?.17:.26;jarKit.tube(Array.from({length:7},(_,k)=>{const a=.62-w+w*k/6,r=JR(y)+.003;return[-sin(a)*r,y,-cos(a)*r,k%6?.0048:.002]}),5,()=>[255,255,255])}
-const handleKit=kit();{const p=smooth([[JR(.49)-.022,.485],[.250,.492],[.302,.455],[.318,.36],[.304,.235],[.258,.150],[JR(.12)-.022,.130]],6);handleKit.tube(p.map(([x,y],i)=>[x,y,0,.027+.005*sin(i/(p.length-1)*PI)]),18,()=>[255,201,188])}
+const JR=y=>.166+.071*clamp(y/.56,0,1),jarKit=kit();
+jarKit.lathe([[.10,0],[.152,.005],[.168,.019],[JR(.12),.12],[JR(.52),.52],[JR(.56),.56]],[236,226,240],48);
+jarKit.lathe([[.231,.53],[.245,.543],[.248,.558],[.245,.566],[.234,.57],[.227,.558]],[252,241,249],48);
+const SPOUT=.283;
+jarKit.tube([[.224,.544,-.066,.009],[.256,.55,-.04,.012],[SPOUT,.552,0,.014],[.256,.55,.04,.012],[.224,.544,.066,.009]],10,()=>[255,245,250]);
+for(const angle of [-.91,1.02]){
+  jarKit.tube([.05,.09,.28,.47,.519].map((y,i)=>[sin(angle)*JR(y),y,-cos(angle)*JR(y),i===0||i===4?.001:.004]),8,()=>WHITE);
+}
+for(let i=0;i<5;i++){const y=.12+i*.085,w=i%2?.17:.26;jarKit.tube(Array.from({length:7},(_,k)=>{const a=.62-w+w*k/6,r=JR(y)+.003;return[sin(a)*r,y,cos(a)*r,k%6?.0048:.002]}),5,()=>[255,255,255])}
+const handleKit=kit();{const p=smooth([[JR(.49)-.022,.485],[.311,.492],[.358,.456],[.365,.36],[.354,.198],[.316,.15],[JR(.12)-.022,.130]],6);handleKit.tube(p.map(([x,y],i)=>[x,y,0,.027+.005*sin(i/(p.length-1)*PI)]),18,()=>[255,201,188])}
 const jl=Array.from({length:9},(_,i)=>[JR(i/8*.5)-.012,i/8*.5]),jarLiq=kit().lathe([[0,0],...jl,[JR(.5)-.07,.503],[0,.506]],WHITE,28);
 const CH=.36,CL=.335,CR=y=>.105+.05*clamp(y/CH,0,1);
 const cupGlass=(k)=>{k.lathe([[0,.004],[CR(0),.004],[CR(CH/2),CH/2],[CR(CH),CH]],[236,226,240],28);k.lathe([[CR(CH)-.006,CH-.006],[CR(CH)+.006,CH],[CR(CH)-.004,CH+.008]],[255,255,255],28);return k},cupLiq=k=>k.lathe([[0,.012],[CR(.02)-.008,.014],...[1,2,3,4,5,6].map(i=>[CR(i/6*CL)-.008,i/6*CL]),[CR(CL)-.05,CL+.004],[0,CL+.006]],WHITE,28);
@@ -377,11 +379,12 @@ function build(cx,vp){G.vp=vp;G.camera=cx;for(const k in B)if(!FIXED.has(k))B[k]
   L(B.base,0,0,0);
   /* jar: sits on the base, or lifts and tips over the cup */
   G.tilt=0;let J=M4(0,.37,0,0,PI,0);if(G.step==='pour'){const up=ease(clamp(G.a/.6,0,1)),tilt=ease(clamp((G.a-.5)/.45,0,1));G.tilt=tilt;J=M4(up*(CUP[0]-.60),.37+up*.36,up*CUP[2],0,PI,tilt*1.35)}
-  const JM=mul(ST,J),jp=(x,y,z,o={})=>mul(JM,M4(x,y,z,o.rx,o.ry,o.rz,o.s,o.yy));pm(B.jar,JM);pm(B.handle,jp(0,0,0,{ry:PI*(1-ease(clamp(G.a/.54,0,1)))}));
+  const JM=mul(ST,J),jp=(x,y,z,o={})=>mul(JM,M4(x,y,z,o.rx,o.ry,o.rz,o.s,o.yy));const turn=PI*(1-ease(clamp(G.a/.54,0,1)));
+  pm(B.jar,jp(0,0,0,{ry:turn}));pm(B.handle,jp(0,0,0,{ry:turn}));
   const after=G.step==='pour'||G.step==='cream'||G.step==='straw';
   if(!G.on||G.step==='blend')pm(B.lid,jp(0,.575,0));
   else if(!after&&G.step!=='add'){const top=[0,.945,0];let q=LID;if(G.step==='lid'){if(G.snap){const a=G.lf||LID,k=G.lf?(G.lid-.45)/.55:G.lid,t=ease(clamp(k,0,1));q=mixv(a,top,t);q[1]+=sin(t*PI)*(G.lf?.03:.55)}else G.lp=q=held3(LID,.12)}L(B.lid,q[0],q[1],q[2],{rx:G.step==='lid'&&!G.snap&&!G.drag&&!still?sin(S.time*5)*.05:0})}
-  if(G.on&&G.step!=='add'||G.on&&G.fill>0){if(G.fill>.01){const w=G.tilt||0,q=1-w*(1-clamp(.15+G.fill*.8,0,1)),m=jp(-(1-q)*.194*w,.01,0,{s:1,yy:G.fill/.9*(1-w)+1.12*w});for(let i=0;i<3;i++)m[i]*=q;pm(B.jarLiq,m,5)} /* tipped: the drink runs along the lower side */}
+  if(G.on&&G.step!=='add'||G.on&&G.fill>0){if(G.fill>.01){const w=G.tilt||0,q=1-w*(1-clamp(.15+G.fill*.8,0,1)),m=jp(-(1-q)*.232*w,.01,0,{s:1,yy:G.fill/.9*(1-w)+1.10*w});for(let i=0;i<3;i++)m[i]*=q;pm(B.jarLiq,m,5)} /* tipped: the drink runs along the lower side */}
   if(G.on){if(G.cam>.35)L(B.table,0,0,0);if(G.step==='add')L(B.bowl,...BK);for(const i of G.items){const m={strawberry:B.berry,banana:B.ban,milk:B.milk}[i.kind],ly=i.y;
       if(i.s===0){L(m,i.x,ly+(still?0:abs(sin(S.time*2.4+i.ry))*.012),i.z,{ry:i.ry,rx:i.rx,rz:i.rz})}
       else if(i.s===1){const t=ease(i.t),h=sin(i.t*PI);if(i.kind==='milk'){const q=ease(clamp(i.t*2.2,0,1));L(m,i.x+(.24-i.x)*q,.98*q+.02,i.z*(1-q),{rz:q*1.9})}else L(m,i.x*(1-t),ly+(.62-ly)*t+h*.62,i.z*(1-t),{ry:i.ry+t*5,rx:i.rx+t*3,rz:i.rz})}
@@ -395,7 +398,7 @@ if(i.s===2&&i.kind!=='milk'&&G.mix<.55&&!after){ // cut up in the jar, bananas a
   if(showCup){const s=ease(clamp(G.step==='pour'?G.t*4:1,0,1));L(B.cup,...CUP,{s});if(G.cup>.01)L(B.liq,...CUP,{s,yy:max(.04,G.cup)*s,flag:5});
     if(G.step==='pour'&&G.a>.9&&!G.poured){
       // Project the low edge of the rotating rim into station space.
-      const lip=mul(J,M4(-JR(.56),.565,0)),surface=G.cup*CL;
+      const lip=mul(J,M4(-SPOUT+.078,.552,0)),surface=G.cup*CL;
       const flow=M4(CUP[0],surface,CUP[2],0,0,0,.024,lip[13]-surface);
       flow[4]=lip[12]-CUP[0];flow[6]=lip[14]-CUP[2];
       pm(stream,mul(ST,flow),5);
