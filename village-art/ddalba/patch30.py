@@ -2,6 +2,7 @@
 d='w/make';s=open(d+'/index.html').read()
 def r(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:110]); s=s.replace(a,b)
+r("if(p.truck&&!TK.on)continue;","if(p.truck&&!TK.on)continue;gl.uniform1f(mesh.u.berry,p.m===parts[0].m||p.m===parts[1].m?-1:0);")
 r("SKY.begin(DR.on||S.view==='top')","const cosy=max(SM.on?SM.cam:SM.out||0,SM.fp||0);SKY.begin(DR.on||S.view==='top',cosy)")
 r("uniform float lampOn,deep;","uniform float lampOn,deep,rosy,blush;")
 r("vec3 haze(vec3 c,vec3 w){c=lamplit(c,w);","vec3 haze(vec3 c,vec3 w){if(blush>.01){float l=dot(c,vec3(.36,.36,.28)),n=1.-smoothstep(.25,.45,c.r-max(c.g,c.b));c=mix(c,mix(vec3(.74,.36,.52),vec3(1.05,.86,.875),smoothstep(.05,.98,l)),n*blush);}if(rosy>.01){float q=smoothstep(.22,.5,c.r-max(c.g,c.b)),l=dot(c,vec3(.45,.35,.2));c=mix(c,mix(c+(1.-c)*c*.55,mix(vec3(.98,.47,.65),vec3(1.,.70,.80),smoothstep(.18,.55,l)),q),rosy);}c=lamplit(c,w);")
@@ -13,6 +14,22 @@ r("shopParts.push({m:handM,mode:0,g:.06,two:true})}","}")
 r("for(let r=0;r<2;r++)hands.push({x:X+.17*k*cos(w),y:shop.y+y+(1.39-r*.15)*k,z:Z-.17*k*sin(w),yaw:w+r*.5,k:k*(1+.1*r),pot:[X,Z]})","for(let r=0;r<2;r++){const b=shop.yaw+a-PI/2+(r?1.15:-1.05);hands.push({x:X+.13*k*cos(b),y:shop.y+y+(1.36-r*.05+(y>.03?.20:0))*k,z:Z-.13*k*sin(b),yaw:b,k:k*1.05,pot:[X,Z]})}")
 r("  const partsOf=glass=>","  SM.shopOn=shopOn&&(top||seen(shop.x,shop.z,12));const partsOf=glass=>")
 r("gl.bufferSubData(gl.ARRAY_BUFFER,0,sd,0,ns*4);use(blob","if(SM.shade){const[x,z,q]=SM.shade;sd.set([x,z,q,shop.y+.04],ns*4);ns++}gl.bufferSubData(gl.ARRAY_BUFFER,0,sd,0,ns*4);use(blob")
+# one marbling for every smoothie (blender, cup, the big cup on the roof): strawberry, banana and cream run into each other with soft edges
+i=s.index("float ba=smoothstep(.45,.53");j=s.index("c=mode>=9?mm*c:",i)
+s=s[:i]+"vec3 mm=marble((mode==6?vec2(1.7,.9):vec2(0.))+p*(mode==6?1.55:mode==10?2.1:1.9));"+s[j:]
+r("vec3 haze(vec3 c,vec3 w){","""vec3 haze(vec3 c,vec3 w){if(berry<-.5)c=c*vec3(1.10,.99,1.02)+vec3(.05,.01,.025);if(berry>.5){float q=smoothstep(.20,.38,c.r-max(c.g,c.b))*(1.-smoothstep(.03,.14,c.g-c.b)),l=dot(c,vec3(.4,.35,.25));c=mix(c,mix(vec3(.88,.17,.43),vec3(1.,.44,.63),smoothstep(.12,.55,l)),q);}""")
+r("deep,rosy,blush;","deep,rosy,blush,berry;")
+r("void main(){vec3 tx=texture(tex,T).rgb;","""vec3 marble(vec2 p){vec2 w=vec2(noise(p*.8+3.7),noise(p*.8+17.3))-.5;p+=w*1.5;float a=noise(p*.9+31.),b=noise(p*.8+5.);vec3 c=mix(vec3(1.,.40,.50),vec3(1.,.56,.62),smoothstep(.25,.75,b));c=mix(c,vec3(1.,.80,.27),smoothstep(.54,.76,a));float d=(a-.53)/.085;return mix(c,vec3(1.,.93,.87),exp(-d*d)*smoothstep(.25,.7,noise(p*.7+44.))*.9);}
+void main(){vec3 tx=texture(tex,T).rgb;""")
+# wine red things become strawberry pink (fruit keeps its red)
+r("shopSet('Bowl',0,.1,PL.bowl,{two:true})","shopSet('Bowl',0,.1,PL.bowl,{two:true,red:true})")
+r("&&!(p.roof&&noRoof)){","&&!(p.roof&&noRoof)){gl.uniform1f(mesh.u.berry,p.mode||p.red?0:1);")
+r("draw(p.m)}gl.enable(gl.CULL_FACE)}","draw(p.m)}gl.uniform1f(mesh.u.berry,0);gl.enable(gl.CULL_FACE)}")
+r("if(!room)[tree,far,mound,bench,lamp].forEach(draw);","if(!room){[tree,far,mound].forEach(draw);gl.uniform1f(mesh.u.berry,1);[bench,lamp].forEach(draw);gl.uniform1f(mesh.u.berry,0)}")
+r("draw(p.m);if(p.two)gl.enable(gl.CULL_FACE)}","draw(p.m);if(p.two)gl.enable(gl.CULL_FACE)}gl.uniform1f(mesh.u.berry,0);")
+# pinker paving, and a night that stays pink and lavender
+r("mix(vec3(.955,.765,.79),vec3(.975,.83,.835)","mix(vec3(.965,.70,.775),vec3(.99,.785,.84)",2)
+r("vec3(.40,.37,.62),vec3(.84,.66,.60)","vec3(.62,.54,.76),vec3(.97,.80,.76)")
 r('<script src="hairs-1.js"></script>','<script src="hairs-1.js"></script><script src="soft-1.js"></script>') # round snowy trees: soft.js
 r('q.z-e[2])<19?tree:far','q.z-e[2])<12?tree:far')
 open(d+'/index.html','w').write(s)
