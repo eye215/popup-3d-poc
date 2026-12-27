@@ -23,7 +23,7 @@ if(skin&&abs(B.w)<.5&&y>1.&&B.z>.0){vec2 e=vec2(ax-.1316,y-1.230)/.061;float el=
 float hs=0.;if(me>.5&&hairNo>-.5){vec2 h=vec2(atan(B.x,B.z-.14)/4.+.5,(y-1.)/.64);h=clamp(h,vec2(.008),vec2(.992));hs=texture(faces,vec2(h.x,(hairNo+h.y)/8.)).r;} // every hair throws its own shade: wear/hairs/face_shade.py
 float q=.62*spot(vec2(ax-.178,y-1.140),vec2(.062,.040))+.30*spot(vec2(ax,y-1.172),vec2(.020,.016))+.34*spot(e*vec2(.8,1.),vec2(1.5))+.34*(1.-smoothstep(1.03,1.12,y))+.10*smoothstep(.17,.25,ax);
 c*=mix(vec3(1.),vec3(.985,.785,.785),min(q*.72,.7)*lit);c*=mix(vec3(1.),vec3(.775,.625,.610),(hairNo<1.5||abs(hairNo-4.5)<.7?.56:.76)*hs*smoothstep(.95,1.3,el));}
-else if(skin&&y<.50)c*=mix(vec3(1.),vec3(.98,.80,.79),(me>.5&&kit<.5?.15:.75)*smoothstep(.30,.46,y)); // and the legs under the skirt
+else if(skin&&y<.50)c*=mix(vec3(1.),vec3(.98,.80,.79),.75*smoothstep(.30,.46,y)); // and the legs under the skirt
 return c;}""")
 # a closed lid is skin: only the white and the iris of an open eye keep their own colour (they stayed pale discs on darker skins, and took the colour of the eyes)
 r("float keep=max(in1,near*(1.-smoothstep(.06,.13,sa)));","float lid=mood>0.?(p.x>0.?eyes.y:eyes.x):0.,sq=1.-.82*min(lid/.8,1.),qt=-19.6-3200.*a.y,shut=max(smoothstep(.66,.82,lid),smoothstep(.0,.06,lid)*smoothstep(.97,1.06,length(vec2((a.x-.003)/.0355,qt/(sq*(qt<0.?122.:80.))))));in1*=1.-shut;near*=1.-smoothstep(.66,.82,lid);float keep=max(in1,near*(1.-smoothstep(.06,.13,sa)));")
