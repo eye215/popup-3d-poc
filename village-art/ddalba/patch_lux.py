@@ -25,6 +25,9 @@ s=clamp(s*1.15,0.,.9)*(1.-eye);c*=mix(vec3(1.),vec3(.925,.735,.725),s);if(head&&
 void main(){vec3 tx=texture(tex,T).rgb;""")
 r("if(H>0.){float q=H*64.,","if(kit<.5&&hU.z>.5&&hU.z<1.5&&me<.5)c=fine(c,texture(strand,hU.xy).a,n,V);\nif(H>0.){float q=H*64.,")
 r("shoe:'heart'}[k],v)","shoe:'patent'}[k],v)")
+# the shearling's colours: its picture shared unit 9 with the laughing face, which painted every colour yellow. It gets a unit of its own
+r("on=()=>{gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,t)}","on=()=>{gl.activeTexture(gl.TEXTURE12);gl.bindTexture(gl.TEXTURE_2D,t)}")
+r("gl.uniform1i(mesh.u.coat,9)","gl.uniform1i(mesh.u.coat,12)")
 # the drink
 r("if(own)wear(o,DR.L,bd,h,y,yaw,l,wk,!!SM.held&&!both(S))}","if(own){const mine=!SM.held&&DR.L.hand===1&&!both(S)&&SM.room();wear(o,DR.L,bd,h,y,yaw,l,wk,mine||!!SM.held&&!both(S));if(mine)SM.give(bd)}}")
 # what has no picture: the first clothes of the map. fab says what a worn thing is made of, the same numbers; on the body itself the part does
@@ -35,7 +38,7 @@ r("if(kit<.5&&hU.z>.5&&hU.z<1.5&&me<.5)c=fine(c,texture(strand,hU.xy).a,n,V);","
 else if(kit<.5&&me<.5&&fab>0.&&hU.z<.5){vec2 q=vec2(atan(B.x,B.z-.15)*.27,B.y);if(fab>1.15&&K1.w<.5)c*=warm(quilt(q,pix()));c=fine(c,fab,n,V);if(fab>1.05&&fab<1.15){float f=1.-max(dot(faceforward(n,-V,n),V),0.);c=c*mix(.80,1.,f)+(c*.9+.05)*f*f*.55;}}
 else if(me>.5&&kit<.5){if(PT==1.){float w=pix();vec2 q=vec2(atan(B.x,B.z-.15)*.27,B.y)*.42;float hi=max(tx.r,max(tx.g,tx.b)),ac=smoothstep(.22,.42,(hi-min(tx.r,min(tx.g,tx.b)))/max(hi,.01)),kn=mix(1.,mix(.86,1.04,knit(q)),1.-smoothstep(.35,.9,w*76.));if(mPat.x<.5&&B.y<1.0)kn*=mix(cable(q/.42,w),1.,ac);c=fine(c*warm(mix(kn,1.,ac)),mix(1.,.9,ac),n,V);}
 else if((PT==5.||PT==6.)&&T.x>=0.&&T.x<.5)c=skin(c,n,V);
-else if(PT==9.){float fl=0.;if(mPat.y<.5){float an=atan(B.x,B.z-.15),k=6.2832/11.;fl=flake(vec2((mod(an,k)-k*.5)*.33,B.y-.60)/.066,pix()/.066);}c=fine(c,.95,n,V);c=mix(c,vec3(1.,.985,.975)*(.90+.10*dot(n,normalize(vec3(-.5,.68,.54)))),fl*.92);}else if(PT==2.){float hi=max(tx.r,max(tx.g,tx.b));c=mix(fine(c,1.,n,V),fine(c,.80,n,V),smoothstep(.16,.32,(hi-min(tx.r,min(tx.g,tx.b)))/max(hi,.01)));}}""")
+else if(PT==9.){float fl=0.;if(mPat.y<.5&&mHide.w<.5){float an=atan(B.x,B.z-.15),k=6.2832/11.;fl=flake(vec2((mod(an,k)-k*.5)*.33,B.y-.60)/.066,pix()/.066);}c=fine(c,.95,n,V);c=mix(c,vec3(1.,.985,.975)*(.90+.10*dot(n,normalize(vec3(-.5,.68,.54)))),fl*.92);}else if(PT==2.){float hi=max(tx.r,max(tx.g,tx.b));c=mix(fine(c,1.,n,V),fine(c,.80,n,V),smoothstep(.16,.32,(hi-min(tx.r,min(tx.g,tx.b)))/max(hi,.01)));}}""")
 r("wears.forEach(draw)","fabrics()",2)
 r("function person(o,yaw,","""const FAB=[[/^Chain[45]/,1],[/^BotFrill/,1.1],[/^(Pj|SetPj)/,1.2],[/^Chain/,.68],[/^ShoeBoots|^BootsLow/,.80],[/^BagLips|^Pin(?!Bow)/,.80],[/^BagMoon/,.86],[/^PinBow/,.9],[/^BagHeart/,.58],[/^Hand(Berry|Banana)|^Jar/,.86]];let fabOf=null;
 const fabrics=()=>{if(!fabOf||fabOf.size!==wears.length)fabOf=new Map(wears.map(m=>[m,(FAB.find(f=>f[0].test(Object.keys(WEAR).find(k=>WEAR[k]===m)||''))||[0,1])[1]]));for(const m of wears){if(!m.k)continue;gl.uniform1f(mesh.u.fab,fabOf.get(m)||1);draw(m)}gl.uniform1f(mesh.u.fab,0)};
