@@ -126,7 +126,11 @@ vec3 haze(vec3 c,vec3 w){if(berry<-.5)c=c*vec3(1.10,.99,1.02)+vec3(.05,.01,.025)
 #ifdef PEOPLE
 wo=1.-step(.5,doll);
 #endif
-if(wo>.5&&abs(upal)<.5)c=milky(c);float d=distance(w,eye);return mix(c,vec3(.846,.794,.927),fog*min(.91,1.-exp(-d*d*.00012)+.10*smoothstep(3.2,9.5,d)));}
+if(wo>.5&&abs(upal)<.5)c=milky(c);float d=distance(w,eye);float mist=min(.91,1.-exp(-d*d*.00012)+.10*smoothstep(3.2,9.5,d));
+#ifdef PEOPLE
+if(mapAvatar>.5&&doll>.5)mist*=mix(.18,1.,smoothstep(10.,20.,d));
+#endif
+return mix(c,vec3(.846,.794,.927),fog*mist);}
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}`;
 const mesh=prog(`layout(location=0)in vec3 p;layout(location=1)in vec4 n;layout(location=2)in vec4 c;layout(location=3)in mat4 m;layout(location=7)in vec4 t;layout(location=8)in vec2 uv;layout(location=9)in vec4 bj;layout(location=10)in vec4 bw;uniform highp sampler2D bones;out vec3 hU,hT;centroid out vec3 Q;
@@ -194,7 +198,7 @@ vec2 g=vec2(r?-eyes.z:eyes.z,-eyes.w)*vec2(22.,14.),e=(q-vec2(200.,262.)-g)/vec2
 return brows(mix(texture(expressionMap,q/vec2(800.,500.)).rgb,texture(closedMap,clamp(uv,.004,.996)).rgb,smoothstep(.70,.86,c)*W),uv*vec2(800.,500.));}
 
 #define PEOPLE
-uniform float doll,me,kit,fab;float PT=-1.;uniform float kitRoughness,kitSoft;uniform vec2 kitHeight,kitWeave;uniform vec3 mSkin,mEye,mTop,mTink,mSkirt,mSink,mAcc,mShoe,mBag,mCup;uniform vec2 mPat;uniform vec4 mHide;layout(location=0) out vec4 o;layout(location=1) out vec4 kitSurface;uniform float time;uniform int mode;uniform float gloss,mixk,spin;uniform sampler2D tex,strand,coat;in vec3 hU,hT;${FOG}
+uniform float doll,me,kit,fab,mapAvatar;float PT=-1.;uniform float kitRoughness,kitSoft;uniform vec2 kitHeight,kitWeave;uniform vec3 mSkin,mEye,mTop,mTink,mSkirt,mSink,mAcc,mShoe,mBag,mCup;uniform vec2 mPat;uniform vec4 mHide;layout(location=0) out vec4 o;layout(location=1) out vec4 kitSurface;uniform float time;uniform int mode;uniform float gloss,mixk,spin;uniform sampler2D tex,strand,coat;in vec3 hU,hT;${FOG}
 vec3 locks(vec3 n,vec3 V){float g=texture(strand,hU.xy).r;g=mix(g,max(g,.46),clamp(B.w/20.,0.,1.));float l=dot(hT,vec3(.3,.59,.11)),pale=smoothstep(.55,.9,l);vec3 a=max(hT,vec3(.02)),deep=pow(a,vec3(mix(1.62,2.5,pale)))*mix(.84,.86,pale)*vec3(1.05,.96,.97),hi=mix(a,vec3(1.,.95,.90),mix(.12,.42,l));
 deep=mix(deep,deep*vec3(1.13,1.0,1.06)+vec3(.05,.0,.012),smoothstep(.05,.16,a.g-a.b)*step(a.g,a.r)*smoothstep(.5,.8,a.r));deep*=mix(.64,.72,pale);vec3 c=g<.55?mix(deep,a,smoothstep(-.02,.56,g)):mix(a,hi,.62*smoothstep(.55,1.,g));float e=1.-max(dot(n,V),0.),s=max(dot(n,normalize(normalize(vec3(-.35,.95,.45))+V)),0.);
 c*=mix(.985,1.02,smoothstep(-.5,.7,n.y));c=c*vec3(1.02,1.03,1.02)+vec3(.008,.012,.008);return c+mix(vec3(1.,.93,.88),a,.45)*(.095*pow(s,8.)*smoothstep(.40,.85,g))+a*.08*e*e*e;}
@@ -389,6 +393,20 @@ else if(upal<5.5){keep=deep;t=vec3(.815,.715,.925);q=max(q,smoothstep(.62,.74,l)
 else if(upal<6.5)q=smoothstep(.04,.14,ch)*step(c.g,c.r)*step(c.g-.06,c.b); // fountain
 else if(upal<7.5){keep=step(2.75,p.y)*(1.-step(4.32,p.y)*step(p.y,4.95));q=max(q,step(p.y,.95)*step(.45,ch)*step(.3*ch,c.b-c.g));} // smoothie shop: awning
 return mix(c,mix(vec3(.985,.900,.880),t,keep)*clamp(.74+.38*l,0.,1.04),q);}
+vec3 mapCharacterShade(vec3 c,vec3 n,vec3 V){
+  if(mapAvatar<.5||doll<.5)return c;
+  bool skin=T.x>=0.&&T.x<.5;
+  if(skin&&abs(B.w)<.5&&B.y>1.0)return c; // preserve the authored face shading
+  float d=distance(W,eye);
+  float detail=smoothstep(4.8,8.3,d)*(1.-smoothstep(14.,21.,d));
+  vec3 m=faceforward(n,-V,n);
+  float side=1.-smoothstep(-.25,.67,dot(m,normalize(vec3(-.42,.74,.52))));
+  float edge=1.-smoothstep(.12,.60,max(dot(m,V),0.));
+  float amount=skin?.11:abs(fab-1.02)<.005?.30:fab>.5?.17:.23;
+  if(!skin&&hU.z>.5&&fab<.5)amount+=.065*side;
+  vec3 shade=skin?vec3(.96,.79,.77):vec3(.94,.82,.83);
+  return mix(c,c*shade,detail*min(1.,(side*.72+edge*.28)*amount*3.));
+}
 void main(){vec3 tx=texture(tex,T).rgb;
 if(mood>0.&&me>.5&&T.x>=0.&&T.x<.5&&B.z>.2){vec2 uv=(vec2(465.,122.)+((B.xy-vec2(0.,.020*(1.-smoothstep(1.17,1.25,B.y))))*.47582-vec2(.02,.63))*vec2(3200.,-3200.))/vec2(800.,500.),edge=min(uv,1.-uv);tx=mix(tx,drawnFace(uv),min(mood,1.)*smoothstep(.0,.08,min(edge.x,min(1.-uv.y,(uv.y+max(0.,max(lips.y,lips.z))*.15)*mix(1.,2.2,step(.01,abs(lips.y)+abs(lips.z))))))*(1.-smoothstep(.248,.262,abs(B.x))));}vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;LN=n;
 if(kit>.5){
@@ -475,7 +493,7 @@ if(kit>.5){
   o=vec4(pow(photo*(shoulder/max(peak,.0001)),vec3(1./2.2)),1.);
   return;
 }
-c+=G*pow(max(dot(n,normalize(vec3(-.3,.75,.6)+V)),0.),26.)*(H>=0.?.02:.14);c=min(c,1.);c=form(c,V);o=vec4(haze(c,W),1);return;}
+c+=G*pow(max(dot(n,normalize(vec3(-.3,.75,.6)+V)),0.),26.)*(H>=0.?.02:.14);c=min(c,1.);c=form(c,V);o=vec4(haze(mapCharacterShade(c,n,V),W),1);return;}
 if(mode==7&&abs(gloss-.72)<.001){
   vec3 m=faceforward(n,-V,n);
   float x=dot(m,cross(vec3(0.,1.,0.),V)),y=m.y;
@@ -1032,8 +1050,8 @@ PB.tag.hidden=!show;if(show)PB.tag.style.transform=`translate(-50%,-50%) transla
   gl.uniform1i(mesh.u.mode,7);gl.uniform1f(mesh.u.gloss,0);if(!room)draw(AP.c);if(BQ.m&&!room&&seen(BQ.x,BQ.z,7)){gl.disable(gl.CULL_FACE);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.38);dye(1,'boutique');draw(BQ.m);dye(0);gl.uniform1i(mesh.u.mode,3);gl.uniform1f(mesh.u.gloss,.83);draw(BQ.lit);gl.uniform1f(mesh.u.gloss,.38);gl.enable(gl.CULL_FACE);gl.uniform1i(mesh.u.mode,7)}if(JB.m&&!room&&seen(JB.x,JB.z,5)){gl.uniform1f(mesh.u.gloss,.12);gl.bindTexture(gl.TEXTURE_2D,JB.t);gl.disable(gl.CULL_FACE);dye(8);draw(JB.m);dye(0);gl.enable(gl.CULL_FACE);gl.bindTexture(gl.TEXTURE_2D,chTex)}if(PG.items&&!room){gl.disable(gl.CULL_FACE);gl.uniform1i(mesh.u.mode,0);PG.items(seen);gl.uniform1i(mesh.u.mode,3);gl.uniform1f(mesh.u.gloss,.83);if(seen(...PG.at(54),40))PG.lights();gl.uniform1f(mesh.u.gloss,.38);gl.enable(gl.CULL_FACE);gl.uniform1i(mesh.u.mode,7)}if(AP.on&&seen(-8,AP.z,16)){gl.uniform1f(mesh.u.gloss,.36);gl.bindTexture(gl.TEXTURE_2D,AP.t);gl.disable(gl.CULL_FACE);draw(AP.m);gl.enable(gl.CULL_FACE);gl.bindTexture(gl.TEXTURE_2D,chTex)}
   dye(-2);if(!room)SM.opaque();dye(0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.12);if(!room){[tree,far,mound].forEach(draw);gl.uniform1f(mesh.u.gloss,.45);dye(2);draw(bench);dye(3);draw(lamp);dye(0)}gl.disable(gl.CULL_FACE);if(!room){gl.bindVertexArray(none);use(ground,vp,e,fog);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindVertexArray(sv);gl.bindBuffer(gl.ARRAY_BUFFER,sb);if(SM.shade){const[x,z,q]=SM.shade;sd.set([x,z,q,shop.y+.04],ns*4);ns++}gl.bufferSubData(gl.ARRAY_BUFFER,0,sd,0,ns*4);use(blob,vp,e,fog);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,ns);gl.depthMask(true);gl.disable(gl.BLEND);use(mesh,vp,e,fog)}
-  gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);for(const m of folk)if(m!==chMe)draw(m);fabrics();
-  ARR.face();gl.uniform1f(mesh.u.sip,SM.sip||0);gl.uniform1f(mesh.u.me,1);wearIt(DR.paint());draw(chMe);gl.uniform1f(mesh.u.mood,0);gl.uniform1f(mesh.u.sip,0);draw(myArm);draw(myNeck);if(myLeg.k){gl.uniform4f(mesh.u.mHide,0,0,0,0);draw(myLeg)}drawPals();drawArms();gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.enable(gl.CULL_FACE);gl.uniform1i(mesh.u.mode,3);draw(lampLit);gl.disable(gl.CULL_FACE);
+  gl.uniform1f(mesh.u.mapAvatar,room||top?0:1);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);for(const m of folk)if(m!==chMe)draw(m);fabrics();
+  ARR.face();gl.uniform1f(mesh.u.sip,SM.sip||0);gl.uniform1f(mesh.u.me,1);wearIt(DR.paint());draw(chMe);gl.uniform1f(mesh.u.mood,0);gl.uniform1f(mesh.u.sip,0);draw(myArm);draw(myNeck);if(myLeg.k){gl.uniform4f(mesh.u.mHide,0,0,0,0);draw(myLeg)}drawPals();drawArms();gl.uniform1f(mesh.u.mapAvatar,0);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.enable(gl.CULL_FACE);gl.uniform1i(mesh.u.mode,3);draw(lampLit);gl.disable(gl.CULL_FACE);
   gl.bindVertexArray(none);if(room){const f=i=>vp[i]*S.x+vp[8+i]*S.z+vp[12+i],q=f(3),x=f(0)/q,y=f(1)/q,q1=q+vp[7],m=(f(1)+vp[5])/q1-y;use(backdrop,vp,e,0);gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,roomTex);gl.uniform1i(backdrop.u.pic,11);gl.uniform1f(backdrop.u.shimmer,still?0:S.time);gl.uniform4f(backdrop.u.at,x,y,m,as);gl.depthFunc(gl.LEQUAL);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS);gl.activeTexture(gl.TEXTURE0)}
   if(!top&&!room){use(sky,vp,e,fog);SKY.sky(sky.u);gl.uniform1f(sky.u.aur,SM.winter.ride()?1:PG.aur||0);gl.uniform1f(sky.u.aut,still?0:S.time+3);const s=nrm(crs(F,up)),u=crs(s,F);gl.uniform3fv(sky.u.F,F);gl.uniform3fv(sky.u.R,s);gl.uniform3fv(sky.u.U,u);gl.uniform2fv(sky.u.k,k);gl.depthFunc(gl.LEQUAL);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS)}
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);if(!top&&!DR.on)tris+=FP.draw(use,vp,e,F);use(mesh,vp,e,fog);if(shopOn)partsOf(true);dye(-1);if(!room)SM.glass();dye(0);

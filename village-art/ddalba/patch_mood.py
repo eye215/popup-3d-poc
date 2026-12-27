@@ -116,8 +116,34 @@ r("if(mode>=6){c=palette(c);", """if(mode==11){
   o=vec4(haze(ice,W),.45+.24*rim);return;
 }
 if(mode>=6){c=palette(c);""")
-# Lavender distance haze alongside the updated cream-toned palette.
-r("return mix(c,FC,fog*(1.-exp(-d*d*.000040)));", "return mix(c,vec3(.846,.794,.927),fog*min(.91,1.-exp(-d*d*.00012)+.10*smoothstep(3.2,9.5,d)));")
+# Nearby characters keep their material contrast in the outdoor map.
+r("uniform float doll,me,kit,fab;", "uniform float doll,me,kit,fab,mapAvatar;")
+r("return mix(c,FC,fog*(1.-exp(-d*d*.000040)));", """float mist=min(.91,1.-exp(-d*d*.00012)+.10*smoothstep(3.2,9.5,d));
+#ifdef PEOPLE
+if(mapAvatar>.5&&doll>.5)mist*=mix(.18,1.,smoothstep(10.,20.,d));
+#endif
+return mix(c,vec3(.846,.794,.927),fog*mist);""")
+r("void main(){vec3 tx=texture(tex,T).rgb;", """vec3 mapCharacterShade(vec3 c,vec3 n,vec3 V){
+  if(mapAvatar<.5||doll<.5)return c;
+  bool skin=T.x>=0.&&T.x<.5;
+  if(skin&&abs(B.w)<.5&&B.y>1.0)return c; // preserve the authored face shading
+  float d=distance(W,eye);
+  float detail=smoothstep(4.8,8.3,d)*(1.-smoothstep(14.,21.,d));
+  vec3 m=faceforward(n,-V,n);
+  float side=1.-smoothstep(-.25,.67,dot(m,normalize(vec3(-.42,.74,.52))));
+  float edge=1.-smoothstep(.12,.60,max(dot(m,V),0.));
+  float amount=skin?.11:abs(fab-1.02)<.005?.30:fab>.5?.17:.23;
+  if(!skin&&hU.z>.5&&fab<.5)amount+=.065*side;
+  vec3 shade=skin?vec3(.96,.79,.77):vec3(.94,.82,.83);
+  return mix(c,c*shade,detail*min(1.,(side*.72+edge*.28)*amount*3.));
+}
+void main(){vec3 tx=texture(tex,T).rgb;""")
+r("c=min(c,1.);c=form(c,V);o=vec4(haze(c,W),1);return;}",
+  "c=min(c,1.);c=form(c,V);o=vec4(haze(mapCharacterShade(c,n,V),W),1);return;}")
+r("gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);for(const m of folk)",
+  "gl.uniform1f(mesh.u.mapAvatar,room||top?0:1);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);for(const m of folk)")
+r("drawPals();drawArms();gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);",
+  "drawPals();drawArms();gl.uniform1f(mesh.u.mapAvatar,0);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);")
 r("float a=noise(p*.9+31.),b=noise(p*.8+5.);", "float a=noise(p*.9+31.),b=noise(p*.8+5.);if(mode==6){vec3 berries=mix(vec3(1.,.43,.56),vec3(1.,.65,.71),smoothstep(.12,.84,b));vec3 fruit=mix(berries,vec3(1.,.846,.44),smoothstep(.40,.80,a));float d=(a-.48)/.14;return mix(fruit,vec3(1.,.964,.88),exp(-d*d)*(.32+.27*b));}")
 for asset in ("mission-24.js","playing-1.js","shop-2.js","dress-32.js"):
     r(f'src="{asset}"',f'src="{asset}?v=sled-race-1"')
