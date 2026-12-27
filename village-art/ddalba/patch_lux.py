@@ -10,7 +10,7 @@ uniform vec3 lightTo;uniform vec4 shadeOf;vec3 sunTo(){return dot(lightTo,lightT
 vec3 fine(vec3 c,float al,vec3 n,vec3 V){float base=step(1.01,al)*step(al,1.03); // the white starting clothes: the shade of the place, never grey. All other clothes get their shade in patch_tone
 vec3 m=faceforward(n,-V,n),L=base>.5?sunTo():normalize(vec3(-.5,.68,.54)),R=reflect(-V,m);float d=dot(m,L)*.5+.5,nv=max(dot(m,V),0.),f=1.-nv,g=smoothstep(1.,.79,al),me=smoothstep(.75,.69,al),gl=smoothstep(.65,.58,al);
 vec3 deep=pow(max(c,vec3(.01)),vec3(1.22,1.30,1.26))*vec3(.86,.80,.84);
-vec3 cl=mix(mix(deep,c*mix(vec3(1.),shadeIs().rgb*vec3(.985,.95,.95),1.02*min(shadeIs().a,1.3))*vec3(.985,.985,1.),base*smoothstep(.70,.88,min(c.r,min(c.g,c.b)))),c*mix(1.05,.985,smoothstep(.82,.97,min(c.r,min(c.g,c.b)))),smoothstep(.18+.20*base,.92+.10*base,d));cl+=(c*.30+.035)*f*f*f*smoothstep(.25,.9,d);
+vec3 cl=mix(mix(deep,c*mix(vec3(1.),shadeIs().rgb*vec3(.985,.95,.95),.68*min(shadeIs().a,1.3))*vec3(.985,.985,1.),base*smoothstep(.70,.88,min(c.r,min(c.g,c.b)))),c*mix(1.05,.985,smoothstep(.82,.97,min(c.r,min(c.g,c.b)))),smoothstep(.18+.20*base,.92+.10*base,d));cl+=(c*.30+.035)*f*f*f*smoothstep(.25,.9,d);
 float box=smoothstep(.80,.93,dot(R,L)),strip=smoothstep(.90,1.,dot(R,normalize(vec3(.80,.30,.52))));
 vec3 en=mix(deep*.92,c*1.08,smoothstep(.12,.80,d))+vec3(1.,.95,.92)*(.40*box+.10*strip+.30*f*f*f*smoothstep(-.3,.6,R.y));
 vec3 go=mix(c*.62,c*1.12,smoothstep(-.5,.55,R.y))+vec3(1.,.93,.76)*(.60*box+.22*strip);
@@ -84,8 +84,8 @@ const fabrics=()=>{if(!fabOf||fabOf.size!==wears.length)fabOf=new Map(wears.map(
 function person(o,yaw,""")
 # the light of each place: a high lamp in the dressing room, the sun outside, warm glass in the greenhouse, rose at night, a soft front light in the photo booth. It eases over when one walks in
 r("function person(o,yaw,","""const SPOT={now:null,sun:[-.62,.62,.48,1,.82,.80,1.05],glass:[.15,.90,.40,1,.855,.81,.90],night:[-.35,.80,.48,.98,.80,.86,.90]};
-const placeLight=(e,inside)=>{let g;const at=[e[0]-S.x,e[2]-S.z],l=hypot(...at)||1,front=(y,z,...c)=>[at[0]/l*z,y,at[1]/l*z,...c];
-if(studio)g=front(.55,.83,1,.83,.83,.85);else if(DR.on)g=front(.95,.36,1,.76,.74,1.45);else{const k=(SKY?.tone.dark||0)*(inside?.35:1),a=inside?SPOT.glass:SPOT.sun,x=at[0]/l,z=at[1]/l;g=a.map((v,i)=>v+(SPOT.night[i]-v)*k);const[u,,w]=g;g[0]=x*w+z*u;g[2]=z*w-x*u}
+const placeLight=(e,inside)=>{let g;const at=[e[0]-S.x,e[2]-S.z],l=hypot(...at)||1,front=(x,y,z,...c)=>[(at[0]*z+at[1]*x)/l,y,(at[1]*z-at[0]*x)/l,...c];
+if(studio)g=front(-.22,.55,.83,1,.83,.83,.85);else if(DR.on)g=front(-.62,.72,.50,1,.80,.785,1.40);else{const k=(SKY?.tone.dark||0)*(inside?.35:1),a=inside?SPOT.glass:SPOT.sun,x=at[0]/l,z=at[1]/l;g=a.map((v,i)=>v+(SPOT.night[i]-v)*k);const[u,,w]=g;g[0]=x*w+z*u;g[2]=z*w-x*u}
 SPOT.now=SPOT.now&&SPOT.room===DR.on&&!still?SPOT.now.map((v,i)=>v+(g[i]-v)*.12):g;SPOT.room=DR.on;const n=SPOT.now;gl.uniform3f(mesh.u.lightTo,n[0],n[1],n[2]);gl.uniform4f(mesh.u.shadeOf,n[3],n[4],n[5],n[6])};
 const placeOff=()=>gl.uniform4f(mesh.u.shadeOf,0,0,0,0)+gl.uniform3f(mesh.u.lightTo,0,0,0);
 function person(o,yaw,""")

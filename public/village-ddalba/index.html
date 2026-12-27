@@ -182,7 +182,7 @@ return brows(mix(texture(expressionMap,q/vec2(800.,500.)).rgb,texture(closedMap,
 #define PEOPLE
 uniform float doll,me,kit,fab;float PT=-1.;uniform float kitRoughness,kitSoft;uniform vec2 kitHeight,kitWeave;uniform vec3 mSkin,mEye,mTop,mTink,mSkirt,mSink,mAcc,mShoe,mBag,mCup;uniform vec2 mPat;uniform vec4 mHide;layout(location=0) out vec4 o;layout(location=1) out vec4 kitSurface;uniform float time;uniform int mode;uniform float gloss,mixk,spin;uniform sampler2D tex,strand,coat;in vec3 hU,hT;${FOG}
 vec3 locks(vec3 n,vec3 V){float g=texture(strand,hU.xy).r,l=dot(hT,vec3(.3,.59,.11)),pale=smoothstep(.55,.9,l);vec3 a=max(hT,vec3(.02)),deep=pow(a,vec3(mix(1.62,2.5,pale)))*mix(.84,.86,pale)*vec3(1.05,.96,.97),hi=mix(a,vec3(1.,.95,.90),mix(.12,.42,l));
-deep=mix(deep,deep*vec3(1.13,1.0,1.06)+vec3(.05,.0,.012),smoothstep(.05,.16,a.g-a.b)*step(a.g,a.r)*smoothstep(.5,.8,a.r));deep*=mix(.64,.72,pale);vec3 c=g<.55?mix(deep,a,smoothstep(-.02,.56,g)):mix(a,hi,.62*smoothstep(.55,1.,g));float e=1.-max(dot(n,V),0.),s=max(dot(n,normalize(normalize(vec3(-.35,.95,.45))+V)),0.);
+deep=mix(deep,deep*vec3(1.13,1.0,1.06)+vec3(.05,.0,.012),smoothstep(.05,.16,a.g-a.b)*step(a.g,a.r)*smoothstep(.5,.8,a.r));deep*=mix(.84,.86,pale);vec3 c=g<.55?mix(deep,a,smoothstep(-.02,.56,g)):mix(a,hi,.62*smoothstep(.55,1.,g));float e=1.-max(dot(n,V),0.),s=max(dot(n,normalize(normalize(vec3(-.35,.95,.45))+V)),0.);
 c*=mix(.985,1.02,smoothstep(-.5,.7,n.y));c=c*vec3(1.02,1.03,1.02)+vec3(.008,.012,.008);return c+mix(vec3(1.,.93,.88),a,.45)*(.095*pow(s,8.)*smoothstep(.40,.85,g))+a*.08*e*e*e;}
 float lum(vec3 c){return dot(c,vec3(.3,.5,.2));}
 uniform sampler2D faces;uniform float hairNo;
@@ -265,7 +265,7 @@ vec3 lit(vec3 l,vec3 V){vec3 f=normalize(vec3(V.x,0.,V.z)+vec3(0.,0.,1e-4));retu
 vec3 fine(vec3 c,float al,vec3 n,vec3 V){float base=step(1.01,al)*step(al,1.03); // the white starting clothes: the shade of the place, never grey. All other clothes get their shade in patch_tone
 vec3 m=faceforward(n,-V,n),L=base>.5?sunTo():lit(vec3(-.5,.68,.54),V),R=reflect(-V,m);float d=dot(m,L)*.5+.5,nv=max(dot(m,V),0.),f=1.-nv,g=smoothstep(1.,.79,al),me=smoothstep(.75,.69,al),gl=smoothstep(.65,.58,al);
 vec3 deep=pow(max(c,vec3(.01)),vec3(1.22,1.30,1.26))*vec3(.86,.80,.84);
-vec3 cl=mix(mix(deep,c*mix(vec3(1.),shadeIs().rgb*vec3(.985,.95,.95),1.02*min(shadeIs().a,1.3))*vec3(.985,.985,1.),base*smoothstep(.70,.88,min(c.r,min(c.g,c.b)))),c*mix(1.05,.985,smoothstep(.82,.97,min(c.r,min(c.g,c.b)))),smoothstep(.18+.20*base,.92+.10*base,d));cl+=(c*.30+.035)*f*f*f*smoothstep(.25,.9,d);
+vec3 cl=mix(mix(deep,c*mix(vec3(1.),shadeIs().rgb*vec3(.985,.95,.95),.68*min(shadeIs().a,1.3))*vec3(.985,.985,1.),base*smoothstep(.70,.88,min(c.r,min(c.g,c.b)))),c*mix(1.05,.985,smoothstep(.82,.97,min(c.r,min(c.g,c.b)))),smoothstep(.18+.20*base,.92+.10*base,d));cl+=(c*.30+.035)*f*f*f*smoothstep(.25,.9,d);
 float box=smoothstep(.80,.93,dot(R,L)),strip=smoothstep(.90,1.,dot(R,lit(vec3(.80,.30,.52),V)));
 vec3 en=mix(deep*.92,c*1.08,smoothstep(.12,.80,d))+vec3(1.,.95,.92)*(.40*box+.10*strip+.30*f*f*f*smoothstep(-.3,.6,R.y));
 vec3 go=mix(c*.62,c*1.12,smoothstep(-.5,.55,R.y))+vec3(1.,.93,.76)*(.60*box+.22*strip);
@@ -321,12 +321,12 @@ float cool=smoothstep(-.05,.45,(max(c.g,c.b)-c.r)/max(ch,.03))*smoothstep(.02,.1
 float blu=cool*(1.-vio)*smoothstep(.05,.40,(c.b-c.g)/max(ch,.03));float k=mix(1.,mix(.52,.86,blu),cool);k=mix(k,.80,vio);k=mix(k,.86,red*smoothstep(.8,.5,sa));k=mix(k,.88,yel);
 c=l+(c-l)*k;c*=mix(vec3(1.),vec3(1.07,.955,.95),yel);c*=mix(vec3(1.),vec3(1.08,.99,1.03),vio);if(hU.z>.5&&me<.5&&hT.r>hT.g*3.){float t=clamp(l*1.9,0.,1.);c=mix(c,mix(vec3(.62,.15,.20),vec3(.97,.52,.57),t),.72);}c*=mix(vec3(1.),mix(vec3(1.10,1.05,.99),vec3(1.03,1.01,1.),blu),cool*(1.-vio));c*=mix(vec3(1.),vec3(1.01,.985,.95),red*smoothstep(.1,.3,sa));
 c=mix(c,c*vec3(1.,.962,.945),smoothstep(.55,.95,l)*(1.-smoothstep(.10,.30,sa)));
-vec3 m=faceforward(n,-V,n);float d=dot(m,normalize(vec3(-.42,.74,.52)))*.5+.5,f=1.-max(dot(m,V),0.),sh=(1.-smoothstep(.22,.86,d))*.80+f*f*.30;
+vec3 m=faceforward(n,-V,n);float d=dot(m,normalize(vec3(-.42,.74,.52)))*.5+.5,f=1.-max(dot(m,V),0.),sh=(1.-smoothstep(.22,.86,d))*.64+f*f*.22;
 if(hU.z<1.5&&B.y<1.05&&B.y>.2)sh+=.34*smoothstep(.93,1.04,B.y)*smoothstep(.30,.10,abs(B.x)); // the head's shadow on the collar
 if(me<.5&&B.y>1.2&&B.z>0.)sh*=1.-.85*max(exp(-dot((B.xy-vec2(.325,1.43))/.075,(B.xy-vec2(.325,1.43))/.075)),exp(-dot((B.xy-vec2(-.30,1.35))/.06,(B.xy-vec2(-.30,1.35))/.06))); // the bob is uneven under its star pins
 float hh=max(c.r,max(c.g,c.b)),sc=(hh-min(c.r,min(c.g,c.b)))/max(hh,.01);
-vec3 own=pow(max(c,vec3(.01)),vec3(1.60))*.86,milk=c*vec3(.885,.775,.715); // its own colour, deeper; beige for what is white
-c=mix(c*1.03,mix(milk,own,smoothstep(.10,.28,sc)),clamp(sh,0.,hU.z>.5&&me<.5&&B.y>1.03?.66:.88));return c;}
+vec3 own=pow(max(c,vec3(.01)),vec3(1.42))*.92,milk=c*vec3(.92,.835,.79); // its own colour, deeper; beige for what is white
+c=mix(c*1.03,mix(milk,own,smoothstep(.10,.28,sc)),clamp(sh,0.,hU.z>.5&&me<.5&&B.y>1.03?.42:.66));return c;}
 void main(){vec3 tx=texture(tex,T).rgb;
 if(mood>0.&&me>.5&&T.x>=0.&&T.x<.5&&B.z>.2){vec2 uv=(vec2(465.,122.)+(B.xy*.47582-vec2(.02,.63))*vec2(3200.,-3200.))/vec2(800.,500.),edge=min(uv,1.-uv);tx=mix(tx,drawnFace(uv),min(mood,1.)*smoothstep(.0,.08,min(edge.x,min(1.-uv.y,(uv.y+max(0.,max(lips.y,lips.z))*.15)*mix(1.,2.2,step(.01,abs(lips.y)+abs(lips.z))))))*(1.-smoothstep(.248,.262,abs(B.x))));}vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;LN=n;
 if(kit>.5){
@@ -859,8 +859,8 @@ let shown=()=>true; // set each frame: is any part of a character at x,z really 
 const FAB=[[/^Base/,1.02],[/^Chain[45]/,1],[/^BotFrill/,1.1],[/^(Pj|SetPj)/,1.2],[/^Chain/,.68],[/^ShoeBoots|^BootsLow/,.80],[/^BagLips|^Pin(?!Bow)/,.80],[/^BagMoon/,.86],[/^PinBow/,.9],[/^BagHeart/,.58],[/^Hand(Berry|Banana)|^Jar/,.86]];let fabOf=null;
 const fabrics=()=>{if(!fabOf||fabOf.size!==wears.length)fabOf=new Map(wears.map(m=>[m,(FAB.find(f=>f[0].test(Object.keys(WEAR).find(k=>WEAR[k]===m)||''))||[0,1])[1]]));for(const m of wears){if(!m.k)continue;gl.uniform1f(mesh.u.fab,fabOf.get(m)||1);draw(m)}gl.uniform1f(mesh.u.fab,0)};
 const SPOT={now:null,sun:[-.62,.62,.48,1,.82,.80,1.05],glass:[.15,.90,.40,1,.855,.81,.90],night:[-.35,.80,.48,.98,.80,.86,.90]};
-const placeLight=(e,inside)=>{let g;const at=[e[0]-S.x,e[2]-S.z],l=hypot(...at)||1,front=(y,z,...c)=>[at[0]/l*z,y,at[1]/l*z,...c];
-if(studio)g=front(.55,.83,1,.83,.83,.85);else if(DR.on)g=front(.95,.36,1,.76,.74,1.45);else{const k=(SKY?.tone.dark||0)*(inside?.35:1),a=inside?SPOT.glass:SPOT.sun,x=at[0]/l,z=at[1]/l;g=a.map((v,i)=>v+(SPOT.night[i]-v)*k);const[u,,w]=g;g[0]=x*w+z*u;g[2]=z*w-x*u}
+const placeLight=(e,inside)=>{let g;const at=[e[0]-S.x,e[2]-S.z],l=hypot(...at)||1,front=(x,y,z,...c)=>[(at[0]*z+at[1]*x)/l,y,(at[1]*z-at[0]*x)/l,...c];
+if(studio)g=front(-.22,.55,.83,1,.83,.83,.85);else if(DR.on)g=front(-.62,.72,.50,1,.80,.785,1.40);else{const k=(SKY?.tone.dark||0)*(inside?.35:1),a=inside?SPOT.glass:SPOT.sun,x=at[0]/l,z=at[1]/l;g=a.map((v,i)=>v+(SPOT.night[i]-v)*k);const[u,,w]=g;g[0]=x*w+z*u;g[2]=z*w-x*u}
 SPOT.now=SPOT.now&&SPOT.room===DR.on&&!still?SPOT.now.map((v,i)=>v+(g[i]-v)*.12):g;SPOT.room=DR.on;const n=SPOT.now;gl.uniform3f(mesh.u.lightTo,n[0],n[1],n[2]);gl.uniform4f(mesh.u.shadeOf,n[3],n[4],n[5],n[6])};
 const placeOff=()=>gl.uniform4f(mesh.u.shadeOf,0,0,0,0)+gl.uniform3f(mesh.u.lightTo,0,0,0);
 function person(o,yaw,c,wk,e,long=c%2===1,hue=hairs[c]){const own=o===S;if(own)RG.set(S,wk,!both(S)&&(!!SM.held||DR.L.hand>0),DR.L);const n=own||S.view!=='top'&&hypot(o.x-e[0],o.z-e[2])<nearD&&shown(o.x,o.z);n?M.near++:M.far++;const am=o.m||0,hop=o.g===2?abs(sin((o.gt||0)*7))*.16*(o.gk||0):0,y=level(o.x,o.z)+(own?foot(DR.L):abs(cos(wk))*.05*am+hop),l=own?0:sin(wk)*.035*min(am,1);const bd=own?chMe:n?chBody:chFar;put(bd,o.x,y,o.z,yaw,1,l,tints[c]);limbs(bd,o,wk);if(!own&&hue[2]===.925){const q=n?chBody:chFar;q.d[q.k*20-5]=2}const h=own?hairFor(DR.L):long?n?chLong:chLongFar:n?chHair:chHairFar;put(h,o.x,y,o.z,yaw,1,l,hue);limbs(h,o,wk);if(own){const mine=!SM.held&&DR.L.hand===1&&!both(S)&&SM.room();wear(o,DR.L,bd,h,y,yaw,l,wk,mine||!!SM.held&&!both(S));if(mine)SM.give(bd)}}
