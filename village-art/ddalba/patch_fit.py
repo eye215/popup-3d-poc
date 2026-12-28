@@ -64,7 +64,7 @@ for(let t=0;t<9;t++){let x=0,y=0,n=0;for(let k=0;k<p.length;k+=3)if(Math.hypot(p
 for(let k=0;k<p.length;k+=3)if(Math.hypot(p[k]-q[0],p[k+1]-q[1])<.16)for(let j=0;j<3;j++){a[j]=Math.min(a[j],p[k+j]);b[j]=Math.max(b[j],p[k+j])}
 boxes['PinStar'+i]=[...a.map((q,j)=>(q+b[j])/2),Math.max(b[0]-a[0],b[1]-a[1])*1.5]}""")
 r("k==='head'&&l.hair>2?{...l,hair:0}:l","k==='head'&&(l.hair>2||l.head===2)?{...l,hair:0}:l") # and the same star whatever the hair: on some it sits edge on
-r("c+=(gl-c)*(.17*pow(nh,7.)+.15*pow(nh,30.));","c+=(gl-c)*(.17*pow(nh,7.)+.15*pow(nh,30.))*(kit>.5?.12:1.);") # and less light on it in the kit
+r("c+=(gl-c)*GLOW*(.17*pow(nh,7.)+.15*pow(nh,30.));","c+=(gl-c)*GLOW*(.17*pow(nh,7.)+.15*pow(nh,30.))*(kit>.5?.12:1.);") # and less light on it in the kit
 r("(.095*pow(s,8.)","((kit>.5?.03:.095)*pow(s,8.)")
 r("*shine*mix(.82,.0,sqrt(kitRoughness))","*shine*mix(.40,.0,sqrt(kitRoughness))")
 r("vec3(1.,.95,.93)*.12*pow(","vec3(1.,.95,.93)*.05*pow(")
