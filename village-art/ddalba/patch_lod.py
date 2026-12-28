@@ -46,7 +46,7 @@ r("gl.drawElementsInstanced(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0,m.k);tris+=m.n/
 r("gl.drawElementsInstanced(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0,1);tris+=m.n/3","const N=lodE&&LOD.on&&m.lv&&wornPx(m)?lodUse(m,lodAt(m,i)):lodN(m,i,i+1,1.8);gl.drawElementsInstanced(gl.TRIANGLES,N,gl.UNSIGNED_SHORT,m.at,1);tris+=N/3",2)
 r("const V=look(e,t,up),vp=mul(P,V)","const V=look(e,t,up),vp=mul(P,V);lodE=top?null:[e,h/2/k[1],vp,[hypot(1,1/k[0]),hypot(1,1/k[1])]];lodBy(e)")
 r("function render(){","function render(){try{render_()}finally{lodE=null;LOD.last=tris}}\nfunction render_(){")
-r("if(!studio)setTimeout(()=>fetch('shade/seams-1.json')","if(!studio)setTimeout(()=>fetch('lod/lods-6.json').then(q=>q.json()).then(a=>{LOD.at=a;LOD.all.forEach(lodPut);LOD.all=[]}).catch(()=>{}),500);if(!studio)setTimeout(()=>fetch('shade/seams-1.json')")
+r("if(!studio)setTimeout(()=>fetch('shade/seams-1.json')","if(!studio)setTimeout(()=>fetch('lod/lods-7.json').then(q=>q.json()).then(a=>{LOD.at=a;LOD.all.forEach(lodPut);LOD.all=[]}).catch(()=>{}),500);if(!studio)setTimeout(()=>fetch('shade/seams-1.json')")
 r("window.village={","window.village={LOD,get tris(){return tris},")
 r("for(const o of WE.list)if(!SM.near(o.x,o.z)&&seen(o.x,o.z,2)){pal(o,e)","for(const o of [...WE.list].sort((a,b)=>hypot(a.x-e[0],a.z-e[2])-hypot(b.x-e[0],b.z-e[2])))if(!SM.near(o.x,o.z)&&seen(o.x,o.z,2)){pal(o,e)") # near ones first: neighbours take the same version
 # the old far model has no face and other colours: everyone keeps their own model at any distance

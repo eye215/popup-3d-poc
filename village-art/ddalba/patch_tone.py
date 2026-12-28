@@ -20,24 +20,24 @@ c=mix(c*1.03,mix(milk,own,smoothstep(.10,.28,sc)),clamp(sh,0.,over?.42:.84));
 float co=smoothstep(.0,.35,(c.b-c.r)/max(t,.01)); // cool colours: cream over blue turns grey, so theirs is a pale tint of their own
 c=mix(c,vec3(t),(lock?.05:.13)*smoothstep(.42,.85,u));c*=mix(vec3(1.015,1.,.975),vec3(1.03,1.03,1.02),co); // softer means paler, not darker
 vec3 gl=mix(vec3(1.,.95,.92),min(c/max(t,.01)*.55+.52,1.),co);
-if(lock){c=mix(c,mix(vec3(1.,.90,.87),gl,co),.06);c+=(gl-c)*(.17*pow(nh,7.)+.15*pow(nh,30.));}
-else c+=max(gl-c,0.)*mix(c,vec3(1.),.45)*(.40*pow(nh,20.)+.18*smoothstep(.78,.98,d));
+if(lock){c=mix(c,mix(vec3(1.,.90,.87),gl,co),.06);c+=(gl-c)*GLOW*(.17*pow(nh,7.)+.15*pow(nh,30.));}
+else c+=max(gl-c,0.)*mix(c,vec3(1.),.45)*GLOW*(.40*pow(nh,20.)+.18*smoothstep(.78,.98,d));
 c=mix(c,mix(c,vec3(1.,.85,.79),.5)*mix(.88,1.,ll),(lock?.18:.13)*(1.-.45*co)*max(smoothstep(-.10,-.85,m.y),f*f*smoothstep(.2,.9,f)));}
 // the finish of the character sheets: dusty colours, satin and no plastic. Hair is combed: long fine grooves, and every lock turns deeper towards its edge
 {float l=dot(c,vec3(.32,.55,.13)),t=max(c.r,max(c.g,c.b)),u=(t-min(c.r,min(c.g,c.b)))/max(t,.01),co=smoothstep(.0,.30,(max(c.g,c.b)-c.r)/max(t,.01)+.10);vec3 dp=mix(vec3(.85,.655,.67),vec3(.74,.78,.76),co);dp.b=mix(dp.b,.88,(1.-co)*smoothstep(.07,.20,(c.b-c.g)/max(t,.01))); // violet is shaded with violet
 float pl=(1.-smoothstep(.16,.36,u))*smoothstep(.55,.8,t),dk=1.-smoothstep(.40,.62,t);dp=mix(mix(dp,vec3(.92,.835,.75),pl),vec3(.74,.70,.72),dk); // cream hair with beige, black and brown with themselves
 float rm=smoothstep(1.06,1.38,shadeIs().a); // out on the map the light of the place deepens hair once more, so it starts paler there
 if(lock){c+=(1.-c)*c*.34*(1.-rm)*(1.-dk);c*=mix(vec3(1.),vec3(1.10,.93,.86),dk*smoothstep(.10,.25,sa));c=mix(c,vec3(t),(.16+.16*smoothstep(.02,.16,(c.r-c.b)/max(t,.01))*smoothstep(.10,.0,abs(c.g-c.b-.09)))*(1.-dk)*smoothstep(.12,.40,u))*mix(vec3(1.,.995,1.01),vec3(1.06),co);c*=mix(vec3(1.),dp,clamp(.36*(1.-smoothstep(.30,.76,d))+.46*f*f,0.,.8)); // paler, not greyer: the shade keeps the colour of the lock
-if(hU.z>1.5){float g=(texture(strand,hU.xy).g-.502)*2.9;c*=mix(vec3(1.),dp,clamp(-g*mix(.30,.44,rm),0.,.80));c+=(1.-c)*clamp(g*.12,0.,.12);}}
+if(hU.z>1.5){float g=(texture(strand,hU.xy).g-.502)*2.9;c*=mix(vec3(1.),dp,clamp(-g*mix(.30,.44,rm),0.,.80));c+=(1.-c)*GLOW*clamp(g*.12,0.,.12);}}
 else{c=mix(c,vec3(t),.10*smoothstep(.35,.80,u))*mix(1.,.82,smoothstep(.45,.80,u));// clothes and little things are as round and as calm as the face: chalky colours, one wide soft light, the shade turning round the form like on the cheeks
 float vi=smoothstep(.0,.07,(c.r-c.g)/max(t,.01))*smoothstep(.07,.20,(c.b-c.g)/max(t,.01))*smoothstep(-.05,.12,(c.b-c.r)/max(t,.01)),rd=smoothstep(.40,.62,u)*smoothstep(.22,.42,(c.r-c.b)/max(t,.01))*smoothstep(.30,.12,(c.g-c.b)/max(t,.01)),ye=smoothstep(.30,.60,(min(c.r,c.g)-c.b)/max(t,.01));
 c=mix(c,vec3(t),mix(.16+.20*vi+.14*ye,.02,rd)*smoothstep(.18,.50,u));c*=mix(vec3(1.),vec3(.985,.955,.905),vi);c*=mix(vec3(1.),vec3(.985,.945,.96),ye);c+=(vec3(1.,.93,.90)-c)*.07*(1.-rd)*smoothstep(.30,.60,t)*smoothstep(.2,.5,u);{float wo=rd*mix(.26,1.,felt)*mix(.10,1.,rm);c=mix(c,c*c/max(t,.01),.56*wo)*mix(1.,.90,wo);c=mix(c,vec3(1.,.62,.62)*t,.12*rd*(1.-felt));} // reds and berries stay deep, like wool and ripe fruit
 
-float ro=.62*(1.-smoothstep(.26,.88,d))+.42*f*f;c*=mix(vec3(1.),mix(dp,vec3(.93,.80,.76),pl),clamp(ro*mix(.55,1.,rm),0.,.85));c+=(1.-c)*c*mix(.42,0.,rm)*mix(1.,.6,rd);c+=(1.-c)*c*.16*smoothstep(.72,1.,d)*(1.-f);}}
+float ro=.62*(1.-smoothstep(.26,.88,d))+.42*f*f;c*=mix(vec3(1.),mix(dp,vec3(.93,.80,.76),pl),clamp(ro*mix(.55,1.,rm),0.,.85));c+=(1.-c)*c*mix(.42,0.,rm)*mix(1.,.6,rd);c+=(1.-c)*c*.16*GLOW*smoothstep(.72,1.,d)*(1.-f);}}
 return c;}
 void main(){vec3 tx=texture(tex,T).rgb;""")
 r("if(H>0.){float q=H*64.,","if(kit<.5&&!(me>.5&&T.x>=0.&&T.x<.5)&&abs(fab-1.02)>.005&&E.z<.5)c=tone(c,n,V);else if(kit>.5&&hU.z>1.5){float t=max(c.r,max(c.g,c.b));c=mix(c,vec3(t),.20*smoothstep(.45,.65,t));} // the doll in the gift kit has the same dusty hair\nif(H>0.){float q=H*64.,")
-r("vec3(1.,.95,.92)*(.40*box+.10*strip+.30*f*f*f*smoothstep(-.3,.6,R.y))","(vec3(1.,.95,.92)*.55+c*.45)*(.26*smoothstep(.35,1.,dot(R,L))+.14*smoothstep(.80,.99,dot(R,L))+.12*f*f*f*smoothstep(-.3,.6,R.y))") # shoes, pins and bags: satin leather, a wide soft light instead of the hard window of a plastic toy
+r("vec3(1.,.95,.92)*(.40*box+.10*strip+.30*f*f*f*smoothstep(-.3,.6,R.y))","(vec3(1.,.95,.92)*.55+c*.45)*GLOW*(.26*smoothstep(.35,1.,dot(R,L))+.14*smoothstep(.80,.99,dot(R,L))+.12*f*f*f*smoothstep(-.3,.6,R.y))") # shoes, pins and bags: satin leather, a wide soft light instead of the hard window of a plastic toy
 r("const FAB=[","const FAB=[[/^Base/,1.02],") # the starting clothes keep their white
 r("if(m===palLeg||jarArm.includes(m))gl.uniform4f(mesh.u.mHide,0,0,0,0);","if(m===palLeg||jarArm.includes(m))gl.uniform4f(mesh.u.mHide,0,0,0,0);gl.uniform1f(mesh.u.fab,m===jarArm[12]||m===jarArm[13]?1.02:0);")
 r("gl.drawElementsInstanced(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0,1);tris+=m.n/3}}};","gl.drawElementsInstanced(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0,1);tris+=m.n/3}}gl.uniform1f(mesh.u.fab,0)};")
