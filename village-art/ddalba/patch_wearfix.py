@@ -44,15 +44,15 @@ r("const under=k=>{const m=MODELS[k]","const under=(k,e_='H',X=.160,Z=.128,lo=.4
 r("const t=clamp((p[i+1]-.455)/.105,0,1)","const t=clamp((p[i+1]-lo)/up,0,1)")
 r("l=hypot(x/.160,z/.128)","l=hypot(x/X,z/(z<0?back:Z))")
 r("p[i]=x*f;p[i+2]=.15+z*f}const ix=new Uint16Array(bytes(m.i)),far","p[i]=x*f*(1-tuck*clamp((p[i+1]-.66)/.04,0,1));p[i+2]=.15+z*f}const ix=new Uint16Array(bytes(m.i)),far")
-# pleats: each height is drawn in as a whole, sideways, forwards and backwards on their own, so that the folds stay folds
+# pleats: each height is drawn in as a whole, sideways, forwards and backwards on their own, so that the folds stay folds; the hem comes in too (to `pleats` of its width), or the skirt would bulge below the coat
 r("for(let i=0;i<p.length;i+=3){const t=clamp((p[i+1]-lo)","const far3=[0,1,2].map(()=>new Float32Array(61)),at=(k,h)=>far3[k][h|0]*(1-h%1)+far3[k][(h|0)+1]*(h%1);if(pleats)for(let i=0;i<p.length;i+=3){const b=clamp(p[i+1]*50|0,0,59),z=p[i+2]-.15,k=z<0?2:1;far3[0][b]=max(far3[0][b],abs(p[i])/X);far3[k][b]=max(far3[k][b],abs(z)/(z<0?back:Z))}for(let i=0;i<p.length;i+=3){const t=clamp((p[i+1]-lo)")
-r("p[i]=x*f*(1-tuck","if(pleats){const h=clamp(p[i+1]*50-.5,0,58.9),d=k=>1+(min(1,1/max(at(k,h),.01))-1)*e,s=clamp(z/.08+.5,0,1);p[i]=x*d(0)*(1-tuck*clamp((p[i+1]-.66)/.04,0,1));p[i+2]=.15+z*(d(2)*(1-s)+d(1)*s);continue}p[i]=x*f*(1-tuck")
+r("p[i]=x*f*(1-tuck","if(pleats){const h=clamp(p[i+1]*50-.5,0,58.9),d=k=>pleats+(min(1,1/max(at(k,h),.01))-pleats)*t,s=clamp(z/.08+.5,0,1);p[i]=x*d(0)*(1-tuck*clamp((p[i+1]-.66)/.04,0,1));p[i+2]=.15+z*(d(2)*(1-s)+d(1)*s);continue}p[i]=x*f*(1-tuck")
 r("far=j=>hypot(p[j*3]/.160,(p[j*3+2]-.15)/.128)","far=j=>hypot(p[j*3]/X,(p[j*3+2]-.15)/Z)")
 r("if(p[j*3+1]>.540)dn.add(j)}for(const j of dn)p[j*3+1]=.540;","if(p[j*3+1]>band)dn.add(j)}for(const j of dn)p[j*3+1]=band;")
 r("MODELS[k+'H']={...m,p:p.buffer};if(RIG.w[k])RIG.w[k+'H']=RIG.w[k]}","MODELS[k+e_]={...m,p:p.buffer};if(RIG.w[k])RIG.w[k+e_]=RIG.w[k]}")
 r("['HanSkirt','HanDark'].forEach(under)","['HanSkirt','HanDark'].forEach(k=>{under(k);under(k,'M',.212,.175,.57,.07,.70,0,.150)})")
 r("'HanSkirtH'],['han-1'","'HanSkirtH','HanSkirtM'],['han-1'");r("'HanDarkH'],['hanb'","'HanDarkH','HanDarkM'],['hanb'");r("(l.top===5?'H':'')","(l.top===5?'H':l.top===12?'M':'')")
-r("{const n=k+'H';under(k);HB.base[n]","for(const e of'HM'){const n=k+e;e==='H'?under(k):under(k,'M',.228,.172,.48,.14,9,.28,.143,1);HB.base[n]")
+r("{const n=k+'H';under(k);HB.base[n]","for(const e of'HM'){const n=k+e;e==='H'?under(k):under(k,'M',.230,.172,.36,.26,9,.28,.143,.86);HB.base[n]")
 r("'HanSkirtH','HanDarkH','HanBoot'","'HanSkirtH','HanDarkH','HanSkirtM','HanDarkM','HanBoot'");r("PlaidH:p}","PlaidH:p,PlaidM:p}");r("REDS.MintSkirtH=","REDS.MintSkirtH=REDS.MintSkirtM=")
 r("l.top===5?'MintSkirtH'","l.top===5?'MintSkirtH':l.top===12?'MintSkirtM'");r("l.top===5?'PlaidH'","l.top===5?'PlaidH':l.top===12?'PlaidM'")
 r("(l.top===5?'H':u?'U':'')","(l.top===5?'H':l.top===12?'M':u?'U':'')")
