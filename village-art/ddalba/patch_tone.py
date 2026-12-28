@@ -7,7 +7,7 @@ float cool=smoothstep(-.05,.45,(max(c.g,c.b)-c.r)/max(ch,.03))*smoothstep(.02,.1
 float blu=cool*(1.-vio)*smoothstep(.05,.40,(c.b-c.g)/max(ch,.03));float k=mix(1.,mix(.52,.86,blu),cool);k=mix(k,.80,vio);k=mix(k,.86,red*smoothstep(.8,.5,sa));k=mix(k,.88,yel);
 c=l+(c-l)*k;c*=mix(vec3(1.),vec3(1.07,.955,.95),yel);c*=mix(vec3(1.),vec3(1.08,.99,1.03),vio);if(hU.z>.5&&me<.5&&hT.r>hT.g*3.){float t=clamp(l*1.9,0.,1.);c=mix(c,mix(vec3(.52,.12,.16),vec3(.88,.40,.44),t),.72);}c*=mix(vec3(1.),mix(vec3(1.10,1.05,.99),vec3(1.03,1.01,1.),blu),cool*(1.-vio));c*=mix(vec3(1.),vec3(1.01,.985,.95),red*smoothstep(.1,.3,sa));
 c=mix(c,c*vec3(1.,.962,.945),smoothstep(.55,.95,l)*(1.-smoothstep(.10,.30,sa)));
-vec3 m=faceforward(n,-V,n);float d=dot(m,normalize(vec3(-.42,.74,.52)))*.5+.5,f=1.-max(dot(m,V),0.),sh;bool over=me<.5&&hU.z>.5&&B.y>mix(1.13,1.03,smoothstep(.20,.26,abs(B.x))),lock=hU.z>1.5||over;
+vec3 m=faceforward(n,-V,n);float d=dot(m,lit(vec3(-.42,.74,.52),V))*.5+.5,f=1.-max(dot(m,V),0.),sh;bool over=me<.5&&hU.z>.5&&B.y>mix(1.13,1.03,smoothstep(.20,.26,abs(B.x))),lock=hU.z>1.5||over;
 // clothes: the cloth itself stays bright; the shade is narrow and a richer colour, not a darker one
 sh=lock?(1.-smoothstep(.22,.86,d))*.64+f*f*.22:(1.-smoothstep(.24,.70,d))*.95+f*f*.26;if(!lock){float top=max(c.r,max(c.g,c.b));c*=mix(1.17,1.,smoothstep(.45,1.,top));c=mix(vec3(dot(c,vec3(.32,.55,.13))),c,1.06);} // by its own colour: white mixed in makes navy and red milky
 if(hU.z<1.5&&B.y<1.05&&B.y>.2)sh+=.34*smoothstep(.93,1.04,B.y)*smoothstep(.30,.10,abs(B.x)); // the head's shadow on the collar
@@ -16,7 +16,7 @@ float hh=max(c.r,max(c.g,c.b)),sc=(hh-min(c.r,min(c.g,c.b)))/max(hh,.01);
 vec3 own=pow(max(c,vec3(.01)),vec3(1.42))*.92,milk=c*(lock?vec3(.92,.835,.79):vec3(.92,.855,.805));if(!lock){vec3 rich=pow(max(c,vec3(.01)),vec3(2.1));own=min(rich*(.68*dot(c,vec3(.32,.55,.13))/max(dot(rich,vec3(.32,.55,.13)),.01)),vec3(1.));} // its own colour, deeper; beige for what is white
 c=mix(c*1.03,mix(milk,own,smoothstep(.10,.28,sc)),clamp(sh,0.,over?.42:.84));
 // everything beside the face shares its light (patch_face.py): cream satin from the top left, a peach bounce from below and round the edge, and no colour louder than the lips
-{vec3 L=normalize(vec3(-.42,.74,.52)),hv=normalize(L+V);float nh=max(dot(m,hv),0.),t=max(c.r,max(c.g,c.b)),u=(t-min(c.r,min(c.g,c.b)))/max(t,.01),ll=dot(c,vec3(.32,.55,.13));
+{vec3 L=lit(vec3(-.42,.74,.52),V),hv=normalize(L+V);float nh=max(dot(m,hv),0.),t=max(c.r,max(c.g,c.b)),u=(t-min(c.r,min(c.g,c.b)))/max(t,.01),ll=dot(c,vec3(.32,.55,.13));
 float co=smoothstep(.0,.35,(c.b-c.r)/max(t,.01)); // cool colours: cream over blue turns grey, so theirs is a pale tint of their own
 c=mix(c,vec3(t),(lock?.05:.13)*smoothstep(.42,.85,u));c*=mix(vec3(1.015,1.,.975),vec3(1.03,1.03,1.02),co); // softer means paler, not darker
 vec3 gl=mix(vec3(1.,.95,.92),min(c/max(t,.01)*.55+.52,1.),co);
