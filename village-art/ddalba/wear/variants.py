@@ -1,7 +1,7 @@
 # more colours and patterns for what came in one only: snow boots, snow jacket, duffle coat, plaid skirt, mint cape and skirt, ear muffs, red bow, flower, cupcake, cherry and snowflake bag.
 # python3 village-art/ddalba/wear/variants.py <folder with the shapes> [names]   from the top of the repository
 # The shapes are MODELS[...] of the running map as json (p, n, i, u in base64): HanBoot Jeogori Coat Plaid MintCape MintSkirt EarMuff0 BowRed0 BagFlower BagCup BagCherry BagSnow.
-# -> public/village-ddalba/more/<name>-<number>.webp (number 0 is the picture that was there) and, when all are made, more/swatch-1.webp (a row for each in the order of ALL). The names in the dressing room: VAR in dress.js
+# -> public/village-ddalba/more/<name>-<number>.webp (number 0 is the picture that was there) and, when all are made, more/swatch-1.webp (a row for each in PATS, the things that have patterns too; plain colours are round buttons: TONE in dress.js). The names in the dressing room: VAR in dress.js
 import sys,os,json,base64,numpy as np
 os.environ.setdefault('HANBOK_WORK',sys.argv[1]);sys.path.insert(0,'village-art/ddalba/wear/hanbok')
 from kit import *
@@ -49,7 +49,7 @@ def item(name,shape,pic,at,make):R[name]=(shape,pic,at,make)
 def boots(g):
     lace=red(g,.42)&(g.v>120);fur=(g.s<.20)&(g.v>175);tan=~lace&~fur&(g.h>21.5);skin=~lace&~fur&~tan;Q=parts(g,[skin,tan,lace,fur]);up=(skin)&(g.p[:,1]>.07)
     sp=g.spots(up,.062);sq=g.spots(up,.040,3)
-    for c,t,l,d in((P['pink'],P['blush'],P['white'],None),(P['ivory'],P['beige'],P['rose'],None),(P['lilac'],P['silver'],P['white'],None),(P['mint'],P['cream'],P['white'],None),(P['cherry'],P['cream'],P['cream'],None),(P['blush'],P['pink'],P['deep'],lambda o:g.stamp(o,sp,.019,heart(P['deep']))),(P['butter'],P['cream'],P['white'],lambda o:g.stamp(o,sq,.013,dot(P['white']))),(black,A(30,28,29),A(44,41,42),None)):yield paint(g,Q,(c,t,l,P['white']),d)
+    for q in((P['pink'],P['blush'],P['white'],None),(P['ivory'],P['beige'],P['rose'],None),(P['lilac'],P['silver'],P['white'],None),(P['mint'],P['cream'],P['white'],None),(P['cherry'],P['cream'],P['cream'],None),(P['blush'],P['pink'],P['deep'],lambda o:g.stamp(o,sp,.019,heart(P['deep']))),(P['butter'],P['cream'],P['white'],lambda o:g.stamp(o,sq,.013,dot(P['white']))),(black,A(30,28,29),A(44,41,42),None),None,(black,A(30,28,29),A(214,44,62),None),(black,A(30,28,29),P['white'],None)):yield q and paint(g,Q,(*q[:3],P['white']),q[3])
 def jeo(g):
     band=(g.h>200)&(g.h<265)&(g.s>.30);rb=red(g,.5);cl=~band&~rb&(g.v>150);Q=parts(g,[cl,band,rb],.72,1.08);sp=g.spots(cl&(g.p[:,1]>.55),.085)
     for c,b,r in((P['pink'],P['deep'],P['white']),(P['lilac'],P['violet'],P['rose']),(P['mint'],P['forest'],P['pink']),(sky,P['navy'],P['pink']),(P['butter'],mocha,P['rose'])):yield paint(g,Q,(c,b,r))
@@ -92,12 +92,14 @@ def snow(g):
     for c,d in((P['blush'],P['rose']),(A(222,242,232),P['teal']),(A(220,234,250),P['navy']),(P['cream'],P['honey'])):yield mix(g.c,(c+(d-c)*deep[:,None]*.75)*sh,m)
 item('hanb','HanBoot','hairs/hanb.webp',(.14,.17,.34),boots);item('jeo','Jeogori','hairs/jeo.webp',(.05,.80,.36),jeo);item('coat','Coat','red/coat-2.webp',(.06,.80,.36),coat);item('plaid','Plaid','red/plaid-2.webp',(0,.55,.30),pleats);item('mcape','MintCape','mint/cape-2.webp',(.12,.82,.40),mcape);item('mskirt','MintSkirt','mint/skirt-2.webp',(0,.55,.36),mskirt)
 item('ear','EarMuff0','hairs/ear.webp',(-.44,1.24,.36),ear);item('bow','BowRed0','red/bow-2.webp',(.16,1.58,.27),bow);item('flo','BagFlower','hairs/flo.webp',(.285,.60,.33),flo);item('cup','BagCup','bags/cup-1.webp',(.285,.665,.25),cup);item('cherry','BagCherry','red/cherry-2.webp',(.285,.68,.25),cherry);item('snow','BagSnow','mint/bag-2.webp',(.425,.41,.27),snow)
-ALL=list(R)
+ALL=list(R);PATS=['hanb','coat','bow']
 if __name__=='__main__':
     todo=sys.argv[2:] or ALL
     for k in todo:
         shape,pic,at,make=R[k];g=V(shape,pic);row=[g.look(PUB+pic,at)];n=0
-        for v,o in enumerate(make(g),1):g.save(o,f'{k}-{v}');row.append(g.look(f'{O}{k}-{v}.webp',at));n+=os.path.getsize(f'{O}{k}-{v}.webp')
-        s=Image.new('RGB',(132*9,132),(255,240,245));[s.paste(x,(i*132,0)) for i,x in enumerate(row)];s.save(f'{W}row-{k}.png');print(k,len(row),n//1024,'KB',flush=True)
-    if all(os.path.exists(f'{W}row-{k}.png') for k in ALL):
-        s=Image.new('RGB',(132*9,132*len(ALL)));[s.paste(Image.open(f'{W}row-{k}.png'),(0,i*132)) for i,k in enumerate(ALL)];s.save(O+'swatch-1.webp',quality=86,method=6);print('swatches',os.path.getsize(O+'swatch-1.webp')//1024,'KB')
+        for v,o in enumerate(make(g),1):
+            if o is None:row.append(row[0]);continue # a number that is not used
+            g.save(o,f'{k}-{v}');row.append(g.look(f'{O}{k}-{v}.webp',at));n+=os.path.getsize(f'{O}{k}-{v}.webp')
+        s=Image.new('RGB',(132*12,132),(255,240,245));[s.paste(x,(i*132,0)) for i,x in enumerate(row)];s.save(f'{W}row-{k}.png');print(k,len(row),n//1024,'KB',flush=True)
+    if all(os.path.exists(f'{W}row-{k}.png') for k in PATS):
+        s=Image.new('RGB',(132*12,132*len(PATS)));[s.paste(Image.open(f'{W}row-{k}.png'),(0,i*132)) for i,k in enumerate(PATS)];s.save(O+'swatch-1.webp',quality=86,method=6);print('swatches',os.path.getsize(O+'swatch-1.webp')//1024,'KB')
