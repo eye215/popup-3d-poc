@@ -3,8 +3,8 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `base.html` | 바탕이 되는 온실 맵 |
-| `patch.py`, `smoothie.js` | 스무디 미션. 과일을 따는 화면의 '10초 도전'은 딸기 3개와 바나나 2개를 10초 안에 따는 것이고 숫자는 `DARE`에 있습니다. 두 번 이어서 실패하면 과일이 두 배 빨리 익습니다(`ripen`). 따르기는 블렌더를 끌거나 한 번 톡 누르면 됩니다. 갈기는 노란 칸(`ZONE`)에서 손을 떼면 Perfect, 아니면 Good이고 둘 다 다음으로 넘어갑니다 |
-| `patch2.py`, `dress.js` | 꾸미기 화면, 땋은 머리, 닉네임. 들어올 때마다 100가지(`dress.js`의 `WORDS`) 중 랜덤이고 직접 입력도 됩니다. 막는 말은 `RUDE`에 있습니다. |
+| `patch.py`, `smoothie.js` | 스무디 미션. 과일을 따는 화면의 '10초 도전'은 딸기 3개와 바나나 2개를 10초 안에 따는 것이고 숫자는 `DARE`에 있습니다. 두 번 이어서 실패하면 과일이 두 배 빨리 익습니다(`ripen`). 따르기는 화면을 톡 누르거나 어느 쪽으로든 조금만 끌면 끝까지 따라집니다. '스무디샵 미션하기'를 누르면 있던 자리에서 샵까지 걸어갑니다(`outside`). 도전에 성공하면 '과일 더 따기'로 남은 딸기와 바나나를 시간 제한 없이 다 딸 수 있습니다(`gather`). 갈기는 노란 칸(`ZONE`)에서 손을 떼면 Perfect, 아니면 Good이고 둘 다 다음으로 넘어갑니다 |
+| `patch2.py`, `dress.js` | 꾸미기 화면, 땋은 머리, 닉네임. 들어올 때마다 100가지(`dress.js`의 `WORDS`) 중 랜덤이고 직접 입력도 됩니다. 막는 말은 `RUDE`에 있습니다. 상의, 하의, 신발을 다 입으면 큰 버튼이 '다 골랐어요'가 되고 옆의 화살표로 다음 칸에 갑니다. |
 | `patch3.py` | 작은 광장, 색, 마블 분수, 딸바 컵 |
 | `patch4.py` | 과일 발자국, 다른 사람과 같이 보기 |
 | `patch5.py` | 버튼 정리: 지도, 꾸미기, 설정, 모션 (모양은 `patch25.py`가 다시 정함) |
@@ -46,6 +46,7 @@
 | `patch_lux.py`, `wear/lux_boots.py` | 고급 재질: 그림의 투명도 값이 재질을 뜻함(천 1, 새틴 .9, 에나멜 .78, 금속 .68, 유리 .56). 투명도가 없는 그림은 천으로 보임. 하트 부츠 6색은 `lux_boots.py`가 만듦. 손에 든 컵은 늘 딸바 스무디로 그림 |
 | `patch_tone.py` | 옷과 머리의 색 정리와 음영. 민트·노랑·보라·분홍은 차분하게, 흰색은 아이보리로, 그늘은 그 물건 자기 색의 진한 색으로(흰 것은 베이지). 얼굴·살색·기본옷은 바꾸지 않음 |
 | `patch_wearfix.py`, `bagline.js`, `wear/bag_paths.py` | 옷과 소품 마감. 토끼·꽃·컵케이크·체리 가방을 몸 가운데 쪽으로 붙이고 줄을 새로 계산(`bagpaths-1.js`). 하트 부츠 목, 양말 그늘, 귀마개 털 테두리, 안대 자리와 색, 소매 속 손목, 트위스트 양갈래의 묶은 자리. 잠옷 겨드랑이의 빛 방향, 무스탕 속으로 들어가는 치마 허리(이름 끝이 `M`). `bag_paths.py`가 읽는 `meshes.json`은 열린 맵의 `MODELS`를 base64로 적은 것이라 저장소에 없음 |
+| `patch_ease.py` | 화면 전체가 확대되지 않게 막습니다. 두 손가락은 맵 카메라에만 쓰이고, 그래도 확대되면 0.35초 뒤 원래 크기로 돌아갑니다. 스무디샵까지 걸어갈 때 설 수 있는 자리인지 묻는 `solid`도 여기서 `smoothie.js`에 넘깁니다 |
 | `wear/mask_fine.py` | 안대. 원본을 한 겹으로 부드럽게 감싸 다시 만듦(`mask-1.js`). 얇은 리본이 뚫려 보이던 것을 막고, 속눈썹 선 둘레만 촘촘하게 나눔 |
 | `wear/hairs/seam.py` | 묶은 머리에서 장식을 뺐을 때 비던 자리. 둘레 머릿결의 그늘과 결을 그대로 이어서 메움(`seams-1.js`, 결 그림 `hairs/{2,4,5,6,7}-4.webp`). 동그란 컬이나 따로 붙인 조각을 얹지 않음. 땋은 머리는 리본에 눌린 쪽을 버리고 깨끗한 반쪽을 뒤집어 쓰며, 묶은 자리는 이음새 없는 한 장으로 덮음. 뒤에 번호를 붙이면(`seam.py 2`) 그 머리만 다시 만듦. 결 그림 `N-3.webp`가 바뀌면 다시 돌림. 저장소 맨 위에서 `PYTHONPATH=village-art/ddalba/wear/hairs python village-art/ddalba/wear/hairs/seam.py` |
 | `patch_sit.py`, `sitting.js` | 벤치, 테이블 의자, 분수 턱에 앉기. 가까이 가면 `앉기` 버튼이 뜨고, 버튼이나 이동으로 일어남. 따로 보내는 신호 없이, 자리에 있는 사람은 앉은 것으로 보임. 검사는 `node tests/sit.cjs` |
@@ -80,4 +81,4 @@
 | `wear/seat.py` | 딸기, 별, 리본이 머리에 붙게 자리와 각도 맞추기. 모양은 그대로 (`gen.py`로 머리장식을 다시 만들었을 때만 돌림) |
 | `make.py`, `kit.py` | 컵, 바나나, 눈더미 모델 만들기 |
 | `build.sh` | 전부 합쳐 `public/village-ddalba/`에 넣기 |
-| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/play.cjs`, `node tests/boutique.cjs`, `node tests/photo.cjs`, `node tests/hanbok.cjs`, `node tests/hairs.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/dare.cjs`(10초 도전과 갈기 판정), `node tests/together.cjs`, `node tests/fireworks.cjs`(together와 같은 준비), `node tests/reward.cjs`(보상 카드, 선물받은 친구, 남에게 보이는 컵과 '만드는 중' 표시. `together.cjs`처럼 중계 서버 두 개와 8136이 필요), `node tests/wish.cjs`(소원 쓰기, 걸러지는 글, 동전 던지기, 두 사람이 서로 읽고 응원하기. 중계 서버 두 개와 8136이 필요), `node tests/gift.cjs`, `node tests/photobooth.cjs`, `node tests/booth-motion.mjs`, `node tests/opening.cjs full` (선물 링크로 비행기 탑승부터 의상 수령까지는 `gift`, 그 외 `skip`, `reduced`) (Playwright 필요) |
+| `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/play.cjs`, `node tests/boutique.cjs`, `node tests/photo.cjs`, `node tests/hanbok.cjs`, `node tests/hairs.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/ease.cjs`, `node tests/dare.cjs`(10초 도전과 갈기 판정), `node tests/together.cjs`, `node tests/fireworks.cjs`(together와 같은 준비), `node tests/reward.cjs`(보상 카드, 선물받은 친구, 남에게 보이는 컵과 '만드는 중' 표시. `together.cjs`처럼 중계 서버 두 개와 8136이 필요), `node tests/wish.cjs`(소원 쓰기, 걸러지는 글, 동전 던지기, 두 사람이 서로 읽고 응원하기. 중계 서버 두 개와 8136이 필요), `node tests/gift.cjs`, `node tests/photobooth.cjs`, `node tests/booth-motion.mjs`, `node tests/opening.cjs full` (선물 링크로 비행기 탑승부터 의상 수령까지는 `gift`, 그 외 `skip`, `reduced`) (Playwright 필요) |
