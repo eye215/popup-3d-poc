@@ -9,7 +9,7 @@ window.setupTest = v => {
 #tp button{background:#f7e6ee;padding:0 12px;font-size:14px}#tp button[aria-pressed=true],#tp .go{background:var(--berry);color:#fff}#tp .go{width:100%;margin-top:14px;min-height:50px;font-size:17px}
 #tp .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}#tp p{margin:6px 0 0;font-size:13px}#tp .res{border-top:1px solid #ecd5e0;padding:9px 0;font-size:14px;font-variant-numeric:tabular-nums}#tp .res b{font-size:16px}
 #tp textarea{width:100%;height:90px;font:12px monospace;margin-top:8px}
-#tm{position:fixed;left:50%;top:82px;transform:translateX(-50%);background:#fffafc;border-radius:16px;padding:10px 14px;display:flex;gap:12px;align-items:center;white-space:nowrap;font-variant-numeric:tabular-nums}#tm button{background:var(--berry);color:#fff}
+#tm{position:fixed;left:50%;top:82px;transform:translateX(-50%);background:#fffafc;border-radius:16px;padding:10px 14px;display:flex;gap:12px;align-items:center;white-space:nowrap;font-variant-numeric:tabular-nums}#tm b{display:inline-block;min-width:2ch;font-size:22px;text-align:right}#tm button{background:var(--berry);color:#fff}
 body.testing .bar,body.testing .side{display:none}`;
   document.head.append(css);
   const cfg = { count: 50, gather: 15, sec: 60, target: 30, auto: true, near: 0, lod: 15, shadow: true, cull: true, scale: 1, pr: 1.5, tex: 4096 };
@@ -37,7 +37,7 @@ body.testing .bar,body.testing .side{display:none}`;
   tp.innerHTML = `<div class="hd"><h2>렌더링 테스트</h2><button id="tx">닫기</button></div>
 <h3>빠른 설정</h3><div class="r" id="tq"></div><button class="go" id="tg">측정 시작</button><p id="tn" role="status"></p><div id="to"></div>
 <h3>결과</h3><div id="tl"></div><div class="r"><button id="tj">JSON 복사</button><button id="tc">CSV 복사</button><button id="te">기록 비우기</button></div><textarea id="ta" readonly hidden aria-label="결과 텍스트"></textarea>`;
-  const tm = document.createElement('div'); tm.id = 'tm'; tm.hidden = true; tm.innerHTML = '<span id="tt1"></span><button id="ts">멈춤</button>';
+  const tm = document.createElement('div'); tm.id = 'tm'; tm.hidden = true; tm.innerHTML = '<span id="tnow" hidden>지금 <b></b> fps</span><span id="tt1"></span><button id="ts">멈춤</button>';
   document.body.append(tp, tm);
   let store = []; try { store = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store.slice(-30))); } catch {} };
@@ -67,7 +67,7 @@ body.testing .bar,body.testing .side{display:none}`;
   const label = () => [cfg.gather ? `밀집 ${cfg.gather}m` : '흩어짐', cfg.lod ? `LOD ${cfg.lod}m` : 'LOD 끔', cfg.near ? `자세히 ${cfg.near}명` : '', cfg.shadow ? '그림자' : '', cfg.cull ? '' : '화면 밖도 그림', `해상도 ${cfg.scale * 100}%`, `픽셀 ${Math.min(devicePixelRatio, cfg.pr)}`, `텍스처 ${cfg.tex}`].filter(Boolean).join(' · ');
   $('tg').onclick = () => {
     note(''); apply('all'); tp.hidden = true; tm.hidden = false; document.body.classList.add('testing');
-    const start = performance.now() + 3000; run = { start, tick: start, win: [], cpuWin: [], all: [], cpu: [], calls: [], tris: [], move: [], line: [], hidden: false, label: label(), cfg: { ...cfg } };
+    const start = performance.now() + 3000; $('tnow').hidden = true; run = { start, tick: start, soon: start, few: 0, win: [], cpuWin: [], all: [], cpu: [], calls: [], tris: [], move: [], line: [], hidden: false, label: label(), cfg: { ...cfg } };
     navigator.wakeLock?.request('screen').then(l => { lock = l; }).catch(() => {});
   };
   $('ts').onclick = () => finish(performance.now());
@@ -77,8 +77,10 @@ body.testing .bar,body.testing .side{display:none}`;
     if (r.cfg.auto && !hand) { const a = now / 1000 * 1.2; st.on = true; st.x = Math.sin(a); st.y = -Math.cos(a); }
     if (now < r.start) { $('tt1').textContent = `준비 중 ${Math.ceil((r.start - now) / 1000)}`; return; }
     r.all.push(ms); r.cpu.push(cpu); r.calls.push(calls); r.tris.push(tris); r.win.push(ms); r.cpuWin.push(cpu); if (moving) r.move.push(ms);
+    // the number of this very moment: how many pictures came in the last half second
+    r.few++; if (now - r.soon >= 500) { $('tnow').hidden = false; $('tnow').children[0].textContent = Math.round(r.few / ((now - r.soon) / 1000)); r.few = 0; r.soon = now; }
     if (now - r.tick >= 1000) { r.line.push({ t: f1((now - r.start) / 1000), fps: f1(r.win.length / ((now - r.tick) / 1000)), frameMsMax: f1(Math.max(...r.win)), cpuMs: +mean(r.cpuWin).toFixed(2), drawCalls: calls, triangles: Math.round(tris), near: M.near, far: M.far });
-      $('tt1').textContent = `${Math.max(0, left)}초 남음 · 평균 ${fps(r.all).toFixed(1)}`; r.win = []; r.cpuWin = []; r.tick = now; if (left <= 0) finish(now); }
+      $('tt1').textContent = `평균 ${fps(r.all).toFixed(1)} · ${Math.max(0, left)}초 남음`; r.win = []; r.cpuWin = []; r.tick = now; if (left <= 0) finish(now); }
   };
   function finish(now) {
     const r = run; run = null; if (!r) return; if (!hand) { st.on = false; st.x = st.y = 0; } lock?.release().catch(() => {}); lock = null;

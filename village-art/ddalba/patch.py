@@ -7,7 +7,7 @@ def r(a,b):
 r("{antialias:true,powerPreference","{alpha:false,antialias:true,powerPreference")
 r('<title>Snowy Smoothie Village 온실 테스트</title>','<title>딸바 스무디 만들기 맵 테스트</title>')
 r('<h1>온실 테스트</h1><p>마을 지도 복사본</p>','<h1>딸바 만들기</h1><p>온실 맵 복사본</p>')
-r('<script src="test.js"></script>','<script src="test.js"></script><script src="mission.js"></script>')
+r('<script src="test-2.js"></script>','<script src="test-2.js"></script><script src="mission.js"></script>')
 # shader: marble drink, and hiding the ready-made cup once the player holds their own
 r('if(m[3].w>1.5){float b0','if(m[3].w>3.)E=p*(m[3].w-4.);else if(abs(m[3].w)>1.5){float b0')
 r('W=(m*vec4(q,1)).xyz;N=mat3(m)*nn;','if(m[3].w<0.&&uv.x<0.&&abs(n.w*127.+124.)<.5)q=vec3(-.27,.80,.24); // holding a home-made drink: tuck the ready-made cup away\nW=(m*vec4(q,1)).xyz;N=mat3(m)*nn;')
