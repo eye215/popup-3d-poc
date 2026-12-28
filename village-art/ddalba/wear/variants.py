@@ -43,13 +43,13 @@ def paint(g,P_,cols,deco=None,on=0):
         o=mix(o,q,m)
     return o
 P.update(mint=A(168,226,220),sage=A(158,210,204),forest=A(98,160,150)) # the light of the map is warm: with the greens of the hanbok these came out lime
-camel,mocha,sky=A(222,184,146),A(186,146,124),A(184,208,240)
+black,camel,mocha,sky=A(24,22,23),A(222,184,146),A(186,146,124),A(184,208,240)
 R={};pal={}
 def item(name,shape,pic,at,make):R[name]=(shape,pic,at,make)
 def boots(g):
     lace=red(g,.42)&(g.v>120);fur=(g.s<.20)&(g.v>175);tan=~lace&~fur&(g.h>21.5);skin=~lace&~fur&~tan;Q=parts(g,[skin,tan,lace,fur]);up=(skin)&(g.p[:,1]>.07)
     sp=g.spots(up,.062);sq=g.spots(up,.040,3)
-    for c,t,l,d in((P['pink'],P['blush'],P['white'],None),(P['ivory'],P['beige'],P['rose'],None),(P['lilac'],P['silver'],P['white'],None),(P['mint'],P['cream'],P['white'],None),(P['cherry'],P['cream'],P['cream'],None),(P['blush'],P['pink'],P['deep'],lambda o:g.stamp(o,sp,.019,heart(P['deep']))),(P['butter'],P['cream'],P['white'],lambda o:g.stamp(o,sq,.013,dot(P['white'])))):yield paint(g,Q,(c,t,l,P['white']),d)
+    for c,t,l,d in((P['pink'],P['blush'],P['white'],None),(P['ivory'],P['beige'],P['rose'],None),(P['lilac'],P['silver'],P['white'],None),(P['mint'],P['cream'],P['white'],None),(P['cherry'],P['cream'],P['cream'],None),(P['blush'],P['pink'],P['deep'],lambda o:g.stamp(o,sp,.019,heart(P['deep']))),(P['butter'],P['cream'],P['white'],lambda o:g.stamp(o,sq,.013,dot(P['white']))),(black,A(30,28,29),A(44,41,42),None)):yield paint(g,Q,(c,t,l,P['white']),d)
 def jeo(g):
     band=(g.h>200)&(g.h<265)&(g.s>.30);rb=red(g,.5);cl=~band&~rb&(g.v>150);Q=parts(g,[cl,band,rb],.72,1.08);sp=g.spots(cl&(g.p[:,1]>.55),.085)
     for c,b,r in((P['pink'],P['deep'],P['white']),(P['lilac'],P['violet'],P['rose']),(P['mint'],P['forest'],P['pink']),(sky,P['navy'],P['pink']),(P['butter'],mocha,P['rose'])):yield paint(g,Q,(c,b,r))
@@ -98,6 +98,6 @@ if __name__=='__main__':
     for k in todo:
         shape,pic,at,make=R[k];g=V(shape,pic);row=[g.look(PUB+pic,at)];n=0
         for v,o in enumerate(make(g),1):g.save(o,f'{k}-{v}');row.append(g.look(f'{O}{k}-{v}.webp',at));n+=os.path.getsize(f'{O}{k}-{v}.webp')
-        s=Image.new('RGB',(132*8,132),(255,240,245));[s.paste(x,(i*132,0)) for i,x in enumerate(row)];s.save(f'{W}row-{k}.png');print(k,len(row),n//1024,'KB',flush=True)
+        s=Image.new('RGB',(132*9,132),(255,240,245));[s.paste(x,(i*132,0)) for i,x in enumerate(row)];s.save(f'{W}row-{k}.png');print(k,len(row),n//1024,'KB',flush=True)
     if all(os.path.exists(f'{W}row-{k}.png') for k in ALL):
-        s=Image.new('RGB',(132*8,132*len(ALL)));[s.paste(Image.open(f'{W}row-{k}.png'),(0,i*132)) for i,k in enumerate(ALL)];s.save(O+'swatch-1.webp',quality=86,method=6);print('swatches',os.path.getsize(O+'swatch-1.webp')//1024,'KB')
+        s=Image.new('RGB',(132*9,132*len(ALL)));[s.paste(Image.open(f'{W}row-{k}.png'),(0,i*132)) for i,k in enumerate(ALL)];s.save(O+'swatch-1.webp',quality=86,method=6);print('swatches',os.path.getsize(O+'swatch-1.webp')//1024,'KB')
