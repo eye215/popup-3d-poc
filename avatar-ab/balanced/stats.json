@@ -12,12 +12,14 @@
   "strawberry": {
     "sourceTriangles": 411826,
     "mobileTriangles": 24000,
-    "bytes": 433084
+    "bytes": 441532,
+    "editedSourceTriangles": 371681
   },
   "twintails": {
     "sourceTriangles": 483022,
-    "mobileTriangles": 24000,
-    "bytes": 1005468
+    "mobileTriangles": 23999,
+    "bytes": 986168,
+    "editedSourceTriangles": 347052
   },
   "hoodie": {
     "sourceTriangles": 334234,

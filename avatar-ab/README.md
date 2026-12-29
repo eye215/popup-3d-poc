@@ -27,3 +27,10 @@
 - `quality=mobile` 기존 초경량 모드는 유지. `quality=adaptive`는 플레이어와 가까운 NPC에 balanced, 카메라 13m 이상 NPC에 mobile 적용(10m 안으로 돌아오면 balanced 전환). 자동 LOD는 고정 품질 A/B 비교와 별개의 시험 옵션.
 - `quality=raw` 원본 고해상도 유지. 각 조건별 측정 기록은 분리. 일반 맵/B안에는 변경 없음.
 - 재생성: `blender -b -t 4 --python avatar-ab/optimize-mobile.py -- --balanced`; 삼각형 및 파일 크기는 balanced/stats.json.
+
+## 헤어 원본 형상 수정 (hairfix5)
+- 원본 파일은 백업으로 유지하고 Blender에서 원본 정점/면을 편집한 후 balanced/mobile GLB를 다시 생성.
+- 양갈래의 얼굴 방향 두 묶음 제거: 원본 483,022 → 편집 후 347,052 삼각형. 뒤쪽 두 묶음과 머리 본체 유지.
+- 딸기 웨이브에 함께 생성된 얼굴·목 면의 일부를 제거: 411,826 → 편집 후 371,681 삼각형. 헤어 폭/깊이/높이 및 정수리 라이너 피팅 조정.
+- 원본 품질 모드에는 동일한 형상 컷을 런타임에 적용. 귀 주변 경계와 모프/애니메이션의 정밀 피팅은 추가 검증이 필요.
+- 두 헤어만 재생성: `blender -b -t 4 --python avatar-ab/optimize-mobile.py -- --balanced --hairs-only` 및 `blender -b -t 4 --python avatar-ab/optimize-mobile.py -- --hairs-only`.

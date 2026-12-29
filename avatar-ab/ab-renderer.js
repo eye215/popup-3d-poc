@@ -1,23 +1,33 @@
 import * as T from '../jjim/vendor/three.module.min.js';
 import { GLTFLoader } from '../jjim/vendor/three-addons/GLTFLoader.js';
-import { addAccessories, addHairLiner, chooseLook } from './ab-outfit.js?v=balanced4';
+import { addAccessories, addHairLiner, chooseLook } from './ab-outfit.js?v=hairfix5';
 import { clone } from '../jjim/vendor/three-addons/SkeletonUtils.js';
 
 const asset=name=>new URL('./ab-assets/'+name,import.meta.url).href;
 const loader=new GLTFLoader();
 const variants=['strawberry','bob','twintails'];
 const fitSpec={
- strawberry:{width:1.23,top:1.96,z:-.08,bone:'Head'},
+ strawberry:{width:1.62,height:1.43,top:2.04,z:.005,depth:1.11,bone:'Head'},
  bob:{width:1.31,top:1.99,z:-.075,depth:1.09,bone:'Head'},
- twintails:{width:1.55,top:1.96,z:-.07,bone:'Head'},
+ twintails:{width:1.55,top:2.01,z:-.025,depth:1.19,bone:'Head'},
  hoodie:{width:1.075,height:.67,top:1.045,z:.015,depth:.62,bone:'Chest'},
  dress:{width:.98,height:.84,top:1.04,z:.035,depth:.77,bone:'Hips'}
 };
-function fit(scene,part,name){
+function trimOriginalHair(part,name){
+ if(name!=='twintails'&&name!=='strawberry')return;
+ part.traverse(o=>{if(!o.isMesh||!o.geometry.index)return;
+ const g=o.geometry=o.geometry.clone(),p=g.attributes.position,I=g.index,keep=[];
+ for(let i=0;i<I.count;i+=3){const a=I.getX(i),b=I.getX(i+1),c=I.getX(i+2);
+ const x=Math.abs((p.getX(a)+p.getX(b)+p.getX(c))/3),y=(p.getY(a)+p.getY(b)+p.getY(c))/3,z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
+ const cut=name==='twintails'?z>.155&&y<.025&&x>.35&&(x>.53||z>.245):x<.46&&y>-.48&&y<.56-.72*x&&z>.14;
+ if(!cut)keep.push(a,b,c);}
+ g.setIndex(keep);});
+}
+function fit(scene,part,name,profile){
  const spec=fitSpec[name],bounds=new T.Box3().setFromObject(part),size=bounds.getSize(new T.Vector3()),mid=bounds.getCenter(new T.Vector3());
  const wrap=new T.Group(),scale=spec.width/size.x;
  const sy=spec.height?spec.height/size.y:scale,sz=spec.depth?spec.depth/size.z:scale;
- wrap.add(part);part.scale.set(scale,sy,sz);part.position.set(-mid.x*scale,spec.top-bounds.max.y*sy,spec.z-mid.z*sz);
+ if(profile==='raw')trimOriginalHair(part,name);wrap.add(part);part.scale.set(scale,sy,sz);part.position.set(-mid.x*scale,spec.top-bounds.max.y*sy,spec.z-mid.z*sz);
  if(name==='dress')part.traverse(o=>{if(!o.isMesh)return;const g=o.geometry=o.geometry.clone(),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)*sy+part.position.y,z=p.getZ(i)*sz-mid.z*sz;if(y>.57)p.setZ(i,p.getZ(i)+Math.sign(z)*Math.min(1,Math.abs(z)/.10)*(.065+.04*Math.min(1,(y-.57)/.35))/sz);}p.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();});
  scene.add(wrap);scene.updateMatrixWorld(true);
  const bone=scene.getObjectByName(spec.bone);if(bone)bone.attach(wrap);
@@ -62,10 +72,10 @@ export async function createAdapter(gl,cfg){
  // Only prepare the combinations actually assigned to the player and configured NPCs.
  const combos=new Map();
  for(let i=0;i<=cfg.count;i++){const l=lookFor(i);combos.set(l.hair+':'+l.outfit,l);}
- const manifest=await (await fetch(asset('manifest.json')+'?v=balanced4')).json();
+ const manifest=await (await fetch(asset('manifest.json')+'?v=hairfix5')).json();
  const loadOriginal=async (key,profile)=>{const item=manifest[(profile==='raw'?'':profile+'-')+key];if(!item)throw Error('Missing A asset: '+key);const bytes=new Uint8Array(item.bytes);let at=0;
   // Fetch sequentially to bound transient memory in Safari.
-  for(const path of item.parts){const r=await fetch(asset(path));if(!r.ok)throw Error(path+' HTTP '+r.status);const chunk=new Uint8Array(await r.arrayBuffer());bytes.set(chunk,at);at+=chunk.length;}
+  for(const path of item.parts){const r=await fetch(asset(path)+'?v=hairfix5');if(!r.ok)throw Error(path+' HTTP '+r.status);const chunk=new Uint8Array(await r.arrayBuffer());bytes.set(chunk,at);at+=chunk.length;}
   if(at!==item.bytes)throw Error('Incomplete GLB: '+key);return loader.parseAsync(bytes.buffer,asset(''));};
  const files=[...new Set(['body','hoodie',...[...combos.values()].map(l=>l.hair),...([...combos.values()].some(l=>l.outfit===0)?['dress']:[])])];
  const primary=['raw','mobile'].includes(cfg.quality)?cfg.quality:'balanced';
@@ -79,7 +89,7 @@ export async function createAdapter(gl,cfg){
  for(const [combo,{hair:k,outfit}] of combos){
   const root=clone(models.body.scene),head=models[k].scene.clone(true),clothing=models.hoodie.scene.clone(true);
   if(k==='strawberry')head.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set('#e5a3bd');}});
-  addHairLiner(root,k);fit(root,head,k);fit(root,clothing,'hoodie');if(outfit===0)fit(root,models.dress.scene.clone(true),'dress');
+  addHairLiner(root,k);fit(root,head,k,profile);fit(root,clothing,'hoodie');if(outfit===0)fit(root,models.dress.scene.clone(true),'dress');
   root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material?.isMeshStandardMaterial){o.material.metalness=0;o.material.roughness=.9;}}});
   source[profile+':'+combo]=root;
  }

@@ -80,11 +80,11 @@ export function addHairLiner(root,look){
  for(let i=0;i<count;i+=3){
   const ids=[0,1,2].map(j=>idx?idx.getX(i+j):i+j);
   for(let j=0;j<3;j++)verts[j].fromBufferAttribute(p,ids[j]).applyMatrix4(body.matrixWorld);
-  if(!verts.every(q=>q.y>1.10&&(q.z<-.015||q.y>1.77||(Math.abs(q.x)>.43&&q.z<.12))))continue;
+  if(!verts.every(q=>q.y>(look==='bob'?1.10:1.21)&&(q.z<-.015||q.y>(look==='twintails'?1.65:look==='strawberry'?1.68:1.77)||(Math.abs(q.x)>.40&&q.z<.20&&q.y>1.30))))continue;
   for(let j=0;j<3;j++){normal.fromBufferAttribute(n,ids[j]).applyMatrix3(nm).normalize();v.copy(verts[j]).addScaledVector(normal,.018);pos.push(...v);norm.push(...normal);}
  }
  const shell=new T.BufferGeometry();shell.setAttribute('position',new T.Float32BufferAttribute(pos,3));shell.setAttribute('normal',new T.Float32BufferAttribute(norm,3));
- const group=new T.Group();group.add(new T.Mesh(shell,material(look==='bob'?'#805044':look==='twintails'?'#d88fa8':'#e5a3bd')));attach(root,'Head',group);
+ const group=new T.Group();group.add(new T.Mesh(shell,material(look==='bob'?'#805044':look==='twintails'?'#c787be':'#e5a3bd')));attach(root,'Head',group);
 }
 export function chooseLook(seed,index,forced='mixed'){
  let s=(seed ^ Math.imul(index+1,0x9e3779b1))>>>0;const rand=n=>{s^=s<<13;s^=s>>>17;s^=s<<5;return (s>>>0)%n;};
