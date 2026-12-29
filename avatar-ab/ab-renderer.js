@@ -1,13 +1,13 @@
 import * as T from '../jjim/vendor/three.module.min.js';
 import { GLTFLoader } from '../jjim/vendor/three-addons/GLTFLoader.js';
-import { addAccessories, addHairLiner, chooseLook } from './ab-outfit.js?v=hairfix5';
+import { addAccessories, addHairLiner, chooseLook } from './ab-outfit.js?v=hairfix6';
 import { clone } from '../jjim/vendor/three-addons/SkeletonUtils.js';
 
 const asset=name=>new URL('./ab-assets/'+name,import.meta.url).href;
 const loader=new GLTFLoader();
 const variants=['strawberry','bob','twintails'];
 const fitSpec={
- strawberry:{width:1.62,height:1.43,top:2.04,z:.005,depth:1.11,bone:'Head'},
+ strawberry:{width:1.62,height:1.43,top:2.04,z:-.07,depth:1.02,bone:'Head'},
  bob:{width:1.31,top:1.99,z:-.075,depth:1.09,bone:'Head'},
  twintails:{width:1.55,top:2.01,z:-.025,depth:1.19,bone:'Head'},
  hoodie:{width:1.075,height:.67,top:1.045,z:.015,depth:.62,bone:'Chest'},
@@ -26,6 +26,7 @@ function trimOriginalHair(part,name){
 function fit(scene,part,name,profile){
  const spec=fitSpec[name],bounds=new T.Box3().setFromObject(part),size=bounds.getSize(new T.Vector3()),mid=bounds.getCenter(new T.Vector3());
  const wrap=new T.Group(),scale=spec.width/size.x;
+ if(name==='strawberry')wrap.name='ABStrawberryHair';
  const sy=spec.height?spec.height/size.y:scale,sz=spec.depth?spec.depth/size.z:scale;
  if(profile==='raw')trimOriginalHair(part,name);wrap.add(part);part.scale.set(scale,sy,sz);part.position.set(-mid.x*scale,spec.top-bounds.max.y*sy,spec.z-mid.z*sz);
  if(name==='dress')part.traverse(o=>{if(!o.isMesh)return;const g=o.geometry=o.geometry.clone(),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)*sy+part.position.y,z=p.getZ(i)*sz-mid.z*sz;if(y>.57)p.setZ(i,p.getZ(i)+Math.sign(z)*Math.min(1,Math.abs(z)/.10)*(.065+.04*Math.min(1,(y-.57)/.35))/sz);}p.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();});
@@ -72,15 +73,17 @@ export async function createAdapter(gl,cfg){
  // Only prepare the combinations actually assigned to the player and configured NPCs.
  const combos=new Map();
  for(let i=0;i<=cfg.count;i++){const l=lookFor(i);combos.set(l.hair+':'+l.outfit,l);}
- const manifest=await (await fetch(asset('manifest.json')+'?v=hairfix5')).json();
+ const manifest=await (await fetch(asset('manifest.json')+'?v=hairfix6')).json();
  const loadOriginal=async (key,profile)=>{const item=manifest[(profile==='raw'?'':profile+'-')+key];if(!item)throw Error('Missing A asset: '+key);const bytes=new Uint8Array(item.bytes);let at=0;
   // Fetch sequentially to bound transient memory in Safari.
-  for(const path of item.parts){const r=await fetch(asset(path)+'?v=hairfix5');if(!r.ok)throw Error(path+' HTTP '+r.status);const chunk=new Uint8Array(await r.arrayBuffer());bytes.set(chunk,at);at+=chunk.length;}
+  for(const path of item.parts){const r=await fetch(asset(path)+'?v=hairfix6');if(!r.ok)throw Error(path+' HTTP '+r.status);const chunk=new Uint8Array(await r.arrayBuffer());bytes.set(chunk,at);at+=chunk.length;}
   if(at!==item.bytes)throw Error('Incomplete GLB: '+key);return loader.parseAsync(bytes.buffer,asset(''));};
  const files=[...new Set(['body','hoodie',...[...combos.values()].map(l=>l.hair),...([...combos.values()].some(l=>l.outfit===0)?['dress']:[])])];
  const primary=['raw','mobile'].includes(cfg.quality)?cfg.quality:'balanced';
  const profiles=cfg.quality==='adaptive'&&cfg.count>0?[primary,'mobile']:[primary];
  const source={},clipsByProfile={};
+ const usesStrawberryPin=profiles.some(p=>p!=='raw')&&[...Array(cfg.count+1).keys()].some(i=>{const l=lookFor(i);return l.hair==='strawberry'&&l.head===1;});
+ const strawberryPin=usesStrawberryPin?(await loadOriginal('strawberry-pin','raw')).scene:null;
  for(const profile of profiles){
  const models={};
  for(const k of files){cfg.onProgress?.(profile+' · '+k);models[k]=await loadOriginal(k,profile);}
@@ -103,7 +106,17 @@ export async function createAdapter(gl,cfg){
  const sun=new T.DirectionalLight(0xffeeee,2.0);sun.position.set(-.6,.7,.5);scene.add(sun);
  const actors=new Map(),currentProfile=new Map();
  function make(index,profile){
-  const look=lookFor(index),root=clone(source[profile+':'+look.hair+':'+look.outfit]);addAccessories(root,look);const mixer=new T.AnimationMixer(root),actions={};
+  const look=lookFor(index),root=clone(source[profile+':'+look.hair+':'+look.outfit]);
+  const separatedPin=strawberryPin&&profile!=='raw'&&look.hair==='strawberry'&&look.head===1;
+  addAccessories(root,look,{separatedPin});
+  if(separatedPin){
+   const hair=root.getObjectByName('ABStrawberryHair'),part=hair.children[0],holder=hair.clone(false);
+   holder.name='ABStrawberryPin';const pin=strawberryPin.clone(true);
+   pin.scale.copy(part.scale);pin.position.copy(part.position);
+   // The pin has its own transform and can be removed or swapped independently.
+   holder.add(pin);hair.parent.add(holder);
+  }
+  const mixer=new T.AnimationMixer(root),actions={};
   for(const [name,clip] of Object.entries(clipsByProfile[profile]))actions[name]=mixer.clipAction(clip);
   scene.add(root);return {root,mixer,actions,active:null};
  }

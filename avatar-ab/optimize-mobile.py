@@ -1,5 +1,6 @@
 """Run with blender -b -t 4 --python avatar-ab/optimize-mobile.py from repo root.
 Keep originals intact: decimate in new scenes, preserve UV/material/skin and animations.
+Before rebuilding strawberry, run python avatar-ab/repair-strawberry.py (numpy/scipy/trimesh).
 """
 import bpy, bmesh, pathlib, json, math, struct, sys
 from mathutils.kdtree import KDTree
@@ -40,13 +41,20 @@ def trim_source_hair(ob,key):
  return n
 stats=json.loads((out/'stats.json').read_text()) if (out/'stats.json').exists() else {}
 if '--hairs-only' in sys.argv:files={k:v for k,v in files.items() if k in ('twintails','strawberry')}
+if '--strawberry-only' in sys.argv:files={k:v for k,v in files.items() if k=='strawberry'}
 for key,(name,budget) in files.items():
  bpy.ops.wm.read_factory_settings(use_empty=True)
- bpy.ops.import_scene.gltf(filepath=str(ROOT/name))
+ bpy.ops.import_scene.gltf(filepath=str(ROOT/('avatar-ab/source-edits/strawberry-clean.glb' if key=='strawberry' else name)))
  meshes=[o for o in bpy.context.scene.objects if o.type=='MESH']
  before=sum(count(o) for o in meshes)
- if key in ('twintails','strawberry'):
+ if key=='strawberry':
+  original=(ROOT/name).read_bytes();meta=json.loads(original[20:20+struct.unpack_from('<I',original,12)[0]])
+  before=sum(meta['accessors'][p.get('indices',p['attributes']['POSITION'])]['count']//3 for mesh in meta['meshes'] for p in mesh['primitives'])
+ if key=='twintails':
   for ob in meshes:trim_source_hair(ob,key)
+ if key=='strawberry':
+  for ob in meshes:
+   for poly in ob.data.polygons:poly.use_smooth=True
  trimmed=sum(count(o) for o in meshes)
  for ob in meshes:
   bpy.context.view_layer.objects.active=ob

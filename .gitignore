@@ -16,3 +16,6 @@ dist-vat/
 /public/village-ddalba/ab-assets/
 
 /public/village-ddalba/ab-outfit.js
+
+# Reproducible intermediate geometry (repair-strawberry.py)
+/avatar-ab/source-edits/
