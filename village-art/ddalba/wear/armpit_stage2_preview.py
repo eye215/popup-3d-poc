@@ -22,8 +22,8 @@ def mesh(k):
   if k in a.override:p=a.arr(a.override[k],'<f4',3)
   return p,f,w,c
  m=a.models[k];return a.arr(m['p'],'<f4',3),a.arr(m['i'],'<u2',3),a.arr(a.R['w'][k],'u1',8),a.arr(m['c'],'u1',4)[:,:3]/255
-def render(keys,clip,after,angle):
- B=np.tile(np.eye(4),(a.nb,1,1)) if clip=='Rest' else a.pose(clip,.5);fbo.clear(.965,.95,.945,1,depth=1.);t=angle;view=np.array([[np.cos(t),0,-np.sin(t)],[0,1,0],[np.sin(t),0,np.cos(t)]],dtype='f4');prog['view'].write(view.T.tobytes());prog['zoom'].value=2.0;prog['center'].value=(0,.86,.15)
+def render(keys,clip,after,angle,zoom=2.0,center=(0,.86,.15)):
+ B=np.tile(np.eye(4),(a.nb,1,1)) if clip=='Rest' else a.pose(clip,.5);fbo.clear(.965,.95,.945,1,depth=1.);t=angle;view=np.array([[np.cos(t),0,-np.sin(t)],[0,1,0],[np.sin(t),0,np.cos(t)]],dtype='f4');prog['view'].write(view.T.tobytes());prog['zoom'].value=zoom;prog['center'].value=center
  # actual head and white pumpkin shorts; show no hair so the armpits remain visible.
  p,f,w,c=mesh('ChBody');uv=a.arr(a.models['ChBody']['u'],'<f4',2);n=a.arr(a.models['ChBody']['n'],'i1',4);mask=(p[:,1]>1.04)&(abs(n[:,3])<40)&(uv[:,0]>=0)&(uv[:,0]<.5);f=f[mask[f].all(1)];draw(a.skin(p,w,B),f,np.tile([.99,.82,.76],(len(p),1)))
  for hand in (['RigArmL','RigArmR','RigNeck'] if 'BaseTop' in keys else ['RigHandL','RigHandR','RigNeck']):
