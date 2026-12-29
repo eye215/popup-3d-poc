@@ -59,7 +59,12 @@ function skirt(style){
 // Expose only reproducible combinations; geometries shared across every NPC.
 const shoesT=[lav,rose].map((c,i)=>[shoes(.145,c,i),shoes(-.145,c,i)]);
 const hats=[0,1,2].map(hat),bags=[0,1,2].map(bag),skirts=[null,skirt(1)];
+// Inner knit layer seals the open shoulder/back seams of the standalone hoodie.
+// The uploaded hoodie remains the visible outer garment.
+const underlayer=(()=>{const g=new T.Group();ball(g,ivory,0,.793,.015,.311,.240,.255);return batch(g);})();
+const shoulders=[1,-1].map(sign=>{const g=new T.Group();ball(g,ivory,sign*.275,.773,.015,.183,.155,.187).rotation.z=sign*.48;return batch(g);});
 export function addAccessories(root,{shoe,head,bag:bagId,outfit}){
+ attach(root,'Chest',underlayer);attach(root,'LeftUpperArm',shoulders[0]);attach(root,'RightUpperArm',shoulders[1]);
  attach(root,'LeftFoot',shoesT[shoe][0]);attach(root,'RightFoot',shoesT[shoe][1]);
  attach(root,'Head',hats[head]);attach(root,'Chest',bags[bagId]);
  if(outfit===1)attach(root,'Hips',skirts[1]);
