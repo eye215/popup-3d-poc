@@ -52,8 +52,8 @@ function bag(style){
 }
 function skirt(style){
  const g=new T.Group(),mat=[rose,lav,ivory][style-1]||rose;
- lathe(g,mat,[[.43,0],[.44,.025],[.40,.09],[.31,.25],[.275,.36],[.28,.39]],0,.19,.025,.8);
- lathe(g,mat,[[.285,0],[.293,.045],[.275,.073]],0,.54,.025,.83);
+ lathe(g,mat,[[.43,0],[.44,.025],[.40,.09],[.30,.23],[.22,.32],[.21,.36]],0,.19,.025,.8);
+ lathe(g,mat,[[.215,0],[.22,.025],[.21,.045]],0,.50,.025,.83);
  return batch(g);
 }
 // Expose only reproducible combinations; geometries shared across every NPC.
@@ -77,7 +77,7 @@ const layers=OUTFITS.map(o=>{const mat=material(o.liner),g=new T.Group();
 });
 export function addAccessories(root,{shoe,head,bag:bagId,outfit,hair},{separatedPin=false}={}){
  const set=OUTFITS[outfit],layer=layers[outfit];
- attach(root,'Chest',layer.base);attach(root,'LeftUpperArm',layer.shoulder[0]);attach(root,'RightUpperArm',layer.shoulder[1]);
+ if(set.dress){attach(root,'Chest',layer.base);attach(root,'LeftUpperArm',layer.shoulder[0]);attach(root,'RightUpperArm',layer.shoulder[1]);}
  attach(root,'LeftFoot',shoesT[shoe][0]);attach(root,'RightFoot',shoesT[shoe][1]);
  if(!separatedPin){const hat=hats[head].clone(true);if(hair==='strawberry'&&head!==0)hat.position.z=-.095;attach(root,'Head',hat);}attach(root,'Chest',bags[bagId]);
  if(set.skirt)attach(root,'Hips',skirts[set.skirt]);
