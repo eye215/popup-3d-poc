@@ -51,23 +51,36 @@ function bag(style){
  fruit(g,.41,.57,.405,style, .60);return batch(g);
 }
 function skirt(style){
- const g=new T.Group(),mat=style===1?rose:lav;
+ const g=new T.Group(),mat=[rose,lav,ivory][style-1]||rose;
  lathe(g,mat,[[.43,0],[.44,.025],[.40,.09],[.31,.25],[.275,.36],[.28,.39]],0,.19,.025,.8);
  lathe(g,mat,[[.285,0],[.293,.045],[.275,.073]],0,.54,.025,.83);
  return batch(g);
 }
 // Expose only reproducible combinations; geometries shared across every NPC.
 const shoesT=[lav,rose].map((c,i)=>[shoes(.145,c,i),shoes(-.145,c,i)]);
-const hats=[0,1,2].map(hat),bags=[0,1,2].map(bag),skirts=[null,skirt(1)];
+const hats=[0,1,2].map(hat),bags=[0,1,2].map(bag),skirts=[null,skirt(1),skirt(2),skirt(3)];
 // Inner knit layer seals the open shoulder/back seams of the standalone hoodie.
 // The uploaded hoodie remains the visible outer garment.
-const underlayer=(()=>{const g=new T.Group();ball(g,ivory,0,.793,.015,.311,.240,.255);return batch(g);})();
-const shoulders=[1,-1].map(sign=>{const g=new T.Group();ball(g,ivory,sign*.275,.773,.015,.183,.155,.187).rotation.z=sign*.48;return batch(g);});
+// Keep the existing white base on the overall outfit; make underlayer
+// and shoulder coverage match the chosen hoodie, rather than show white patches.
+export const OUTFITS=[
+ {name:'흰 상의 + 보라 멜빵',dress:true,liner:'#fff2df'},
+ {name:'크림 후드 + 핑크 치마',hoodie:'#ffffff',liner:'#fff2df',skirt:1},
+ {name:'핑크 후드 + 라벤더 치마',hoodie:'#e99cae',liner:'#e99cae',skirt:2},
+ {name:'라벤더 후드 + 크림 치마',hoodie:'#ad86d4',liner:'#ad86d4',skirt:3},
+ {name:'핑크 상의 + 보라 멜빵',dress:true,liner:'#e99cae'}
+];
+const layers=OUTFITS.map(o=>{const mat=material(o.liner),g=new T.Group();
+ ball(g,mat,0,.793,.015,.311,.240,.255);
+ const shoulder=[1,-1].map(sign=>{const g=new T.Group();ball(g,mat,sign*.275,.773,.015,.183,.155,.187).rotation.z=sign*.48;return batch(g);});
+ return {base:batch(g),shoulder};
+});
 export function addAccessories(root,{shoe,head,bag:bagId,outfit,hair},{separatedPin=false}={}){
- attach(root,'Chest',underlayer);attach(root,'LeftUpperArm',shoulders[0]);attach(root,'RightUpperArm',shoulders[1]);
+ const set=OUTFITS[outfit],layer=layers[outfit];
+ attach(root,'Chest',layer.base);attach(root,'LeftUpperArm',layer.shoulder[0]);attach(root,'RightUpperArm',layer.shoulder[1]);
  attach(root,'LeftFoot',shoesT[shoe][0]);attach(root,'RightFoot',shoesT[shoe][1]);
  if(!separatedPin){const hat=hats[head].clone(true);if(hair==='strawberry'&&head!==0)hat.position.z=-.095;attach(root,'Head',hat);}attach(root,'Chest',bags[bagId]);
- if(outfit===1)attach(root,'Hips',skirts[1]);
+ if(set.skirt)attach(root,'Hips',skirts[set.skirt]);
 }
 // Fill the visible gaps between raw hair locks with a scalp-shaped inner wig.
 // Restrict to the back/crown; never cover the eyes, cheeks or mouth.
@@ -86,8 +99,10 @@ export function addHairLiner(root,look){
  const shell=new T.BufferGeometry();shell.setAttribute('position',new T.Float32BufferAttribute(pos,3));shell.setAttribute('normal',new T.Float32BufferAttribute(norm,3));
  const group=new T.Group();group.add(new T.Mesh(shell,material(look==='bob'?'#805044':look==='twintails'?'#c787be':'#e5a3bd')));attach(root,'Head',group);
 }
-export function chooseLook(seed,index,forced='mixed'){
+export function chooseLook(seed,index,forced='mixed',forcedOutfit='random'){
  let s=(seed ^ Math.imul(index+1,0x9e3779b1))>>>0;const rand=n=>{s^=s<<13;s^=s>>>17;s^=s<<5;return (s>>>0)%n;};
  const hair=['strawberry','bob','twintails'][rand(3)];
- return {hair:forced==='mixed'?hair:forced,outfit:rand(2),shoe:rand(2),head:rand(3),bag:rand(3)};
+ const randomOutfit=rand(OUTFITS.length);
+ const selected=String(forcedOutfit);
+ return {hair:forced==='mixed'?hair:forced,outfit:/^[0-4]$/.test(selected)?Number(selected):randomOutfit,shoe:rand(2),head:rand(3),bag:rand(3)};
 }
