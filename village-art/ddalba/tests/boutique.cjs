@@ -2,8 +2,8 @@
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});let bad=0;const ok=(c,m)=>{console.log('boutique',c?'ok  ':'FAIL',m);if(!c)bad=1};
 const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});p.on('pageerror',e=>{bad=1;console.log('ERR',e.message)});await p.route(/googleapis|gstatic|hivemq|mosquitto|emqx/,r=>r.abort());
-await p.goto('http://127.0.0.1:8125/village-ddalba/?intro=0');await p.waitForFunction(()=>window.village?.DR.on);await p.waitForFunction(()=>village.boutique.m,null,{timeout:60000});ok(true,'the house arrives');
-await p.evaluate(()=>{document.querySelector('#dr .ok').click();villageStop=1;for(let i=0;i<150;i++)village.step(1/30);village.render()});
+await p.goto('http://127.0.0.1:8125/village-ddalba/?intro=0');await p.waitForFunction(()=>window.village?.DR);await p.waitForFunction(()=>village.boutique.m,null,{timeout:60000});ok(true,'the house arrives');
+await p.evaluate(()=>{villageStop=1;for(let i=0;i<150;i++)village.step(1/30);village.render()});
 const go=(x,z,yaw)=>p.evaluate(([x,z,yaw])=>{const S=village.S,B=village.boutique;S.x=x;S.z=z;S.yaw=S.face=yaw??Math.atan2(B.x-x,B.z-z);for(let i=0;i<9;i++)village.step(1/30);for(let i=0;i<14;i++)village.render()},[x,z,yaw]);
 await go(-3,14);ok(await p.isHidden('#wear')&&await p.isVisible('#bqtag'),'from afar its name, no button');
 await go(6,17.4);ok(await p.isVisible('#wear')&&await p.isHidden('#snap')&&await p.isHidden('#near')&&await p.isHidden('#bqtag'),'the button at the door, alone');

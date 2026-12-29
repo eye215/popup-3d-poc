@@ -8,7 +8,7 @@ await p.tap('#mv');await shot(1);const r=await p.evaluate(()=>['moves','mv','joy
 for(const [i,g] of [['hi',1],['bow',3],['yay',2],['vee',4],['heart',5],['heart2',6]]){if(!await V('#'+i))await p.tap('#mv');await p.tap('#'+i);ok(await p.evaluate(()=>village.S.g)===g&&!await V('#hi'),n+i)}
 ok(!await p.$('#run')&&await p.evaluate(()=>[...document.querySelectorAll('.bar button,.side:not(#set) button.ib')].every(b=>b.getAttribute('aria-label')&&!b.textContent.trim())),n+'icons only, each with a name for screen readers; no running');
 for(const [i,v] of [['vf','fountain'],['vs','shop'],['vt','top']]){await p.tap('#mp');if(i==='vf')await shot(2);await p.tap('#'+i);await T();ok(await p.evaluate(()=>village.S.view)===v&&!await V('#map'),n+v);await p.tap('#back');await T();ok(await p.evaluate(()=>village.S.view)==='walk'&&!await V('#back'),n+'back')}
-await p.tap('#mp');await p.tap('#home');await T();ok(await p.evaluate(()=>village.S.z)===17.5&&await p.evaluate(()=>village.S.view)==='walk',n+'home');
+await p.tap('#mp');await p.tap('#home');await T();ok(await p.evaluate(()=>Math.hypot(village.S.x-village.boutique.door.x,village.S.z-village.boutique.door.z)<4.6)&&await p.evaluate(()=>village.S.view)==='walk',n+'home');
 await p.tap('#mp');await p.tap('#mx');ok(!await V('#map'),n+'map closes');
 await p.tap('#st');await shot(3);await p.tap('#cu');await p.tap('#q');await p.tap('[data-n="50"]');ok(await p.evaluate(()=>village.S.n)===49&&await V('#set'),n+'settings stay open');await p.tap('#sx');ok(!await V('#set'),n+'settings close');
 await p.tap('#st');await p.tap('#tt');ok(await V('#tp')&&!await V('#set'),n+'render test');await p.tap('#tx');await p.tap('#hr');ok(await V('#dr')&&!await V('#mv'),n+'dress-up');await x.close()}
