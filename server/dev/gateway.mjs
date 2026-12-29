@@ -30,7 +30,7 @@ proxy.on('error',(_err,_req,res)=>{
 });
 const app=createServer((req,res)=>{
   const valid=(req.method==='GET'&&req.url==='/health')||
-    (req.method==='POST'&&req.url==='/matchmake/join/village');
+    (req.method==='POST'&&(req.url==='/matchmake/join/village'||req.url==='/matchmake/joinOrCreate/village'));
   if(!valid||!allow(req))return res.writeHead(403).end();
   res.setHeader('Cache-Control','no-store');
   proxy.web(req,res);

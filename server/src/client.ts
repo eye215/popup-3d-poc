@@ -29,7 +29,7 @@ function tabKey(){
   return value;
 }
 
-function connect(channel:string){
+function connect(_map:string){
   const endpoint=ROOM_URL||location.origin.replace(/^http/,'ws');
   const sdk=new Client(endpoint,{fetchFn:(url,init)=>fetch(url,{...init,signal:AbortSignal.timeout(8000)})});
   const tab=tabKey(),peers=new Map<string,Peer>();
@@ -38,7 +38,7 @@ function connect(channel:string){
   let timer=0,attempt=0,stopped=false,connecting=false,players=0,rx=0,tx=0,ping:number|undefined;
   const params=new URLSearchParams(location.search);
   const panel=import.meta.env.DEV&&params.get('net')==='1'&&params.get('debug')==='1'?makePanel():null;
-  let status='연결 중',rates='–';
+  let status='연결 중',rates='–',assignedChannel:number|undefined;
   function render(){
     if(!panel)return;
     const v=browser.village;
@@ -46,7 +46,7 @@ function connect(channel:string){
       [v?.DR.nameOk(String(l[20]))||'손님',peer,p.slice(0,2).join(', '),['','과일 수확','스무디','립 마스크 쌓기','눈썰매','눈사람','소원'][b]].join(' '));
     panel.title.textContent='네트워크 · '+status+' · '+players+'명';
     panel.lines([
-      endpoint,'Room '+(current?.roomId??'–')+' · 채널 '+channel,
+      endpoint,'Room '+(current?.roomId??'–')+' · 채널 '+(assignedChannel??'–'),
       '나 '+(current?.sessionId??'–')+' · '+(v?[v.S.x,v.S.z].map(n=>n.toFixed(2)).join(', '):'–'),
       'FPS '+(document.getElementById('fps')?.textContent??'–').replace(/FPS/i,'')+' · Ping '+(ping??'–')+' ms',
       '송/수신 '+rates+'건/초 · 재시도 '+attempt,
@@ -60,7 +60,7 @@ function connect(channel:string){
     sent=latest;tx++;
   }
   function disconnected(){
-    current=undefined;sent=undefined;waitingSince=0;peers.clear();players=0;ping=undefined;publish();
+    current=undefined;assignedChannel=undefined;sent=undefined;waitingSince=0;peers.clear();players=0;ping=undefined;publish();
     clearTimeout(timer);
     if(!stopped){
       status='재연결 중';attempt++;
@@ -72,7 +72,7 @@ function connect(channel:string){
     if(connecting||stopped||current)return;
     clearTimeout(timer);connecting=true;
     try{
-      const room=await sdk.join('village',{tab});
+      const room=await sdk.joinOrCreate('village',{tab});
       if(stopped){void room.leave();return}
       room.reconnection.enabled=false;
       current=room;status='연결됨';attempt=0;
@@ -86,6 +86,7 @@ function connect(channel:string){
       room.onMessage('*',(type,data)=>{
         if(room!==current)return;
         rx++;
+        if(type==='channel'){assignedChannel=data.number;render();return}
         if(type==='count'){players=data;render();return}
         if(type==='snapshot')peers.clear();
         if(type==='gone')peers.delete(data);

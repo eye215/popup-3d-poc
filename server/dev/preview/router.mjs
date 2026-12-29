@@ -55,7 +55,7 @@ export default {async fetch(req,env){
   if(path==='/public')return stub().fetch('https://internal/public');
   const ws=req.headers.get('Upgrade')?.toLowerCase()==='websocket';
   if(!(ws?req.method==='GET'&&/^\/[\w-]+\/[\w-]+$/.test(path)&&u.searchParams.has('sessionId'):
-    (path==='/health'&&req.method==='GET'||path==='/matchmake/join/village'&&req.method==='POST')&&!u.search))return denied();
+    (path==='/health'&&req.method==='GET'||(path==='/matchmake/join/village'||path==='/matchmake/joinOrCreate/village')&&req.method==='POST')&&!u.search))return denied();
   const id=req.headers.get('cf-connecting-ip'),now=Date.now();
   if(hits.size>2048)hits.clear();
   let rate=hits.get(id);

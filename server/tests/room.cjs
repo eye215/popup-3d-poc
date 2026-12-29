@@ -71,3 +71,77 @@ test('snapshot, tab replacement, deltas, validation, traffic limit and stale pee
  assert.equal(await count(),1);
  await b.room.leave();
 });
+
+
+test('automatic channels, concurrent capacity, isolation, reuse and cross-room replacement',async t=>{
+ const pair=await require('./isolated.cjs')({CHANNEL_CAPACITY:'2'});
+ t.after(pair.close);
+ const sdk=new Client(pair.endpoint);
+ const health=async()=> (await (await fetch(pair.url+'/health')).json());
+ const occupancy=async()=> (await health()).channels.map(r=>[r.channel,r.players]);
+ async function waitHealth(predicate,ms=6000){
+  const start=Date.now();
+  while(!predicate(await health())){
+   if(Date.now()-start>ms)throw Error('Timed out waiting for channel health');
+   await delay(30);
+  }
+ }
+ async function join(tab=token()){
+  const room=await sdk.joinOrCreate('village',{tab});
+  room.reconnection.enabled=false;
+  const log={room,tab,channel:undefined,count:undefined,snapshot:undefined,deltas:[],gone:[],left:undefined};
+  room.onMessage('*',(type,data)=>{
+   if(type==='channel')log.channel=data;
+   if(type==='count')log.count=data;
+   if(type==='snapshot')log.snapshot=data;
+   if(type==='delta')log.deltas.push(...data);
+   if(type==='gone')log.gone.push(data);
+  });
+  room.onLeave(code=>log.left=code);
+  await until(()=>log.channel&&log.snapshot);
+  return log;
+ }
+ assert.deepEqual(await occupancy(),[[1,0]]);
+ // The publicly proxied matcher rejects malformed tab keys before allocating a room.
+ const invalid=await fetch(pair.url+'/matchmake/joinOrCreate/village',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tab:'invalid'})});
+ const error=await invalid.json();
+ assert.ok(error.error||!invalid.ok);
+ assert.deepEqual(await occupancy(),[[1,0]]);
+ assert.equal((await fetch(pair.url+'/matchmake/create/village',{method:'POST'})).status,404);
+ const connections=await Promise.all(Array.from({length:7},()=>join()));
+ const byChannel=n=>connections.filter(c=>c.channel.number===n);
+ assert.deepEqual(await occupancy(),[[1,2],[2,2],[3,2],[4,1]]);
+ assert.ok(connections.every(c=>c.channel.capacity===2));
+ const [a,b]=byChannel(1),[c,d]=byChannel(2),[e,f]=byChannel(3),[g]=byChannel(4);
+ assert.equal(a.room.roomId,b.room.roomId);
+ assert.equal(new Set(connections.map(c=>c.room.roomId)).size,4);
+ a.room.send('move',state);
+ await until(()=>b.deltas.some(([id])=>id===a.room.sessionId));
+ await delay(150);
+ assert.ok([c,d,e,f,g].every(peer=>!peer.deltas.length));
+ // Vacancies in channel 1 and 2: the next user goes to the lowest channel.
+ await b.room.leave();await d.room.leave();
+ await waitHealth(h=>h.channels[0].players===1&&h.channels[1].players===1);
+ const next=await join();
+ assert.equal(next.channel.number,1);
+ assert.deepEqual(next.snapshot,[[a.room.sessionId,state]]);
+ const next2=await join();assert.equal(next2.channel.number,2);
+ // A refresh while that channel is full must not leave a ghost in the old channel.
+ const replacement=await join(a.tab);
+ await until(()=>a.left===4003&&next.gone.includes(a.room.sessionId));
+ assert.equal(replacement.channel.number,4);
+ assert.equal(replacement.room.roomId,g.room.roomId);
+ assert.deepEqual(replacement.snapshot,[]);
+ await waitHealth(h=>h.players===7);
+ await e.room.leave();await f.room.leave();
+ await waitHealth(h=>!h.channels.some(r=>r.channel===3));
+ // Channel numbers are stable for remaining players. Lowest free number is recycled only when needed.
+ const fill=await join();assert.equal(fill.channel.number,1);
+ const recycled=await join();assert.equal(recycled.channel.number,3);
+ assert.notEqual(recycled.room.roomId,e.room.roomId);
+ await Promise.all([next,next2,c,g,replacement,fill,recycled].map(x=>x.room.leave()));
+ await waitHealth(h=>h.channels.length===1&&h.channels[0].players===0);
+ assert.deepEqual(await occupancy(),[[1,0]]);
+ const again=await join();assert.equal(again.channel.number,1);
+ await again.room.leave();
+});

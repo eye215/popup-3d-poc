@@ -73,7 +73,7 @@ function trusted(req:import('node:http').IncomingMessage){
 app.use((req,res,next)=>{
   if(!trusted(req)){res.sendStatus(403);return}
   res.setHeader('Content-Security-Policy',["connect-src 'self'",'ws://'+req.headers.host,url,...connect].join(' '));
-  if(req.path==='/health'||req.path==='/matchmake/join/village'){prepare(req);proxy.web(req,res,{target:upstream()});return}
+  if(req.path==='/health'||(req.path==='/matchmake/join/village'||req.path==='/matchmake/joinOrCreate/village')){prepare(req);proxy.web(req,res,{target:upstream()});return}
   next();
 });
 app.get('/favicon.ico',(_,res)=>{res.sendStatus(204)});

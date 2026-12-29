@@ -8,9 +8,9 @@ async function reserve(){
  await once(server,'listening');
  return server;
 }
-module.exports=async function isolated(){
+module.exports=async function isolated(overrides={}){
  const a=await reserve(),b=await reserve();
- const env={...process.env,HOST:'127.0.0.1',PORT:String(a.address().port),WEB_PORT:String(b.address().port),LAN_IP:process.env.TEST_LAN||'off'};
+ const env={...process.env,...overrides,HOST:'127.0.0.1',PORT:String(a.address().port),WEB_PORT:String(b.address().port),LAN_IP:process.env.TEST_LAN||'off'};
  const url='http://127.0.0.1:'+env.WEB_PORT;
  a.close();b.close();
  function run(name){

@@ -27,7 +27,7 @@ export default {async fetch(req,env){
    if(path!=='/'||ws||req.method!=='GET')return deny();
    return new Response(`<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>라네즈 개발 테스트</title><main style="margin:16vh auto;max-width:320px;font:16px system-ui"><h2>라네즈 공동 테스트</h2><form method="post"><label>팀 접속 코드<br><input style="font-size:16px;padding:12px;margin:12px 0" name="code" required type="password" autocomplete="off"></label> <button style="font-size:16px;padding:12px">입장</button></form></main></html>`,{status:401,headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"}});
  }
- if(ws||path==='/health'||path==='/matchmake/join/village'){
+ if(ws||path==='/health'||(path==='/matchmake/join/village'||path==='/matchmake/joinOrCreate/village')){
    if(ws&&!/^\/[\w-]+\/[\w-]+$/.test(path)||url.search.length>1024)return deny();
    const headers=new Headers({'Origin':origin,'X-Team':code});
    if(ws)headers.set('Upgrade','websocket');
