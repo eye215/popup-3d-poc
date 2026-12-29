@@ -98,6 +98,35 @@ function near(v, axis, most) {
   return axis.map((x, k) => x * Math.cos(most) + w[k] * Math.sin(most));
 }
 
+// A hand on the face. The chibi arm is far shorter than a person's next to its big head, so following the angles
+// never gets there: these are the directions (character's left arm) that do reach, found on the doll itself.
+// The forehead is out of reach, the eyes are as high as a hand goes.
+const TOUCH = {
+  eye: { upper: [.3, 0, .95], fore: [-.45, .9, 0] },
+  cheek: { upper: [.5, -.2, .85], fore: [-.5, .85, .1] },
+  mouth: { upper: [.35, -.1, .9], fore: [-.6, .8, .1] },
+  chin: { upper: [.3, -.3, .9], fore: [-.75, .66, .1] }
+};
+const PALM = [0, 5, 9, 13, 17], TIPS = [4, 8, 12, 16, 20];
+// Where a hand is on the face ({u, v}: from the middle, in face widths and heights), or null when it is not on it.
+export function onFace(points, box) {
+  if (!box || !points || points.length < 21) return null;
+  const inside = q => q.x > box.x0 - box.w * .1 && q.x < box.x1 + box.w * .1 && q.y > box.y0 && q.y < box.y1 + box.h * .2;
+  const hit = [...PALM, ...TIPS].map(i => points[i]).filter(inside);
+  if (hit.length < 2) return null;
+  const mid = k => hit.reduce((n, q) => n + q[k], 0) / hit.length;
+  return { u: (mid('x') - box.cx) / box.w, v: (mid('y') - box.cy) / box.h };
+}
+export function touchArm(at, side) {
+  const mix = (a, b, t) => { const k = clamp(t, 0, 1), m = f => norm(a[f].map((x, i) => x + (b[f][i] - x) * k)); return { upper: m('upper'), fore: m('fore') }; };
+  const middle = mix(TOUCH.mouth, TOUCH.cheek, Math.abs(at.u) / .35);
+  const arm = at.v < .15 ? mix(TOUCH.eye, middle, (at.v + .15) / .3) : mix(middle, TOUCH.chin, (at.v - .25) / .25);
+  const m = v => side ? [-v[0], v[1], v[2]] : v;
+  return { upper: m(arm.upper), fore: m(arm.fore) };
+}
+// An arm that is lost for a moment (a hand in front of the face, an elbow out of the picture) stays where it was.
+const HOLD = .5;
+
 export function createRetargeter(brand) {
   const limits = brand.bones.limits;
   const head = { yaw: new OneEuro(2.2, 1.5), pitch: new OneEuro(2.2, 1.5), roll: new OneEuro(2.2, 1.5) };
@@ -109,6 +138,8 @@ export function createRetargeter(brand) {
   let gazeRest = null;
   const wristHistory = [[], []];
   const state = { expression: 'normal', exprSince: 0 };
+  const held = [null, null];
+  let lastBox = null, lastFace = null;
   // Everybody's face at rest scores differently: full lips read as a pout, eyes looking down at the
   // phone as half closed. The resting score is learned (down fast, up slowly) and taken off.
   const resting = {};
@@ -125,7 +156,13 @@ export function createRetargeter(brand) {
     const out = { head: null, spine: null, arms: [null, null], expression: null, gesture: null, wink: false, grip: [false, false], hands: [null, null], eyes: null, lips: null };
     const s = mirror ? -1 : 1;
     const f = latest.face;
-    if (f) {
+    // A covered face is often not found at all: where it just was still counts for a moment.
+    if (f?.box) lastBox = { box: f.box, at: now };
+    const box = lastBox && now - lastBox.at < 1 ? lastBox.box : null;
+    const touches = (latest.hands || []).map(h => ({ hand: h, at: onFace(h.points, box) })).filter(t => t.at);
+    // A hand in front of the face upsets the reading of it (one eye shuts, the mouth jumps): keep the face as it was.
+    if (touches.length && lastFace) Object.assign(out, structuredClone(lastFace));
+    else if (f) {
       const shut = [beyond('blinkL', f.blinkL, .45), beyond('blinkR', f.blinkR, .45)], pout = Math.max(beyond('pucker', f.pucker, .8), beyond('pout', f.pout || 0, .3));
       // Each brow by itself: 1 lifted, -1 pulled down in a frown.
       const brow = [0, 1].map(k => soft(beyond('up' + k, f.browUp?.[k] || 0, .25, .001)) - soft(beyond('down' + k, f.browDown?.[k] || 0, .25, .001)));
@@ -153,9 +190,11 @@ export function createRetargeter(brand) {
       if (next.id !== 'sleepy' && now - state.exprSince > .12) state.expression = next.id;
       out.expression = state.expression; out.wink = state.expression === 'wink';
       out.faceValues = v;
+      lastFace = structuredClone({ head: out.head, eyes: out.eyes, lips: out.lips, expression: out.expression, wink: out.wink, blink: out.blink, faceValues: v });
     } else { Object.values(head).forEach(x => x.reset()); state.pending = null; }
 
     const p = latest.pose;
+    let found = [null, null];
     if (p) {
       // MediaPipe world landmarks: metres, origin between the hips, x → image right, y down,
       // z smaller = closer to the camera. Map into the character frame.
@@ -171,10 +210,10 @@ export function createRetargeter(brand) {
           yaw: clamp(spine.yaw.filter(Math.atan2(-across[2], across[0]), now), -limits.spineYaw, limits.spineYaw)
         };
       }
-      const found = matchHands(p, latest.hands || [], sides);
+      found = matchHands(p, latest.hands || [], sides);
       sides.forEach(([, si, ei, wi], k) => {
         // In a selfie the elbow is often below the picture. When the hand itself is seen, the estimate is good enough.
-        if (found[k] ? vis(si) < .3 : vis(si) < .5 || vis(ei) < .5 || vis(wi) < .35) { arms[k].upper.reset(); arms[k].fore.reset(); wristHistory[k].length = 0; return; }
+        if (found[k] ? vis(si) < .3 : vis(si) < .5 || vis(ei) < .5 || vis(wi) < .35) { wristHistory[k].length = 0; return; }
         const upper = norm(sub(pt(ei), pt(si))), fore = norm(sub(pt(wi), pt(ei)));
         const lim = limitArm(k, upper, fore, limits);
         out.arms[k] = { upper: norm(arms[k].upper.filter(lim.upper, now)), fore: norm(arms[k].fore.filter(lim.fore, now)) };
@@ -188,7 +227,22 @@ export function createRetargeter(brand) {
         const hist = wristHistory[k]; hist.push([now, p.image[wi].x, p.image[wi].y]); while (hist.length && now - hist[0][0] > 1.2) hist.shift();
       });
       out.gesture = poseGesture(p, latest.face, wristHistory, now);
-    } else { arms.forEach(a => { a.upper.reset(); a.fore.reset(); }); spine.yaw.reset(); spine.roll.reset(); }
+    } else { spine.yaw.reset(); spine.roll.reset(); }
+
+    // A hand on the face goes to the same place on the doll's face, even when the body or the elbow is not found.
+    for (const { hand, at } of touches) {
+      // Which arm: the one the body reading gave the hand to, or else the side of the face it comes from.
+      let k = found.indexOf(hand);
+      if (k < 0) k = s * (hand.points[0].x - box.cx) > 0 ? 0 : 1;
+      const to = touchArm(at, k);
+      out.arms[k] = { upper: norm(arms[k].upper.filter(to.upper, now)), fore: norm(arms[k].fore.filter(to.fore, now)), touch: true };
+      if (out.hands[k]) out.hands[k].to = near(out.hands[k].to, out.arms[k].fore, 1.2);
+    }
+    [0, 1].forEach(k => {
+      if (out.arms[k]) held[k] = { arm: out.arms[k], at: now };
+      else if (held[k] && now - held[k].at < HOLD) out.arms[k] = held[k].arm;
+      else { held[k] = null; arms[k].upper.reset(); arms[k].fore.reset(); }
+    });
 
     const hands = latest.hands;
     // Which of the character's hands makes a V: the wrist nearest to that hand.
@@ -205,7 +259,7 @@ export function createRetargeter(brand) {
 // Which seen hand belongs to the character's left (0) and right (1) arm: the nearest wrist, each hand once.
 function matchHands(p, hands, sides) {
   const found = [null, null], pairs = [];
-  hands.forEach(h => sides.forEach(([, , , wi], k) => pairs.push([Math.hypot(p.image[wi].x - h.points[0].x, p.image[wi].y - h.points[0].y), h, k])));
+  hands.forEach(h => sides.forEach(([, , , wi], k) => p.image[wi].v >= .2 && pairs.push([Math.hypot(p.image[wi].x - h.points[0].x, p.image[wi].y - h.points[0].y), h, k])));
   for (const [d, h, k] of pairs.sort((a, b) => a[0] - b[0])) if (d < .25 && !found[k] && !found.includes(h)) found[k] = h;
   return found;
 }

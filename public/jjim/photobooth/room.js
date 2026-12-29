@@ -37,7 +37,7 @@ export function createRoom({ onChange, onMessage, onClosed }) {
     return p;
   }
   function close() { visit++; try { peer?.destroy(); } catch { /* already gone */ } peer = up = null; guests = new Map(); Object.assign(room, { code: '', host: false, me: '', members: [], joining: false }); }
-  function leave(text = '') { const had = room.code || room.joining; close(); onChange(); if (had && text) onClosed(text); }
+  function leave(text = '', why = '') { const had = room.code || room.joining; close(); onChange(); if (had && text) onClosed(text, why); }
 
   Object.assign(room, {
     leave,
@@ -80,7 +80,7 @@ export function createRoom({ onChange, onMessage, onClosed }) {
             else onMessage('host', m);
           });
         }));
-        c.on('close', () => { if (mine === visit) leave('친구와 연결이 끊겼어요.'); });
+        c.on('close', () => { if (mine === visit) leave('친구와 연결이 끊겼어요.', 'host-left'); });
         Object.assign(room, { code, joining: false }); bestTrip = Infinity;
         for (let i = 0; i < 4; i++) setTimeout(() => post(c, { t: 'ping', sent: Date.now() }), i * 300);
         post(c, { t: 'ready', v: ready }); onChange();
