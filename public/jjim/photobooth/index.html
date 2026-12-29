@@ -25,12 +25,12 @@
         <span class="mode-art as" aria-hidden="true"></span>
         <span class="mode-text"><strong>캐릭터로 찍기</strong><small>내 얼굴은 안 나오고 캐릭터만 찍혀요</small></span>
       </button>
-      <a class="mode-card" href="./fourcut.html" id="fourcut-entry" style="text-decoration:none;color:inherit">
+      <a class="mode-card" href="./fourcut.html" id="fourcut-entry" hidden style="text-decoration:none;color:inherit">
         <span class="mode-art" aria-hidden="true" style="display:grid;place-items:center;background:linear-gradient(140deg,#ffc5d6,#ffe4a6);font-size:28px">▦</span>
         <span class="mode-text"><strong>딸바 네컷</strong><small>캐릭터 없이 내 모습만 · 멀리 있는 친구와도 촬영</small></span>
       </a>
       <button class="to-map" id="to-map" type="button">딸바 맵으로 돌아가기</button>
-      <p class="privacy">카메라 영상은 이 기기 안에서만 처리돼요. 서버로 보내거나 저장하지 않고, 마이크는 쓰지 않아요.</p>
+      <p class="privacy">카메라 영상은 이 기기 안에서만 처리돼요. 서버에 저장하지 않고, 마이크는 쓰지 않아요. 친구와 네컷을 찍을 때만 찍은 사진을 방 친구에게 보내요.</p>
     </section>
 
     <!-- 2. Booth -->
@@ -57,9 +57,11 @@
         <div class="tabs cuts" id="cuts" role="group" aria-label="사진 종류">
           <button type="button" data-cuts="1" aria-pressed="true">한 장</button>
           <button type="button" data-cuts="4" aria-pressed="false">인생네컷</button>
+          <button type="button" data-cuts="friends" aria-pressed="false">친구와 네컷</button>
         </div>
         <div class="shots" id="shots" hidden></div>
         <nav class="tabs" role="tablist">
+          <button role="tab" data-tab="friends" hidden>친구</button>
           <button role="tab" data-tab="bg" aria-selected="true">배경</button>
           <button role="tab" data-tab="frame">프레임</button>
           <button role="tab" data-tab="face">표정</button>

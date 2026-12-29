@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const out=process.argv[2];
 (async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});let bad=0;const ok=(c,m)=>{console.log('fourcut',c?'ok  ':'FAIL',m);if(!c)bad=1};
 const page=async()=>{const q=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,permissions:['camera'],deviceScaleFactor:out?2:1});q.setDefaultTimeout(90000);q.on('pageerror',e=>{bad=1;console.log('ERR',e.message)});return q};
 const booth=async mode=>{const q=await page(),shot=n=>out&&q.screenshot({path:out+'/'+n+'.png'}),pick=i=>q.locator('.opt.four').nth(i).click();
-await q.goto('http://127.0.0.1:8125/jjim/photobooth/');await shot('home');
+await q.goto('http://127.0.0.1:8125/jjim/photobooth/');await shot('home');ok(await q.isHidden('#fourcut-entry')&&await q.locator('.mode-card:visible').count()===2,mode+': two ways to shoot on the first screen');
 await q.evaluate(()=>{__booth.state.tracker={start(v,f){window.see=f},stop(){},close(){}}});
 await q.tap(`[data-mode=${mode}]`);await q.waitForFunction(()=>__booth.stage&&window.see&&document.querySelector('#loading').hidden);
 ok(await q.evaluate(()=>__booth.state.tracking&&__booth.state.pose==='auto'&&__booth.state.expression==='auto'),mode+': follows me from the start');
