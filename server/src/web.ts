@@ -11,6 +11,7 @@ import {loadEnv} from 'vite';
 import {createProxyServer} from 'http-proxy-3';
 import {publicKey,validProject,roomEndpoint} from '../../src/public-config.js';
 import {registerProcess} from './process.js';
+import {CHANNEL_JOIN_PATH} from './channel-invite.js';
 
 const port=Number(process.env.WEB_PORT||8130);
 const privateIP=/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/;
@@ -73,7 +74,7 @@ function trusted(req:import('node:http').IncomingMessage){
 app.use((req,res,next)=>{
   if(!trusted(req)){res.sendStatus(403);return}
   res.setHeader('Content-Security-Policy',["connect-src 'self'",'ws://'+req.headers.host,url,...connect].join(' '));
-  if(req.path==='/health'||(req.path==='/matchmake/join/village'||req.path==='/matchmake/joinOrCreate/village')){prepare(req);proxy.web(req,res,{target:upstream()});return}
+  if(req.path==='/health'||(req.method==='POST'&&req.path===CHANNEL_JOIN_PATH)||(req.path==='/matchmake/join/village'||req.path==='/matchmake/joinOrCreate/village')){prepare(req);proxy.web(req,res,{target:upstream()});return}
   next();
 });
 app.get('/favicon.ico',(_,res)=>{res.sendStatus(204)});

@@ -184,3 +184,30 @@ test('local admin changes capacity without disconnecting live clients',async t=>
  assert.ok((await status()).channels.every(room=>room.capacity===4));
  await Promise.all([a,c,d,e].map(x=>x.room.leave()));
 });
+
+test('invitation URL allocation through web proxy and actual sockets',async t=>{
+ const pair=await require('./isolated.cjs')({CHANNEL_CAPACITY:'2'});
+ t.after(pair.close);
+ const sdk=new Client(pair.url.replace(/^http/,'ws'));
+ async function join(channel){
+  let room,outcome;
+  if(channel===undefined)room=await sdk.joinOrCreate('village',{tab:token()});
+  else{
+   const res=await fetch(pair.url+'/channels/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tab:token(),channel})});
+   assert.equal(res.status,200);
+   const data=await res.json();outcome=data.outcome;
+   room=await sdk.consumeSeatReservation(data.seat);
+  }
+  room.reconnection.enabled=false;
+  const log={room,outcome,channel:undefined};room.onMessage('channel',v=>log.channel=v.number);room.onMessage('snapshot',()=>{});room.onMessage('count',()=>{});
+  await until(()=>log.channel);return log;
+ }
+ const invalid=await fetch(pair.url+'/channels/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tab:token(),channel:'2'})});
+ assert.equal(invalid.status,400);
+ const a=await join(),b=await join(),c=await join();assert.equal(c.channel,2);
+ await b.room.leave();
+ const d=await join(2);assert.equal(d.outcome,'joined');assert.equal(d.channel,2);assert.equal(d.room.roomId,c.room.roomId);
+ const e=await join(2);assert.equal(e.outcome,'full');assert.equal(e.channel,1);
+ const f=await join(999);assert.equal(f.outcome,'missing');assert.equal(f.channel,3);
+ await Promise.all([a,c,d,e,f].map(x=>x.room.leave()));
+});

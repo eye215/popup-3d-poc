@@ -1,4 +1,5 @@
 import {Client,type Room} from '@colyseus/sdk';
+import {CHANNEL_JOIN_PATH,requestedChannel,channelLink,type InviteOutcome} from './channel-invite.js';
 import {compact,type Move,type Presence} from './protocol.js';
 
 declare const ROOM_URL:string;
@@ -39,6 +40,7 @@ function connect(_map:string){
   const params=new URLSearchParams(location.search);
   const panel=import.meta.env.DEV&&params.get('net')==='1'&&params.get('debug')==='1'?makePanel():null;
   let status='연결 중',rates='–',assignedChannel:number|undefined;
+  let preferred=requestedChannel(params),inviteStatus='';
   function render(){
     if(!panel)return;
     const v=browser.village;
@@ -47,6 +49,8 @@ function connect(_map:string){
     panel.title.textContent='네트워크 · '+status+' · '+players+'명';
     panel.lines([
       endpoint,'Room '+(current?.roomId??'–')+' · 채널 '+(assignedChannel??'–'),
+      ...(inviteStatus?[inviteStatus]:[]),
+      ...(assignedChannel?['채널 초대 링크: '+channelLink(location.href,assignedChannel)]:[]),
       '나 '+(current?.sessionId??'–')+' · '+(v?[v.S.x,v.S.z].map(n=>n.toFixed(2)).join(', '):'–'),
       'FPS '+(document.getElementById('fps')?.textContent??'–').replace(/FPS/i,'')+' · Ping '+(ping??'–')+' ms',
       '송/수신 '+rates+'건/초 · 재시도 '+attempt,
@@ -72,10 +76,23 @@ function connect(_map:string){
     if(connecting||stopped||current)return;
     clearTimeout(timer);connecting=true;
     try{
-      const room=await sdk.joinOrCreate('village',{tab});
+      const requested=preferred;
+      let room:Room;
+      let outcome:InviteOutcome|undefined;
+      if(requested!==undefined){
+        const response=await sdk.http.post(CHANNEL_JOIN_PATH,{body:{tab,channel:requested}});
+        const data=response.data as {seat:Parameters<Client['consumeSeatReservation']>[0];outcome:InviteOutcome};
+        room=await sdk.consumeSeatReservation(data.seat);
+        outcome=data.outcome;
+      }else room=await sdk.joinOrCreate('village',{tab});
       if(stopped){void room.leave();return}
       room.reconnection.enabled=false;
       current=room;status='연결됨';attempt=0;
+      // Consume the preference only after a socket successfully joins. A later
+      // reconnect follows the existing automatic allocation policy.
+      preferred=undefined;
+      inviteStatus=requested===undefined?'':outcome==='joined'?`초대 채널 ${requested} 입장 성공`:
+        outcome==='full'?`초대 채널 ${requested} 정원 초과 · 자동 배정`:`초대 채널 ${requested} 없음 · 자동 배정`;
       room.onLeave(code=>{
         if(current!==room)return;
         if(code===4003||code===4002){

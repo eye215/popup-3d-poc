@@ -1,14 +1,15 @@
-import {Room,type Client} from '@colyseus/core';
+import {Room,matchMaker,ErrorCode,type Client} from '@colyseus/core';
+import {validChannel,type InviteOutcome} from './channel-invite.js';
 import {compact,parse,type Presence} from './protocol.js';
 
 export function validCapacity(value:unknown):value is number{
   return typeof value==='number'&&Number.isSafeInteger(value)&&value>=1&&value<=200;
 }
+export const validTab=(tab:unknown):tab is string=>typeof tab==='string'&&/^[a-f0-9]{32}$/.test(tab);
 export function createVillageChannels(capacity:number){
   if(!validCapacity(capacity))throw Error('CHANNEL_CAPACITY must be an integer from 1 to 200');
   const channels=new Map<number,Village>();
   const owners=new Map<string,{room:Village;client:Client}>();
-  const validTab=(tab:unknown):tab is string=>typeof tab==='string'&&/^[a-f0-9]{32}$/.test(tab);
 
   class Village extends Room<{metadata:{channel:number}}> {
     private players=new Map<string,Presence>();
@@ -110,5 +111,26 @@ export function createVillageChannels(capacity:number){
     pending=result.catch(()=>{});
     await result;
   }
-  return {Village,list,setCapacity,get capacity(){return capacity}};
+  async function joinPreferred(tab:string,requested:number){
+    if(!validTab(tab)||!validChannel(requested))throw Error('Invalid channel request');
+    const target=channels.get(requested);
+    let outcome:InviteOutcome=target?'full':'missing';
+    if(target&&!target.locked&&!target.hasReachedMaxClients()){
+      try{
+        // Reserve on the server, never trust a client-provided Room ID. Colyseus
+        // enforces reserved seats as well as connected clients under concurrency.
+        const seat=await matchMaker.joinById(target.roomId,{tab});
+        return {seat,outcome:'joined' as const};
+      }catch(error){
+        if(channels.get(requested)!==target)outcome='missing';
+        else if(target.locked||target.hasReachedMaxClients()||
+          (error as {code?:number})?.code===ErrorCode.MATCHMAKE_INVALID_ROOM_ID)outcome='full';
+        else throw error; // Infrastructure errors must not masquerade as full channels.
+      }
+    }
+    const seat=await matchMaker.joinOrCreate('village',{tab});
+    // The target could become available again while the fallback is allocating.
+    return {seat,outcome:target&&target.roomId===seat.roomId?'joined' as const:outcome};
+  }
+  return {Village,list,setCapacity,joinPreferred,get capacity(){return capacity}};
 }

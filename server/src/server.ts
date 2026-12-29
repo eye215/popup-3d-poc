@@ -1,7 +1,9 @@
 import {Server,matchMaker} from '@colyseus/core';
 import {WebSocketTransport} from '@colyseus/ws-transport';
 import {registerProcess} from './process.js';
-import {createVillageChannels} from './village.js';
+import {createVillageChannels,validTab} from './village.js';
+import {CHANNEL_JOIN_PATH,validChannel} from './channel-invite.js';
+import express from 'express';
 import {channelAdmin,ADMIN_PATH} from './channel-admin.js';
 
 const host=process.env.HOST||'127.0.0.1';
@@ -20,6 +22,14 @@ const server=new Server({
       const rooms=list();
       res.status(ready?200:503).json({ok:ready,channel:rooms[0]?.channel,room:rooms[0]?.room,
         players:rooms.reduce((sum,room)=>sum+room.players,0),capacity:channels.capacity,channels:rooms});
+    });
+    app.post(CHANNEL_JOIN_PATH,express.json({limit:'1kb'}),async(req,res)=>{
+      res.set('Cache-Control','no-store');
+      if(!ready){res.status(503).json({error:'server not ready'});return}
+      const {tab,channel}=req.body||{};
+      if(!validTab(tab)||!validChannel(channel)){res.status(400).json({error:'invalid channel request'});return}
+      try{res.json(await channels.joinPreferred(tab,channel))}
+      catch{res.status(503).json({error:'channel allocation temporarily unavailable'})}
     });
     if(adminEnabled)adminCode=channelAdmin(app,channels,port,()=>ready);
   },
