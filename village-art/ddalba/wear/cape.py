@@ -10,7 +10,7 @@ fh=open(sys.argv[1],'rb');b=mmap.mmap(fh.fileno(),0,access=mmap.ACCESS_READ);n0=
 def acc(i):
     a=J['accessors'][i];v=J['bufferViews'][a['bufferView']];t=np.dtype({5126:'<f4',5125:'<u4',5123:'<u2',5121:'u1'}[a['componentType']]);c={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}[a['type']];return np.ndarray((a['count'],c),t,b,B0+v.get('byteOffset',0)+a.get('byteOffset',0),(v.get('byteStride') or t.itemsize*c,t.itemsize)).copy()
 def tex(i,N=4096):v=J['bufferViews'][J['images'][J['textures'][i]['source']]['bufferView']];o=B0+v['byteOffset'];return np.asarray(Image.open(io.BytesIO(b[o:o+v['byteLength']])).convert('RGB').resize((N,N),Image.BOX)).astype(float)
-r=open(V+'rig-5.js').read();r=json.JSONDecoder().raw_decode(r[r.index('window.RIG=')+11:])[0];ID={k:i for i,k in enumerate(r['names'])};nb=len(ID);MP=np.array([ID[J['nodes'][x]['name']] for x in J['skins'][0]['joints']])
+r=open(V+'rig-6.js').read();r=json.JSONDecoder().raw_decode(r[r.index('window.RIG=')+11:])[0];ID={k:i for i,k in enumerate(r['names'])};nb=len(ID);MP=np.array([ID[J['nodes'][x]['name']] for x in J['skins'][0]['joints']])
 # --- the three pieces (middle and two sides) as one cloth; the plain facings between them are not needed then
 P=[];F=[];NP=[];C=[];W=[];o=0
 for m in J['meshes']:

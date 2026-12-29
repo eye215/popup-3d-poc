@@ -6,7 +6,7 @@ from skimage import measure
 from scipy.spatial import cKDTree
 V='public/village-ddalba/';K=1/.47582
 def obj(f,key):t=open(V+f).read();x=t.index('{',t.index(key));return json.JSONDecoder().raw_decode(t[x:])[0]
-M=obj('wear-12.js','window.MODELS,');R=obj('rig-5.js','window.RIG=')['w'];D=lambda s,t,w:np.frombuffer(base64.b64decode(s),t).reshape(-1,w);b64=lambda a:base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
+M=obj('wear-13.js','window.MODELS,');R=obj('rig-6.js','window.RIG=')['w'];D=lambda s,t,w:np.frombuffer(base64.b64decode(s),t).reshape(-1,w);b64=lambda a:base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 g=list(trimesh.load(sys.argv[1],process=False).geometry.values())[0];p=np.array(g.vertices,float);f=np.array(g.faces)
 f=f[(p[f][:,:,0]>0).all(1)];u,i=np.unique(f,return_inverse=True);p=p[u]*[.296,.350,.309]+[-.001,.236,.216];f=i.reshape(-1,3) # measured against the worn boots: half a millimetre off
 v,i=np.unique(p.round(6),axis=0,return_inverse=True);f=i.ravel()[f];f=f[(f[:,0]!=f[:,1])&(f[:,1]!=f[:,2])&(f[:,0]!=f[:,2])]

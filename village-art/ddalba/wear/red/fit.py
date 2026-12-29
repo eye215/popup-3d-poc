@@ -41,7 +41,7 @@ t=open(V+'bags/cup-1.bin','rb').read();n=struct.unpack('<I',t[:4])[0];z=json.loa
 thing('BagCherry',q,vm,ix,uv,'Chest',z=z)
 # --- the bow: on every hair where the ribbon pin sits, on the side ponytail (3) at the tie
 def pin(h):
-    for w_ in('hairs-1.js','wear-12.js'):
+    for w_ in('hairs-1.js','wear-13.js'):
         t=open(V+w_).read();i=t.find(f'"PinBow{h}"')
         if i<0:continue
         o=json.JSONDecoder().raw_decode(t[t.index('{',i):])[0];r=base64.b64decode(o['p']);return A(o['b'][:3])+np.frombuffer(r,'<u2').reshape(-1,3)/65535*A(o['b'][3:]) if 'b' in o else np.frombuffer(r,'<f4').reshape(-1,3).astype(float)

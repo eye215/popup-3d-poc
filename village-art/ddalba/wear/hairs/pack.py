@@ -8,7 +8,7 @@ from trimesh.ray import ray_pyembree
 D,BUN=sys.argv[1:3];pub='../../../../public/village-ddalba/';e64=lambda a:base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 def js(f):
     t=open(pub+f).read();x=t.index('{',t.index('window.MODELS,'));return json.JSONDecoder().raw_decode(t[x:])[0]
-W={**js('wear-12.js'),**js('suit-1.js')};g=lambda k,q,ty,w:np.frombuffer(base64.b64decode(W[k][q]),ty).reshape(-1,w)
+W={**js('wear-13.js'),**js('suit-1.js')};g=lambda k,q,ty,w:np.frombuffer(base64.b64decode(W[k][q]),ty).reshape(-1,w)
 NM=['ChHair2','ChHair','ChHair3','ChHair4','ChHair5','ChHair6','ChHair7','ChHair8'];SRC=[5,6,7,0,1,2,3,4];M={};MOVE={};R=[];TOP=[]
 def add(k,p,n,c,f,u=None):
     lo,hi=p.min(0),p.max(0);n=n[:,:3].astype(float);n/=np.linalg.norm(n,axis=1)[:,None]+1e-9

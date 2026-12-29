@@ -10,7 +10,7 @@ b=open('village-art/originals/cream-jacket.glb','rb').read();n=struct.unpack('<I
 def acc(i):
     a=J['accessors'][i];v=J['bufferViews'][a['bufferView']];t={5126:'<f4',5125:'<u4',5123:'<u2',5121:'u1'}[a['componentType']];c={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}[a['type']];return np.frombuffer(B,t,a['count']*c,v.get('byteOffset',0)+a.get('byteOffset',0)).reshape(-1,c)
 def tex(i,N=2048):v=J['bufferViews'][J['images'][J['textures'][i]['source']]['bufferView']];o=v['byteOffset'];return np.asarray(Image.open(io.BytesIO(B[o:o+v['byteLength']])).convert('RGB').resize((N,N),Image.BOX)).astype(float)
-r=open(V+'rig-5.js').read();r=json.JSONDecoder().raw_decode(r[r.index('window.RIG=')+11:])[0];ID={k:i for i,k in enumerate(r['names'])};nb=len(ID);NM=[J['nodes'][x]['name'] for x in J['skins'][0]['joints']];MP=np.array([ID[k] for k in NM]);S={}
+r=open(V+'rig-6.js').read();r=json.JSONDecoder().raw_decode(r[r.index('window.RIG=')+11:])[0];ID={k:i for i,k in enumerate(r['names'])};nb=len(ID);NM=[J['nodes'][x]['name'] for x in J['skins'][0]['joints']];MP=np.array([ID[k] for k in NM]);S={}
 def prim(q):
     a=q['attributes'];p=acc(a['POSITION']).astype(float)*K;f=acc(q['indices']).reshape(-1,3).astype(int);nn=acc(a['NORMAL']).astype(float)
     if (np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]])*nn[f].sum(1)).sum(1).mean()<0:f=f[:,::-1] # some parts are wound inside out
