@@ -840,7 +840,7 @@ const none=gl.createVertexArray(),hv=gl.createVertexArray();gl.bindVertexArray(h
 const O={near:Infinity,lod:true,lodD:15,shadow:true,cull:true,scale:1,pr:1.5,gather:0,gx:0,gz:13.5};let nearD=15;
 const entry=BQ.at((Math.random()-.5)*.8,.82*BQ.k+2.5),at0=[entry.x,entry.z];
 const LOOK={p:.10,y:1.45};
-const S={x:at0[0],z:at0[1],face:BQ.yaw+PI,yaw:BQ.yaw+PI,pitch:LOOK.p,dist:9.5,view:'walk',orb:.5,op:.3,od:1,run:false,n:0,hi:false,walk:0,time:0};
+const from=/[?&]at=booth\b/.test(location.search)?{x:PB.x+sin(PB.yaw)*3.4,z:PB.z+cos(PB.yaw)*3.4,yaw:PB.yaw+PI}:{x:at0[0],z:at0[1],yaw:BQ.yaw+PI};const S={x:from.x,z:from.z,face:from.yaw,yaw:from.yaw,pitch:LOOK.p,dist:9.5,view:'walk',orb:.5,op:.3,od:1,run:false,n:0,hi:false,walk:0,time:0};
 const tints=[[.74,.62,.91],[.96,.58,.72],[.60,.72,.95],[.99,.92,.86],[.72,.87,.80],[.96,.72,.66]],hairs=[[.87,.70,.925],[.97,.74,.83],[.87,.70,.925],[.62,.43,.37],[.98,.90,.78],[.87,.70,.925]],bots=[];
 const bot=()=>{for(;;){const x=(rnd()-.5)*2*L.plaza,z=(rnd()-.5)*2*L.plaza;if(sdf(x,z)<-1&&hypot(x,z)>9&&!inShop(x,z,1)&&!posts.some(p=>hypot(p.x-x,p.z-z)<1.4))return{x,z,a:rnd()*TAU,v:1.4+rnd()*1.6,t:rnd()*9,c:rnd()*6|0,w:0}}};
 const press=(b,v)=>b.setAttribute('aria-pressed',v);

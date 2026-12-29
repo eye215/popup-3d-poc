@@ -18,6 +18,10 @@ const assert=require('node:assert/strict');
     await ready();assert.deepEqual((await state()).look,saved);console.log('ok returns with saved look');
     await p.evaluate(()=>{const S=village.S;S.x=0;S.z=9;village.step(1/30);village.render()});
     assert(!await p.isVisible('#dr'));console.log('ok other map interactions remain available without forced dressing');
+    // from the photo booth, when it could not close itself: no opening, the same look, in front of the booth
+    const q=await c.newPage();q.on('pageerror',e=>errors.push(e.message));await q.goto('http://127.0.0.1:8125/jjim/photobooth/');await q.tap('#to-map');await q.waitForURL(/village-ddalba\/\?intro=0&at=booth$/);
+    await q.waitForSelector('#snap',{state:'visible',timeout:60000});assert(!await q.locator('#opening').count());assert.deepEqual(await q.evaluate(()=>village.DR.pack()),saved);
+    if(process.env.ENTRY_SHOT)await q.screenshot({path:process.env.ENTRY_SHOT.replace('.png','-booth.png')});console.log('ok back from the photo booth without the opening');
     assert.deepEqual(errors,[]);console.log('ok no page errors');
   }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
