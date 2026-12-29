@@ -1,5 +1,5 @@
 import {Client,type Room} from '@colyseus/sdk';
-import {CHANNEL_JOIN_PATH,requestedChannel,channelLink,type InviteOutcome} from './channel-invite.js';
+import {CHANNEL_JOIN_PATH,requestedChannel,channelLink,villageShareLink,type InviteOutcome} from './channel-invite.js';
 import {compact,type Move,type Presence} from './protocol.js';
 
 declare const ROOM_URL:string;
@@ -9,7 +9,7 @@ type MapView={
 };
 type Peer={peer:string;presence:Presence;kind:'viewer'};
 type Update=(event:{peers:Peer[]})=>void;
-const browser=window as unknown as Window & {village:MapView;connectVillageRoom?:(map:string)=>unknown};
+const browser=window as unknown as Window & {village:MapView;connectVillageRoom?:(map:string)=>unknown;villageShareUrl?:(home:string)=>string};
 
 // Personal services run in the existing, separate infra.ts entry.
 if(window===top&&new URLSearchParams(location.search).get('net')!=='0'){
@@ -41,6 +41,8 @@ function connect(_map:string){
   const panel=import.meta.env.DEV&&params.get('net')==='1'&&params.get('debug')==='1'?makePanel():null;
   let status='연결 중',rates='–',assignedChannel:number|undefined;
   let preferred=requestedChannel(params),inviteStatus='';
+  // Resolve at click time; never reuse the invitation URL or a disconnected room.
+  browser.villageShareUrl=home=>villageShareLink(home,!!current,assignedChannel);
   function render(){
     if(!panel)return;
     const v=browser.village;

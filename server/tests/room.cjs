@@ -188,7 +188,7 @@ test('local admin changes capacity without disconnecting live clients',async t=>
 test('invitation URL allocation through web proxy and actual sockets',async t=>{
  const pair=await require('./isolated.cjs')({CHANNEL_CAPACITY:'2'});
  t.after(pair.close);
- const sdk=new Client(pair.url.replace(/^http/,'ws'));
+ const sdk=new Client(pair.url.replace(/^http/,'ws'),{headers:{Origin:pair.url}});
  async function join(channel){
   let room,outcome;
   if(channel===undefined)room=await sdk.joinOrCreate('village',{tab:token()});

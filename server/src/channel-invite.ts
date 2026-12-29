@@ -16,3 +16,8 @@ export function channelLink(page:string,channel:number){
   url.search='';url.hash='';url.searchParams.set('net','1');url.searchParams.set('channel',String(channel));
   return url.href;
 }
+
+// A disconnected or not-yet-assigned client shares the original public home.
+export function villageShareLink(home:string,online:boolean,channel:unknown){
+  return online&&validChannel(channel)?channelLink(home,channel):home;
+}
