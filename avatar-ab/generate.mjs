@@ -10,8 +10,10 @@ export function generateAB(out='dist') {
   change('let seed=11;', 'let seed=window.AB.seed;');
   change('const entry=BQ.at((Math.random()-.5)*.8,','const entry=BQ.at((rnd()-.5)*.8,');
   change('let showGuests=true;', 'let showGuests=false;');
-  change("WE=window.setupTogether({S,FP,act,pose,look:DR.pack,clean:DR.clean,away:()=>DR.on,busy:()=>SM.doing(),coin:{mine:()=>WI?WI.coin():[0,0],theirs:(o,p,n)=>WI?.toss(o,p,n)},map:'ddalba3'});", 'WE={list:[],count:0,step(){}};');
-  change("room:()=>window.setupRelay?.('ddalba3-wish')", 'room:()=>null');
+  // Benchmark sessions keep the regular map but do not join the multiplayer room.
+  const room = src.match(/^WE=window\.setupTogether\(\{S,FP,[\s\S]*?,map:'ddalba3'\}\);/m);
+  if (!room) throw Error('AB multiplayer hook missing');
+  change(room[0], 'WE={list:[],count:0,step(){}};');
   change('if(!d&&!studio){DR.startLook();GF.arrive()}','if(!d&&!studio){Object.assign(DR.L,{hair:0,top:0,bot:0,shoe:0,head:0,bag:0,hand:0});}');
   change('window.setupTest?.(window.village)', 'window.AB.init(window.village,{resetSeed:n=>seed=n,level,drawScene:()=>render(),initial:{...S}})');
   // Do not update adaptive LOD based on the device frame rate: fixed benchmark conditions.
@@ -23,7 +25,7 @@ export function generateAB(out='dist') {
   change('drawPals();drawArms();gl.uniform1f(mesh.u.mapAvatar,0);','drawPals();drawArms();}else{const actors=[];if(!DR.on)for(const b of bots)if(!(PH.on&&PH.hides(b))&&seen(b.x,b.z,2))actors.push({o:b,y:level(b.x,b.z),yaw:b.a,index:bots.indexOf(b)+1});if(!SM.hideMe())actors.push({o:S,y:level(S.x,S.z),yaw:S.face,index:0});window.AB.drawA({actors,P,V,e,light:SPOT.now,time:S.time,room,top});use(mesh,vp,e,fog);}gl.uniform1f(mesh.u.mapAvatar,0);');
   // Fixed-step run: render clocks are distinct from sim clocks, so slower GPUs do not travel a shorter path.
   change('last=t;step(dt);if(fine', 'last=t;window.AB.step(step,raw,dt);if(fine');
-  change('function loop(t){if(GF.unwrapping)', 'function loop(t){if(window.AB.loading){last=t;requestAnimationFrame(loop);return}if(GF.unwrapping)');
+  change('function loop(t){\n', 'function loop(t){\nif(window.AB.loading){last=t;requestAnimationFrame(loop);return}\n');
   change('const raw=t-last,dt=', 'const raw=last?t-last:16.67,dt=');
   change('render();miniMap(t);const away=', 'window.AB.beginFrame();render();miniMap(t);window.AB.endFrame(t,raw,performance.now()-c0);const away=');
   const dir=resolve(out,'village-ddalba');rmSync(join(dir,'ab-assets'),{recursive:true,force:true});mkdirSync(join(dir,'ab-assets'),{recursive:true});

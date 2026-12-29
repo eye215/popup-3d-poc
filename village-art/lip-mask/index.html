@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>LANEIGE · Strawberry Shortcake — 3D Preview</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/components.css">
+<link rel="stylesheet" href="/studio.css">
+<script src="/icons.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 569 102" role="img" aria-label="LANEIGE"><path/></svg><span>3D Preview</span></div>
+  <dl class="stats" aria-label="렌더링 통계">
+    <div><dt>FPS</dt><dd id="fps">—</dd></div>
+    <div><dt>Draw Calls</dt><dd id="calls">—</dd></div>
+    <div><dt>Triangles</dt><dd id="triangles">—</dd></div>
+  </dl>
+</header>
+<main>
+  <section class="intro">
+    <div class="variant"><span id="berry"></span> Strawberry Shortcake</div>
+    <h1>Lip Sleeping <br>Mask</h1>
+    <p>립 슬리핑 마스크<span>·</span>20 g</p>
+  </section>
+  <div id="stage">
+    <canvas aria-label="스트로베리 쇼트케이크 3D 용기. 방향키로 회전, 더하기와 빼기로 확대와 축소" tabindex="0"></canvas>
+    <div role="alert" id="problem" hidden></div>
+  </div>
+  <div class="tools">
+    <button class="ds-cta is-secondary" aria-pressed="false" id="spin">자동 회전</button>
+    <button class="ds-cta is-secondary" id="detail" hidden>부분 확대</button>
+    <div class="zoom">
+      <button id="minus" aria-label="축소">−</button>
+      <button id="percent" title="전체 맞춤" aria-label="전체 맞춤">100%</button>
+      <button id="plus" aria-label="확대">+</button>
+    </div>
+  </div>
+</main>
+<footer>
+  <div class="dock ds-panel">
+    <section><h2>시점</h2><div role="group" id="views" aria-label="시점 선택">
+      <button aria-pressed="true">기본</button><button>정면</button><button>측면</button><button>상단</button>
+    </div></section>
+    <section><h2>쌓기</h2><div role="group" id="counts" aria-label="쌓을 용기 수">
+      <button aria-pressed="true">1개</button><button>10개</button><button>30개</button><button>50개</button>
+    </div></section>
+  </div>
+  <p id="guide">드래그로 회전 · 휠 또는 두 손가락으로 확대 · 두 번 눌러 초기화</p>
+</footer>
+<script type="module" src="./studio.js"></script>
+</body>
+</html>
