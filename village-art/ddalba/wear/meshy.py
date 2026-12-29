@@ -14,8 +14,8 @@ def glb(f):
 # --- the map's own clothes and bones
 def obj(f,key):
     t=open(V+f).read();return json.JSONDecoder().raw_decode(t[t.index('{',t.index(key)):])[0]
-RIG=obj('rig-5.js','window.RIG=');NAMES=RIG['names'];ID={k:i for i,k in enumerate(NAMES)};M={}
-for f in('wear-12.js','cream-1.js','base-2.js','rig-5.js'):
+RIG=obj('rig-6.js','window.RIG=');NAMES=RIG['names'];ID={k:i for i,k in enumerate(NAMES)};M={}
+for f in('wear-13.js','cream-1.js','base-2.js','rig-6.js'):
     t=open(V+f).read()
     for x in re.finditer(r'window\.MODELS,\s*\{',t):M.update(json.JSONDecoder().raw_decode(t[x.end()-1:])[0])
 dec=lambda k,q,ty,w:np.frombuffer(base64.b64decode(M[k][q]),ty).reshape(-1,w);P=lambda k:dec(k,'p','<f4',3).astype(float)

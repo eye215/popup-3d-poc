@@ -4,8 +4,8 @@ V='../../../../public/village-ddalba/'
 def obj(name,key):
     t=open(V+name).read();x=t.index('{',t.index(key));return json.JSONDecoder().raw_decode(t[x:])[0]
 def dec(m,q,ty,w):return np.frombuffer(base64.b64decode(m[q]),ty).reshape(-1,w)
-RIG=obj('rig-5.js','window.RIG=');NAMES=RIG['names'];M={}
-for f in('wear-12.js','cream-1.js','base-2.js','rig-5.js'):
+RIG=obj('rig-6.js','window.RIG=');NAMES=RIG['names'];M={}
+for f in('wear-13.js','cream-1.js','base-2.js','rig-6.js'):
     t=open(V+f).read()
     for x in re.finditer(r'window\.MODELS,\s*\{',t):M.update(json.JSONDecoder().raw_decode(t[x.end()-1:])[0])
 def P(k):return dec(M[k],'p','<f4',3).astype(float)

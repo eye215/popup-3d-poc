@@ -1,5 +1,5 @@
 # the skeleton: bones, motions, hands and bare arms from originals/body-rigged.glb, and which bones every piece of the character follows
-# Run from the repository root, after anything that changes a character model; writes public/village-ddalba/rig-5.js
+# Run from the repository root, after anything that changes a character model; writes public/village-ddalba/rig-6.js
 import json,struct,io,re,base64,numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree
@@ -40,7 +40,7 @@ for a in g['animations']:
     MO[a['name']]=dict(t=round(float(end),4),n=m,j=list(R),q=np.stack([R[j] for j in R],1),x=list(X),m=np.stack([X[j] for j in X],1) if X else np.zeros((m,0,3)));print(a['name'],end,m,'turning',len(R),'moving',[NM[j] for j in X])
 # --- the pieces and their bones
 MOD={}
-for f in ['../village/people','../village/hair2','hair3-4','wear-12','legs-2','base-2','suit-1']:
+for f in ['../village/people-2','../village/hair2','hair3-4','wear-13','legs-2','base-2','suit-1']:
     s=open(V+f+'.js').read()
     for m in re.finditer(r'"?(\w+)"?\s*:\s*(?=\{"?p"?:)|MODELS\.(\w+)\s*=\s*(?=\{)',s):
         try:MOD[m[1] or m[2]]=json.JSONDecoder().raw_decode(s[m.end():])[0]
@@ -83,14 +83,20 @@ def bones(k):
         u=get(o,'u','<f4',2)[:,0] if o.get('u') else np.full(len(q),-1.);m=(ab<30)&(q[:,1]>.30)&(q[:,1]<.83)&(u<0);w[m]*=.30;w[m,ID['Pelvis']]+=.70
     if k!='BaseLegs':
         for s in('.L','.R'):w[:,ID['Foot'+s]]+=w[:,ID['Toe'+s]];w[:,ID['Toe'+s]]=0 # a shoe does not bend at the toes
-    if k in('SetPj','BaseTop+'):
+    if k in('SetPj','BaseTop+','ChBody'):
         # around the armpit the cloth gives gradually, point by point along its surface
-        f=get(o,'i','<u2',3).astype(int);_,at_=np.unique((q*4000).round().astype(int),axis=0,return_inverse=True);at_=at_.ravel();m=at_.max()+1;e=at_[f];e=np.concatenate([e[:,[0,1]],e[:,[1,2]],e[:,[2,0]]]);e=np.unique(np.sort(e[e[:,0]!=e[:,1]],1),axis=0)
+        f=get(o,'i','<u2',3).astype(int);_,at_=np.unique(np.c_[(q*4000).round().astype(int),(k=='ChBody')&(bn>64)&(q[:,1]<.8995)],axis=0,return_inverse=True);at_=at_.ravel();m=at_.max()+1;e=at_[f];e=np.concatenate([e[:,[0,1]],e[:,[1,2]],e[:,[2,0]]]);e=np.unique(np.sort(e[e[:,0]!=e[:,1]],1),axis=0)
         mean=lambda i,v:(lambda a:(np.add.at(a,i,v),a)[1])(np.zeros((m,)+v.shape[1:]));c=np.maximum(mean(at_,np.ones(len(q))),1);y=mean(at_,w)/c[:,None];h=mean(at_,q)/c[:,None];a=along(np.c_[np.abs(h[:,0]),h[:,1:]])
         free=(np.abs(h[:,0])>.12)&(h[:,1]>.60)&(h[:,1]<1.07)&(a<(.10 if k[:4]!='Base' else CUFF));d=np.maximum(np.bincount(e.ravel(),minlength=m),1)[:,None]
-        for _ in range(70 if k=='SetPj' else SOFTEN):z=np.zeros_like(y);np.add.at(z,e[:,0],y[e[:,1]]);np.add.at(z,e[:,1],y[e[:,0]]);y=np.where(free[:,None],.4*y+.6*z/d,y)
+        if k=='ChBody':u=get(o,'u','<f4',2)[:,0];ok=np.zeros(m,bool);ok[at_[(u>=.5)&(u<.75)&(bn>=64)]]=1;free&=ok # the knit of the left arm only; the right one is the arm around the cup
+        for _ in range(30 if k=='ChBody' else 70 if k=='SetPj' else SOFTEN):z=np.zeros_like(y);np.add.at(z,e[:,0],y[e[:,1]]);np.add.at(z,e[:,1],y[e[:,0]]);y=np.where(free[:,None],.4*y+.6*z/d,y)
         w=y[at_]
     return pack(w)
+def mirrored():
+    # the hanging right sleeve is the left one turned over, so it bends exactly like it. n.w tells apart the two edges of the opening under the arm
+    B,A=MOD['ChBody'],MOD['ArmDown'];key=lambda o,s:np.c_[get(o,'p','<f4',3)*[s,1,1],get(o,'n','i1',4)[:,3]*s*.0005];knit=lambda o:(lambda u:(u>=.5)&(u<.75))(get(o,'u','<f4',2)[:,0]);w=bones('ArmDown').copy();b=np.where(knit(B))[0];a=np.where(knit(A))[0];d,i=cKDTree(key(B,1)[b]).query(key(A,-1)[a])
+    sw=np.array([ID[k[:-1]+'R'] if k.endswith('.L') else ID[k[:-1]+'L'] if k.endswith('.R') else ID[k] for k in NM]);v=bones('ChBody')[b[i]].copy();v[:,:4]=np.where(v[:,4:]>0,sw[v[:,:4]],0);m=d<2e-3;print('mirrored sleeve',int(m.sum()),'of',len(a));w[a[m]]=v[m]
+    r=b[get(B,'n','i1',4)[b,3]==-64];d,i=cKDTree(get(B,'p','<f4',3)[r]).query(get(A,'p','<f4',3)[a]);m=(d<1e-4)&(get(A,'n','i1',4)[a,3]==-64);w[a[m]]=bones('ChBody')[r[i[m]]];return w # and its seam moves with the body it is sewn to
 RIGID={k:'Head' if re.match('ChHair|Pin|Mask|JarLid',k) else 'Spine' if k=='JarSuit' else 'Chest' for k in MOD if re.match('ChHair|Pin|Mask|JarLid|JarSuit|Bag|Chain|Hand',k)}
 # the frill top is one cloth in two pieces: its weights are found on the whole, so that the seam at the shoulder never opens
 _T,_L=MOD['BaseTop'],MOD['BaseSlv'];nt=len(get(_T,'p','<f4',3));MOD['BaseTop+']={**{a:b64(np.r_[get(_T,a,t,w),get(_L,a,t,w)]) for a,t,w in(('p','<f4',3),('n','i1',4))},'i':b64(np.r_[get(_T,'i','<u2',3),get(_L,'i','<u2',3)+nt].astype('u2'))}
@@ -100,7 +106,7 @@ def part(k):
     if k=='BaseSlv':return whole[nt:]
     q=get(MOD[k],'p','<f4',3).astype(float);d,i=_q.query(q);w=bones(k).copy();m=d<1e-3;w[m]=whole[i[m]];return w # tucked in: the same sleeves, a narrower waist
 SOFT=[k for k in MOD if k in('ChBody','ChFar','ShoeCloud','ShoeBoots','BootsLow','TopHood','HoodUp','HoodDown','ArmDown','BotFrill','SetPj','PjUp','PjDown','Neck','LegBare','BaseRUp','BaseLegs','BaseTop','BaseSlv','BaseTuck','BaseBot','BareL','BareR')]
-WE={**{k:ID[b] for k,b in RIGID.items()},**{k:b64(part(k) if k in('BaseTop','BaseSlv','BaseTuck') else bones(k)) for k in SOFT}}
+WE={**{k:ID[b] for k,b in RIGID.items()},**{k:b64(part(k) if k in('BaseTop','BaseSlv','BaseTuck') else mirrored() if k=='ArmDown' else bones(k)) for k in SOFT}}
 # --- hands and whole bare arms of this body, in the colours of its own picture
 o=MOD['LegBare'];skin=(np.median(get(o,'c','u1',4)[get(o,'p','<f4',3)[:,1]>.36],0)*1.08).clip(0,255)[:3];uv=get(o,'u','<f4',2)[0]
 sat=(C.max(1)-C.min(1))/np.maximum(C.max(1),1);pale=np.median(C[(sat>.12)&(P[:,1]<1)],0);tint=np.where((sat>.10)[:,None],(C/pale).clip(.55,1.06),1)
@@ -124,5 +130,5 @@ piece('RigNeck',(P[:,1]>.94)&(P[:,1]<1.075)&(np.abs(P[:,0])<.125),.003) # what s
 o=MOD['BaseLegs'];q=get(o,'p','<f4',3);c=get(o,'c','u1',4).copy().astype(float);i=cKDTree(P).query(q)[1];c[:,:3]*=tint[i];M_legs=b64(c.clip(0,255).round().astype('u1'))
 cl={k:dict(t=m['t'],n=m['n'],j=m['j'],q=b64((m['q']*32767).round().astype('<i2')),x=m['x'],m=b64(m['m'].astype('<f4'))) for k,m in MO.items()}
 R=dict(names=NM,par=PAR,t=RT.round(6).tolist(),q=RQ.round(7).tolist(),ib=b64(IB[:,:3].astype('<f4')),clips=cl,w=WE)
-s='/* The skeleton and motions from originals/body-rigged.glb. Built by village-art/ddalba/wear/rig.py */\nObject.assign(window.MODELS,'+json.dumps(M)+');MODELS.BaseLegs.c='+json.dumps(M_legs)+';'+''.join(f'MODELS.{k}.p={json.dumps(v)};' for k,v in M_p.items())+'\nwindow.RIG='+json.dumps(R,separators=(',',':'))+';\n';open(V+'rig-5.js','w').write(s)
+s='/* The skeleton and motions from originals/body-rigged.glb. Built by village-art/ddalba/wear/rig.py */\nObject.assign(window.MODELS,'+json.dumps(M)+');MODELS.BaseLegs.c='+json.dumps(M_legs)+';'+''.join(f'MODELS.{k}.p={json.dumps(v)};' for k,v in M_p.items())+'\nwindow.RIG='+json.dumps(R,separators=(',',':'))+';\n';open(V+'rig-6.js','w').write(s)
 import gzip;print(len(s)//1024,'KB',len(gzip.compress(s.encode()))//1024,'KB sent',sorted(WE))
