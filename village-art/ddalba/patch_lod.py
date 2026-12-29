@@ -77,7 +77,7 @@ r("draw0=m=>{if(!m.k)return;","draw0=m=>{if(!m.k||lodOut(m))return;")
 i=s.index("if((abs(mHide.w-1.5)<.05||abs(mHide.w-3.1)<.03)&&part==6.");j=s.index(")discard;",i);gone=s[i+3:j]
 assert s.count(s[i:j])==1;s=s[:i]+s[j+len(")discard;"):]
 i=s.index("float part=T.x>=0.?(T.x<.5?");kind=s[i:s.index(";",i)+1]
-r("gl_Position=vp*vec4(W,1);}`,\n`centroid in vec3 W,N,C;","gl_Position=vp*vec4(W,1);if(me>.5){float b=n.w*127.;"+kind+"if(part==8.&&p.y<.785)part=9.;if("+gone+")gl_Position.z=gl_Position.w*90.;}}`,\n`centroid in vec3 W,N,C;")
+r("gl_Position=vp*vec4(W,1);}`,\n`centroid in vec3 W,N,C;","gl_Position=vp*vec4(W,1);if(me>.5){float b=n.w*127.;"+kind+"if(part==8.&&p.y<.785)part=9.;if(T.x<0.&&abs(b)<.5&&p.y>.70&&c.a>.9)part=8.;if("+gone+")gl_Position.z=gl_Position.w*90.;}}`,\n`centroid in vec3 W,N,C;")
 r("wearIt(DR.paint(palLook[f][i]));M.calls++;","const look=DR.paint(palLook[f][i]);wearIt(look);m.hide=f?null:look.hide;M.calls++;")
 r("wearIt(DR.paint());draw(chMe);","{const q=DR.paint();wearIt(q);chMe.hide=q.hide;draw(chMe);chMe.hide=null}",2)
 open(d+'/index.html','w').write(s)

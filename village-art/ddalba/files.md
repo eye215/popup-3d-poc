@@ -90,3 +90,5 @@
 | `patch_return.py` | 포토부스에서 맵으로 돌아오면(`?intro=0&at=booth`) 인트로 없이 부스 앞에 서기 |
 | `patch_enter.py` | 부티크 계단에 올라서면 꾸미기, 포토부스 안으로 들어가면 사진 화면이 바로 열림. 닫으면 문 앞에 서 있음 |
 | `build.sh` | 전부 합쳐 `public/village-ddalba/`에 넣기 |
+
+| `wear/armpit_stage2.py`, `wear/armpit_stage2_preview.py` | 2단계 리깅 검토용 오프라인 스크립트. 맵 파일은 수정하지 않고 같은 포즈의 수치와 전후 그림을 생성합니다. |
