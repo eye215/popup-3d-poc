@@ -35,7 +35,7 @@ for h,(f,k) in enumerate((('public/village/hair2.js','ChHair2'),('public/village
     q=get(f,k)[0];at=np.array([-.07,0,.10]);top=q[np.hypot(q[:,0]-at[0],q[:,2]-at[2])<.20][:,1];y=np.percentile(top[top>1.3],97)-.135;print(k,q[:,1].max().round(3),y.round(3))
     add('JarLid%d'%h,p+at+[0,y,0],np.c_[(m*127).round(),n[:,3]],c,i)
 # --- bare arms: the left one, and the same mirrored; a hair thinner than the body's own forearms, which they meet at the elbow
-lg=get(V+'legs-1.js','LegBare');s=trimesh.load('village-art/originals/basic_body.glb',process=False);D,k=s.graph[list(s.graph.nodes_geometry)[0]];g=s.geometry[k].copy();g.apply_transform(D);W=g.vertices*K;M=np.array(g.vertex_normals)
+lg=get(V+'legs-2.js','LegBare');s=trimesh.load('village-art/originals/basic_body.glb',process=False);D,k=s.graph[list(s.graph.nodes_geometry)[0]];g=s.geometry[k].copy();g.apply_transform(D);W=g.vertices*K;M=np.array(g.vertex_normals)
 skin=(np.median(lg[2][lg[0][:,1]>.36],0)*1.08).clip(0,255) # the same skin as the bare legs
 sh=np.array([.18,.925,.155]);w=np.array([.333,.732,.183]);U=(w-sh)/np.linalg.norm(w-sh);L=np.linalg.norm(w-sh);d=(W-sh)@U;rad=np.linalg.norm(W-sh-d[:,None]*U,axis=1)
 f=g.faces[((W[:,0]>.13)&(d>-.02)&(d<L+.03)&(rad<.085))[g.faces].all(1)];a=np.unique(f);r=np.full(len(W),-1);r[a]=np.arange(len(a));f=r[f];v=W[a]
