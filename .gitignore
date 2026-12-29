@@ -3,3 +3,8 @@ dist/
 *.log
 dist-artifact/
 dist-vat/
+
+.env
+.env.*
+!.env.example
+.wrangler/

@@ -1,0 +1,60 @@
+// Offline integration test. Run with @electric-sql/pglite available on NODE_PATH.
+// The DB and simulated JWT claims exist only in this process, never on Supabase.
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const { PGlite } = createRequire(import.meta.url)('@electric-sql/pglite');
+const db = new PGlite();
+const migration = readFileSync('supabase/migrations/20261227112500_wish_board.sql', 'utf8');
+const a = '11111111-1111-4111-8111-111111111111', b = '22222222-2222-4222-8222-222222222222';
+const query = async (sql, params = []) => (await db.query(sql, params)).rows[0]?.result;
+const as = (id, guest = true) => db.exec(`reset role; set test.uid='${id}'; set test.guest='${guest}';
+  set role ${id ? 'authenticated' : 'anon'};`);
+try {
+  await db.exec(`create role anon; create role authenticated; create schema auth;
+    create table auth.users(id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
+    create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('is_anonymous',current_setting('test.guest',true)::boolean)$$;
+    insert into auth.users values ('${a}'),('${b}');`);
+  await db.exec(migration);
+  await db.exec(readFileSync('supabase/migrations/20261228090000_lip_stack.sql','utf8'));
+  const today = (id=null) => query('select public.lip_today($1) result',[id]);
+  const start = () => query("select public.lip_begin('딸기') result");
+  const poses = xs => xs.map((x,i)=>[x,1.13*i,0,0,0,0]);
+  const end = (id,layers,n=layers.length-1) =>
+    query('select public.lip_finish($1,$2,$3) result',[id,n,JSON.stringify(layers)]);
+  const advance = () => db.exec("reset role; update public.lip_rounds set started_at=started_at-interval '10 minutes'; set role authenticated");
+  await as('');
+  await assert.rejects(start(), /permission denied/);
+  await as(a,false);
+  await assert.rejects(start(), /lip_auth/);
+  await as(a);
+  await assert.rejects(query('select * from public.lip_rounds'),/permission denied/);
+  assert.equal(await today(),null);
+  const first=await start(), valid=poses([0,.18,-.09]);
+  await assert.rejects(end(first,valid),/lip_round/);
+  await advance();
+  await as(b);
+  await assert.rejects(end(first,valid),/lip_round/);
+  const second=await start();
+  await advance();
+  await as(a);
+  await assert.rejects(end(first,valid,3),/lip_round/);
+  await assert.rejects(end(first,poses([0,.01])),/lip_contact/);
+  await assert.rejects(end(first,poses([0,.35,.7,1.05, .7,.35,0])),/lip_balance/);
+  await assert.rejects(end(first,[[0,0,0,0,0,0],[0,1.13,0,0,0,.5]]),/lip_pose/);
+  await end(first,valid);
+  await assert.rejects(end(first,valid),/lip_round/);
+  await as(b);
+  await end(second,poses([0,.2,.31]));
+  assert.deepEqual(await today(),{id:first,nickname:'딸기',score:2,layers:valid});
+  assert.deepEqual(await today(first),{unchanged:true});
+  const third=await start();
+  await advance();
+  await end(third,poses([0,.2,.31,.23]));
+  await as(a);
+  assert.equal((await today(first)).id,third);
+  await db.exec("reset role; update public.lip_rounds set achieved_at=(date_trunc('day',now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul') - interval '1 second'; set role authenticated");
+  assert.equal(await today(),null);
+  console.log('PASS lip rounds');
+}finally{await db.close()}

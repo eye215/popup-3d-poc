@@ -1,0 +1,20 @@
+[Unit]
+Description=Laneige development WebSocket gateway
+After=laneige-popup.service
+Wants=laneige-popup.service
+
+[Service]
+User=laneige
+Group=laneige
+WorkingDirectory=/srv/laneige/server
+EnvironmentFile=/etc/laneige/gateway.env
+ExecStart=/usr/local/bin/node /srv/laneige/server/dev/gateway.mjs
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target
