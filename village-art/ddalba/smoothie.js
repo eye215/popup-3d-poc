@@ -375,14 +375,14 @@ prize.querySelector('.photo').onclick=()=>{
  g.font='26px sans-serif';g.fillText('Strawberry Banana  ·  Lip Sleeping Mask',60,1120);
  const a=el('a',{download:'ddalba-winter.png',href:card.toDataURL()});a.click();a.remove();
 };
-/* Winter activities. The sled run lives in the snowy eastern forest. */
+/* Winter activities. The sled run goes round the village, far out, comes down the sled hill of the map (play.js) and ends on the square. */
 const snow=[255,247,255],rose=[240,57,117],gold=[255,196,80],coal=[72,40,66];
 const winterMeshes=[];
 function seasonal(k,cap=1){
   const name='winter'+winterMeshes.length;
   B[name]=k.done(cap);winterMeshes.push(B[name]);return B[name];
 }
-const sledModel=kit(),slopeModel=kit();
+const sledModel=kit();
 for(const side of [-1,1]){
   sledModel.tube([[side*.35,.06,-.56,.043],[side*.35,.06,.59,.043],[side*.35,.11,.79,.044],[side*.35,.24,.86,.04],[side*.35,.32,.77,.038]],10,()=>gold);
   for(const z of [-.37,.44])sledModel.box(side*.35,.16,z,.038,.11,.04,rose);
@@ -390,21 +390,36 @@ for(const side of [-1,1]){
 for(let i=-2;i<=2;i++)sledModel.box(.18*i,.26,.07,.086,.05,.65,i%2?rose:[255,146,179]);
 sledModel.box(0,.42,-.52,.45,.16,.05,rose);
 const sled=seasonal(sledModel),ghostSled=seasonal(sledModel);
-const COURSE_LENGTH=134,START_Z=72;
-const courseZ=distance=>START_Z-distance;
-const courseX=distance=>30+4.1*sin(distance*.105)*ease(clamp(distance/18,0,1));
-const courseYaw=distance=>atan2(courseX(distance+.4)-courseX(distance-.4),-.8);
-const courseY=distance=>.18+10.8*(1-distance/COURSE_LENGTH)**1.15;
-const routeSplit=distance=>ease(clamp((distance-48)/7,0,1))*ease(clamp((81-distance)/8,0,1));
-const fastLane=distance=>2.75*routeSplit(distance);
-const ramps=[35,91,115];
-const jumpHeight=distance=>ramps.reduce((height,ramp)=>{
- const p=(distance-ramp)/4.2;
- return p>0&&p<1?height+.63*sin(PI*p):height;
-},0);
-// Optional fruit/obstacles alternate with a clear route around each peel.
-const strawberries=[[12,-1.5],[21,1.54],[41,-1.54],...[58,69,76].map(d=>[d,fastLane(d)]),[97,1.54],[124,-1.54]];
-const peels=[[16,1.4],[30,0],[49,-1.6],[63,-.8],[88,1.5],[105,-1.5],[119,.3]];
+const COURSE_LENGTH=574,START=14,HILL=66; // metres in all; the last ones are the map's own sled hill
+/* the way, laid backwards from the square: down the hill, a bend, then a wide winding round about the village. One point every half metre: x, z, heading */
+const WAY=(()=>{
+ const D=PLAY.dir,Y=atan2(...D),step=.5,way=[];
+ let x=0,z=0,back=Y;
+ for(let i=0;i<=COURSE_LENGTH/step;i++){
+   const e=i*step,s=18+e;
+   if(e<=HILL){const u=PLAY.C(s);x=D[0]*s+cos(Y)*u;z=D[1]*s-sin(Y)*u}
+   else{
+     const q=e-HILL,bend=ease(clamp(q/12,0,1))*(1-ease(clamp((q-44)/14,0,1)));
+     back+=step*(bend/30+(1-bend)*ease(clamp((q-30)/20,0,1))*(1/116+.021*sin((q-50)*.085)));
+     x+=sin(back)*step;z+=cos(back)*step;
+   }
+   way.push([x,z]);
+ }
+ return way.reverse();
+})();
+const wayAt=distance=>{const q=clamp(distance*2,0,WAY.length-1),i=min(WAY.length-2,Math.floor(q)),a=WAY[i],b=WAY[i+1];return [a[0]+(b[0]-a[0])*(q-i),a[1]+(b[1]-a[1])*(q-i)]};
+const courseYaw=distance=>{const a=wayAt(max(0,distance-.8)),b=wayAt(min(COURSE_LENGTH,distance+.8));return atan2(b[0]-a[0],b[1]-a[1])};
+const courseY=distance=>{const e=COURSE_LENGTH-distance,q=max(0,e-HILL+4);return PLAY.H(min(18+e,80))+q*.03+.8*sin(q*.075)*ease(clamp(q/20,0,1))};
+/* how far from the middle one can steer: narrower on the hill, and in the middle at the end */
+const laneLimit=distance=>{const e=COURSE_LENGTH-distance;return 3.5-1.3*ease(clamp((HILL+22-e)/18,0,1))-1.5*ease(clamp((16-e)/10,0,1))};
+// Rows of strawberries, and peels with a clear way round each of them.
+const strawberries=[],peels=[];
+for(let d=42,i=0;d<COURSE_LENGTH-HILL-8;d+=31,i++){
+ const side=i%2?1:-1;
+ for(let j=0;j<(i%3?2:3);j++)strawberries.push([d+j*4.5,side*(1.9-j*.55)]);
+ peels.push([d+17,i%3===2?0:side*(i%4<2?1.5:-1.2)]);
+}
+strawberries.push([COURSE_LENGTH-54,1.2],[COURSE_LENGTH-49,.4],[COURSE_LENGTH-36,-1.2]);
 const courseItems=[...strawberries.map(([d,u])=>({d,u,kind:'berry'})),...peels.map(([d,u])=>({d,u,kind:'peel'}))].sort((a,b)=>a.d-b.d);
 const sledBerry=seasonal(berryKit,strawberries.length);
 // Open three curved peel flaps, using the harvest banana colours.
@@ -422,73 +437,72 @@ peelKit.tube([[0,.13,0,.045],[0,.24,0,.045],[.015,.33,0,.029]],12,()=>YEL);
 peelKit.ball(.015,.33,0,.027,.018,.027,CUT,6,10);
 const sledPeel=seasonal(peelKit,peels.length);
 const seenItems=new Set;
-const laneLimit=3.5;
-const roadPoint=(distance,lane,y=0)=>[courseX(distance)+lane,courseY(distance)+y,courseZ(distance)];
-slopeModel.grid(148,28,(u,v)=>{
- const distance=COURSE_LENGTH*clamp(u,0,1),lane=(v-.5)*12,edge=abs(lane);
- const split=routeSplit(distance),divider=split>.85&&abs(lane-1.62)<.16;
- const y=(courseY(distance)+.22*max(0,edge-3.8))*(1-ease(clamp((edge-4.5)/1.5,0,1)));
- return {p:[courseX(distance)+lane,y,courseZ(distance)],c:divider?[220,163,197]:edge>4.05?[229,216,248]:[250,242,255],flip:false};
-});
-for(let d=2;d<COURSE_LENGTH;d+=5)for(const side of [-1,1]){
- const [x,y,z]=roadPoint(d,side*3.95);
- slopeModel.tube([[x,y,z,.055],[x,y+1.01,z,.048]],8,()=>rose);
- slopeModel.ball(x,y+1.04,z,.16,.189,.16,[255,218,139],9,13);
- slopeModel.ball(x,y+1.20,z,.116,.06,.116,snow,7,11);
+const roadPoint=(distance,lane,y=0)=>{const [x,z]=wayAt(distance),yaw=courseYaw(distance);return [x-cos(yaw)*lane,courseY(distance)+y,z+sin(yaw)*lane]};
+/* the snow beside the road, falling away to the ground as the hill does */
+const bankY=(distance,side)=>{const y=courseY(distance),w=laneLimit(distance)+.5,a=abs(side),k=clamp((a-w-3)/(2.2+y*1.15),0,1);return y+.4*ease(clamp((a-w)/.9,0,1))*(1-k)-(y+.3)*ease(k)};
+const ROAD_END=COURSE_LENGTH-HILL+2;
+// In pieces: only those near by are drawn, or the far side of the round would stand behind the village.
+const PIECE=ROAD_END/14,slopes=[];
+for(let n=0;n<14;n++){
+ const piece=kit();
+ piece.grid(26,30,(u,v)=>{
+  const d=PIECE*(n+u),q=v*2-1,a=abs(q),w=laneLimit(d)+.5,run=5.2+courseY(d)*1.15;
+  const side=(a<.5?a/.5*w:w+(max(0,a-.5)/.5)**1.4*run)*(q<0?-1:1),lane=.5+.5*cos(side*5.2);
+  const [x,,z]=roadPoint(d,side);
+  return {p:[x,bankY(d,side),z],c:a<.47?lerp3([255,240,242],[250,214,226],lane*.8):[253,243,247],flip:true};
+ });
+ slopes.push(seasonal(piece));
 }
-for(const d of ramps){
- const [x,y,z]=roadPoint(d,0);
- slopeModel.ball(x,y,z,.98,.28,.84,[226,211,245],9,16);
+const poleKit=kit();
+for(let i=0;i<4;i++)poleKit.tube([[0,i*.27-.2,0,.055],[0,i*.27+.07,0,.055]],8,()=>i%2?CREAM:rose);
+poleKit.ball(0,.98,0,.16,.19,.16,[255,218,139],9,13);
+poleKit.ball(0,1.14,0,.116,.06,.116,snow,7,11);
+const pole=seasonal(poleKit,44);
+const firKit=kit();
+firKit.tube([[0,-.5,0,.13],[0,1.9,0,.08]],8,()=>[171,111,104]);
+for(let tier=0;tier<3;tier++){
+ const radius=.76-tier*.17,cy=.67+tier*.48;
+ firKit.ball(0,cy,0,radius,.47,radius,[113,151,120],7,12);
+ firKit.ball(0,cy+.17,0,radius*.94,.39,radius*.94,snow,7,12);
 }
-for(let i=-5;i<=5;i++){
- const [x,y,z]=roadPoint(COURSE_LENGTH-1,i*.68,.028);
- slopeModel.box(x,y,z,.30,.027,.13,i%2?rose:snow);
-}
-for(let distance=5;distance<44;distance+=6)for(const side of [-1,1]){
- const lane=side*5.05,[x,y,z]=roadPoint(distance+(side>0?2:0),lane);
- const base=(y+.22*(abs(lane)-3.8))*(1-ease((abs(lane)-4.5)/1.5));
- slopeModel.tube([[x,base,z,.13],[x,base+1.9,z,.08]],8,()=>[171,111,104]);
- for(let tier=0;tier<3;tier++){
-   const radius=.76-tier*.17,cy=base+.67+tier*.48;
-   slopeModel.ball(x,cy,z,radius,.47,radius,[113,151,120],8,16);
-   slopeModel.ball(x,cy+.17,z,radius*.94,.39,radius*.94,snow,9,18);
- }
-}
-const slope=seasonal(slopeModel);
+const fir=seasonal(firKit,60);
+const poles=[],firs=[];
+for(let d=3;d<ROAD_END-2;d+=7)for(const side of [-1,1])poles.push({d,side:side*(laneLimit(d)+.75)});
+for(let d=0,i=0;d<ROAD_END-6;d+=5.5,i++){const side=i%2?1:-1;firs.push({d:d+(i*7%4),side:side*(laneLimit(d)+2.6+(i*5%7)*.95),size:1.25+(i*3%5)*.22})}
+for(const o of [...poles,...firs]){const [x,,z]=roadPoint(o.d,o.side);o.at=[x,bankY(o.d,o.side),z]}
 const powderKit=kit().ball(0,0,0,1,1,1,snow,5,8);
 const sledPowder=seasonal(powderKit,30);
 const boostPowder=seasonal(kit().ball(0,0,0,1,1,1,PINK,5,8),30);
 const winterUI=el('section',{id:'winterUI',hidden:true});
 el('style',{textContent:`
 #winterUI[hidden],#winterUI [hidden]{display:none!important}
-body.winter> :not(#gl):not(#winterUI){display:none!important}
+body.winter> :not(#gl):not(#winterUI):not(#joy),body.winter:not(.sledding)>#joy{display:none!important}
+body.winter #joy{z-index:81}
 #winterUI{position:fixed;inset:0;z-index:80;touch-action:none;text-align:center;user-select:none;font:var(--ds-body);color:var(--ds-berry-ink)}
 #winterUI article{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--ds-margin) + env(safe-area-inset-bottom));width:min(91%,364px);display:grid;gap:var(--ds-gap)}
 #winterUI .exit{position:absolute;left:calc(var(--ds-margin) + env(safe-area-inset-left));top:calc(var(--ds-margin) + env(safe-area-inset-top))}
 #winterUI output{position:absolute;top:calc(var(--ds-margin) + env(safe-area-inset-top));left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100% - 2 * (var(--ds-touch) + 2 * var(--ds-margin)));padding:var(--ds-gap-min) var(--ds-gap);font:var(--ds-body)}
-#winterUI .steer{position:absolute;width:calc(var(--ds-touch) + 2 * var(--ds-gap));height:calc(var(--ds-touch) + 2 * var(--ds-gap));bottom:calc(2 * var(--ds-margin) + env(safe-area-inset-bottom));touch-action:none}
-#winterUI .left{left:calc(var(--ds-margin) + env(safe-area-inset-left))}
-#winterUI .right{right:calc(var(--ds-margin) + env(safe-area-inset-right))}
-#winterUI .right .ds-icon{transform:scaleX(-1)}
-#winterUI .steer[aria-disabled=true]{opacity:.55}
 #winterUI .feedback{position:absolute;top:calc(var(--ds-touch) + 2 * var(--ds-margin) + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:var(--ds-gap-min) var(--ds-gap);pointer-events:none;white-space:nowrap;font:var(--ds-body)}
 #winterUI .primary{width:100%}
-@media(max-height:480px){#winterUI .steer{bottom:calc(var(--ds-margin) + env(safe-area-inset-bottom))}}
+#sledDone{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(var(--ds-touch) + 6 * var(--ds-margin) + env(safe-area-inset-top));white-space:nowrap;pointer-events:none}
+#sledDone[hidden]{display:none}
 `});
-const winter=G.winter={mode:'',height:0};
+const sledDone=el('div',{id:'sledDone',className:'ds-toast is-busy-background',hidden:true});sledDone.setAttribute('role','status');
+const winter=G.winter={mode:'',height:0,landed:0};
 let original,bestTime=0;
-let travel=0,courseDistance=0,lane=0,targetLane=0,speed=0,boost=0,boosts=0,hop=0,previousHop=0,rollSled=0,trail=[],slip=0,slipDir=0,slips=0;
-const REPLAY_VERSION=2,REPLAY_INTERVAL=.15;
-// Preserve old pad-based records separately, as course times are not comparable.
-const SLED_SAVE='ddalba-snow-v2';
+let travel=0,courseDistance=0,lane=0,drift=0,speed=0,boost=0,boosts=0,rollSled=0,trail=[],slip=0,slips=0,doneT=0;
+const SPIN=.8,spinOf=()=>slip?TAU*ease(1-slip/SPIN):0; // a banana peel: once round
+const REPLAY_VERSION=3,REPLAY_INTERVAL=.15;
+// Records of the older, shorter courses stay in their own places: the times are not comparable.
+const SLED_SAVE='ddalba-snow-v3';
 let bestReplay=null,currentReplay=[],nextReplaySample=0,ghostPose=null;
 function validSledReplay(replay){
  if(replay?.version!==REPLAY_VERSION||!Array.isArray(replay.frames))return false;
  const frames=replay.frames;
- return frames.length>1&&frames.length<700&&frames[0]?.[0]===0&&
+ return frames.length>1&&frames.length<1200&&frames[0]?.[0]===0&&
    frames.every((f,i)=>Array.isArray(f)&&f.length===5&&f.every(Number.isFinite)&&
      (i===0||f[0]>frames[i-1][0]&&f[1]>=frames[i-1][1])&&
-     f[1]>=0&&f[1]<=COURSE_LENGTH&&abs(f[2])<=laneLimit+.01&&f[3]>=0&&f[3]<=.7&&abs(f[4])<=.33)&&
+     f[1]>=0&&f[1]<=COURSE_LENGTH&&abs(f[2])<=3.51&&f[3]>=0&&f[3]<=6.3&&abs(f[4])<=.33)&&
    frames.at(-1)[1]===COURSE_LENGTH;
 }
 try{
@@ -512,102 +526,90 @@ function replayBracket(frames,value,axis){
 }
 function recordSledFrame(){
  if(travel<nextReplaySample&&courseDistance<COURSE_LENGTH)return;
- currentReplay.push([travel,courseDistance,lane,hop,rollSled]
+ currentReplay.push([travel,courseDistance,lane,spinOf(),rollSled]
    .map(value=>Math.round(value*1000)/1000));
  nextReplaySample=travel+REPLAY_INTERVAL;
-}
-const steering=new Map;
-const steerButtons=()=>Array.from(winterUI.querySelectorAll('.steer'));
-function syncSteer(){for(const b of steerButtons())b.setAttribute('aria-pressed',[...steering.values()].includes(+b.dataset.dir))}
-function clearSteer(){steering.clear();syncSteer()}
-function steerDirection(){return Number([...steering.values()].includes(1))-Number([...steering.values()].includes(-1))}
-function bindSteer(b){
- const add=id=>{if(winter.mode==='ride'&&!slip){steering.set(id,+b.dataset.dir);syncSteer()}};
- const drop=id=>{steering.delete(id);syncSteer()};
- b.addEventListener('pointerdown',e=>{e.preventDefault();add(e.pointerId);try{b.setPointerCapture(e.pointerId)}catch{}});
- for(const t of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,e=>drop(e.pointerId));
- b.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();add(b.dataset.dir)}});
- b.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();drop(b.dataset.dir)}});
- b.addEventListener('blur',()=>drop(b.dataset.dir));
 }
 function activity(mode){
  if(!original)original={x:S.x,z:S.z,yaw:S.yaw,face:S.face,m:S.m,g:S.g,gk:S.gk,aim:S.aim};
  Object.assign(S,original,mode?{m:0,g:0,gk:0,aim:null}:{});
- winter.height=0;winter.mode=mode;clearSteer();ghostPose=null;
+ winter.height=0;winter.mode=mode;ghostPose=null;sledDone.hidden=true;winter.landed=0;
+ document.body.classList.remove('sledding');
  document.body.classList.toggle('winter',!!mode);winterUI.hidden=!mode;
  if(!mode){original=null;winterUI.replaceChildren();return}
- winterUI.innerHTML='<button type="button" class="ds-icon-btn is-busy-background exit" aria-label="마을로">'+dsIcon('close')+'</button><output class="ds-toast is-busy-background" aria-live="off"></output><div class="feedback ds-toast is-busy-background" role="status" hidden></div><button type="button" class="ds-icon-btn is-busy-background steer left" data-dir="-1" aria-label="왼쪽" aria-pressed="false" hidden>'+dsIcon('back')+'</button><button type="button" class="ds-icon-btn is-busy-background steer right" data-dir="1" aria-label="오른쪽" aria-pressed="false" hidden>'+dsIcon('back')+'</button><article></article>';
+ winterUI.innerHTML='<button type="button" class="ds-icon-btn is-busy-background exit" aria-label="마을로">'+dsIcon('close')+'</button><output class="ds-toast is-busy-background" aria-live="off"></output><div class="feedback ds-toast is-busy-background" role="status" hidden></div><article></article>';
  const panel=winterUI.querySelector('article'),out=winterUI.querySelector('output');
  winterUI.querySelector('.exit').onclick=()=>activity('');
- travel=courseDistance=lane=targetLane=boost=boosts=hop=previousHop=rollSled=slip=slipDir=slips=0;
- speed=2.55;trail=[];seenItems.clear();currentReplay=[];nextReplaySample=0;recordSledFrame();positionSled();
- out.textContent=bestReplay?'내 기록 · '+formatSledTime(bestReplay.at(-1)[0]):'딸기 먹고 가속! 바나나 껍질 피하기';
+ courseDistance=START;travel=lane=drift=boost=boosts=rollSled=slip=slips=0;
+ speed=4;trail=[];seenItems.clear();currentReplay=[];nextReplaySample=0;recordSledFrame();positionSled();
+ out.textContent=bestReplay?'내 기록 · '+formatSledTime(bestReplay.at(-1)[0]):'딸기 먹고 가속! 바나나 껍질은 빙글';
  panel.innerHTML='<button type="button" class="ds-cta primary">출발</button>';
- steerButtons().forEach(bindSteer);
- panel.firstChild.onclick=()=>{winter.mode='ride';out.textContent='0.0초';panel.replaceChildren();steerButtons().forEach(b=>b.hidden=false)};
+ panel.firstChild.onclick=()=>{winter.mode='ride';out.textContent='0.0초';panel.replaceChildren();document.body.classList.add('sledding')};
 }
 winter.openSled=()=>activity('sled');
-addEventListener('blur',clearSteer);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)clearSteer()});
 addEventListener('keydown',e=>{if(winter.mode&&e.key==='Escape')activity('')});
 const formatSledTime=seconds=>seconds.toFixed(1)+'초';
 const crossed=(before,after,mark)=>before<mark&&after>=mark;
-winter.ride=()=>['sled','ride','finish'].includes(winter.mode);
-winter.clearsTree=(x,z)=>{
- const distance=START_Z-z;
- return winter.ride()&&distance>-4&&distance<COURSE_LENGTH+4&&abs(x-courseX(clamp(distance,0,COURSE_LENGTH)))<6.4;
-};
+winter.ride=()=>['sled','ride'].includes(winter.mode);
+/* 1: night, as on the way; 0: the hour of the village, where one arrives */
+winter.night=()=>ease(clamp((COURSE_LENGTH-courseDistance-22)/60,0,1));
 function positionSled(){
- const yaw=courseYaw(courseDistance);
- S.x=courseX(courseDistance)+lane;
- S.z=courseZ(courseDistance);
- S.face=yaw;
- winter.height=courseY(courseDistance)+hop-.24;
+ [S.x,,S.z]=roadPoint(courseDistance,lane);
+ S.face=courseYaw(courseDistance)-atan2(drift,max(4,speed))*.8-(still?0:spinOf());
+ winter.height=courseY(courseDistance)-.06;
+}
+/* off the sled, on the square, just where it stopped */
+function arrive(){
+ const isRecord=!bestTime||travel<bestTime;
+ if(isRecord)bestTime=travel;
+ if(!bestReplay||travel<bestReplay.at(-1)[0])bestReplay=currentReplay;
+ saveWinter();
+ const x=S.x,z=S.z,yaw=courseYaw(COURSE_LENGTH);
+ activity('');
+ Object.assign(S,{x,z,yaw,face:yaw,m:0,aim:null});
+ winter.landed=still?0:1;doneT=4;
+ sledDone.hidden=false;sledDone.textContent=(isRecord?'신기록! ':'도착! ')+formatSledTime(travel)+' · 딸기 '+boosts+'개';
 }
 winter.tick=(dt,dir)=>{
  if(winter.mode!=='ride')return;
  const prevLane=lane;
  slip=max(0,slip-dt);
- const input=clamp(dir+steerDirection(),-1,1);
- if(slip)targetLane=clamp(targetLane+slipDir*dt*2.7,-laneLimit,laneLimit);
- else if(input)targetLane=clamp(targetLane+input*dt*6,-laneLimit,laneLimit);
- else targetLane=lane;
- lane+=(targetLane-lane)*(1-Math.exp(-dt*6.4));
- const wobble=slip&&!still?sin(slip*18)*.24:0;
- rollSled+=(clamp((lane-prevLane)/max(.008,dt)*.07+wobble,-.32,.32)-rollSled)*min(1,dt*8);
+ // The sled goes sideways only as long as the stick is held, and straight on again at once.
+ drift+=((slip?0:clamp(dir,-1,1)*6.5)-drift)*(1-Math.exp(-dt*(dir?14:24)));
+ const limit=laneLimit(courseDistance);
+ lane=clamp(lane+drift*dt,-limit,limit);
+ rollSled+=(clamp((lane-prevLane)/max(.008,dt)*.045,-.32,.32)-rollSled)*min(1,dt*14);
  travel+=dt;
- const before=courseDistance;
+ const before=courseDistance,left=COURSE_LENGTH-courseDistance;
  boost=max(0,boost-dt);
- const edge=ease(clamp((abs(lane)-3)/.5,0,1));
- const braking=ease(clamp((courseDistance-128)/6,0,1));
- const desired=(3.62+2.0*boost-.8*edge)*(1-.54*braking)*(slip?.48:1);
- speed+=(desired-speed)*min(1,dt*2.9);
+ const downhill=ease(clamp((60-left)/10,0,1));
+ const desired=(8.2+3.6*min(1,boost*2)+2.2*downhill)*(slip?.72:1)*(1-.72*ease(clamp((12-left)/11,0,1)));
+ speed+=(desired-speed)*min(1,dt*3.4);
  courseDistance=min(COURSE_LENGTH,courseDistance+speed*dt);
  for(const item of courseItems){
    if(seenItems.has(item)||!crossed(before,courseDistance,item.d))continue;
    seenItems.add(item);
    const hitLane=prevLane+(lane-prevLane)*clamp((item.d-before)/max(.0001,courseDistance-before),0,1);
-   if(abs(hitLane-item.u)>.68)continue;
+   if(abs(hitLane-item.u)>.75)continue;
    if(item.kind==='berry'){
-     if(!slip){boost=1.2;boosts++;harvestBurst(innerWidth*.5,innerHeight*.6,boosts,winterUI)}
+     if(!slip){boost=1.3;boosts++;harvestBurst(innerWidth*.5,innerHeight*.6,boosts,winterUI)}
    }else{
-     boost=0;slip=1.05;slipDir=hitLane>=0?1:-1;slips++;clearSteer();
+     boost=0;slip=SPIN;slips++;
    }
  }
- hop=still?0:jumpHeight(courseDistance)*ease(clamp(1-abs(lane),0,1));
- if(!still&&(boost>0||slip>0||previousHop>0&&hop===0||Math.floor(before*.8)!==Math.floor(courseDistance*.8))){
+ if(!still&&(boost>0||slip>0||abs(drift)>2||Math.floor(before*.6)!==Math.floor(courseDistance*.6))){
    for(const side of [-1,1]){
      const p=roadPoint(courseDistance,lane+side*.32,.11);
      trail.push({p,age:0,side,pink:boost>0});
    }
    if(trail.length>30)trail.splice(0,trail.length-30);
  }
- previousHop=hop;
  for(const flake of trail)flake.age+=dt;
  trail=trail.filter(flake=>flake.age<.50);
  positionSled();
- const out=winterUI.querySelector('output');
  recordSledFrame();
+ if(courseDistance>=COURSE_LENGTH){arrive();return}
+ const out=winterUI.querySelector('output');
  let gap='';
  if(bestReplay){
    const [lo,hi,fraction]=replayBracket(bestReplay,travel,0);
@@ -616,51 +618,52 @@ winter.tick=(dt,dir)=>{
    const delta=travel-(a[0]+(b[0]-a[0])*t);
    gap=abs(delta)<.08?' · 나란히':delta<0?' · '+formatSledTime(-delta)+' 빠름':' · '+formatSledTime(delta)+' 늦음';
  }
- const section=courseDistance<43?'랜턴 숲':courseDistance<85?'갈림길':'마을 전망';
+ const section=courseDistance<245?'랜턴 숲':courseDistance<COURSE_LENGTH-HILL-20?'눈 언덕':'마을로';
  setText(out,section+' · '+formatSledTime(travel)+gap);
- const feedback=winterUI.querySelector('.feedback'),message=slip?'바나나! 미끄러져요':boost>0?'딸기! 가속 중':'';
+ const feedback=winterUI.querySelector('.feedback'),message=slip?'바나나! 빙글':boost>0?'딸기! 가속 중':'';
  feedback.hidden=!message;setText(feedback,message);
- for(const b of steerButtons())b.setAttribute('aria-disabled',!!slip);
- if(courseDistance>=COURSE_LENGTH){
-   winter.mode='finish';clearSteer();steerButtons().forEach(b=>b.hidden=true);feedback.hidden=true;
-   const isRecord=!bestTime||travel<bestTime;
-   const replacesReplay=!bestReplay||travel<bestReplay.at(-1)[0];
-   if(isRecord)bestTime=travel;
-   if(replacesReplay)bestReplay=currentReplay;
-   if(isRecord||replacesReplay)saveWinter();
-   ghostPose=null;
-   out.textContent=(isRecord?'신기록! ':'도착! ')+formatSledTime(travel)+' · 딸기 '+boosts+'개 · 미끄러짐 '+slips+'회';
-   const panel=winterUI.querySelector('article');
-   panel.innerHTML='<button type="button" class="ds-cta primary">한 번 더</button>';
-   panel.firstChild.onclick=()=>activity('sled');
- }
 };
 const sledding=winter.ride;
-winter.camera=as=>{
- const zoom=max(1,.52/as);
- if(sledding()){
-   const reveal=still?0:ease(clamp((courseDistance-85)/6,0,1))*ease(clamp((109-courseDistance)/7,0,1));
-   const ahead=min(COURSE_LENGTH,courseDistance+3.5),yaw=courseYaw(courseDistance);
-   const back=(3.7+4.1*reveal)*zoom,y=courseY(courseDistance);
-   const cameraYaw=yaw+.45*reveal;
-   const target=[courseX(ahead)+lane*.5,y+.59+.36*reveal,courseZ(ahead)];
-  return [[S.x-sin(cameraYaw)*back,y+(1.8+2.65*reveal)*zoom,S.z-cos(cameraYaw)*back],target];
- }
+const rideCamera=as=>{
+ const zoom=max(1,.52/as),d=courseDistance,yaw=courseYaw(d);
+ const [tx,ty,tz]=roadPoint(min(COURSE_LENGTH,d+6),lane*.6),over=max(0,d+6-COURSE_LENGTH),back=4.9*zoom,y=courseY(d);
+ const e=[S.x-sin(yaw)*back,max(y,courseY(max(0,d-back))) +2.75*zoom,S.z-cos(yaw)*back];
+ return winter.last=[e,[tx+sin(yaw)*over,ty+.6,tz+cos(yaw)*over]];
+};
+/* the third: how much of the picture is still the ride's. After the arrival it glides over to the camera one walks with */
+winter.camera=(as,e,t)=>{
+ if(sledding())return [...rideCamera(as),1];
+ if(!winter.landed)return null;
+ const k=ease(winter.landed),[a,b]=winter.last;
+ return [mixv(e,a,k),mixv(t,b,k),k];
+};
+/* for the checks (tests/play.cjs): how to hold the stick to get the strawberries, or every peel */
+winter.pilot=fast=>{
+ const next=courseItems.find(i=>i.d>courseDistance),want=courseItems.find(i=>i.d>courseDistance&&i.kind===(fast?'berry':'peel'));
+ const u=fast&&next?.kind==='peel'&&next.d-courseDistance<7?next.u+(next.u>0?-1.6:1.6):want?want.u:0;
+ return clamp((u-lane)*3,-1,1);
+};
+winter.glide=dt=>{
+ winter.landed=max(0,winter.landed-dt/1.1);
+ if(doneT>0&&(doneT-=dt)<=0)sledDone.hidden=true;
 };
 function winterScene(){
  if(!sledding())return;
- put(slope,0,0,0,0,1);
+ slopes.forEach((m,n)=>{if(PIECE*(n+1)>courseDistance-16&&PIECE*n<courseDistance+150)put(m,0,0,0,0,1)});
+ const near=(o,far)=>o.d>courseDistance-6&&o.d<courseDistance+far,grow=(o,far)=>min(1,(courseDistance+far-o.d)/14);
+ for(const o of poles)if(near(o,100))put(pole,...o.at,0,grow(o,100));
+ for(const o of firs)if(near(o,140))put(fir,...o.at,o.d,o.size*grow(o,140));
  for(const item of courseItems){
-   if(seenItems.has(item)||item.d<courseDistance-1||item.d>courseDistance+42)continue;
-   const berry=item.kind==='berry',p=roadPoint(item.d,item.u,berry?.36:.025);
-   put(berry?sledBerry:sledPeel,...p,item.d*.47,berry?3.2:1.45);
+   if(seenItems.has(item)||item.d<courseDistance-1||item.d>courseDistance+70)continue;
+   const berry=item.kind==='berry',p=roadPoint(item.d,item.u,berry?.36:.025),k=min(1,(courseDistance+70-item.d)/8);
+   put(berry?sledBerry:sledPeel,...p,item.d*.47,(berry?3.2:1.9)*k);
  }
- pm(sled,M4(S.x,courseY(courseDistance)+hop,S.z,-.07,S.face,still?0:rollSled));
+ const slant=d=>atan2(courseY(max(0,d-.6))-courseY(min(COURSE_LENGTH,d+.6)),1.2);
+ pm(sled,M4(S.x,courseY(courseDistance)+.02,S.z,slant(courseDistance),S.face,still?0:rollSled));
  if(ghostPose){
-   const [,distance,offset,air,lean]=ghostPose;
-   const x=courseX(distance)+offset,z=courseZ(distance);
+   const [,distance,offset,spin,lean]=ghostPose,[x,y,z]=roadPoint(distance,offset,.02);
    if(hypot(x-S.x,z-S.z)>.53)
-     pm(ghostSled,M4(x,courseY(distance)+(still?0:air),z,-.07,courseYaw(distance),still?0:lean));
+     pm(ghostSled,M4(x,y,z,slant(distance),courseYaw(distance)-(still?0:spin),still?0:lean));
  }
  if(winter.mode==='ride')for(const {p,age,side,pink} of trail){
    const size=.10*(1-age/.50);
@@ -668,6 +671,7 @@ function winterScene(){
  }
 }
 function villageLife(dt){
+ winter.glide(dt);
 
  const walk=S.view==='walk'&&!G.mi&&!G.on&&!G.fp&&!G.out&&!S.land&&!G.portrait;
  if(G.wait>0&&(G.wait-=dt)<=0&&!G.mi){
@@ -838,7 +842,7 @@ function guide(){const n=S.view==='walk'&&!target&&G.mi&&!G.mi.run?next():null;t
   const side=!q||q[0]<0||q[0]>W?(a>0?-1:1):0,txt=(side<0?'← ':'')+t+(d>3?` ${d}m`:'')+(side>0?' →':side?'':' ↓');setText(tag,txt);const w=tag.offsetWidth/2+10,py=side?H*.4:clamp(q[1],H<480?200:300,H<480?H-130:H*.5);tag.style.transform=`translate(${clamp(side?side*1e4:q[0],w,W-w)}px,${py}px) translate(-50%,-100%)`}
 const set=(mode,g)=>{gl.uniform1i(mesh.u.mode,mode);gl.uniform1f(mesh.u.gloss,g)};
 const holdSet=(m,flag)=>{m.k=0;const b=c.folk0(),d=m.d;put(m,0,0,0,0,1);d.set(b.subarray(0,20),0);d[15]=flag;d[16]=d[17]=d[18]=1;upload(m)};
-function opaque(){gl.disable(gl.CULL_FACE);set(7,.10);if(G.shopOn!==false)for(const k of FIXED)draw(B[k]);set(7,.05);for(const m of[B.table,B.milk,B.bead,B.tip,B.basket,B.straw])draw(m);set(7,.43);for(const m of[...winterMeshes.filter(m=>m!==ghostSled),B.pearls,B.ban,B.bunch,B.slice,B.half,B.berry,B.raw,B.bowl])draw(m);set(7,.72);draw(B.base);draw(B.lid);draw(B.handle);
+function opaque(){gl.disable(gl.CULL_FACE);set(7,.10);if(G.shopOn!==false)for(const k of FIXED)draw(B[k]);set(7,.05);for(const m of[B.table,B.milk,B.bead,B.tip,B.basket,B.straw])draw(m);set(7,.43);if(sledding()){gl.uniform1f(mesh.u.upal,-1);for(const m of winterMeshes)if(m!==ghostSled)draw(m);gl.uniform1f(mesh.u.upal,7)}for(const m of[B.pearls,B.ban,B.bunch,B.slice,B.half,B.berry,B.raw,B.bowl])draw(m);set(7,.72);draw(B.base);draw(B.lid);draw(B.handle);
   gl.uniform1f(mesh.u.mixk,G.on?G.step==='pour'||G.step==='cream'||G.step==='straw'?1:G.mix:1);gl.uniform1f(mesh.u.spin,G.step==='blend'?G.spin||0:0);set(6,.22);draw(B.jarLiq);draw(B.liq);if(G.step==='pour')draw(stream);
   if(held&&!hideMe()&&!(S.g===6&&S.gk>0)){holdSet(held.liq,4+1/HS);holdSet(held.cream,1);holdSet(held.glass,1);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,LOOK);gl.uniform1f(mesh.u.sip,G.sip||0);draw(held.liq);set(7,.05);draw(held.cream);gl.uniform1f(mesh.u.sip,0)}
   if(theirs&&theirs.liq.k){for(const k in theirs)upload(theirs[k]);set(6,.22);gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,LOOK);draw(theirs.liq);set(7,.05);draw(theirs.cream)}
