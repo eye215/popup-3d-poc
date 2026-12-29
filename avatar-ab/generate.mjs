@@ -5,7 +5,7 @@ export function generateAB(out='dist') {
   let s=src;
   function change(a,b){if(s.split(a).length!==2)throw Error('AB hook not unique: '+a.slice(0,100));s=s.replace(a,b);}
   // Keep the authoritative map and every smoothie UI, shader and mission intact.
-  change('<title>딸바 스무디 만들기 맵 테스트</title>','<title>딸바 빌리지 · A/B 테스트</title><script src="ab-control.js"></script>');
+  change('<title>딸바 스무디 만들기 맵 테스트</title>','<title>딸바 빌리지 · A/B 테스트</title><script src="ab-control.js?v=outfit2"></script>');
   change('if(/[?&]intro=0\\b/.test(location.search)||window.claude)return;', 'if(window.AB||/[?&]intro=0\\b/.test(location.search)||window.claude)return;');
   change('let seed=11;', 'let seed=window.AB.seed;');
   change('const entry=BQ.at((Math.random()-.5)*.8,','const entry=BQ.at((rnd()-.5)*.8,');
@@ -28,7 +28,7 @@ export function generateAB(out='dist') {
   change('render();miniMap(t);const away=', 'window.AB.beginFrame();render();miniMap(t);window.AB.endFrame(t,raw,performance.now()-c0);const away=');
   const dir=resolve(out,'village-ddalba');rmSync(join(dir,'ab-assets'),{recursive:true,force:true});mkdirSync(join(dir,'ab-assets'),{recursive:true});
   writeFileSync(join(dir,'avatar-ab.html'),s);
-  for(const f of ['ab-control.js','ab-renderer.js'])cpSync('avatar-ab/'+f,join(dir,f));
+  for(const f of ['ab-control.js','ab-renderer.js','ab-outfit.js'])cpSync('avatar-ab/'+f,join(dir,f));
   const assetFiles={
     'body.glb':'chibi-avatar-rig/Chibi_CommonRig_v1.glb',
     'original-body.glb':'Meshy_AI_ChibiBaseBodyModel_20261229_image-to-3d-texture.glb',
