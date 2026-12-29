@@ -3,7 +3,7 @@
 import json,base64,re,numpy as np,trimesh
 from scipy.spatial import cKDTree
 V='public/village-ddalba/';K=1/.47582;OUT={};ss=lambda x:np.clip(x,0,1)**2*(3-2*np.clip(x,0,1))
-s=open(V+'legs-1.js').read();m=re.search(r'"?LegBare"?\s*:\s*(?=\{)',s);o=json.JSONDecoder().raw_decode(s[m.end():])[0];g=lambda k,t,w:np.frombuffer(base64.b64decode(o[k]),t).reshape(-1,w)
+s=open(V+'legs-2.js').read();m=re.search(r'"?LegBare"?\s*:\s*(?=\{)',s);o=json.JSONDecoder().raw_decode(s[m.end():])[0];g=lambda k,t,w:np.frombuffer(base64.b64decode(o[k]),t).reshape(-1,w)
 skin=(np.median(g('c','u1',4)[g('p','f4',3)[:,1]>.36],0)*1.08).clip(0,255);uv=g('u','f4',2)[0]
 s=trimesh.load('village-art/originals/basic_body.glb',process=False);D,k=s.graph[list(s.graph.nodes_geometry)[0]];b=s.geometry[k].copy();b.apply_transform(D)
 P,ix=np.unique((b.vertices*K).round(5),axis=0,return_inverse=True);F=ix.ravel()[b.faces];F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]
