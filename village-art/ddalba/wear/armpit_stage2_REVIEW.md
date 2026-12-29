@@ -54,3 +54,26 @@ defects: avoid closing intentionally open clothing. Check visual rendering,
 cup variant, runtime fit, LOD and mobile before publishing. NPZ is an offline
 candidate whose arrays include the final mesh and weights; no public assets
 have been replaced.
+
+## Further local polish (review only)
+```sh
+OPENBLAS_NUM_THREADS=1 python village-art/ddalba/wear/armpit_mesh_polish.py /tmp/mesh-final.npz /tmp/polished.npz
+OPENBLAS_NUM_THREADS=1 python village-art/ddalba/wear/armpit_polish_finalize.py /tmp/polished.npz /tmp/polished-final.npz
+python village-art/ddalba/wear/armpit_polish_preview.py /tmp/residual.npz /tmp/mesh-final.npz /tmp/polished-final.npz /tmp/polish-review
+```
+The exact seam repair identifies 12 coincident T-junctions shared by the
+two hoodie variants and splits existing triangles (12 added vertices and
+12 added faces), retaining the rest silhouette. After seam-aware weight
+optimization, measured exact-coordinate hoodie open edges are 60 -> 32
+and peak strain for TopHood is 2.54x -> 2.41x; >2x triangles across the
+three hoodie parts and five sampled clips are 33 -> 24. Open edges may
+include intentional garment openings; do not blanket-close them.
+The pajama local smoothing preserves printed/trim points and all open
+boundaries. It moves 896 welded unprinted side vertices by at most 0.004
+world units, and the sampled sharp-fold score drops 235.316 -> 194.268
+(17.4%). Peak strain is 2.35x -> 2.34x, but the >2x count is 49 -> 56.
+A subsequent weight candidate was rejected because its peak increased
+to 2.53x despite having fewer severe triangles. The more conservative
+geometry-only pajama candidate is retained for visual review. The final
+images are diagnostic renders, not game screenshots; no map or public
+asset is modified.
