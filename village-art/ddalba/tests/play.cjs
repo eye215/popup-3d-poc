@@ -13,20 +13,32 @@ ok(!await p.isVisible('#joy')&&await fits(p,'#winterUI .exit,#winterUI .primary'
 const race=fast=>p.evaluate(fast=>{
  const {S,SM,step}=village,ui=document.querySelector('#winterUI');
  ui.querySelector('.primary').click();
- let gap=false;
- for(let i=0;i<1400&&SM.winter.mode==='ride';i++){
-  const d=72-S.z,input=ui.querySelector('input');
-  if(fast&&d>=44&&d<78){input.value='275';input.dispatchEvent(new Event('input'))}
+ const l=ui.querySelector('.left'),r=ui.querySelector('.right'),event=(b,t,id)=>b.dispatchEvent(new PointerEvent(t,{pointerId:id,bubbles:true,cancelable:true}));
+ const lane=()=>{const d=72-S.z,t=Math.min(1,Math.max(0,d/18));return S.x-(30+4.1*Math.sin(d*.105)*t*t*(3-2*t))};
+ let held=0,gap=false,boost=false,slip=false,steered=false;
+ function steer(d){if(d===held)return;if(held)event(held<0?l:r,'pointerup',1);held=d;if(d)event(d<0?l:r,'pointerdown',1)}
+ for(let i=0;i<1800&&SM.winter.mode==='ride';i++){
+  const d=72-S.z;
+  const target=fast?(d<16?-1.5:d<27?1.54:d<46?-1.54:d<82?2.75:d<112?1.54:-1.54):0;
+  const delta=target-lane();steer(Math.abs(delta)>.18?Math.sign(delta):0);
   step(1/30);
+  steered||=Math.abs(lane())>.7;
+  const msg=ui.querySelector('.feedback').textContent;
+  boost||=/딸기/.test(msg);slip||=/미끄러/.test(msg);
   gap||=/빠름|늦음/.test(ui.querySelector('output').textContent);
  }
- return {gap,finish:SM.winter.mode==='finish',save:JSON.parse(localStorage.getItem('ddalba-snow-v1'))};
+ steer(0);
+ return {gap,boost,slip,steered,finish:SM.winter.mode==='finish',save:JSON.parse(localStorage.getItem('ddalba-snow-v2'))};
 },fast);
+await p.evaluate(()=>{const ui=document.querySelector('#winterUI');ui.querySelector('.primary').click()});
+ok(await fits(p,'#winterUI .exit,#winterUI .steer')&&!await p.isVisible('#winterUI input'),N+'left and right buttons fit, no slider');
+await shot(p,w+'-ride');
+await p.evaluate(()=>village.SM.winter.openSled());
 const first=await race(false);
-ok(first.finish&&first.save.bestTime>33&&first.save.bestTime<42&&first.save.replay.frames.length>100,N+'roughly forty seconds, with a stored replay');
+ok(first.finish&&first.slip&&first.save.replay.frames.length>100,N+'peel causes a slip and a replay is saved');
 await p.tap('#winterUI .primary');
 const retry=await race(true);
-ok(retry.finish&&retry.gap&&retry.save.bestTime<first.save.bestTime,N+'replay comparison and faster boost route');
+ok(retry.finish&&retry.steered&&retry.boost&&retry.gap&&retry.save.bestTime<first.save.bestTime,N+'steering collects strawberries and improves the replay');
 await p.keyboard.press('Escape');await T(p,3);
 ok(await p.evaluate(([x,z])=>!village.SM.winter.mode&&Math.hypot(village.S.x-x,village.S.z-z)<.1,gate),N+'Escape restores the gate');
 /* snowman */
