@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');const out=process.argv[2];
 (async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});let bad=0;const ok=(c,m)=>{console.log('booth',c?'ok  ':'FAIL',m);if(!c)bad=1};
 const x=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,permissions:['camera']});await x.route(/googleapis|gstatic|hivemq|mosquitto|emqx/,r=>r.abort());x.on('page',p=>{p.setDefaultTimeout(60000);p.on('pageerror',e=>{bad=1;console.log('ERR',e.message)})});
-const shot=(p,n)=>out&&p.screenshot({path:out+'/'+n+'.png'}),p=await x.newPage();await p.goto('http://127.0.0.1:8125/village-ddalba/?intro=0');await p.waitForFunction(()=>window.village?.DR.on);
+const shot=(p,n)=>out&&p.screenshot({path:out+'/'+n+'.png'}),p=await x.newPage();await p.goto('http://127.0.0.1:8125/village-ddalba/?intro=0');await p.waitForFunction(()=>window.village?.DR);await p.evaluate(()=>village.DR.open());
 const code=await p.evaluate(()=>{const D=village.DR;for(const[k,v]of Object.entries({hair:2,hue:3,top:3,bot:2,head:1}))D.set(k,v);document.querySelector('#dr .ok').click();window.villageStop=1;village.step(.03);village.render();return D.codeOf(D.L)});
 ok(await p.isHidden('#snap'),'no button away from the booth');
 const walk=(x,z)=>p.evaluate(([x,z])=>{const S=village.S;S.x=x;S.z=z;S.yaw=S.face=Math.atan2(-8.9-x,13.2-z);for(let i=0;i<9;i++)village.step(1/30);village.render()},[x,z]);

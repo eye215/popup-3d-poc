@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');const out=process.argv[2];(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader']});let bad=0;const ok=(c,m)=>{console.log('hanbok',c?'ok  ':'FAIL',m);if(!c)bad=1};
 const x=await b.newContext({viewport:{width:390,height:780},hasTouch:true,isMobile:true});await x.route(/googleapis|gstatic|hivemq|emqx|mosquitto|kakaocdn/,r=>r.abort());const lost=[];
 const p=await x.newPage();p.on('pageerror',e=>{bad=1;console.log('ERR',e.message)});p.on('response',r=>r.status()>399&&lost.push(r.url()));p.setDefaultTimeout(30000);let hold;const gate=new Promise(r=>hold=r);await p.route(/clothes-1\.bin/,async r=>{await gate;await r.continue()});
-await p.goto('http://127.0.0.1:8125/village-ddalba/?intro=0');await p.waitForFunction(()=>window.village?.GF&&village.DR.on);await p.evaluate(()=>new Promise(r=>setTimeout(()=>{villageStop=1;r()},500)));
+await p.goto('http://127.0.0.1:8125/village-ddalba/?intro=0');await p.waitForFunction(()=>window.village?.GF);await p.evaluate(()=>village.DR.open());await p.evaluate(()=>new Promise(r=>setTimeout(()=>{villageStop=1;r()},500)));
 const shot=async n=>out&&p.screenshot({path:out+'/'+n+'.png'}),step=n=>p.evaluate(n=>{for(let i=0;i<n;i++)village.step(1/30);village.render()},n);
 // before the shapes are there
 ok(await p.evaluate(()=>{const D=village.DR;D.set('top',13);D.set('bot',14);D.set('shoe',5);for(let i=0;i<20;i++)village.step(1/30);village.render();return!village.HB.ok&&!document.getElementById('gl').getContext('webgl2').getError()}),'worn before the shapes have come: other clothes stand in');

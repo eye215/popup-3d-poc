@@ -1,4 +1,4 @@
-/* Character creation: face, hair, clothes, and accessories (the only tab with a second row). Shown on entry and from the 꾸미기 button. */
+/* Character creation: face, hair, clothes, and accessories (the only tab with a second row). Opened by the 꾸미기 button, not automatically on entry. */
 window.setupDress=c=>{
 const{S,still,chrome}=c,{abs,min,max,tan,atan,sin,cos,PI,exp}=Math,h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)/255),KEEP=[-1,0,0];
 const D={on:false};
@@ -59,7 +59,7 @@ const INK={top:{1:1,2:1,3:1},bot:{1:1,2:1,4:1,5:1}};
 const PJINK=[8,9,8,8,8,9,12,8],PJTRIM=[9,11,9,10,12,10,9,13];
 /* the colour that only the jar brings: its own coral and yellow, on hair and shoes */
 const MASK=8,SWIRL=[19,1,1],KEPT={top:0,bot:0,topd:0,botd:0,hue:0,shoec:-1};let keep={...KEPT};
-let L={...DEF,...NO,head:0,bag:0,hand:0};D.L=L;/* everyone comes in wearing the plain outfit; only a gift link brings another */
+let L={...DEF,...NO,head:0,bag:0,hand:0};D.L=L;/* the plain outfit remains the none option; the map calls startLook for an arriving visitor */
 const css=document.createElement('style');css.textContent=`
 body.dress .bar,body.dress .side,body.dress #joy,body.dress #quest,body.dress #mi,body.dress #go,body.dress #tag,body.dress #stop,body.dress #tp,body.dress #spin{display:none!important}
 /* one see-through pink glass for everything here */
@@ -144,7 +144,7 @@ box.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.datase
 const go=n=>{document.activeElement?.blur?.();show(PARTS[n][1],PARTS[n][2])},done=()=>gift?gift.done({...L}):close();
 let was=null,spin=0,cam=null,ang=0,gift=null,mine=null,kept=null; // gift: dressing someone else; mine: the player's own look meanwhile
 function open(first,g){if(D.on)return;gift=g||null;mine=null;if(gift){mine={...L};kept=keep;keep={...KEPT};Object.assign(L,DEF,{hand:1})/* a gift comes with the smoothie cup */}fresh=first===true&&!gift;title();was={x:S.x,z:S.z,face:S.face,yaw:S.yaw,view:S.view,g:S.g,gk:S.gk};if(S.view!=='walk')c.view('walk');Object.assign(S,{x:0,z:45,face:0,m:0,g:0,gk:0});D.on=true;cam=null;ang=.12;spin=0;box.hidden=head.hidden=false;document.body.classList.add('dress');at[2]=at[3]=0;show(0)}
-function close(){if(!D.on)return;Q('.nm')?.blur();D.on=false;box.hidden=head.hidden=true;document.body.classList.remove('dress');Object.assign(S,{x:was.x,z:was.z,face:was.face,yaw:was.yaw});if(was.view!=='walk')c.view(was.view);if(gift){Object.assign(L,mine);keep=kept;gift=mine=null;D.v++}}
+function close(){if(!D.on)return;Q('.nm')?.blur();D.on=false;box.hidden=head.hidden=true;document.body.classList.remove('dress');Object.assign(S,{x:was.x,z:was.z,face:was.face,yaw:was.yaw});if(was.view!=='walk')c.view(was.view);if(gift){Object.assign(L,mine);keep=kept;gift=mine=null;D.v++}else D.saveLook()}
 D.again=()=>{const t=Q('.cards');if(t)dirty=[...new Set([...dirty,...t.children])]};D.v=0;D.wear=o=>{dress('top',o.top,o.topd);dress('bot',o.bot,o.botd);dress('shoe',o.shoe,0);dress('shoec',o.shoec,0);spin=0};D.open=open;D.close=close;D.set=set; // a picture has arrived: cards still waiting go first
 D.step=dt=>{if(dirty.length&&D.shot){const b=dirty.shift(),c=b.querySelector('canvas');if(c&&b.isConnected){let k=b.dataset.k,v=+b.dataset.v;const on=shown(k)===v;let d=0;if(k==='set'){k='top';v=on?L.top:v+SET.top-1}if(on&&SET[k])d=L[k+'d'];if(on&&kin(k,v))v=L[k];const l={...L,[k]:v};if(SET[k]){l[k+'d']=d;l[k==='top'?'bot':'top']=isSet(k,v)?v+(k==='top'?1:-1):0;if(D.lack?.(k,l)||d&&!varOf(k,l)&&D.wait(layer(k,l))){dirty.push(b);return after(dt)}}if(!on&&k!=='hair'){l[k+'c']=-1;if(INK[k])l[k+'p']=-1}b.dataset.c=on&&(d||kin(k,v)&&v||L[k+'c']>=0||L[k+'p']>=0)?1:'';D.shot(c,k,l)}}after(dt)};
 const after=dt=>{
@@ -164,6 +164,18 @@ D.spots=vp=>{const c=Math.cos(S.face),s=Math.sin(S.face),W=innerWidth,H=innerHei
 D.carry=on=>{L.hand=on||gift?1:0}; // made in the shop, or going into the picture of a gift
 D.nameOk=nameOk;D.nick=()=>nick;D.rude=t=>RUDE.test(t.replace(/[보자]지(?= ?(않|못|말|마|만|도))/g,'')); // '자지 않기' is a fair wish
 D.pack=()=>[...ORDER.map(k=>L[k]),nick];D.clean=a=>{const l=pair(Object.fromEntries(ORDER.map((k,i)=>[k,good(k,Array.isArray(a)?a[i]:null)])));Object.defineProperty(l,'nick',{value:Array.isArray(a)?nameOk(a[ORDER.length]):''});return l};
+/* The arrival look uses coordinated, already-fitted clothes (not mission rewards or the jar suit).
+   Accessories and hair can vary independently; the saved look belongs to this browser, not to the gift being prepared. */
+const LOOK_KEY='ddalba:visitor-look:v1';let liveLook=false;
+D.saveLook=()=>{if(!liveLook||gift)return;try{const a=D.pack();a[ORDER.indexOf('hand')]=0;a[ORDER.indexOf('handc')]=-1;localStorage.setItem(LOOK_KEY,JSON.stringify(a))}catch{}};
+D.startLook=()=>{if(liveLook)return;liveLook=true;let a=null;try{a=JSON.parse(localStorage.getItem(LOOK_KEY)||'null')}catch{}
+  if(Array.isArray(a)&&a.length===ORDER.length+1){const l=D.clean(a);Object.assign(L,l,{hand:0,handc:-1});if(l.nick)setNick(l.nick)}
+  else{const any=a=>a[Math.random()*a.length|0],mix=any([
+      {top:0,bot:0,shoe:0},{top:1,bot:2,shoe:1},{top:2,bot:1,shoe:0},
+      {top:3,bot:4,shoe:0},{top:4,bot:5,shoe:2},{top:5,bot:6,topd:1,botd:1,shoe:4}
+    ]);Object.assign(L,DEF,mix,{hair:any([0,1,2,3,4,5,6,7]),hue:any(HUES),head:any([1,2,3]),bag:any([1,2,3]),hand:0,handc:-1})}
+  if(!setOf(L))keep={...keep,top:L.top,bot:L.bot,topd:L.topd,botd:L.botd};D.v++;D.saveLook()
+};
 /* nicknames over the heads: mine and the nearest others */
 const plates=[];D.names=(vp,list,on,level)=>{const all=on?[{o:S,t:nick},...list.filter(o=>o.look?.nick&&Math.hypot(o.x-S.x,o.z-S.z)<22).sort((a,b)=>Math.hypot(a.x-S.x,a.z-S.z)-Math.hypot(b.x-S.x,b.z-S.z)).slice(0,14).map(o=>({o,t:o.look.nick}))]:[];
   while(plates.length<all.length){const e=document.createElement('div');e.className='nick'+(plates.length?'':' me');document.getElementById('gl').after(e);plates.push(e)}
