@@ -1,8 +1,11 @@
 import {Room,type Client} from '@colyseus/core';
 import {compact,parse,type Presence} from './protocol.js';
 
+export function validCapacity(value:unknown):value is number{
+  return typeof value==='number'&&Number.isSafeInteger(value)&&value>=1&&value<=200;
+}
 export function createVillageChannels(capacity:number){
-  if(!Number.isSafeInteger(capacity)||capacity<1||capacity>200)throw Error('CHANNEL_CAPACITY must be an integer from 1 to 200');
+  if(!validCapacity(capacity))throw Error('CHANNEL_CAPACITY must be an integer from 1 to 200');
   const channels=new Map<number,Village>();
   const owners=new Map<string,{room:Village;client:Client}>();
   const validTab=(tab:unknown):tab is string=>typeof tab==='string'&&/^[a-f0-9]{32}$/.test(tab);
@@ -11,6 +14,22 @@ export function createVillageChannels(capacity:number){
     private players=new Map<string,Presence>();
     private sessions=new Map<string,string>();
     private dirty=new Map<string,Presence|undefined>();
+    private resizeLock=false;
+    // After lowering a limit, the built-in auto-unlock on the first departure
+    // would expose a room that is still over capacity. Hold the explicit lock
+    // until both connected clients and pending seats fit the new limit.
+    async applyCapacity(value:number){
+      const changed=this.setMatchmaking({maxClients:value});
+      const full=this.hasReachedMaxClients();
+      this.resizeLock=full;
+      const lock=full?this.lock():this.unlock();
+      await Promise.all([changed,lock]);
+    }
+    private async releaseResizeLock(){
+      if(!this.resizeLock||this.hasReachedMaxClients())return;
+      this.resizeLock=false;
+      await this.unlock();
+    }
     get online(){return this.sessions.size}
     get channel(){return this.metadata.channel}
     static async onAuth(_token:string,options:{tab?:unknown}){return validTab(options?.tab)}
@@ -33,6 +52,8 @@ export function createVillageChannels(capacity:number){
       });
       // Coalesce bursts to one update per player every 70 ms. No idle broadcasts.
       this.clock.setInterval(()=>{
+        // Reservation expiry does not invoke onLeave, so also check on ticks.
+        if(this.resizeLock)void this.releaseResizeLock().catch(()=>console.error('Channel unlock failed'));
         if(!this.dirty.size)return;
         this.broadcast('delta',Array.from(this.dirty,([id,last])=>[id,compact(this.players.get(id)!,last)]));
         this.dirty.clear();
@@ -63,7 +84,7 @@ export function createVillageChannels(capacity:number){
       if(this.players.delete(client.sessionId))this.broadcast('gone',client.sessionId);
       this.broadcast('count',this.online);
     }
-    onLeave(client:Client){this.removePlayer(client)}
+    async onLeave(client:Client){this.removePlayer(client);await this.releaseResizeLock()}
     onDispose(){
       for(const [id,tab] of this.sessions){
         const owner=owners.get(tab);
@@ -75,7 +96,19 @@ export function createVillageChannels(capacity:number){
   }
   function list(){
     return Array.from(channels.values()).sort((a,b)=>a.channel-b.channel)
-      .map(room=>({channel:room.channel,room:room.roomId,players:room.online,capacity}));
+      .map(room=>({channel:room.channel,room:room.roomId,players:room.online,capacity:room.maxClients,accepting:!room.locked&&!room.hasReachedMaxClients()}));
   }
-  return {Village,list};
+  let pending=Promise.resolve();
+  async function setCapacity(value:unknown){
+    if(!validCapacity(value))throw Error('CHANNEL_CAPACITY must be an integer from 1 to 200');
+    const result=pending.then(async()=>{
+      if(value===capacity)return;
+      capacity=value;
+      // Apply to every current room. Rooms created during the update inherit capacity.
+      await Promise.all(Array.from(channels.values(),room=>room.applyCapacity(value)));
+    });
+    pending=result.catch(()=>{});
+    await result;
+  }
+  return {Village,list,setCapacity,get capacity(){return capacity}};
 }

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>채널 관리 · 딸바 빌리지</title>
+  <link rel="stylesheet" href="/admin/channels/tokens.css">
+  <link rel="stylesheet" href="/admin/channels/components.css">
+  <link rel="stylesheet" href="/admin/channels/app.css">
+  <script defer src="/admin/channels/app.js"></script>
+</head>
+<body>
+  <main>
+    <header><h1>채널 관리</h1><p>딸바 빌리지 · 로컬 관리자</p></header>
+    <section class="ds-panel" id="login-panel">
+      <h2>관리자 접속</h2>
+      <form id="login" autocomplete="off">
+        <label for="code">서버 터미널의 접속 코드</label>
+        <input id="code" type="password" required autocomplete="off" spellcheck="false">
+        <button class="ds-cta" type="submit">접속</button>
+      </form>
+    </section>
+    <div id="dashboard" hidden>
+      <section class="ds-panel" aria-labelledby="capacity-title">
+        <h2 id="capacity-title">채널당 최대 접속 인원</h2>
+        <p>현재 정원 <strong id="current">—</strong>명</p>
+        <form id="capacity-form">
+          <label for="capacity">새 정원 (1~200명)</label>
+          <input id="capacity" type="number" min="1" max="200" step="1" inputmode="numeric" required>
+          <div class="presets" aria-label="추천 정원">
+            <button class="ds-cta is-secondary" type="button" data-capacity="2">2명</button>
+            <button class="ds-cta is-secondary" type="button" data-capacity="50">50명</button>
+            <button class="ds-cta is-secondary" type="button" data-capacity="60">60명</button>
+            <button class="ds-cta is-secondary" type="button" data-capacity="100">100명</button>
+            <button class="ds-cta is-secondary" type="button" data-capacity="200">200명</button>
+          </div>
+          <p>기존 접속자는 유지되고 새 접속부터 변경된 정원이 적용됩니다.</p>
+          <button class="ds-cta" id="apply" type="submit">정원 적용</button>
+        </form>
+      </section>
+      <section class="ds-panel" aria-labelledby="channels-title">
+        <div class="section-heading"><h2 id="channels-title">실시간 채널 현황</h2><span id="live">연결 중</span></div>
+        <div class="totals"><span>전체 접속 <strong id="players">—</strong>명</span><span>활성 채널 <strong id="channel-count">—</strong>개</span></div>
+        <ul id="channels" aria-label="채널별 접속 인원"></ul>
+      </section>
+      <button class="ds-cta is-secondary" id="logout" type="button">관리자 접속 종료</button>
+    </div>
+    <p id="notice" class="ds-toast" role="status" hidden></p>
+  </main>
+</body>
+</html>

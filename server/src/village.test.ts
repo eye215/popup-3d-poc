@@ -11,7 +11,7 @@ test('channel capacity rejects invalid limits',()=>{
 });
 
 test('real Colyseus seat reservations split concurrent entrants and dispose unused rooms',async()=>{
-  const {Village,list}=createVillageChannels(2);
+  const {Village,list,setCapacity}=createVillageChannels(2);
   await matchMaker.setup();
   matchMaker.setHealthChecksEnabled(false);
   await matchMaker.accept(true);
@@ -46,15 +46,44 @@ test('real Colyseus seat reservations split concurrent entrants and dispose unus
     assert.deepEqual(old.closes,[4003]);
     assert.deepEqual(fresh.messages[0],['channel',{number:4,capacity:2}]);
     assert.deepEqual(list().map(r=>r.players),[0,0,0,1]);
-    oldRoom.onLeave(old.client); // late close must not evict the replacement
+    await oldRoom.onLeave(old.client); // late close must not evict the replacement
     assert.equal(newRoom.online,1);
-    newRoom.onLeave(fresh.client);
+    await newRoom.onLeave(fresh.client);
     assert.equal(newRoom.online,0);
     const deadline=Date.now()+8000;
     while(list().length!==1&&Date.now()<deadline)await delay(50);
     assert.deepEqual(list().map(({channel,players})=>[channel,players]),[[1,0]]);
+    // Raise the limit on the SAME room, then reduce while seats are still outstanding.
+    await assert.rejects(setCapacity('3'),/CHANNEL_CAPACITY/);
+    await setCapacity(3);
+    assert.equal(list()[0].capacity,3);
+    oldRoom.seatReservationTimeout=.35;
     const again=await matchMaker.joinOrCreate('village',{tab:tab()});
     assert.equal(again.roomId,first.roomId);
+    oldRoom.seatReservationTimeout=3;
+    const long1=await matchMaker.joinOrCreate('village',{tab:tab()});
+    const long2=await matchMaker.joinOrCreate('village',{tab:tab()});
+    assert.equal(long1.roomId,first.roomId);assert.equal(long2.roomId,first.roomId);
+    await setCapacity(1);
+    assert.equal(list()[0].accepting,false);
+    assert.equal(list()[0].capacity,1);
+    const overflow=await matchMaker.joinOrCreate('village',{tab:tab()});
+    assert.equal(overflow.roomId,list()[1].room);
+    assert.equal(list()[1].capacity,1);
+    await delay(500);
+    // One reservation expired, but two still exceed one; don't reopen this room.
+    assert.equal(oldRoom.hasReachedMaxClients(),true);
+    assert.equal(oldRoom.locked,true);
+    const overflow2=await matchMaker.joinOrCreate('village',{tab:tab()});
+    assert.equal(overflow2.roomId,list()[2].room);
+    await setCapacity(3);
+    assert.equal(list()[0].accepting,true);
+    const back=await matchMaker.joinOrCreate('village',{tab:tab()});
+    assert.equal(back.roomId,first.roomId);
+    assert.ok(list().every(room=>room.capacity===3));
+    // Multiple operators' requests are serialized and the last value wins.
+    await Promise.all([setCapacity(4),setCapacity(5)]);
+    assert.ok(list().every(room=>room.capacity===5));
   }finally{
     await matchMaker.gracefullyShutdown();
   }

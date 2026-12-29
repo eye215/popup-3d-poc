@@ -145,3 +145,42 @@ test('automatic channels, concurrent capacity, isolation, reuse and cross-room r
  const again=await join();assert.equal(again.channel.number,1);
  await again.room.leave();
 });
+
+
+test('local admin changes capacity without disconnecting live clients',async t=>{
+ const pair=await require('./isolated.cjs')({NODE_ENV:'development',CHANNEL_ADMIN:'1',CHANNEL_CAPACITY:'2'});
+ t.after(pair.close);
+ const base=pair.endpoint.replace(/^ws/,'http'),url=base+'/admin/channels',api=url+'/api';
+ const auth={Authorization:'Bearer '+pair.adminToken};
+ const status=async()=> (await (await fetch(api,{headers:auth})).json());
+ async function change(capacity,headers={}){
+  return fetch(api,{method:'POST',headers:{...auth,Origin:base,'Content-Type':'application/json',...headers},body:JSON.stringify({capacity})});
+ }
+ const html=await (await fetch(url)).text();
+ assert.match(html,/채널 관리/);assert.ok(!html.includes(pair.adminToken));
+ assert.equal((await fetch(pair.url+'/admin/channels/api',{headers:auth})).status,404);
+ assert.equal((await fetch(api)).status,401);
+ assert.equal((await change(4,{Authorization:'Bearer wrong'})).status,401);
+ assert.equal((await change(4,{Origin:'https://other.example'})).status,403);
+ assert.equal((await change('3')).status,400);
+ assert.equal((await status()).capacity,2);
+ const sdk=new Client(pair.endpoint);
+ async function join(){
+  const room=await sdk.joinOrCreate('village',{tab:token()});room.reconnection.enabled=false;
+  const info={room,channel:undefined,left:undefined};room.onMessage('channel',v=>info.channel=v);room.onLeave(code=>info.left=code);
+  await until(()=>info.channel);return info;
+ }
+ const a=await join(),b=await join();
+ assert.equal(a.room.roomId,b.room.roomId);
+ const smaller=await change(1);assert.equal(smaller.status,200);assert.equal((await smaller.json()).capacity,1);
+ assert.deepEqual((await status()).channels.map(r=>[r.channel,r.players,r.capacity,r.accepting]),[[1,2,1,false]]);
+ const c=await join();assert.equal(c.channel.number,2);
+ assert.equal(a.left,undefined);assert.equal(b.left,undefined);
+ await b.room.leave();
+ const d=await join();assert.equal(d.channel.number,3); // channel 1 still equals the lowered capacity
+ const larger=await change(4);assert.equal(larger.status,200);assert.equal((await larger.json()).capacity,4);
+ const e=await join();assert.equal(e.channel.number,1);assert.equal(e.room.roomId,a.room.roomId);
+ assert.equal(a.left,undefined);assert.equal(c.left,undefined);assert.equal(d.left,undefined);
+ assert.ok((await status()).channels.every(room=>room.capacity===4));
+ await Promise.all([a,c,d,e].map(x=>x.room.leave()));
+});

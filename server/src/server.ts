@@ -2,11 +2,15 @@ import {Server,matchMaker} from '@colyseus/core';
 import {WebSocketTransport} from '@colyseus/ws-transport';
 import {registerProcess} from './process.js';
 import {createVillageChannels} from './village.js';
+import {channelAdmin,ADMIN_PATH} from './channel-admin.js';
 
 const host=process.env.HOST||'127.0.0.1';
 const port=Number(process.env.PORT||2567);
 const capacity=Number(process.env.CHANNEL_CAPACITY??60);
-const {Village,list}=createVillageChannels(capacity);
+const channels=createVillageChannels(capacity);
+const {Village,list}=channels;
+const adminEnabled=process.env.CHANNEL_ADMIN==='1'&&process.env.NODE_ENV!=='production'&&host==='127.0.0.1';
+let adminCode:string|undefined;
 let ready=false;
 
 const server=new Server({
@@ -15,8 +19,9 @@ const server=new Server({
     app.get('/health',(_,res)=>{
       const rooms=list();
       res.status(ready?200:503).json({ok:ready,channel:rooms[0]?.channel,room:rooms[0]?.room,
-        players:rooms.reduce((sum,room)=>sum+room.players,0),capacity,channels:rooms});
+        players:rooms.reduce((sum,room)=>sum+room.players,0),capacity:channels.capacity,channels:rooms});
     });
+    if(adminEnabled)adminCode=channelAdmin(app,channels,port,()=>ready);
   },
   greet:false,gracefullyShutdown:false
 });
@@ -26,6 +31,10 @@ await matchMaker.createRoom('village',{});
 ready=true;
 registerProcess('server',port);
 console.log('Village ready',host,port);
+if(adminCode){
+  console.log('Local channel admin: http://127.0.0.1:'+port+ADMIN_PATH);
+  console.log('Admin access code: '+adminCode);
+}
 let closing=false;
 async function stop(){
   if(closing)return;
