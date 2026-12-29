@@ -94,20 +94,22 @@ r("vec3 c=mix(hor,zen,smoothstep(.02,.50,h));","float clearDay=smoothstep(.045,.
 r("mix(hor,vec3(.93,.83,.97),.55)","mix(mix(hor,vec3(.93,.83,.97),.55),hor,clearDay)")
 r("mix(vec3(.97,.80,.80),vec3(.80,.76,.92),min(dark*2.,1.))","mix(mix(vec3(.97,.80,.80),vec3(.80,.76,.92),min(dark*2.,1.)),mix(zen,hor,.65),clearDay)")
 r("daylight-5.js","daylight-7.js")
-# The long course starts from the existing sled gate and uses its own camera and height.
+# The long course starts from the sled gate and comes back to it. It has its own camera and height; one steers with the joystick.
 r("function step(dt){S.time+=dt;", """function step(dt){S.time+=dt;
 if(SM.winter.mode){
-  SM.winter.tick(dt,Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA')));
+  SM.winter.tick(dt,st.on?st.x:Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA')));
   return;
 }""")
-r("SKY.begin(DR.on||S.view==='top',cosy);", """const worldHour=SKY.at;
-if(SM.winter.ride())SKY.at=22;
-SKY.begin(DR.on||S.view==='top',cosy);SKY.at=worldHour;""")
-r("gl.uniform1f(sky.u.aur,PG.aur||0);", "gl.uniform1f(sky.u.aur,SM.winter.ride()?1:PG.aur||0);")
-r("const V=look(e,t,up),vp=mul(P,V),F=", """const raceCam=SM.winter.camera(as);
-if(raceCam){[e,t]=raceCam;P[9]=0}
+r("SKY.begin(DR.on||S.view==='top',cosy);", """SKY.begin(DR.on||S.view==='top',cosy);
+if(SM.winter.ride()){ // night on the way, and the village's own hour on arriving there
+  const a=SKY.tone,hour=SKY.at,n=SM.winter.night(),mix=(p,q)=>p.map((v,i)=>v+(q[i]-v)*n);
+  SKY.at=22;SKY.begin(false);SKY.at=hour;const b=SKY.tone;
+  SKY.tone={zen:mix(a.zen,b.zen),hor:mix(a.hor,b.hor),lit:mix(a.lit,b.lit),dark:a.dark+(b.dark-a.dark)*n};
+}""")
+r("gl.uniform1f(sky.u.aur,PG.aur||0);", "gl.uniform1f(sky.u.aur,SM.winter.ride()?max(SM.winter.night(),PG.aur||0):PG.aur||0);")
+r("const V=look(e,t,up),vp=mul(P,V),F=", """const raceCam=SM.winter.camera(as,e,t);
+if(raceCam){[e,t]=raceCam;P[9]*=1-raceCam[2]}
 const V=look(e,t,up),vp=mul(P,V),F=""")
-r("if(seen(q.x,q.z,4)&&!blocks", "if(!SM.winter.clearsTree(q.x,q.z)&&seen(q.x,q.z,4)&&!blocks")
 r("if(ARR.on&&x===S.x&&z===S.z)return ARR.y;", "if(x===S.x&&z===S.z){if(SM.winter.ride())return SM.winter.height;if(ARR.on)return ARR.y;}")
 r("if(g===3){lean(head,O,", """if(o===S&&SM.winter.ride())lean(legs,O,-1.28,.58,.12,0);
 if(g===3){lean(head,O,""")
@@ -130,6 +132,6 @@ r("gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.
 r("drawPals();drawArms();gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);",
   "drawPals();drawArms();gl.uniform1f(mesh.u.mapAvatar,0);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);")
 r("float a=noise(p*.9+31.),b=noise(p*.8+5.);", "float a=noise(p*.9+31.),b=noise(p*.8+5.);if(mode==6){vec3 berries=mix(vec3(1.,.43,.56),vec3(1.,.65,.71),smoothstep(.12,.84,b));vec3 fruit=mix(berries,vec3(1.,.846,.44),smoothstep(.40,.80,a));float d=(a-.48)/.14;return mix(fruit,vec3(1.,.964,.88),exp(-d*d)*(.32+.27*b));}")
-for asset in ("mission-26.js","playing-1.js","shop-2.js","dress-37.js"):
-    r(f'src="{asset}"',f'src="{asset}?v=sled-race-1"')
+for asset in ("mission-27.js","playing-1.js","shop-2.js","dress-37.js"):
+    r(f'src="{asset}"',f'src="{asset}?v=sled-race-2"')
 open(d+'/index.html','w').write(s)

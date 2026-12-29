@@ -29,7 +29,7 @@ void main(){upal=U;LN=F;float w=smoothstep(.2,.8,L.z);vec4 c=mix(texture(pics,ve
  draw(vp,e,fog){const l=FAR.list;if(!l.length)return;l.sort((a,b)=>b[0]-a[0]);const n=min(200,l.length);for(let i=0;i<n;i++)FAR.d.set(l[i].slice(1),i*5);use(FAR.p,vp,e,fog);gl.bindVertexArray(FAR.v);gl.bindBuffer(gl.ARRAY_BUFFER,FAR.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,FAR.d,0,n*5);gl.activeTexture(gl.TEXTURE13);gl.bindTexture(gl.TEXTURE_2D_ARRAY,FAR.t);gl.activeTexture(gl.TEXTURE0);
  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.CULL_FACE);gl.depthMask(true);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);tris+=n*2;M.calls++}};
 let farT=0;function render(){try{render_()}finally{lodE=null;LOD.last=tris}if(!FAR.t&&FAR.on&&LOD.at&&!studio&&++farT>20)try{FAR.take()}catch(x){FAR.on=false;console.warn('far',x)}}""")
-r("for(const q of trees)if(!SM.winter.clearsTree(q.x,q.z)&&seen(q.x,q.z,4)&&!blocks(q,2.3*q.s)){put(","FAR.list.length=0;for(const q of trees)if(!SM.winter.clearsTree(q.x,q.z)&&seen(q.x,q.z,4)&&!blocks(q,2.3*q.s)){if(!FAR.add(0,q.x,q.z,q.y,q.s,e))put(")
+r("for(const q of trees)if(seen(q.x,q.z,4)&&!blocks(q,2.3*q.s)){put(","FAR.list.length=0;for(const q of trees)if(seen(q.x,q.z,4)&&!blocks(q,2.3*q.s)){if(!FAR.add(0,q.x,q.z,q.y,q.s,e))put(")
 r("seen(b.x,b.z,2)){put(bench,","seen(b.x,b.z,2)){if(!FAR.add(2,b.x,b.z,b.yaw,1.1,e))put(bench,")
 r("&&!blocks(l,.75)){put(lamp,","&&!blocks(l,.75)){if(!FAR.add(1,l.x,l.z,l.yaw,1.1,e)){put(lamp,")
 r("put(lampLit,l.x,0,l.z,l.yaw,1.1);","put(lampLit,l.x,0,l.z,l.yaw,1.1)}")
