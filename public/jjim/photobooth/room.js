@@ -1,6 +1,6 @@
 // A room of up to four phones for shooting four cuts together. Phones talk directly to each other (WebRTC);
 // PeerJS's public server only introduces them. Only finished cuts are sent, never the camera's video.
-const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PREFIX = 'ddalba-booth-', MAX = 4, WAIT = 15000;
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PREFIX = 'ddalba-booth2-', MAX = 4, WAIT = 15000;
 const random = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => LETTERS[x % LETTERS.length]).join('');
 export const cleanCode = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
 
@@ -19,7 +19,9 @@ export function createRoom({ onChange, onMessage, onClosed }) {
   let peer = null, up = null, guests = new Map(), ready = false, offset = 0, bestTrip = Infinity, visit = 0;
   const room = { code: '', host: false, me: '', members: [], joining: false };
   const post = (c, m) => { if (c?.open) try { c.send(m); } catch (error) { console.warn('room', error); } };
-  const everyone = m => guests.forEach(g => post(g.c, m));
+  const everyone = (m, except) => guests.forEach((g, id) => { if (id !== except) post(g.c, m); });
+  // The moving pictures are skipped for a phone that still has the last ones on their way.
+  const busy = c => (c?.dataChannel?.bufferedAmount || 0) > 60000;
   function sync() {
     room.members = [{ id: room.me, ready }, ...Array.from(guests, ([id, g]) => ({ id, ready: g.ready }))];
     everyone({ t: 'members', members: room.members }); onChange();
@@ -41,7 +43,7 @@ export function createRoom({ onChange, onMessage, onClosed }) {
     leave,
     async open() {
       close(); room.joining = true; onChange();
-      const code = random(8), mine = visit;
+      const code = random(6), mine = visit;
       try {
         const p = await connect(PREFIX + code);
         p.on('connection', c => c.on('open', () => {
@@ -86,6 +88,7 @@ export function createRoom({ onChange, onMessage, onClosed }) {
     },
     setReady(v) { if (v === ready) return; ready = v; if (room.host) sync(); else post(up, { t: 'ready', v }); },
     send(m) { if (room.host) everyone(m); else post(up, m); },
+    live(m, except) { if (room.host) guests.forEach((g, id) => { if (id !== except && !busy(g.c)) post(g.c, m); }); else if (!busy(up)) post(up, m); },
     hostTime: t => t - offset // the host's moment on this phone's clock
   });
   return room;

@@ -37,7 +37,9 @@ export async function createStage(canvas) {
   if (!draw) { frame.remove(); throw Error('Village renderer unavailable'); }
   const source = frame.contentDocument.getElementById('gl');
   const ctx = canvas.getContext('2d');
-  const code = location.hash.slice(1);
+  // The look comes with the address from the map. Without one (a friend's link) the look saved on this phone is used.
+  let code = location.hash.slice(1);
+  if (!code) try { const DR = frame.contentWindow.village.DR, saved = JSON.parse(localStorage.getItem('ddalba:visitor-look:v1')); if (Array.isArray(saved)) code = DR.codeOf(DR.clean(saved)); } catch (error) { console.warn('saved look', error); }
   const camera = new PerspectiveCamera(30, .75, .1, 100);
   const placement = { x: 0, y: 0, scale: 1 };
   const actors = Array.from({length: MAX_ACTORS}, () => ({

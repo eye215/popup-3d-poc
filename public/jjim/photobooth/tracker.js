@@ -88,6 +88,42 @@ export async function createTracker(want = { face: true, pose: true, hands: true
   };
 }
 
+// Cuts the people out of the camera picture, for standing in one place with friends. `canvas` holds the
+// newest cutout; picture and mask are taken from the same moment.
+export async function createCutter() {
+  guardNetwork();
+  const { FilesetResolver, ImageSegmenter } = await import('../vendor/mediapipe/vision_bundle.mjs');
+  const fileset = await FilesetResolver.forVisionTasks(BASE + 'wasm');
+  let task = null;
+  for (const delegate of ['GPU', 'CPU']) {
+    try { task = await ImageSegmenter.createFromOptions(fileset, { baseOptions: { modelAssetPath: BASE + 'models/selfie_segmenter.tflite', delegate }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false }); break; }
+    catch (error) { if (delegate === 'CPU') throw error; console.warn('cutter: GPU delegate failed, using CPU', error); }
+  }
+  const canvas = document.createElement('canvas'), shape = document.createElement('canvas'), c = canvas.getContext('2d'), sc = shape.getContext('2d');
+  canvas.width = canvas.height = 0;
+  let lastTs = 0, image = null;
+  return {
+    canvas,
+    update(video) {
+      if (video.readyState < 2 || !video.videoWidth) return;
+      const ts = lastTs = Math.max(lastTs + 1, Math.round(performance.now()));
+      task.segmentForVideo(video, ts, result => {
+        const mask = result.confidenceMasks?.at(-1); if (!mask) return;
+        const p = mask.getAsFloat32Array();
+        if (shape.width !== mask.width || shape.height !== mask.height || !image) { shape.width = mask.width; shape.height = mask.height; image = sc.createImageData(mask.width, mask.height); }
+        // A soft edge, a little inside the outline so that no background shows around the hair.
+        for (let i = 0; i < p.length; i++) { const t = Math.max(0, Math.min(1, (p[i] - .3) / .4)); image.data[i * 4 + 3] = 255 * t * t * (3 - 2 * t); }
+        sc.putImageData(image, 0, 0);
+        const k = Math.min(1, 960 / video.videoHeight), w = Math.round(video.videoWidth * k), h = Math.round(video.videoHeight * k);
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+        c.globalCompositeOperation = 'copy'; c.drawImage(video, 0, 0, w, h);
+        c.globalCompositeOperation = 'destination-in'; c.drawImage(shape, 0, 0, w, h);
+      });
+    },
+    close() { task.close(); }
+  };
+}
+
 // ---- Result readers: plain numbers only, nothing kept beyond the latest frame. ----
 const readFaces = (result, aspect) => (result.faceLandmarks || []).map((_, i) => readFace(result, i, aspect)).filter(Boolean);
 const readPoses = result => (result.landmarks || []).map((_, i) => readPose(result, i)).filter(Boolean);

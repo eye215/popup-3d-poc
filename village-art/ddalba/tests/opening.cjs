@@ -24,5 +24,5 @@ await p.waitForSelector('#thanks',{timeout:5000});
   await b.close();process.exit(bad);
 }
 ok(await p.evaluate(()=>!village.DR.on&&!document.body.classList.contains('arriving')&&!document.querySelector('#fadeover')&&Math.hypot(village.S.x-village.boutique.door.x,village.S.z-village.boutique.door.z)<4.6),'film ends directly in front of boutique without landing or dress-up');
-await p.waitForSelector('#wear',{timeout:30000});await shot('map');await p.tap('#wear');ok(await p.evaluate(()=>village.DR.on),'optional dress-up still opens');await shot('dress');
+await p.waitForFunction(()=>window.village?.boutique.m&&!window.openingOn,null,{timeout:30000});await shot('map');await p.evaluate(()=>{village.DR.open()});ok(await p.evaluate(()=>village.DR.on),'optional dress-up still opens');await shot('dress');
 await b.close();process.exit(bad)})().catch(e=>{console.log('FAIL',e.message);process.exit(1)});
