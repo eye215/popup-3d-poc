@@ -52,17 +52,18 @@ async function enterBooth(mode) {
   state.expression = 'auto'; state.pose = 'auto';
   frameGoal = framePending = 0;
   resize(); renderPanel(); applyLayers(); startLoop();
+  await joinInvited(); // before the camera is asked for: an invited friend sees the friends' screen at once
   loading('카메라 켜는 중');
   try {
     await startCamera(); state.cameraError = null;
   } catch (error) {
     state.cameraError = error; console.warn('camera unavailable', error);
     if (state.bg === 'camera') { state.bg = brand.backgrounds[0].id; drawBackground(0); }
-    loading(''); setTracking(false); applyLayers(); joinInvited();
+    loading(''); setTracking(false); applyLayers();
     toast(error?.name === 'NotAllowedError' ? '카메라 권한이 없어 직접 고르기 모드로 바꿨어요. 표정·포즈를 직접 골라 주세요.' : '카메라를 쓸 수 없어 직접 고르기 모드로 바꿨어요.', 4200);
     return;
   }
-  loading(''); applyLayers(); joinInvited();
+  loading(''); applyLayers();
   // The rear camera sees the place, not the user: start with chosen poses/expressions.
   if (state.facing === 'user') await setTracking(true);
   else { setTracking(false); toast('뒤 카메라예요. 포즈·표정을 골라 주세요. 🔄로 앞 카메라로 바꾸면 내 몸짓을 따라 해요.', 4200); }
@@ -307,9 +308,13 @@ async function joinInvited() {
   await setCuts('friends'); if (state.friends) room.join(code);
 }
 let invited = cleanCode(params.get('room'));
-if (invited) $('.lead').textContent = '친구가 네컷 촬영에 초대했어요. 어떻게 찍을지 골라 주세요.';
+// An invitation opens the friends' screen itself, the way the friend who sent it is shooting. Its own first screen is only met on going back.
+if (invited) {
+  addEventListener('pointerdown', () => sounds.unlock(), { once: true }); // no tap has opened this screen, and a phone gives sound only after one
+  enterBooth(params.get('mode') === 'as' ? 'as' : 'with');
+}
 async function invite() {
-  const url = new URL(location.href); url.search = ''; url.hash = ''; url.searchParams.set('room', room.code);
+  const url = new URL(location.href); url.search = ''; url.hash = ''; url.searchParams.set('room', room.code); url.searchParams.set('mode', state.mode);
   try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: '딸바 네컷 같이 찍자!', url: url.href }); return; } } catch (error) { if (error?.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url.href); toast('초대 링크를 복사했어요. 친구에게 보내 주세요.'); } catch { toast('초대 코드 ' + room.code + '를 친구에게 알려 주세요.', 5000); }
 }
