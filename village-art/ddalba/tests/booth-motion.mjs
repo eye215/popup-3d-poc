@@ -55,3 +55,17 @@ console.log('PASS framing, blink, raised arm, lateral movement, wave, fingers, e
   go({browDown:[.8,.8]}); assert(r.lips[1]<-.8&&r.lips[2]<-.8,'a frown');
   go({browUp:[.8,.1]}); assert(r.lips[1]<.1&&r.lips[2]>.8,'one brow, on the mirrored side');
 }
+{ // a hand on the face reaches the doll's face, the face is not upset by it, and a missed moment does not drop the arm
+  const own = createRetargeter(brand), box = { x0:.38, y0:.25, x1:.62, y1:.55, cx:.5, cy:.4, w:.24, h:.3 }; let r, t = 1;
+  const calm = { ...face, blinkL:.1, blinkR:.1, box };
+  const hand = { gesture:'None', points: Array.from({length:21}, () => ({ x:.42, y:.45, z:0 })) };
+  const go = (latest, n=10) => { for (let i=0;i<n;i++) r = own.solve(latest, { now: t += .06 }); return r; };
+  go({ face: calm });
+  go({ face: { ...calm, blinkR:.9 }, hands:[hand] });
+  assert.ok(r.arms[0]?.touch && !r.arms[1], 'my right hand on my cheek, without any body reading');
+  assert.deepEqual(r.eyes.lids, [0,0], 'the covered face stays as it was');
+  go({ face: null, hands:[hand] }); assert.ok(r.arms[0]?.touch, 'the hand covers the face');
+  go({ face: calm }, 3); assert.ok(r.arms[0], 'held for a moment');
+  go({ face: calm }, 10); assert.equal(r.arms[0], null);
+  console.log('PASS hand on the face');
+}
