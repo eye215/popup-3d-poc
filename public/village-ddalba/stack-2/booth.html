@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>립 마스크 쌓기</title>
+<link rel="stylesheet" href="../ds-tokens-2.css">
+<link rel="stylesheet" href="../ds-components-2.css">
+<link rel="stylesheet" href="game.css">
+<script src="../ds-icons-2.js"></script>
+<style>
+body{margin:0;background:var(--ds-snow-white)}
+#leave{position:fixed;z-index:3;top:max(var(--ds-margin),env(safe-area-inset-top));left:max(var(--ds-margin),env(safe-area-inset-left))}
+#leave[hidden]{display:none}
+</style>
+<main id="lip-stack"></main>
+<button id="leave" class="ds-icon-btn" aria-label="마을로 돌아가기"></button>
+<script type="module">
+const back=document.querySelector('#leave');
+back.innerHTML=dsIcon('close');
+back.onclick=()=>window.frameElement?.leave();
+try{
+  const {createStackGame}=await import('./game.js');
+  const game=createStackGame({events:{
+    onGameStart(data){back.hidden=true;window.frameElement.begin(data)},
+    onStackFinish(data){window.frameElement.finish(data)},
+    onGameExit(){back.click()}
+  }});
+  window.frameElement.disposeGame=()=>game.destroy();
+  game.mount(document.querySelector('main'));
+  window.focus();
+}catch(e){
+  console.error(e);
+  document.querySelector('main').textContent='게임을 열 수 없어요. 마을로 돌아가 다시 시도해 주세요.';
+}
+</script>
+</html>

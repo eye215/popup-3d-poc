@@ -5,7 +5,7 @@ import { loadEnv } from 'vite';
 
 const env = loadEnv('production', process.cwd(), 'VITE_SUPABASE_');
 const url = env.VITE_SUPABASE_URL, key = env.VITE_SUPABASE_PUBLISHABLE_KEY;
-assert(url === 'https://bqciotctfuduyiekbkdm.supabase.co' && /^sb_publishable_[\w-]+$/.test(key), 'Check public settings');
+assert(/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url) && /^sb_publishable_[\w-]+$/.test(key), 'Check public settings');
 const read = path => readFileSync('dist/' + path);
 const files = readdirSync('dist', {recursive:true}).filter(path => statSync('dist/' + path).isFile());
 assert(files.length <= 20000, 'Pages file count exceeded');
@@ -19,6 +19,7 @@ for (const path of files) {
   const text = data.toString('latin1');
   assert(!/sb_secret_[a-z0-9_-]+|sbp_[a-z0-9]{25}|eyJ[\w-]{12,}\.eyJ[\w-]+\.|postgres(ql)?:\/\/[^\s]+:|BEGIN [A-Z ]*PRIVATE KEY|SUPABASE_(SERVICE_ROLE_KEY|ACCESS_TOKEN|DB_PASSWORD)|CLOUDFLARE_API_TOKEN/i.test(text), 'Check credentials in ' + path);
   assert(!/broker\.(emqx\.io|hivemq\.com)|VILLAGE_RELAYS|setupRelay|\/mqtt\b|relay-2\.js/i.test(text), 'Check relay in ' + path);
+  if (path.endsWith('.js')) assert(!text.includes('village-net'), 'Developer panel in production bundle');
   if (path.endsWith('.wasm')) assert.equal(data.readUInt32BE(0), 0x0061736d);
   if (path.endsWith('.glb')) assert.equal(text.slice(0,4), 'glTF');
 }

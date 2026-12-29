@@ -36,7 +36,7 @@
 | `patch32.py`, `play.js`, `playing.js` | 눈에서 노는 것 네 가지. 마을 뒤 언덕의 눈썰매(좌우 버튼으로 과일 7개), 입구 왼쪽의 눈사람(문질러 굴린 뒤 모자와 목도리 색, 만든 것은 그 폰에 남음), 밤에만 뜨는 오로라와 별똥별, 숨은 딸바 5쌍을 다 찾으면 열리는 '오로라' 옷(망토, 주름치마, 털부츠의 색 한 벌, 그림은 `wear/aurora.py`). 모양과 자리는 `play.js`, 놀이와 화면은 `playing.js` |
 | `fruit.py` | 과일수확의 딸기와 바나나를 `smoothie.js`에서 꺼내 `fruit-2.js`로 만듭니다. 초대장, 스무디샵, 온실 간판, 눈썰매가 이것을 씁니다. 과일 모양은 `smoothie.js` 한 곳에서만 고칩니다. 분수 둘레, 머리핀(`SM.berryPin`)도 같은 과일이고, 이름표의 작은 딸기 그림(`ui/icons-2.webp` 첫 칸)은 `berry-icon.cjs`로 그립니다 |
 | `patch_boutique.py`, `landmark/boutique.py` | 들어오는 길 오른쪽의 딸기 부티크(자리는 `patch31.py`가 옮김)와 문 앞 '꾸미기' 버튼. 위치와 크기는 `BQ`에서 고칩니다. 모델(`boutique-1.js`, `boutique-1.webp`)은 맵이 뜬 다음에 받습니다. 받은 원본 `딸기-부티크.glb`는 97MB라 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
-| `patch_jarbooth.py`, `landmark/boutique.py` | 눈썰매장 입구 왼쪽의 화장품 부스. 위치와 크기는 `JB`에서 고칩니다. 앞의 둥근 단은 비워 둡니다. 모델(`jarbooth-1.js`, `jarbooth-1.webp`)은 Meshy로 만든 GLB를 `boutique.py … 24000 JarBooth`로 줄인 것입니다 |
+| `patch_jarbooth.py`, `landmark/boutique.py` | 눈썰매장 입구 왼쪽의 화장품 부스. 위치와 크기는 `JB`에서 고칩니다. 앞의 둥근 단 위에 stack-display.js가 오늘 1등의 탑을 그립니다. stack-booth.js와 stack-booth.html이 독립형 게임을 연결합니다. 모델(`jarbooth-1.js`, `jarbooth-1.webp`)은 Meshy로 만든 GLB를 `boutique.py … 24000 JarBooth`로 줄인 것입니다 |
 | `wear/cup/` | 딸기 컵케이크 가방(가방 6)과 금색 체인. `bake.py`가 가벼운 모양과 그림을, `chains.py`가 옷마다 체인을, `pack.py`가 `bags/`의 묶음을 만듭니다. 맵에 넣는 코드는 `patch_cape.py`. 원본 GLB와 중간 파일은 저장소에 없습니다 |
 | `wear/cape.py` | 눈꽃 퍼 케이프(상의 16). 받은 GLB의 모양과 뼈 움직임을 그대로 쓰고, 분홍 천과 리본만 색을 바꿔 6색(딸기, 코랄 핑크, 라벤더, 민트, 체리, 하늘)을 만듭니다. 맵에 넣는 코드는 `patch_cape.py`. GLB가 244MB라 저장소에는 없습니다. `build.sh`는 다시 굽지 않음 |
 | `patch_red.py`, `wear/red/fit.py` | 빨강 세트: 떡볶이 코트(상의 17), 체크 주름치마(하의 16), 체리 가방(가방 7, 체인은 컵케이크 가방 것을 같이 씀), 빨강 리본(머리장식 8, 옆묶음 머리에서는 묶은 자리 앞뒤에 달림). 받은 그림에서 Meshy로 만든 GLB 네 개를 `fit.py`가 줄이고 색을 맞추고 뼈에 연결해 `red/`에 넣습니다. 넓은 치마 위에서는 코트 아래쪽이 더 벌어진 `CoatWide`를 씁니다. 신발은 새로 만들지 않고 분홍 하트 부츠의 체리색을 씁니다. GLB는 하나에 30~60MB라 저장소에 없습니다. `build.sh`는 다시 굽지 않음 |
@@ -69,3 +69,7 @@
 | `make.py`, `kit.py` | 컵, 바나나, 눈더미 모델 만들기 |
 | `build.sh` | 전부 합쳐 `public/village-ddalba/`에 넣기. 스크립트만 바꿀 때는 `REUSE_VILLAGE_MESH=1`로 기존 컵·바나나·눈더미 모델을 그대로 사용 |
 | `tests/` | 화면을 직접 눌러 보는 검사. `python3 -m http.server 8125 -d public`을 켠 뒤 `node tests/mission.cjs start`, `node tests/hands.cjs drag`, `node tests/two.cjs`, `node tests/dress.cjs`, `node tests/play.cjs`, `node tests/boutique.cjs`, `node tests/photo.cjs`, `node tests/hanbok.cjs`, `node tests/hairs.cjs`, `node tests/buttons.cjs`, `node tests/footprints.cjs`, `node tests/dare.cjs`(10초 도전과 갈기 판정), `node tests/together.cjs`, `node tests/fireworks.cjs`(together와 같은 준비), `node tests/reward.cjs`(보상 카드, 선물받은 친구, 남에게 보이는 컵과 '만드는 중' 표시. `together.cjs`처럼 중계 서버 두 개와 8136이 필요), `tests/wish.cjs`(이전 중계 버전용으로 현재 브랜치에서는 사용하지 않음), `node tests/gift.cjs`, `node tests/photobooth.cjs`, `node tests/booth-motion.mjs`, `node tests/opening.cjs full` (선물 링크로 비행기 탑승부터 의상 수령까지는 `gift`, 그 외 `skip`, `reduced`) (Playwright 필요) |
+
+### backend 멀티플레이
+
+`patch_network.py`가 공통 `together-7.js`를 기반으로 `together-9.js`와 `dress-33.js`를 생성한다. 접속 어댑터는 맵이 시작되기 전에 웹 서버에서 주입한다. 부스에서는 마을 렌더만 멈추고 WE.step으로 활동 상태를 유지한다. 이 브랜치의 실시간 검사는 [서버 안내](../../server/README.md)의 Colyseus 검사로 진행한다. 이전 MQTT 중계기를 구동할 필요가 없다.

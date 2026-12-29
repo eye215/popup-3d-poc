@@ -1,0 +1,31 @@
+import {readFileSync,writeFileSync,existsSync,mkdirSync,cpSync,realpathSync} from 'node:fs';
+import {randomBytes,createHash} from 'node:crypto';
+import {parseEnv} from 'node:util';
+import {buildSync} from 'esbuild';
+import {fileURLToPath} from 'node:url';
+process.chdir(fileURLToPath(new URL('../../../',import.meta.url)));
+const base='server/dev/preview/',run='server/.run/',out='dist-artifact/step5-'+Date.now();
+const env=parseEnv(readFileSync('.env.local','utf8'));
+const url=env.VITE_SUPABASE_URL,key=env.VITE_SUPABASE_PUBLISHABLE_KEY;
+if(url!=='https://bqciotctfuduyiekbkdm.supabase.co'||!/^sb_publishable_[\w-]+$/.test(key))throw Error('Expected laneige-popup public configuration');
+mkdirSync(run,{recursive:true,mode:0o700});
+const invite=run+'team-code.txt';
+if(!existsSync(invite)){
+ writeFileSync(invite,randomBytes(24).toString('base64url'),{mode:0o600,flag:'wx'});
+ writeFileSync(run+'expires',String(Date.now()+7*86400000),{mode:0o600});
+}
+const expiry=Number(readFileSync(run+'expires','utf8')),code=readFileSync(invite,'utf8');
+if(!/^[\w-]{32}$/.test(code)||!(expiry>Date.now()))throw Error('Rotate invitation');
+const digest=createHash('sha256').update(code).digest('base64');
+cpSync('public',out,{recursive:true,filter:p=>!p.split('/').some(x=>x.startsWith('.'))});
+cpSync('public/village-ddalba/gift',out+'/gift',{recursive:true});
+const bundle=(name,src,define)=>buildSync({entryPoints:[src],outfile:out+'/'+name+'.js',bundle:true,minify:true,target:'es2022',define});
+bundle('network','server/src/client.ts',{ROOM_URL:'""','import.meta.env.DEV':'true'});
+bundle('infra','src/infra.ts',{'import.meta.env.DEV':'false','import.meta.env.VITE_SUPABASE_URL':JSON.stringify(url),'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':JSON.stringify(key),__BUILD_TIME__:JSON.stringify(new Date().toISOString())});
+const map=readFileSync(out+'/village-ddalba/index.html','utf8'),head='<meta charset="utf-8">';
+if(map.split(head).length!==2)throw Error('Map head');
+writeFileSync(out+'/index.html',map.replace(head,head+'<base href="./village-ddalba/"><script src="/network.js"></script><script type="module" src="/infra.js"></script>'));
+writeFileSync(out+'/_worker.js',readFileSync(base+'pages.mjs','utf8').replace('DIGEST_VALUE',digest).replace('EXPIRES_VALUE',String(expiry)));
+writeFileSync(run+'preview-path',realpathSync(out));
+writeFileSync(run+'router-vars',JSON.stringify({DIGEST:digest,EXPIRY:String(expiry)}));
+console.log(out,new Date(expiry).toISOString());

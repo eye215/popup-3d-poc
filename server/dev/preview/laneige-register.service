@@ -1,0 +1,17 @@
+[Unit]
+Description=Laneige signed development tunnel registration
+After=laneige-tunnel.service
+Wants=laneige-tunnel.service
+[Service]
+DynamicUser=true
+SupplementaryGroups=systemd-journal
+LoadCredential=register.pem:/etc/laneige/register.pem
+ExecStart=/usr/local/bin/node /usr/local/lib/laneige-register.mjs
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+[Install]
+WantedBy=multi-user.target

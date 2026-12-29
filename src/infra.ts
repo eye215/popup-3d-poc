@@ -70,8 +70,15 @@ if (window === window.top) {
   const diagnostics = new URLSearchParams(location.search).get('infra') === '1' ? panel() : null;
   const auth = startAuth(s => diagnostics?.render(s));
   const wishes = createWishes(auth, s => diagnostics?.update(s));
-  const map = (window as Window & { village?: { WI?: { connect: (api: typeof wishes) => void } } }).village;
+  type LipRpc = (name: 'lip_today' | 'lip_begin' | 'lip_finish', args: Record<string, unknown>) => Promise<unknown>;
+  const map = (window as Window & { village?: { lipBooth?: { connect: (rpc: LipRpc) => void }, WI?: { connect: (api: typeof wishes) => void } } }).village;
   map?.WI?.connect(wishes);
+  map?.lipBooth?.connect(async (name, args) => {
+    const client = await auth.authenticated();
+    const { data, error } = await client.rpc(name, args);
+    if (error) throw error;
+    return data;
+  });
   if (diagnostics) {
     const refresh = () => wishes.refresh().catch(() => undefined);
     diagnostics.retry.onclick = () => auth.retry().then(refresh);

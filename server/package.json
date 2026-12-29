@@ -1,0 +1,39 @@
+{
+  "name": "laneige-village-server",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "web": "tsx src/web.ts",
+    "check": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "node --import tsx --test src/*.test.ts",
+    "test:browser": "node tests/browser.cjs",
+    "stop": "tsx src/stop.ts server",
+    "stop:web": "tsx src/stop.ts web",
+    "test:room": "node --test tests/room.cjs",
+    "tunnel:refresh": "node dev/endpoint.mjs",
+    "web:ec2": "npm run tunnel:refresh && WEB_PORT=8131 DEV_TUNNEL=discovered tsx src/web.ts",
+    "stop:ec2-web": "WEB_PORT=8131 tsx src/stop.ts web"
+  },
+  "dependencies": {
+    "@colyseus/core": "^0.18.31",
+    "@colyseus/schema": "^5.0.53",
+    "@colyseus/sdk": "^0.18.11",
+    "@colyseus/ws-transport": "^0.18.5",
+    "express": "^5.3.0",
+    "http-proxy-3": "^2.0.2"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.62.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

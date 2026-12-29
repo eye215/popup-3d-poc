@@ -1,3 +1,4 @@
+import { validProject, publicKey } from './public-config';
 import { createClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -63,7 +64,7 @@ export function startAuth(render: (status: Status) => void) {
   }
 
   async function verify() {
-    if (url !== 'https://bqciotctfuduyiekbkdm.supabase.co' || !/^sb_publishable_[\w-]+$/.test(key)) {
+    if (!validProject(url) || !publicKey(key)) {
       status.error = 'Supabase 공개 설정이 없거나 올바르지 않습니다.';
       throw Error();
     }
