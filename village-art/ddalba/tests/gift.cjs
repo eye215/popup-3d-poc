@@ -9,7 +9,7 @@ await p.evaluate(()=>{const S=village.S,a=Math.atan2(-13.4,9.6);S.x=-13.4-Math.s
 ok(await p.evaluate(()=>[...document.querySelectorAll('#near>*')].every(b=>b.getBoundingClientRect().height>=44))&&/^https:\/\/www\.oliveyoung/.test(await p.getAttribute('#near a','href')),'coupon link');
 await p.tap('#near>:nth-child(3)');ok((await p.evaluate(()=>sent.pop())).url===U,'share sends the map address');
 await p.evaluate(()=>{window.villageShareUrl=home=>{const u=new URL(home);u.searchParams.set('net','1');u.searchParams.set('channel','2');return u.href}});
-await p.tap('#near>:nth-child(3)');ok((await p.evaluate(()=>sent.pop())).url===U+'?net=1&channel=2','existing share button uses the multiplayer link');
+await p.tap('#near>:nth-child(3)');{const shared=await p.evaluate(()=>sent.pop());ok(shared.url===U+'?net=1&channel=2'&&Object.keys(shared).length===1,'existing share button shares only the multiplayer URL');}
 await p.evaluate(()=>{delete window.villageShareUrl});
 const at=await p.evaluate(()=>[village.S.x,village.S.z]);await p.tap('#near .main');await T(p,.3);ok(await p.isVisible('#dr .ok')&&/의상세트/.test(await p.textContent('#drh'))&&!await p.isVisible('#near'),'dressing for a friend');ok(await p.evaluate(()=>[...document.querySelectorAll('#dr .end button:not([hidden])')].every(b=>{const r=b.getBoundingClientRect();return r.width>=43&&r.height>=43})),'buttons big enough');await shot(p,'2-dress');
 await p.tap('#dr .pre');ok(await L()===mine,'cancel keeps my own look');await T(p,.2);await p.tap('#near .main');

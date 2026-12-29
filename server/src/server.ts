@@ -26,9 +26,9 @@ const server=new Server({
     app.post(CHANNEL_JOIN_PATH,express.json({limit:'1kb'}),async(req,res)=>{
       res.set('Cache-Control','no-store');
       if(!ready){res.status(503).json({error:'server not ready'});return}
-      const {tab,channel}=req.body||{};
+      const {tab,channel,invite}=req.body||{};
       if(!validTab(tab)||!validChannel(channel)){res.status(400).json({error:'invalid channel request'});return}
-      try{res.json(await channels.joinPreferred(tab,channel))}
+      try{res.json(await channels.joinPreferred(tab,channel,invite))}
       catch{res.status(503).json({error:'channel allocation temporarily unavailable'})}
     });
     if(adminEnabled)adminCode=channelAdmin(app,channels,port,()=>ready);

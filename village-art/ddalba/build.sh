@@ -18,7 +18,7 @@ python3 "$here/patch_network.py" "$shared/together-7.js"
 sed -E 's#src="(models|props|shop|people-2|hair2|test-2|steps-3|relay-3|together-7)\.js"#src="../village/\1.js"#g' w/make/index.html > w/front.html
 mv w/front.html w/make/index.html
 cp w/make/index.html w/make/mission-27.js w/make/dress-38.js w/make/together-10.js w/make/hair3-4.js w/make/village-4.js "$out/"
-cp "$here/gift.js" "$out/gift-42.js"
+cp "$here/gift.js" "$out/gift-43.js"
 cp "$here/soft.js" "$out/soft-1.js"; cp "$here/cosy.js" "$out/cosy-3.js"; cp "$here/houses.js" "$out/houses-2.js"; cp "$here/shop.js" "$out/shop-2.js"; cp "$here/plump.js" "$out/plump-3.js"
 cp "$here/bagline.js" "$out/bagline-1.js"; cp "$here/wish.js" "$out/wish-6.js"; cp "$here/photo.js" "$out/photo-1.js"
 python3 "$here/fruit.py" "$here/smoothie.js" "$out/fruit-2.js"; cp "$here/play.js" "$out/play-1.js"; cp "$here/playing.js" "$out/playing-1.js"; cp "$here/sitting.js" "$out/sitting-2.js"

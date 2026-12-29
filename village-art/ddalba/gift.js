@@ -98,7 +98,7 @@ const css=el('style');css.textContent=`
 
 /* ---- at the truck ---- */
 const near=el('div',{id:'near',hidden:true},el('a',{href:LINKS.coupon,target:'_blank',rel:'noopener',textContent:'올리브영 쿠폰 받기'}),el('button',{className:'main',textContent:'친구에게 라네즈 딸바 립마스크 의상세트 선물하기'}),el('button',{textContent:'친구에게 공유하기'}));
-near.children[1].onclick=()=>dress();near.children[2].onclick=async e=>{const r=await send('LANEIGE 딸바 빌리지','라네즈 딸바 빌리지에서 같이 놀아요!',window.villageShareUrl?.(home())??home());if(r==='copied')flash(e.target,'링크를 복사했어요')};
+near.children[1].onclick=()=>dress();near.children[2].onclick=async e=>{const r=await send('','',window.villageShareUrl?.(home())??home());if(r==='copied')flash(e.target,'링크를 복사했어요')};
 const flash=(b,t)=>{const o=b.dataset.t||(b.dataset.t=b.textContent);b.textContent=t;clearTimeout(b.wait);b.wait=setTimeout(()=>b.textContent=o,2200)};
 const home=()=>new URL('./',location.href.split(/[?#]/)[0]).href;
 /* the phone's own share window, or a copied link where there is none */

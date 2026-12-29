@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {channelLink,requestedChannel,validChannel,villageShareLink} from './channel-invite.js';
+import {channelLink,requestedChannel,validChannel,villageShareLink,requestedInvite} from './channel-invite.js';
 
 test('channel links carry only a valid positive channel preference',()=>{
   for(const query of ['', 'channel=0','channel=-1','channel=2.5','channel=abc','channel=000','channel=1e2','channel=1&channel=2','channel=9007199254740992']){
@@ -17,4 +17,15 @@ test('share button uses the live assigned channel, not the requested or stale ch
   assert.equal(villageShareLink(home,true,undefined),home);
   assert.equal(villageShareLink(home,false,2),home);
   assert.equal(villageShareLink(home,true,0),home);
+});
+
+test('opaque invitation IDs are optional, exact and never copied from the incoming link',()=>{
+  const id='a'.repeat(36);
+  assert.equal(channelLink('https://example.com/?invite=old&channel=9',2,id),'https://example.com/?net=1&channel=2&invite='+id);
+  assert.equal(villageShareLink('https://example.com/',true,2,id),'https://example.com/?net=1&channel=2&invite='+id);
+  assert.equal(villageShareLink('https://example.com/',false,2,id),'https://example.com/');
+  assert.equal(requestedInvite(new URLSearchParams('invite='+id)),id);
+  assert.equal(requestedInvite(new URLSearchParams('invite='+id+'&invite='+id)),undefined);
+  assert.equal(requestedInvite(new URLSearchParams('invite=bad')),undefined);
+  assert.equal(channelLink('https://example.com/',2,'bad'),'https://example.com/?net=1&channel=2');
 });

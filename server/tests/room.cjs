@@ -211,3 +211,55 @@ test('invitation URL allocation through web proxy and actual sockets',async t=>{
  const f=await join(999);assert.equal(f.outcome,'missing');assert.equal(f.channel,3);
  await Promise.all([a,c,d,e,f].map(x=>x.room.leave()));
 });
+
+test('only the original live inviter receives one overflow event per actual guest',async t=>{
+ const pair=await require('./isolated.cjs')({CHANNEL_CAPACITY:'2'});
+ t.after(pair.close);
+ const sdk=new Client(pair.url.replace(/^http/,'ws'),{headers:{Origin:pair.url}});
+ async function reserve(channel,invite,tab=token()){
+  const res=await fetch(pair.url+'/channels/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tab,channel,invite})});
+  assert.equal(res.status,200);return res.json();
+ }
+ async function connect(room,tab,outcome){
+  room.reconnection.enabled=false;
+  const info={room,tab,outcome,channel:undefined,invite:undefined,notices:[]};
+  room.onMessage('*',(type,data)=>{
+   if(type==='channel')info.channel=data.number;
+   if(type==='invite-token')info.invite=data;
+   if(type==='invite-overflow')info.notices.push(data);
+  });
+  await until(()=>info.channel&&info.invite);return info;
+ }
+ async function normal(tab=token(),extra={}){return connect(await sdk.joinOrCreate('village',{tab,...extra}),tab)}
+ async function guest(channel,invite,tab=token()){
+  const {seat,outcome}=await reserve(channel,invite,tab);
+  return connect(await sdk.consumeSeatReservation(seat),tab,outcome);
+ }
+ const a=await normal(),b=await guest(1,a.invite);
+ assert.equal(b.outcome,'joined');assert.equal(b.channel,1);assert.equal(a.notices.length,0);
+ const guestTab=token();
+ const waiting=await reserve(1,a.invite,guestTab);
+ assert.equal(waiting.outcome,'full');
+ await delay(100);assert.equal(a.notices.length,0,'unconsumed reservation must not notify');
+ const c=await connect(await sdk.consumeSeatReservation(waiting.seat),guestTab,waiting.outcome);
+ await until(()=>a.notices.length===1);
+ assert.deepEqual(a.notices,[{requested:1,assigned:2}]);assert.deepEqual(b.notices,[]);
+ // Reloading the same tab must not send a duplicate notification.
+ const replacement=await guest(1,a.invite,guestTab);
+ await delay(100);assert.equal(a.notices.length,1);
+ // A second distinct guest generates its own event, even for the same share link.
+ const d=await guest(1,a.invite);
+ await until(()=>a.notices.length===2);
+ assert.deepEqual(a.notices[1],{requested:1,assigned:d.channel});assert.deepEqual(b.notices,[]);
+ // A different channel, unknown reference, or raw join request cannot spoof an alert.
+ const e=await guest(1,'f'.repeat(36));
+ const f=await normal(token(),{invite:a.invite,requested:1,outcome:'full'});
+ const g=await guest(2,a.invite);
+ await delay(120);assert.equal(a.notices.length,2);assert.equal(b.notices.length,0);
+ const old=a.invite;await a.room.leave();
+ // An expired invitation is still a normal channel preference, not a sender credential.
+ const h=await guest(1,old);assert.equal(h.channel,1);
+ const i=await guest(1,old);assert.equal(i.outcome,'full');
+ assert.deepEqual(b.notices,[]);assert.deepEqual(h.notices,[]);
+ await Promise.all([b,replacement,d,e,f,g,h,i].map(x=>x.room.leave()));
+});

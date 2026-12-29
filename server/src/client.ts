@@ -1,15 +1,17 @@
 import {Client,type Room} from '@colyseus/sdk';
-import {CHANNEL_JOIN_PATH,requestedChannel,channelLink,villageShareLink,type InviteOutcome} from './channel-invite.js';
+import {CHANNEL_JOIN_PATH,requestedChannel,requestedInvite,validInviteId,channelLink,villageShareLink,type InviteOutcome} from './channel-invite.js';
 import {compact,type Move,type Presence} from './protocol.js';
+import {createChannelNotices,overflowNotice} from './channel-notice.js';
 
 declare const ROOM_URL:string;
 type MapView={
-  S:{x:number;z:number};
-  DR:{nameOk:(s:string)=>string};
+  S:{x:number;z:number;land?:unknown;view?:string};
+  DR:{nameOk:(s:string)=>string;on?:boolean};
+  SM?:{on?:boolean};GF?:{open?:boolean};WI?:{on?:boolean};photo?:{on?:boolean};PG?:{mode?:unknown};lipBooth?:{active?:boolean};
 };
 type Peer={peer:string;presence:Presence;kind:'viewer'};
 type Update=(event:{peers:Peer[]})=>void;
-const browser=window as unknown as Window & {village:MapView;connectVillageRoom?:(map:string)=>unknown;villageShareUrl?:(home:string)=>string};
+const browser=window as unknown as Window & {village:MapView;connectVillageRoom?:(map:string)=>unknown;villageShareUrl?:(home:string)=>string;openingOn?:boolean};
 
 // Personal services run in the existing, separate infra.ts entry.
 if(window===top&&new URLSearchParams(location.search).get('net')!=='0'){
@@ -40,9 +42,16 @@ function connect(_map:string){
   const params=new URLSearchParams(location.search);
   const panel=import.meta.env.DEV&&params.get('net')==='1'&&params.get('debug')==='1'?makePanel():null;
   let status='연결 중',rates='–',assignedChannel:number|undefined;
-  let preferred=requestedChannel(params),inviteStatus='';
+  let preferred=requestedChannel(params),incomingInvite=requestedInvite(params),inviteStatus='';
+  let ownInvite:string|undefined;
+  const notices=createChannelNotices(()=>{
+    const v=browser.village;
+    return !!v&&!document.hidden&&!browser.openingOn&&!document.getElementById('opening')&&
+      !v.S.land&&!v.DR.on&&!v.SM?.on&&!v.GF?.open&&!v.WI?.on&&!v.photo?.on&&!v.PG?.mode&&!v.lipBooth?.active&&
+      !document.querySelector('dialog[open]');
+  });
   // Resolve at click time; never reuse the invitation URL or a disconnected room.
-  browser.villageShareUrl=home=>villageShareLink(home,!!current,assignedChannel);
+  browser.villageShareUrl=home=>villageShareLink(home,!!current,assignedChannel,ownInvite);
   function render(){
     if(!panel)return;
     const v=browser.village;
@@ -52,7 +61,7 @@ function connect(_map:string){
     panel.lines([
       endpoint,'Room '+(current?.roomId??'–')+' · 채널 '+(assignedChannel??'–'),
       ...(inviteStatus?[inviteStatus]:[]),
-      ...(assignedChannel?['채널 초대 링크: '+channelLink(location.href,assignedChannel)]:[]),
+      ...(assignedChannel?['채널 초대 링크: '+channelLink(location.href,assignedChannel,ownInvite)]:[]),
       '나 '+(current?.sessionId??'–')+' · '+(v?[v.S.x,v.S.z].map(n=>n.toFixed(2)).join(', '):'–'),
       'FPS '+(document.getElementById('fps')?.textContent??'–').replace(/FPS/i,'')+' · Ping '+(ping??'–')+' ms',
       '송/수신 '+rates+'건/초 · 재시도 '+attempt,
@@ -66,7 +75,7 @@ function connect(_map:string){
     sent=latest;tx++;
   }
   function disconnected(){
-    current=undefined;assignedChannel=undefined;sent=undefined;waitingSince=0;peers.clear();players=0;ping=undefined;publish();
+    current=undefined;assignedChannel=undefined;ownInvite=undefined;notices.clear();sent=undefined;waitingSince=0;peers.clear();players=0;ping=undefined;publish();
     clearTimeout(timer);
     if(!stopped){
       status='재연결 중';attempt++;
@@ -82,7 +91,7 @@ function connect(_map:string){
       let room:Room;
       let outcome:InviteOutcome|undefined;
       if(requested!==undefined){
-        const response=await sdk.http.post(CHANNEL_JOIN_PATH,{body:{tab,channel:requested}});
+        const response=await sdk.http.post(CHANNEL_JOIN_PATH,{body:{tab,channel:requested,invite:incomingInvite}});
         const data=response.data as {seat:Parameters<Client['consumeSeatReservation']>[0];outcome:InviteOutcome};
         room=await sdk.consumeSeatReservation(data.seat);
         outcome=data.outcome;
@@ -92,7 +101,7 @@ function connect(_map:string){
       current=room;status='연결됨';attempt=0;
       // Consume the preference only after a socket successfully joins. A later
       // reconnect follows the existing automatic allocation policy.
-      preferred=undefined;
+      preferred=undefined;incomingInvite=undefined;
       inviteStatus=requested===undefined?'':outcome==='joined'?`초대 채널 ${requested} 입장 성공`:
         outcome==='full'?`초대 채널 ${requested} 정원 초과 · 자동 배정`:`초대 채널 ${requested} 없음 · 자동 배정`;
       room.onLeave(code=>{
@@ -102,10 +111,17 @@ function connect(_map:string){
         }
         disconnected();
       });
+      let guestNoticePending=requested!==undefined&&outcome==='full';
       room.onMessage('*',(type,data)=>{
         if(room!==current)return;
         rx++;
-        if(type==='channel'){assignedChannel=data.number;render();return}
+        if(type==='channel'){
+          assignedChannel=data.number;
+          if(guestNoticePending){guestNoticePending=false;notices.enqueue(overflowNotice('guest',{requested,assigned:assignedChannel}))}
+          render();return;
+        }
+        if(type==='invite-token'){if(validInviteId(data)){ownInvite=data;render()}return}
+        if(type==='invite-overflow'){notices.enqueue(overflowNotice('sender',data));return}
         if(type==='count'){players=data;render();return}
         if(type==='snapshot')peers.clear();
         if(type==='gone')peers.delete(data);
