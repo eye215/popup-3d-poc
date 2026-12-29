@@ -63,10 +63,10 @@ const hats=[0,1,2].map(hat),bags=[0,1,2].map(bag),skirts=[null,skirt(1)];
 // The uploaded hoodie remains the visible outer garment.
 const underlayer=(()=>{const g=new T.Group();ball(g,ivory,0,.793,.015,.311,.240,.255);return batch(g);})();
 const shoulders=[1,-1].map(sign=>{const g=new T.Group();ball(g,ivory,sign*.275,.773,.015,.183,.155,.187).rotation.z=sign*.48;return batch(g);});
-export function addAccessories(root,{shoe,head,bag:bagId,outfit}){
+export function addAccessories(root,{shoe,head,bag:bagId,outfit,hair},{separatedPin=false}={}){
  attach(root,'Chest',underlayer);attach(root,'LeftUpperArm',shoulders[0]);attach(root,'RightUpperArm',shoulders[1]);
  attach(root,'LeftFoot',shoesT[shoe][0]);attach(root,'RightFoot',shoesT[shoe][1]);
- attach(root,'Head',hats[head]);attach(root,'Chest',bags[bagId]);
+ if(!separatedPin){const hat=hats[head].clone(true);if(hair==='strawberry'&&head!==0)hat.position.z=-.095;attach(root,'Head',hat);}attach(root,'Chest',bags[bagId]);
  if(outfit===1)attach(root,'Hips',skirts[1]);
 }
 // Fill the visible gaps between raw hair locks with a scalp-shaped inner wig.
@@ -80,7 +80,7 @@ export function addHairLiner(root,look){
  for(let i=0;i<count;i+=3){
   const ids=[0,1,2].map(j=>idx?idx.getX(i+j):i+j);
   for(let j=0;j<3;j++)verts[j].fromBufferAttribute(p,ids[j]).applyMatrix4(body.matrixWorld);
-  if(!verts.every(q=>q.y>(look==='bob'?1.10:1.21)&&(q.z<-.015||q.y>(look==='twintails'?1.65:look==='strawberry'?1.68:1.77)||(Math.abs(q.x)>.40&&q.z<.20&&q.y>1.30))))continue;
+  if(!verts.every(q=>look==='strawberry'?(q.y>1.68||(q.y>1.21&&q.z<-.025&&Math.abs(q.x)<.46)||(q.y>1.53&&Math.abs(q.x)<.45&&q.z<.24)):(q.y>(look==='bob'?1.10:1.21)&&(q.z<-.015||q.y>(look==='twintails'?1.65:1.77)||(Math.abs(q.x)>.40&&q.z<.20&&q.y>1.30)))))continue;
   for(let j=0;j<3;j++){normal.fromBufferAttribute(n,ids[j]).applyMatrix3(nm).normalize();v.copy(verts[j]).addScaledVector(normal,.018);pos.push(...v);norm.push(...normal);}
  }
  const shell=new T.BufferGeometry();shell.setAttribute('position',new T.Float32BufferAttribute(pos,3));shell.setAttribute('normal',new T.Float32BufferAttribute(norm,3));

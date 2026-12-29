@@ -5,7 +5,7 @@ export function generateAB(out='dist') {
   let s=src;
   function change(a,b){if(s.split(a).length!==2)throw Error('AB hook not unique: '+a.slice(0,100));s=s.replace(a,b);}
   // Keep the authoritative map and every smoothie UI, shader and mission intact.
-  change('<title>딸바 스무디 만들기 맵 테스트</title>','<title>딸바 빌리지 · A/B 테스트</title><script src="ab-control.js?v=hairfix5"></script>');
+  change('<title>딸바 스무디 만들기 맵 테스트</title>','<title>딸바 빌리지 · A/B 테스트</title><script src="ab-control.js?v=hairfix6"></script>');
   change('if(/[?&]intro=0\\b/.test(location.search)||window.claude)return;', 'if(window.AB||/[?&]intro=0\\b/.test(location.search)||window.claude)return;');
   change('let seed=11;', 'let seed=window.AB.seed;');
   change('const entry=BQ.at((Math.random()-.5)*.8,','const entry=BQ.at((rnd()-.5)*.8,');
@@ -33,6 +33,7 @@ export function generateAB(out='dist') {
     'body.glb':'chibi-avatar-rig/Chibi_CommonRig_v1.glb',
     'original-body.glb':'Meshy_AI_ChibiBaseBodyModel_20261229_image-to-3d-texture.glb',
     'strawberry.glb':'Meshy_AI_StrawberryWavyHairModel_20261229_generate.glb',
+    'strawberry-pin.glb':'avatar-ab/strawberry-pin.glb',
     'bob.glb':'BrownBobHairModel.glb','twintails.glb':'PinkTwinTailsHairMode.glb',
     'hoodie.glb':'Meshy_AI_CreamHoodieModel_20261229_image-to-3d-texture.glb','dress.glb':'PurpleOverallDressMod.glb'
   };
