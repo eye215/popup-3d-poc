@@ -1,10 +1,11 @@
 """Run with blender -b -t 4 --python avatar-ab/optimize-mobile.py from repo root.
 Keep originals intact: decimate in new scenes, preserve UV/material/skin and animations.
 """
-import bpy, pathlib, json, math, struct
+import bpy, pathlib, json, math, struct, sys
 from mathutils.kdtree import KDTree
 ROOT=pathlib.Path.cwd()
-out=ROOT/'avatar-ab/mobile'
+profile='balanced' if '--balanced' in sys.argv else 'mobile'
+out=ROOT/'avatar-ab'/profile
 out.mkdir(exist_ok=True)
 files={
  'body':('chibi-avatar-rig/Chibi_CommonRig_v1.glb',9000),
@@ -14,6 +15,9 @@ files={
  'hoodie':('Meshy_AI_CreamHoodieModel_20261229_image-to-3d-texture.glb',5500),
  'dress':('PurpleOverallDressMod.glb',6000)
 }
+if profile=='balanced':
+ budgets={'body':19000,'bob':12500,'strawberry':24000,'twintails':24000,'hoodie':23000,'dress':16000}
+ files={k:(name,budgets[k]) for k,(name,_) in files.items()}
 def count(obj):
  obj.data.calc_loop_triangles()
  return len(obj.data.loop_triangles)
@@ -60,8 +64,9 @@ for key,(name,budget) in files.items():
     node.inputs['Metallic'].default_value=0
     node.inputs['Roughness'].default_value=.9
  for im in bpy.data.images:
-  if im.size[0]>1024 or im.size[1]>1024:
-   w,h=im.size;ratio=1024/max(w,h)
+  limit=1024 if profile=='mobile' else 1536
+  if im.size[0]>limit or im.size[1]>limit:
+   w,h=im.size;ratio=limit/max(w,h)
    im.scale(max(1,round(w*ratio)),max(1,round(h*ratio)))
    # Save modified pixels rather than original packed 4k image.
    im.file_format='JPEG';im.filepath_raw=str(out/(key+'-'+str(im.name).replace('/','_')+'.jpg'));im.save();im.pack()
