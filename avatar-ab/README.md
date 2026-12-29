@@ -21,3 +21,9 @@
 - 바디 리그와 기존 애니메이션 15개, 표정 모프 이름 13개 유지. 모프 변위는 최근접 정점으로 전달하므로 정밀 표정 품질은 별도 검증 필요.
 - NPC 설정에 할당된 조합만 로딩하고 파츠를 순차 로딩. 0 NPC라면 플레이어가 실제 착용한 헤어와 옷만 로딩한다. 원본 모드는 모바일 메모리 종료 위험을 여전히 갖는다.
 - 측정 기록은 품질과 버전 별로 구분. `blender -b -t 4 --python avatar-ab/optimize-mobile.py`로 경량 파일 재생성. 상세 삼각형 수와 크기는 `mobile/stats.json`.
+
+## 2026-12-29 B안 수준 경량화 (balanced4)
+- 기본값 `quality=balanced`: 바디 19k, 단발 12.5k, 웨이브/트윈테일 24k, 후드 23k, 멜빵 16k 목표 삼각형. B안 근거리 파츠의 실제 수치를 참조한 목표이며 동일 풀코디 삼각형 수를 보장하지 않는다. 텍스처 최대 1536px.
+- `quality=mobile` 기존 초경량 모드는 유지. `quality=adaptive`는 플레이어와 가까운 NPC에 balanced, 카메라 13m 이상 NPC에 mobile 적용(10m 안으로 돌아오면 balanced 전환). 자동 LOD는 고정 품질 A/B 비교와 별개의 시험 옵션.
+- `quality=raw` 원본 고해상도 유지. 각 조건별 측정 기록은 분리. 일반 맵/B안에는 변경 없음.
+- 재생성: `blender -b -t 4 --python avatar-ab/optimize-mobile.py -- --balanced`; 삼각형 및 파일 크기는 balanced/stats.json.

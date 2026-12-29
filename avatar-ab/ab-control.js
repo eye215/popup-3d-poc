@@ -1,7 +1,7 @@
 /* Test-only harness, no production storage or multiplayer backend. */
 (()=>{
 const q=new URLSearchParams(location.search), seed=Math.max(1,Math.min(2147483646,Number(q.get('seed'))||Math.floor(Math.random()*2147483645)+1))|0;
-const cfg={variant:q.get('variant')==='A'?'A':'B',count:[0,50,100,150].includes(+q.get('npc'))?+q.get('npc'):0,mode:q.get('mode')==='matched'?'matched':'actual',seed,look:q.get('look')||'mixed',quality:q.get('quality')==='raw'?'raw':'mobile'};
+const cfg={variant:q.get('variant')==='A'?'A':'B',count:[0,50,100,150].includes(+q.get('npc'))?+q.get('npc'):0,mode:q.get('mode')==='matched'?'matched':'actual',seed,look:q.get('look')||'mixed',quality:['raw','mobile','adaptive','balanced'].includes(q.get('quality'))?q.get('quality'):'balanced'};
 if(!q.has('seed')){q.set('seed',String(seed));history.replaceState(null,'',location.pathname+'?'+q);}
 const AB=window.AB={seed,fixed:true,aActive:false,cfg,ready:false,samples:[],running:false};
 let v,hook,adapter,aAdapter=null,frame={calls:0,triangles:0},run=null,acc=0,sim=0;
@@ -35,14 +35,14 @@ function mount(){
  select('ab-variant',[['A','A안 · GLB'],['B','B안 · 기존 캐릭터']],cfg.variant,switchVariant);
  select('ab-npc',[0,50,100,150].map(n=>[n,n+'명']),cfg.count,value=>url({count:+value}));
  select('ab-mode',[['actual','실제 모델'],['matched','동일 기하 부하 (실측 기준)']],cfg.mode,value=>url({mode:value}));
- select('ab-quality',[['mobile','경량 폴리곤 (권장)'],['raw','원본 고해상도 (PC 전용 권장)']],cfg.quality,value=>url({quality:value}));
+ select('ab-quality',[['balanced','B안 수준 · 디테일 복원 (권장)'],['adaptive','거리별 LOD · 근거리 고품질'],['mobile','초경량 (최저 사양)'],['raw','원본 고해상도 (PC 권장)']],cfg.quality,value=>url({quality:value}));
  select('ab-look',[['mixed','전체 랜덤'],['strawberry','딸기 웨이브 (의상 랜덤)'],['bob','브라운 단발 (의상 랜덤)'],['twintails','핑크 트윈테일 (의상 랜덤)']],cfg.look,value=>url({look:value}));
  $('ab-close').onclick=()=>panel.hidden=true;$('ab-reroll').onclick=()=>url({seed:Math.floor(Math.random()*2147483645)+1,look:'mixed'});$('ab-stop').onclick=()=>finish(false);
  $('ab-start').onclick=start;$('ab-copy').onclick=()=>{const data=localStorage.getItem('avatar-ab-runs-v1')||'[]';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='avatar-ab-results.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
- $('ab-detail').textContent='Seed '+seed+' · 낮 12시 · DPR ≤ 1.5 · LOD OFF · 로컬 NPC 전용. 원본 고해상도는 모바일 종료 위험. 경량 모델 권장.';
+ $('ab-detail').textContent='Seed '+seed+' · 낮 12시 · DPR ≤ 1.5 · LOD OFF · 로컬 NPC 전용. B안 수준은 고정 품질 비교용. 거리별 LOD는 별도 시험용. 원본은 모바일 종료 위험.';
  $('ab-start').disabled=true;
 }
-function key(){return ['mobile3',cfg.quality,cfg.seed,cfg.count,cfg.look, v.gl.drawingBufferWidth,v.gl.drawingBufferHeight].join(':')}
+function key(){return ['balanced4',cfg.quality,cfg.seed,cfg.count,cfg.look, v.gl.drawingBufferWidth,v.gl.drawingBufferHeight].join(':')}
 function records(){try{return JSON.parse(localStorage.getItem('avatar-ab-runs-v1')||'[]')}catch{return []}}
 function targets(){
  const r=records().filter(x=>x.complete&&x.key===key()&&x.mode==='actual');
@@ -69,14 +69,14 @@ async function prepare(){
  try{
   if(cfg.variant==='A'){
     status('A 모델 로딩 중…');
-    if(!aAdapter){const m=await import('./ab-renderer.js?v=mobile3');aAdapter=await m.createAdapter(v.gl,{...cfg,variant:'A',onProgress:k=>status('A 파츠 순차 로딩 · '+k)});}
+    if(!aAdapter){const m=await import('./ab-renderer.js?v=balanced4');aAdapter=await m.createAdapter(v.gl,{...cfg,variant:'A',onProgress:k=>status('A 파츠 순차 로딩 · '+k)});}
     adapter=aAdapter;AB.aActive=true;
   }else{
     AB.aActive=false;
-    if(cfg.mode==='matched'&&!adapter){const m=await import('./ab-renderer.js?v=mobile3');adapter=await m.createAdapter(v.gl,{...cfg,variant:'B'});}
+    if(cfg.mode==='matched'&&!adapter){const m=await import('./ab-renderer.js?v=balanced4');adapter=await m.createAdapter(v.gl,{...cfg,variant:'B'});}
   }
   AB.ready=true;$('ab-start').disabled=false;
-  status(cfg.variant==='A'?'A '+(cfg.quality==='raw'?'원본':'경량 폴리곤')+' GLB · 임시 파츠 포함'+(cfg.count>=50?' · 고부하 주의':''):'B 기존 캐릭터 · 원래 스무디 미션');
+  status(cfg.variant==='A'?'A '+({raw:'원본',mobile:'초경량',balanced:'B안 수준',adaptive:'거리별 LOD'}[cfg.quality])+' GLB · 임시 파츠 포함'+(cfg.count>=50?' · 고부하 주의':''):'B 기존 캐릭터 · 원래 스무디 미션');
  }catch(e){console.error(e);AB.aActive=false;status('A 모델 초기화 실패: '+e.message);}
  finally{AB.loading=false;$('ab-variant').disabled=false;}
 }

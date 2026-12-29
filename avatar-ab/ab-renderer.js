@@ -1,6 +1,6 @@
 import * as T from '../jjim/vendor/three.module.min.js';
 import { GLTFLoader } from '../jjim/vendor/three-addons/GLTFLoader.js';
-import { addAccessories, addHairLiner, chooseLook } from './ab-outfit.js?v=mobile3';
+import { addAccessories, addHairLiner, chooseLook } from './ab-outfit.js?v=balanced4';
 import { clone } from '../jjim/vendor/three-addons/SkeletonUtils.js';
 
 const asset=name=>new URL('./ab-assets/'+name,import.meta.url).href;
@@ -62,22 +62,27 @@ export async function createAdapter(gl,cfg){
  // Only prepare the combinations actually assigned to the player and configured NPCs.
  const combos=new Map();
  for(let i=0;i<=cfg.count;i++){const l=lookFor(i);combos.set(l.hair+':'+l.outfit,l);}
- const manifest=await (await fetch(asset('manifest.json')+'?v=mobile3')).json();
- const loadOriginal=async key=>{const item=manifest[(cfg.quality==='raw'?'':'mobile-')+key];if(!item)throw Error('Missing A asset: '+key);const bytes=new Uint8Array(item.bytes);let at=0;
+ const manifest=await (await fetch(asset('manifest.json')+'?v=balanced4')).json();
+ const loadOriginal=async (key,profile)=>{const item=manifest[(profile==='raw'?'':profile+'-')+key];if(!item)throw Error('Missing A asset: '+key);const bytes=new Uint8Array(item.bytes);let at=0;
   // Fetch sequentially to bound transient memory in Safari.
   for(const path of item.parts){const r=await fetch(asset(path));if(!r.ok)throw Error(path+' HTTP '+r.status);const chunk=new Uint8Array(await r.arrayBuffer());bytes.set(chunk,at);at+=chunk.length;}
   if(at!==item.bytes)throw Error('Incomplete GLB: '+key);return loader.parseAsync(bytes.buffer,asset(''));};
  const files=[...new Set(['body','hoodie',...[...combos.values()].map(l=>l.hair),...([...combos.values()].some(l=>l.outfit===0)?['dress']:[])])];
+ const primary=['raw','mobile'].includes(cfg.quality)?cfg.quality:'balanced';
+ const profiles=cfg.quality==='adaptive'&&cfg.count>0?[primary,'mobile']:[primary];
+ const source={},clipsByProfile={};
+ for(const profile of profiles){
  const models={};
- for(const k of files){cfg.onProgress?.(k);models[k]=await loadOriginal(k);}
+ for(const k of files){cfg.onProgress?.(profile+' · '+k);models[k]=await loadOriginal(k,profile);}
  models.body.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;}});
- const source={};
+ clipsByProfile[profile]=Object.fromEntries(models.body.animations.map(c=>[c.name,c]));
  for(const [combo,{hair:k,outfit}] of combos){
   const root=clone(models.body.scene),head=models[k].scene.clone(true),clothing=models.hoodie.scene.clone(true);
   if(k==='strawberry')head.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set('#e5a3bd');}});
   addHairLiner(root,k);fit(root,head,k);fit(root,clothing,'hoodie');if(outfit===0)fit(root,models.dress.scene.clone(true),'dress');
   root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material?.isMeshStandardMaterial){o.material.metalness=0;o.material.roughness=.9;}}});
-  source[combo]=root;
+  source[profile+':'+combo]=root;
+ }
  }
  const initial=gpuState(gl);
  let renderer;
@@ -86,10 +91,10 @@ export async function createAdapter(gl,cfg){
  camera.matrixAutoUpdate=false;camera.matrixWorldAutoUpdate=false;
  scene.add(new T.HemisphereLight(0xfff4f1,0xeac5db,2.0));
  const sun=new T.DirectionalLight(0xffeeee,2.0);sun.position.set(-.6,.7,.5);scene.add(sun);
- const clips=Object.fromEntries(models.body.animations.map(c=>[c.name,c])),actors=new Map();
- function make(index){
-  const look=lookFor(index),root=clone(source[look.hair+':'+look.outfit]);addAccessories(root,look);const mixer=new T.AnimationMixer(root),actions={};
-  for(const [name,clip] of Object.entries(clips))actions[name]=mixer.clipAction(clip);
+ const actors=new Map(),currentProfile=new Map();
+ function make(index,profile){
+  const look=lookFor(index),root=clone(source[profile+':'+look.hair+':'+look.outfit]);addAccessories(root,look);const mixer=new T.AnimationMixer(root),actions={};
+  for(const [name,clip] of Object.entries(clipsByProfile[profile]))actions[name]=mixer.clipAction(clip);
   scene.add(root);return {root,mixer,actions,active:null};
  }
  function animate(a,o,time){
@@ -97,9 +102,11 @@ export async function createAdapter(gl,cfg){
   const action=a.actions[name]||a.actions.Idle;if(action!==a.active){a.mixer.stopAllAction();action?.reset().play();a.active=action;}
   if(action){const duration=action.getClip().duration;action.time=((o.g?o.gt:time+(o.w||0)*.05)||0)%duration;a.mixer.update(0);}
  }
- function draw({actors:list,P,V,light,time}){
+ function draw({actors:list,P,V,e,light,time}){
   for(const a of actors.values())a.root.visible=false;
-  for(const {o,y,yaw,index} of list){let a=actors.get(index);if(!a){a=make(index);actors.set(index,a);}
+  for(const {o,y,yaw,index} of list){let profile=primary;
+   if(cfg.quality==='adaptive'&&index>0&&e){const d=Math.hypot(o.x-e[0],o.z-e[2]);profile=d>(currentProfile.get(index)==='mobile'?10:13)?'mobile':primary;}
+   currentProfile.set(index,profile);const actorKey=index+':'+profile;let a=actors.get(actorKey);if(!a){a=make(index,profile);actors.set(actorKey,a);}
    a.root.visible=true;a.root.position.set(o.x,y,o.z);a.root.rotation.set(0,yaw,0);
    animate(a,o,time);
   }
