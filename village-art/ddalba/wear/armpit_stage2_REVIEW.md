@@ -71,9 +71,10 @@ include intentional garment openings; do not blanket-close them.
 The pajama local smoothing preserves printed/trim points and all open
 boundaries. It moves 896 welded unprinted side vertices by at most 0.004
 world units, and the sampled sharp-fold score drops 235.316 -> 194.268
-(17.4%). Peak strain is 2.35x -> 2.34x, but the >2x count is 49 -> 56.
-A subsequent weight candidate was rejected because its peak increased
-to 2.53x despite having fewer severe triangles. The more conservative
-geometry-only pajama candidate is retained for visual review. The final
+(17.4%). The geometry-only trial had peak strain 2.34x and 56 severe triangles.
+A full weight update was rejected because its peak increased to 2.53x.
+A 50% combination of the previous and refined weights was accepted after
+checking 25%, 50%, 75%, and 100% blends. The final pajama peak is 2.35x ->
+2.34x and severe triangles fall from 49 to 19 across five clips. The final
 images are diagnostic renders, not game screenshots; no map or public
 asset is modified.
