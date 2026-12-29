@@ -56,4 +56,6 @@ r("{const n=k+'H';under(k);HB.base[n]","for(const e of'HM'){const n=k+e;e==='H'?
 r("'HanSkirtH','HanDarkH','HanBoot'","'HanSkirtH','HanDarkH','HanSkirtM','HanDarkM','HanBoot'");r("PlaidH:p}","PlaidH:p,PlaidM:p}");r("REDS.MintSkirtH=","REDS.MintSkirtH=REDS.MintSkirtM=")
 r("l.top===5?'MintSkirtH'","l.top===5?'MintSkirtH':l.top===12?'MintSkirtM'");r("l.top===5?'PlaidH'","l.top===5?'PlaidH':l.top===12?'PlaidM'")
 r("(l.top===5?'H':u?'U':'')","(l.top===5?'H':l.top===12?'M':u?'U':'')")
+# in the gift case the pale mask and earmuffs lay in their own shade and went grey
+r("  float sharpness=mix(86.,8.,kitRoughness);","  if(soft)light=mix(light,vec3(1.,.95,.94),.75);\n  float sharpness=mix(86.,8.,kitRoughness);")
 open(d+'/index.html','w').write(s)
