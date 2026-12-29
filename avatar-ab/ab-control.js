@@ -38,12 +38,12 @@ function mount(){
  select('ab-quality',[['balanced','B안 수준 · 디테일 복원 (권장)'],['adaptive','거리별 LOD · 근거리 고품질'],['mobile','초경량 (최저 사양)'],['raw','원본 고해상도 (PC 권장)']],cfg.quality,value=>url({quality:value}));
  select('ab-look',[['mixed','전체 랜덤'],['strawberry','딸기 웨이브 (의상 랜덤)'],['bob','브라운 단발 (의상 랜덤)'],['twintails','핑크 트윈테일 (의상 랜덤)']],cfg.look,value=>url({look:value}));
  select('ab-outfit',[['random','랜덤'],['0','흰 상의 + 보라 멜빵'],['1','크림 후드 + 핑크 치마'],['2','핑크 후드 + 라벤더 치마'],['3','라벤더 후드 + 크림 치마'],['4','핑크 상의 + 보라 멜빵']],cfg.outfit,value=>url({outfit:value}));
- $('ab-close').onclick=()=>panel.hidden=true;$('ab-reroll').onclick=async()=>{let next=Math.floor(Math.random()*2147483645)+1;if(cfg.variant==='A'){try{const {chooseLook}=await import('./ab-outfit.js?v=sleeve8');const old=chooseLook(seed,0,cfg.look,cfg.outfit).outfit;while(chooseLook(next,0,'mixed').outfit===old)next=Math.floor(Math.random()*2147483645)+1;}catch(e){console.warn(e);}}url({seed:next,look:'mixed',outfit:'random'});};$('ab-stop').onclick=()=>finish(false);
+ $('ab-close').onclick=()=>panel.hidden=true;$('ab-reroll').onclick=async()=>{let next=Math.floor(Math.random()*2147483645)+1;if(cfg.variant==='A'){try{const {chooseLook}=await import('./ab-outfit.js?v=fit9');const old=chooseLook(seed,0,cfg.look,cfg.outfit).outfit;while(chooseLook(next,0,'mixed').outfit===old)next=Math.floor(Math.random()*2147483645)+1;}catch(e){console.warn(e);}}url({seed:next,look:'mixed',outfit:'random'});};$('ab-stop').onclick=()=>finish(false);
  $('ab-start').onclick=start;$('ab-copy').onclick=()=>{const data=localStorage.getItem('avatar-ab-runs-v1')||'[]';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='avatar-ab-results.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
  $('ab-detail').textContent='Seed '+seed+' · 낮 12시 · DPR ≤ 1.5 · LOD OFF · 로컬 NPC 전용. B안 수준은 고정 품질 비교용. 거리별 LOD는 별도 시험용. 원본은 모바일 종료 위험.';
  $('ab-start').disabled=true;
 }
-function key(){return ['sleeve8',cfg.quality,cfg.seed,cfg.count,cfg.look,cfg.outfit, v.gl.drawingBufferWidth,v.gl.drawingBufferHeight].join(':')}
+function key(){return ['fit9',cfg.quality,cfg.seed,cfg.count,cfg.look,cfg.outfit, v.gl.drawingBufferWidth,v.gl.drawingBufferHeight].join(':')}
 function records(){try{return JSON.parse(localStorage.getItem('avatar-ab-runs-v1')||'[]')}catch{return []}}
 function targets(){
  const r=records().filter(x=>x.complete&&x.key===key()&&x.mode==='actual');
@@ -70,11 +70,11 @@ async function prepare(){
  try{
   if(cfg.variant==='A'){
     status('A 모델 로딩 중…');
-    if(!aAdapter){const m=await import('./ab-renderer.js?v=sleeve8');aAdapter=await m.createAdapter(v.gl,{...cfg,variant:'A',onProgress:k=>status('A 파츠 순차 로딩 · '+k)});}
+    if(!aAdapter){const m=await import('./ab-renderer.js?v=fit9');aAdapter=await m.createAdapter(v.gl,{...cfg,variant:'A',onProgress:k=>status('A 파츠 순차 로딩 · '+k)});}
     adapter=aAdapter;AB.aActive=true;
   }else{
     AB.aActive=false;
-    if(cfg.mode==='matched'&&!adapter){const m=await import('./ab-renderer.js?v=sleeve8');adapter=await m.createAdapter(v.gl,{...cfg,variant:'B'});}
+    if(cfg.mode==='matched'&&!adapter){const m=await import('./ab-renderer.js?v=fit9');adapter=await m.createAdapter(v.gl,{...cfg,variant:'B'});}
   }
   AB.ready=true;$('ab-start').disabled=false;
   status(cfg.variant==='A'?'A '+({raw:'원본',mobile:'초경량',balanced:'B안 수준',adaptive:'거리별 LOD'}[cfg.quality])+' GLB · 임시 파츠 포함'+(cfg.count>=50?' · 고부하 주의':''):'B 기존 캐릭터 · 원래 스무디 미션');
