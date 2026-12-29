@@ -882,9 +882,16 @@ const idleFace=(()=>{let tex=null;const loadFaces=()=>{if(!tex)tex=['happy','joy
     loadFaces();
     const phase=S.time%8.7,blink=max(0,1-min(abs(phase-3.1),abs(phase-7.8))/.14);
     const grin=.16*max(0,sin(S.time*1.25))**4;
-    if(!blink&&!grin&&!SM.sip)return;
+    // Reuse the existing happy/closed-eye face maps. Gesture blend gk also eases the face in/out.
+    // [left lid, right lid, mouth, left brow, right brow]: wave, cheer, bow, V, finger heart, two-hand heart.
+    const faces={1:[.08,.08,.12,.05,.05],2:[.55,.55,.38,.10,.10],3:[.22,.22,.06,0,0],4:[.84,.84,.23,.04,.04],5:[.95,.05,.06,.02,.08],6:[.28,.28,.13,.02,.02]};
+    const f=faces[S.g],k=f?clamp(S.gk||0,0,1):0,a=k*k*(3-2*k);
+    gl.uniform3f(mesh.u.lips,0,0,0);
+    if(!blink&&!grin&&!SM.sip&&!a)return;
     if(!tex[0].ok||!tex[1].ok)return;tex.forEach((o,i)=>{gl.activeTexture(i?gl.TEXTURE9:gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,o.t)});gl.activeTexture(gl.TEXTURE0);gl.uniform1i(mesh.u.expressionMap,3);gl.uniform1i(mesh.u.closedMap,9);const shut=max(blink,SM.sip||0);
-    gl.uniform4f(mesh.u.eyes,shut,shut,0,0);gl.uniform1f(mesh.u.mood,max(grin,min(1,shut*3)))};
+    const left=max(shut,(f?.[0]||0)*a),right=max(shut,(f?.[1]||0)*a);
+    gl.uniform4f(mesh.u.eyes,left,right,0,0);gl.uniform3f(mesh.u.lips,(f?.[2]||0)*a,(f?.[3]||0)*a,(f?.[4]||0)*a);
+    gl.uniform1f(mesh.u.mood,max(grin,min(1,shut*3),a))};
 })();
 function step(dt){S.time+=dt;
 if(SM.winter.mode){
@@ -1174,7 +1181,7 @@ PB.tag.hidden=!show;if(show)PB.tag.style.transform=`translate(-50%,-50%) transla
   dye(-2);if(!room)SM.opaque();dye(0);gl.uniform1i(mesh.u.mode,0);gl.uniform1f(mesh.u.gloss,.12);if(!room){[tree,far,mound].forEach(draw);gl.uniform1f(mesh.u.gloss,.45);dye(2);draw(bench);dye(3);draw(lamp);dye(0)}gl.disable(gl.CULL_FACE);if(!room){gl.bindVertexArray(none);use(ground,vp,e,fog);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindVertexArray(sv);gl.bindBuffer(gl.ARRAY_BUFFER,sb);if(SM.shade){const[x,z,q]=SM.shade;sd.set([x,z,q,shop.y+.04],ns*4);ns++}gl.bufferSubData(gl.ARRAY_BUFFER,0,sd,0,ns*4);use(blob,vp,e,fog);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,ns);gl.depthMask(true);gl.disable(gl.BLEND);use(mesh,vp,e,fog)}
   placeLight(e,inGlass(...mine));gl.uniform1f(mesh.u.mapAvatar,room||top?0:1);gl.uniform1f(mesh.u.gloss,.03);gl.uniform1f(mesh.u.doll,1);gl.uniform1f(mesh.u.me,0);for(const m of folk)if(m!==chMe)draw(m);fabrics();
-  idleFace();gl.uniform1f(mesh.u.sip,SM.sip||0);gl.uniform1f(mesh.u.me,1);{const q=DR.paint();wearIt(q);chMe.hide=q.hide;draw(chMe);chMe.hide=null}gl.uniform1f(mesh.u.mood,0);gl.uniform1f(mesh.u.sip,0);draw(myArm);draw(myNeck);if(myLeg.k){gl.uniform4f(mesh.u.mHide,0,0,0,0);draw(myLeg)}drawPals();drawArms();gl.uniform1f(mesh.u.mapAvatar,0);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.enable(gl.CULL_FACE);gl.uniform1i(mesh.u.mode,3);draw(lampLit);gl.disable(gl.CULL_FACE);
+  idleFace();gl.uniform1f(mesh.u.sip,SM.sip||0);gl.uniform1f(mesh.u.me,1);{const q=DR.paint();wearIt(q);chMe.hide=q.hide;draw(chMe);chMe.hide=null}gl.uniform1f(mesh.u.mood,0);gl.uniform3f(mesh.u.lips,0,0,0);gl.uniform1f(mesh.u.sip,0);draw(myArm);draw(myNeck);if(myLeg.k){gl.uniform4f(mesh.u.mHide,0,0,0,0);draw(myLeg)}drawPals();drawArms();gl.uniform1f(mesh.u.mapAvatar,0);gl.uniform1f(mesh.u.me,0);gl.uniform1f(mesh.u.doll,0);gl.enable(gl.CULL_FACE);gl.uniform1i(mesh.u.mode,3);draw(lampLit);gl.disable(gl.CULL_FACE);
   gl.bindVertexArray(none);if(room){const f=i=>vp[i]*S.x+vp[8+i]*S.z+vp[12+i],q=f(3),x=f(0)/q,y=f(1)/q,q1=q+vp[7],m=(f(1)+vp[5])/q1-y;use(backdrop,vp,e,0);gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,roomTex);gl.uniform1i(backdrop.u.pic,11);gl.uniform1f(backdrop.u.shimmer,still?0:S.time);gl.uniform4f(backdrop.u.at,x,y,m,as);gl.depthFunc(gl.LEQUAL);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS);gl.activeTexture(gl.TEXTURE0)}
   if(!top&&!room){use(sky,vp,e,fog);SKY.sky(sky.u);gl.uniform1f(sky.u.aur,SM.winter.ride()?1:PG.aur||0);gl.uniform1f(sky.u.aut,still?0:S.time+3);const s=nrm(crs(F,up)),u=crs(s,F);gl.uniform3fv(sky.u.F,F);gl.uniform3fv(sky.u.R,s);gl.uniform3fv(sky.u.U,u);gl.uniform2fv(sky.u.k,k);gl.depthFunc(gl.LEQUAL);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS)}
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);if(!room)FAR.draw(vp,e,fog);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);if(!top&&!DR.on)tris+=FP.draw(use,vp,e,F);use(mesh,vp,e,fog);if(shopOn)partsOf(true);dye(-1);if(!room)SM.glass();dye(0);
