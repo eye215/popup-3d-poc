@@ -1,7 +1,7 @@
 # 작업지시서: 사람 많이 모여도 안 끊기게 (이어서 할 일)
 
 시작점: PR 94 https://github.com/eye215/popup-3d-poc/pull/94, 브랜치 `claude/blissful-mendel-1dlfud`. 최신 `main`(무스탕 속 치마, 화면 확대 막기)까지 합쳐져 있습니다. **PR 94는 배포됐고, 그 뒤 작업은 PR 95에 있습니다.**
-먼저 `CLAUDE.md`, `design-system/README.md`, `village-art/ddalba/README.md`의 `patch_lod.py` 줄을 읽습니다.
+먼저 `CLAUDE.md`, `design-system/README.md`, `village-art/ddalba/files.md`의 `patch_lod.py` 줄을 읽습니다.
 
 ## 목표 (사람이 정한 것)
 - 한 화면에 120명까지 안정적으로(30fps 이상). 한 방은 150명까지, 그 뒤는 사람이 서버를 늘려 옮깁니다.
