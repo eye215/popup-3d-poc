@@ -12,6 +12,7 @@ small=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',18)
 labels=['Original','First correction','Second correction']
 variants=[None,previous,updated]
 for name,keys in r.groups:
+    if len(sys.argv)>4 and name not in sys.argv[4:]:continue
     im=Image.new('RGB',(size*6,size*5+80),'white');d=ImageDraw.Draw(im)
     d.text((12,8),name+' | same pose, same camera',font=font,fill='#373137')
     for j,angle in enumerate([0,.78]):
