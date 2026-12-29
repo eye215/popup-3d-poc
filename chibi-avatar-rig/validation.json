@@ -1,0 +1,884 @@
+{
+  "source": {
+    "name": "source.glb",
+    "sha256": "23c6d22d7c4bd77919ce0b28f51e2c25edaa5105f32be299968737abc65995a4",
+    "vertices": 87364,
+    "triangles": 162570,
+    "source_has_skin": false,
+    "floor_offset_blender_z": 0.9518550038337708
+  },
+  "skin": {
+    "bone_count": 23,
+    "deform_bones": 22,
+    "max_influences": 4,
+    "min_influences": 1,
+    "max_weight_sum_error": 0.0,
+    "unweighted_vertices": 0,
+    "bind_rest_max_displacement": 1.497548112183722e-07,
+    "group_counts": {
+      "Hips": 24052,
+      "Spine": 16398,
+      "Chest": 16481,
+      "UpperChest": 8391,
+      "Neck": 4903,
+      "Head": 25355,
+      "LeftShoulder": 1082,
+      "LeftUpperArm": 2600,
+      "LeftLowerArm": 3713,
+      "LeftHand": 3221,
+      "LeftUpperLeg": 8820,
+      "LeftLowerLeg": 3478,
+      "LeftFoot": 4036,
+      "LeftToes": 1390,
+      "RightShoulder": 1001,
+      "RightUpperArm": 2829,
+      "RightLowerArm": 3994,
+      "RightHand": 3238,
+      "RightUpperLeg": 9113,
+      "RightLowerLeg": 3447,
+      "RightFoot": 3999,
+      "RightToes": 1410
+    }
+  },
+  "clips": {
+    "Idle": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        },
+        {
+          "frame": 16,
+          "finite": true,
+          "edge_stretch_p99": 1.0159,
+          "edge_stretch_p01": 0.9702,
+          "edges_over_1_75_pct": 0.0112,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.04344
+        },
+        {
+          "frame": 31,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 1.0159,
+      "min_p01_stretch": 0.9702,
+      "max_motion": 0.04344
+    },
+    "Walk": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.5324,
+          "edge_stretch_p01": 0.6063,
+          "edges_over_1_75_pct": 0.443,
+          "edges_under_0_4_pct": 0.2813,
+          "max_motion": 0.32536
+        },
+        {
+          "frame": 9,
+          "finite": true,
+          "edge_stretch_p99": 1.1423,
+          "edge_stretch_p01": 0.9132,
+          "edges_over_1_75_pct": 0.1401,
+          "edges_under_0_4_pct": 0.0008,
+          "max_motion": 0.12494
+        },
+        {
+          "frame": 17,
+          "finite": true,
+          "edge_stretch_p99": 1.5363,
+          "edge_stretch_p01": 0.6103,
+          "edges_over_1_75_pct": 0.4566,
+          "edges_under_0_4_pct": 0.2713,
+          "max_motion": 0.3254
+        },
+        {
+          "frame": 25,
+          "finite": true,
+          "edge_stretch_p99": 1.1482,
+          "edge_stretch_p01": 0.9136,
+          "edges_over_1_75_pct": 0.1405,
+          "edges_under_0_4_pct": 0.0016,
+          "max_motion": 0.12493
+        },
+        {
+          "frame": 33,
+          "finite": true,
+          "edge_stretch_p99": 1.5324,
+          "edge_stretch_p01": 0.6063,
+          "edges_over_1_75_pct": 0.443,
+          "edges_under_0_4_pct": 0.2813,
+          "max_motion": 0.32536
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 1.5363,
+      "min_p01_stretch": 0.6063,
+      "max_motion": 0.3254
+    },
+    "Run": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.8507,
+          "edge_stretch_p01": 0.5755,
+          "edges_over_1_75_pct": 1.2949,
+          "edges_under_0_4_pct": 0.3317,
+          "max_motion": 0.52848
+        },
+        {
+          "frame": 7,
+          "finite": true,
+          "edge_stretch_p99": 1.228,
+          "edge_stretch_p01": 0.8639,
+          "edges_over_1_75_pct": 0.2401,
+          "edges_under_0_4_pct": 0.0156,
+          "max_motion": 0.32674
+        },
+        {
+          "frame": 13,
+          "finite": true,
+          "edge_stretch_p99": 1.8558,
+          "edge_stretch_p01": 0.5784,
+          "edges_over_1_75_pct": 1.3077,
+          "edges_under_0_4_pct": 0.3249,
+          "max_motion": 0.52859
+        },
+        {
+          "frame": 19,
+          "finite": true,
+          "edge_stretch_p99": 1.2307,
+          "edge_stretch_p01": 0.865,
+          "edges_over_1_75_pct": 0.2545,
+          "edges_under_0_4_pct": 0.0172,
+          "max_motion": 0.32695
+        },
+        {
+          "frame": 25,
+          "finite": true,
+          "edge_stretch_p99": 1.8507,
+          "edge_stretch_p01": 0.5755,
+          "edges_over_1_75_pct": 1.2949,
+          "edges_under_0_4_pct": 0.3317,
+          "max_motion": 0.52848
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 1.8558,
+      "min_p01_stretch": 0.5755,
+      "max_motion": 0.52859
+    },
+    "Jump": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        },
+        {
+          "frame": 9,
+          "finite": true,
+          "edge_stretch_p99": 1.6192,
+          "edge_stretch_p01": 0.4928,
+          "edges_over_1_75_pct": 0.5254,
+          "edges_under_0_4_pct": 0.4798,
+          "max_motion": 0.1531
+        },
+        {
+          "frame": 17,
+          "finite": true,
+          "edge_stretch_p99": 1.748,
+          "edge_stretch_p01": 0.6737,
+          "edges_over_1_75_pct": 0.998,
+          "edges_under_0_4_pct": 0.066,
+          "max_motion": 0.81829
+        },
+        {
+          "frame": 24,
+          "finite": true,
+          "edge_stretch_p99": 1.6192,
+          "edge_stretch_p01": 0.4928,
+          "edges_over_1_75_pct": 0.5254,
+          "edges_under_0_4_pct": 0.4798,
+          "max_motion": 0.1531
+        },
+        {
+          "frame": 34,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 1.748,
+      "min_p01_stretch": 0.4928,
+      "max_motion": 0.81829
+    },
+    "Sit": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        },
+        {
+          "frame": 18,
+          "finite": true,
+          "edge_stretch_p99": 2.1246,
+          "edge_stretch_p01": 0.6983,
+          "edges_over_1_75_pct": 2.3061,
+          "edges_under_0_4_pct": 0.1505,
+          "max_motion": 0.30387
+        },
+        {
+          "frame": 35,
+          "finite": true,
+          "edge_stretch_p99": 2.1246,
+          "edge_stretch_p01": 0.7062,
+          "edges_over_1_75_pct": 2.3061,
+          "edges_under_0_4_pct": 0.1505,
+          "max_motion": 0.30387
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 2.1246,
+      "min_p01_stretch": 0.6983,
+      "max_motion": 0.30387
+    },
+    "Crouch": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        },
+        {
+          "frame": 16,
+          "finite": true,
+          "edge_stretch_p99": 1.6471,
+          "edge_stretch_p01": 0.4841,
+          "edges_over_1_75_pct": 0.6239,
+          "edges_under_0_4_pct": 0.4678,
+          "max_motion": 0.28877
+        },
+        {
+          "frame": 32,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 1.6471,
+      "min_p01_stretch": 0.4841,
+      "max_motion": 0.28877
+    },
+    "Wave": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        },
+        {
+          "frame": 12,
+          "finite": true,
+          "edge_stretch_p99": 1.1967,
+          "edge_stretch_p01": 0.9237,
+          "edges_over_1_75_pct": 0.3766,
+          "edges_under_0_4_pct": 0.0728,
+          "max_motion": 0.57928
+        },
+        {
+          "frame": 20,
+          "finite": true,
+          "edge_stretch_p99": 1.286,
+          "edge_stretch_p01": 0.8811,
+          "edges_over_1_75_pct": 0.3301,
+          "edges_under_0_4_pct": 0.0728,
+          "max_motion": 0.56233
+        },
+        {
+          "frame": 28,
+          "finite": true,
+          "edge_stretch_p99": 1.2033,
+          "edge_stretch_p01": 0.8275,
+          "edges_over_1_75_pct": 0.3301,
+          "edges_under_0_4_pct": 0.0728,
+          "max_motion": 0.58833
+        },
+        {
+          "frame": 36,
+          "finite": true,
+          "edge_stretch_p99": 1.286,
+          "edge_stretch_p01": 0.8811,
+          "edges_over_1_75_pct": 0.3301,
+          "edges_under_0_4_pct": 0.0728,
+          "max_motion": 0.56233
+        },
+        {
+          "frame": 48,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 1.286,
+      "min_p01_stretch": 0.8275,
+      "max_motion": 0.58833
+    },
+    "Dance": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        },
+        {
+          "frame": 11,
+          "finite": true,
+          "edge_stretch_p99": 1.6572,
+          "edge_stretch_p01": 0.6938,
+          "edges_over_1_75_pct": 0.8672,
+          "edges_under_0_4_pct": 0.0808,
+          "max_motion": 0.63442
+        },
+        {
+          "frame": 22,
+          "finite": true,
+          "edge_stretch_p99": 1.6415,
+          "edge_stretch_p01": 0.7014,
+          "edges_over_1_75_pct": 0.8299,
+          "edges_under_0_4_pct": 0.0744,
+          "max_motion": 0.63424
+        },
+        {
+          "frame": 33,
+          "finite": true,
+          "edge_stretch_p99": 1.7957,
+          "edge_stretch_p01": 0.8642,
+          "edges_over_1_75_pct": 1.0724,
+          "edges_under_0_4_pct": 0.0648,
+          "max_motion": 0.62391
+        },
+        {
+          "frame": 44,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 1.7957,
+      "min_p01_stretch": 0.6938,
+      "max_motion": 0.63442
+    },
+    "ArmsUp": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        },
+        {
+          "frame": 18,
+          "finite": true,
+          "edge_stretch_p99": 1.8094,
+          "edge_stretch_p01": 0.8817,
+          "edges_over_1_75_pct": 1.0936,
+          "edges_under_0_4_pct": 0.0676,
+          "max_motion": 0.60626
+        },
+        {
+          "frame": 36,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 1.8094,
+      "min_p01_stretch": 0.8817,
+      "max_motion": 0.60626
+    },
+    "ArmsWide": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        },
+        {
+          "frame": 18,
+          "finite": true,
+          "edge_stretch_p99": 1.4183,
+          "edge_stretch_p01": 0.89,
+          "edges_over_1_75_pct": 0.4802,
+          "edges_under_0_4_pct": 0.0728,
+          "max_motion": 0.43292
+        },
+        {
+          "frame": 36,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 1.4183,
+      "min_p01_stretch": 0.89,
+      "max_motion": 0.43292
+    },
+    "TorsoTwist": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        },
+        {
+          "frame": 16,
+          "finite": true,
+          "edge_stretch_p99": 1.3706,
+          "edge_stretch_p01": 0.7683,
+          "edges_over_1_75_pct": 0.078,
+          "edges_under_0_4_pct": 0.0004,
+          "max_motion": 0.35186
+        },
+        {
+          "frame": 32,
+          "finite": true,
+          "edge_stretch_p99": 1.3681,
+          "edge_stretch_p01": 0.7697,
+          "edges_over_1_75_pct": 0.0756,
+          "edges_under_0_4_pct": 0.0004,
+          "max_motion": 0.35125
+        },
+        {
+          "frame": 48,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 1.3706,
+      "min_p01_stretch": 0.7683,
+      "max_motion": 0.35186
+    },
+    "HeadTilt": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        },
+        {
+          "frame": 16,
+          "finite": true,
+          "edge_stretch_p99": 1.1246,
+          "edge_stretch_p01": 0.9309,
+          "edges_over_1_75_pct": 0.108,
+          "edges_under_0_4_pct": 0.0036,
+          "max_motion": 0.32976
+        },
+        {
+          "frame": 32,
+          "finite": true,
+          "edge_stretch_p99": 1.1131,
+          "edge_stretch_p01": 0.9198,
+          "edges_over_1_75_pct": 0.1148,
+          "edges_under_0_4_pct": 0.0012,
+          "max_motion": 0.32977
+        },
+        {
+          "frame": 48,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 1.1246,
+      "min_p01_stretch": 0.9198,
+      "max_motion": 0.32977
+    },
+    "SingleLegLift": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        },
+        {
+          "frame": 18,
+          "finite": true,
+          "edge_stretch_p99": 1.5778,
+          "edge_stretch_p01": 0.694,
+          "edges_over_1_75_pct": 0.6427,
+          "edges_under_0_4_pct": 0.1845,
+          "max_motion": 0.24614
+        },
+        {
+          "frame": 36,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 1.5778,
+      "min_p01_stretch": 0.694,
+      "max_motion": 0.24614
+    },
+    "WristRoll": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        },
+        {
+          "frame": 16,
+          "finite": true,
+          "edge_stretch_p99": 1.2726,
+          "edge_stretch_p01": 0.8952,
+          "edges_over_1_75_pct": 0.1196,
+          "edges_under_0_4_pct": 0.0008,
+          "max_motion": 0.08057
+        },
+        {
+          "frame": 32,
+          "finite": true,
+          "edge_stretch_p99": 1.1077,
+          "edge_stretch_p01": 0.7608,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.1681,
+          "max_motion": 0.08057
+        },
+        {
+          "frame": 48,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 1.2726,
+      "min_p01_stretch": 0.7608,
+      "max_motion": 0.08057
+    },
+    "TrackingPoseSample": {
+      "action_exists": true,
+      "samples": [
+        {
+          "frame": 1,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        },
+        {
+          "frame": 18,
+          "finite": true,
+          "edge_stretch_p99": 1.582,
+          "edge_stretch_p01": 0.5937,
+          "edges_over_1_75_pct": 0.6767,
+          "edges_under_0_4_pct": 0.3441,
+          "max_motion": 0.61195
+        },
+        {
+          "frame": 36,
+          "finite": true,
+          "edge_stretch_p99": 1.0,
+          "edge_stretch_p01": 1.0,
+          "edges_over_1_75_pct": 0.0,
+          "edges_under_0_4_pct": 0.0,
+          "max_motion": 0.0
+        }
+      ],
+      "finite_all": true,
+      "max_p99_stretch": 1.582,
+      "min_p01_stretch": 0.5937,
+      "max_motion": 0.61195
+    }
+  },
+  "morphs": {
+    "eyeBlinkLeft": {
+      "affected_vertices": 162,
+      "finite": true,
+      "max_deformation": 0.096696
+    },
+    "eyeWideLeft": {
+      "affected_vertices": 162,
+      "finite": true,
+      "max_deformation": 0.096232
+    },
+    "eyeSquintLeft": {
+      "affected_vertices": 162,
+      "finite": true,
+      "max_deformation": 0.096232
+    },
+    "eyeBlinkRight": {
+      "affected_vertices": 191,
+      "finite": true,
+      "max_deformation": 0.096232
+    },
+    "eyeWideRight": {
+      "affected_vertices": 190,
+      "finite": true,
+      "max_deformation": 0.040794
+    },
+    "eyeSquintRight": {
+      "affected_vertices": 191,
+      "finite": true,
+      "max_deformation": 0.056501
+    },
+    "mouthSmileLeft": {
+      "affected_vertices": 897,
+      "finite": true,
+      "max_deformation": 0.040392
+    },
+    "mouthSmileRight": {
+      "affected_vertices": 950,
+      "finite": true,
+      "max_deformation": 0.052862
+    },
+    "mouthFrownLeft": {
+      "affected_vertices": 896,
+      "finite": true,
+      "max_deformation": 0.052862
+    },
+    "mouthFrownRight": {
+      "affected_vertices": 950,
+      "finite": true,
+      "max_deformation": 0.052756
+    },
+    "jawOpen": {
+      "affected_vertices": 1257,
+      "finite": true,
+      "max_deformation": 0.041403
+    },
+    "mouthPucker": {
+      "affected_vertices": 1258,
+      "finite": true,
+      "max_deformation": 0.039694
+    },
+    "cheekPuff": {
+      "affected_vertices": 1129,
+      "finite": true,
+      "max_deformation": 0.028636
+    }
+  },
+  "limitations": [
+    "No real live MediaPipe pipeline or external motion asset supplied; synthetic pose sample only.",
+    "No separate eyelids, brows, jaw cavity or teeth in source; face keys approximate the painted features.",
+    "Collision/self-intersection scan not certified; edge distortion sampled numerically and selected poses inspected visually.",
+    "Original high-poly mesh preserved; low-LOD and 150-avatar performance testing are separate."
+  ],
+  "export": {
+    "file": "Chibi_CommonRig_v1.glb",
+    "skins": 1,
+    "joints": 23,
+    "animations": [
+      "ArmsUp",
+      "ArmsWide",
+      "Crouch",
+      "Dance",
+      "HeadTilt",
+      "Idle",
+      "Jump",
+      "Run",
+      "SingleLegLift",
+      "Sit",
+      "TorsoTwist",
+      "TrackingPoseSample",
+      "Walk",
+      "Wave",
+      "WristRoll"
+    ],
+    "mesh_primitives": 1,
+    "morph_targets": 13,
+    "attachment_nodes": [
+      "ATT_LeftFoot",
+      "ATT_RightFoot",
+      "ATT_LeftHand",
+      "ATT_Face",
+      "ATT_Hair",
+      "ATT_Hat",
+      "ATT_Head",
+      "ATT_RightHand",
+      "ATT_Back",
+      "ATT_Chest",
+      "ATT_Waist"
+    ],
+    "file_bytes": 13228912,
+    "skin_weights_sum_max_error": 1.2759119272232056e-07,
+    "all_influences_at_most_four": true,
+    "sha256": "63fc751adc1b0b521dd6a6c4dc76a798f3ec3f820fa7574c441c5813b5ea32c7"
+  },
+  "saved_blend": {
+    "opened": true,
+    "body_vertices": 87364,
+    "morphs": [
+      "Basis",
+      "eyeBlinkLeft",
+      "eyeWideLeft",
+      "eyeSquintLeft",
+      "eyeBlinkRight",
+      "eyeWideRight",
+      "eyeSquintRight",
+      "mouthSmileLeft",
+      "mouthSmileRight",
+      "mouthFrownLeft",
+      "mouthFrownRight",
+      "jawOpen",
+      "mouthPucker",
+      "cheekPuff"
+    ],
+    "all_texture_images_packed": true,
+    "attachment_max_error": 1.463897842552358e-07
+  },
+  "weight_transfer_test": {
+    "passed": true,
+    "vertices": 4,
+    "armature": true,
+    "test": "synthetic quad only; garment fitting not tested"
+  },
+  "glb_reimport": {
+    "opened": true,
+    "bones": 23,
+    "morphs": 13,
+    "skin_modifier": true,
+    "actions": [
+      "ArmsUp",
+      "ArmsWide",
+      "Crouch",
+      "Dance",
+      "HeadTilt",
+      "Idle",
+      "Jump",
+      "Run",
+      "SingleLegLift",
+      "Sit",
+      "TorsoTwist",
+      "TrackingPoseSample",
+      "Walk",
+      "Wave",
+      "WristRoll"
+    ],
+    "attachment_nodes": 11
+  },
+  "visual_review": {
+    "armsWide": "Body/shorts now remain separated; minor axilla folds remain.",
+    "armsUp": "V-raise; extreme overhead ranges are limited by oversized head and potential collision.",
+    "wave": "Side wave; test needs final clothing and hair.",
+    "sit_crouch": "Deep knee flex introduces visible creasing on the original single mesh; requires manual corrective deformation for production polish.",
+    "face": "Baked eyes/mouth visibly deform but blink and jaw are approximations, not physical facial articulation."
+  }
+}

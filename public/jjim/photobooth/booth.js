@@ -1,9 +1,9 @@
 // Photo booth app: screens, camera / AI lifecycle, render loop, capture.
 import { createStage, MAX_ACTORS } from './village-stage.js?v=6';
 import { createTracker, createCutter, openCamera, closeCamera } from './tracker.js?v=pb-6';
-import { createRetargeter, limitArm, shotOf } from './retarget.js?v=pb-8';
+import { createRetargeter, limitArm, shotOf } from './retarget.js?v=pb-9';
 import { createEffects, createSounds } from './effects.js?v=pb-3';
-import { createRoom, cleanCode } from './room.js?v=2';
+import { createRoom, cleanCode } from './room.js?v=3';
 import { createGyro } from './gyro.js?v=pb-3';
 
 import brand from './brands/ddalba.js?v=3';
@@ -35,11 +35,11 @@ function loading(text) { loadingEl.hidden = !text; if (text) $('#loading-text').
 
 for (const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click', () => { sounds.unlock(); enterBooth(card.dataset.mode); });
 // The map opened this page beside itself: closing it goes back to the map as it was left.
-$('#to-map').addEventListener('click', () => { if (window.opener) window.close(); setTimeout(() => {
-  // Whoever was on the map before has seen the opening: straight back to the booth on the square.
-  let been = !!location.hash; try { been ||= !!localStorage.getItem('ddalba:visitor-look:v1'); } catch { /* storage is off */ }
-  location.href = '../../village-ddalba/' + (been ? '?intro=0&at=booth' : '');
-}, 400); });
+// Whoever was on the map before has seen the opening: straight back to the booth on the square. Someone new starts from
+// the beginning. Read at once, so that nothing loaded here counts as a visit. Only this browser's own visits are known.
+let been = !!location.hash; try { been ||= !!localStorage.getItem('ddalba:visitor-look:v1'); } catch { /* storage is off */ }
+const mapAddress = () => '../../village-ddalba/' + (been ? '?intro=0&at=booth' : '');
+$('#to-map').addEventListener('click', () => { if (window.opener) window.close(); setTimeout(() => { location.href = mapAddress(); }, 400); });
 $('#exit').addEventListener('click', () => { leaveBooth(); show('home'); });
 $('#retake').addEventListener('click', () => { showShots(null); state.frozen = false; stage?.freeze(false); fx.clear(); show('booth'); resumeTracking(); });
 
@@ -345,7 +345,15 @@ const room = createRoom({
     if (room.members.length !== friendsHere && !room.busy) { friendsHere = room.members.length; gather(); }
     if (state.tab === 'friends') renderPanel(); updateShutter();
   },
-  onClosed(text) { friendsHere = 0; if (room.busy) stopShared(); gather(); toast(text, 4200); },
+  onClosed(text, why) {
+    friendsHere = 0; if (room.busy) stopShared(); gather();
+    if (why !== 'host-left') { toast(text, 4200); return; }
+    // A finished picture stays on the screen to be saved. Whoever came by a link goes back to where they were before it;
+    // whoever typed the code was already here, and sees the start of the friends' screen again.
+    if ($('#app').dataset.screen === 'result') { toast('친구가 방을 나갔어요.', 4200); return; }
+    toast('친구가 방을 나갔어요. 이전 화면으로 이동됩니다.', 4200);
+    if (byLink) setTimeout(() => { if (!room.code && !room.joining) location.replace(mapAddress()); }, 2600);
+  },
   onMessage(from, m) {
     if (m.t === 'live') {
       const id = room.host ? from : m.from;
@@ -379,6 +387,7 @@ async function joinInvited() {
   await setCuts('friends'); if (state.friends) room.join(code);
 }
 let invited = cleanCode(params.get('room'));
+const byLink = !!invited;
 // An invitation opens the friends' screen itself, the way the friend who sent it is shooting. Its own first screen is only met on going back.
 if (invited) {
   addEventListener('pointerdown', () => sounds.unlock(), { once: true }); // no tap has opened this screen, and a phone gives sound only after one
@@ -675,8 +684,12 @@ $('#save').addEventListener('click', async () => {
   const jpeg = photoBlob.type === 'image/jpeg', name = `${brand.id}-${jpeg ? 'fourcut' : 'photobooth'}-${Date.now()}.${jpeg ? 'jpg' : 'png'}`;
   const file = new File([photoBlob], name, { type: photoBlob.type });
   if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ files: [file], title: brand.name + ' 포토부스' }); return; } catch (error) { if (error?.name === 'AbortError') return; }
+    // The picture alone: with a title beside it, an iPhone's sheet may leave out "save image".
+    try { await navigator.share({ files: [file] }); return; } catch (error) { if (error?.name === 'AbortError') return; console.warn('save', error); }
   }
+  // An iPhone, and the browser inside a chat app, often ignore a download without saying so: no "saved" there.
+  const held = /iPhone|iPad|iPod|KAKAOTALK|Instagram|NAVER|; wv\)/i.test(navigator.userAgent);
+  if (held) { toast('사진을 길게 눌러 저장해 주세요. 안 되면 Safari나 Chrome에서 열어 주세요.', 5000); return; }
   const a = document.createElement('a'); a.href = photoUrl; a.download = name; document.body.append(a); a.click(); a.remove();
   toast('사진을 저장했어요.');
 });

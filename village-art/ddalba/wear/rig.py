@@ -40,7 +40,7 @@ for a in g['animations']:
     MO[a['name']]=dict(t=round(float(end),4),n=m,j=list(R),q=np.stack([R[j] for j in R],1),x=list(X),m=np.stack([X[j] for j in X],1) if X else np.zeros((m,0,3)));print(a['name'],end,m,'turning',len(R),'moving',[NM[j] for j in X])
 # --- the pieces and their bones
 MOD={}
-for f in ['../village/people','../village/hair2','hair3-4','wear-12','legs-1','base-2','suit-1']:
+for f in ['../village/people','../village/hair2','hair3-4','wear-12','legs-2','base-2','suit-1']:
     s=open(V+f+'.js').read()
     for m in re.finditer(r'"?(\w+)"?\s*:\s*(?=\{"?p"?:)|MODELS\.(\w+)\s*=\s*(?=\{)',s):
         try:MOD[m[1] or m[2]]=json.JSONDecoder().raw_decode(s[m.end():])[0]

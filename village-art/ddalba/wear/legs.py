@@ -1,5 +1,5 @@
 # bare lower legs for the slippers: cut straight out of originals/basic_body.glb, coloured with its own picture.
-# The map's character has no legs under its socks. Run from the repository root; writes public/village-ddalba/legs-1.js
+# The map's character has no legs under its socks. Run from the repository root; writes public/village-ddalba/legs-2.js
 import json,base64,io,numpy as np,trimesh
 from PIL import Image
 from scipy.spatial import cKDTree
@@ -24,5 +24,9 @@ col=col*(X(nn)@W);top=w[:,1]>.40;d2,j2=cKDTree(p[kn]).query(w[top]);ok=d2<.03;co
 low=np.clip((.27-v[:,1])/.07,0,1);v[:,2]=np.where(v[:,2]>.17,.17+(v[:,2]-.17)*(1-.72*low),v[:,2]) # the toes tuck into the slippers
 flat=np.where((u[:,0]>=0)&(u[:,0]<.5)&(p[:,1]<.45))[0];t0=look(tex,u[flat],best[1]);q=np.argmax(t0.min(1));uv=u[flat[q]];C=np.clip(col/(2*t0[q])*255,0,255).round()
 O=dict(p=v.astype('f4'),n=np.c_[(N[a]*127).round(),np.sign(v[:,0])*60].astype('i1'),c=np.c_[C,np.full(len(v),255)].astype('u1'),i=f.astype('u2'),u=np.tile(uv,(len(v),1)).astype('f4'))
+# the cut leaves a ragged top edge that showed under the shorts, with holes: lift it up inside them and stand the top a hair proud of the leg behind
+nv=(N[a]/np.linalg.norm(N[a],axis=1,keepdims=True))
+key,inv=np.unique(v.round(4),axis=0,return_inverse=True);inv=inv.ravel();e=np.sort(inv[f][:,[0,1,1,2,2,0]].reshape(-1,2),axis=1);e,cnt=np.unique(e,axis=0,return_counts=True);rim=np.unique(e[cnt==1]);v[np.isin(inv,rim[key[rim,1]>.3]),1]=.49
+k=np.clip((v[:,1]-.36)/.04,0,1);v+=nv*[1,0,1]*(.0035*k)[:,None];O['p']=v.astype('f4')
 out='/* Bare legs from originals/basic_body.glb. Built by village-art/ddalba/wear/legs.py */\nObject.assign(window.MODELS,'+json.dumps({'LegBare':{k:base64.b64encode(np.ascontiguousarray(x).tobytes()).decode() for k,x in O.items()}})+');\n'
-open('public/village-ddalba/legs-1.js','w').write(out);print(len(v),len(f),len(out)//1024,'KB',v.min(0).round(3),v.max(0).round(3),col.mean(0).round(2))
+open('public/village-ddalba/legs-2.js','w').write(out);print(len(v),len(f),len(out)//1024,'KB',v.min(0).round(3),v.max(0).round(3),col.mean(0).round(2))

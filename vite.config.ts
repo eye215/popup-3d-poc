@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { validProject, publicKey, roomEndpoint } from './src/public-config';
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { generateAB } from './avatar-ab/generate.mjs';
 
 const head = '<meta charset="utf-8">';
 function mapPage(script: string, extra = '') {
@@ -46,6 +47,7 @@ function front(client?: string): Plugin {
       writeFileSync('dist/index.html', mapPage('../' + entry.fileName, '<base href="./village-ddalba/">' + network));
       const map = readFileSync('public/village-ddalba/index.html', 'utf8');
       writeFileSync('dist/village-ddalba/index.html', map.replace(head, head + "<script>if(parent===window)location.replace('../'+location.search+location.hash)</script>"));
+      generateAB('dist');
       cpSync('public/village-ddalba/gift', 'dist/gift', { recursive: true });
     }
   };
