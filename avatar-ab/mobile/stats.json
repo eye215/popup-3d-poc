@@ -1,0 +1,32 @@
+{
+  "body": {
+    "sourceTriangles": 162650,
+    "mobileTriangles": 8994,
+    "bytes": 1055948
+  },
+  "bob": {
+    "sourceTriangles": 371702,
+    "mobileTriangles": 5998,
+    "bytes": 237840
+  },
+  "strawberry": {
+    "sourceTriangles": 411826,
+    "mobileTriangles": 7000,
+    "bytes": 127080
+  },
+  "twintails": {
+    "sourceTriangles": 483022,
+    "mobileTriangles": 7000,
+    "bytes": 350304
+  },
+  "hoodie": {
+    "sourceTriangles": 334234,
+    "mobileTriangles": 5499,
+    "bytes": 242044
+  },
+  "dress": {
+    "sourceTriangles": 539778,
+    "mobileTriangles": 6000,
+    "bytes": 342312
+  }
+}

@@ -4,10 +4,10 @@ import {mergeGeometries} from '../jjim/vendor/three-addons/BufferGeometryUtils.j
 const material=color=>new T.MeshStandardMaterial({color,roughness:.92,metalness:0});
 const ivory=material('#fff2df'), sole=material('#fff9ec'), gold=material('#f6cf96'), pink=material('#e99cae'), berry=material('#db5272'), leaf=material('#79a567');
 const lav=material('#ad86d4'), rose=material('#e9a1b3'), peach=material('#e9c4ad'), purple=material('#9c7ec5');
-const sphere=new T.SphereGeometry(1,20,12);
+const sphere=new T.SphereGeometry(1,12,8);
 function ball(g,mat,x,y,z,sx,sy,sz){const m=new T.Mesh(sphere,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m);return m;}
-function tube(g,mat,points,r=.027){const c=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));g.add(new T.Mesh(new T.TubeGeometry(c,28,r,8,false),mat));}
-function lathe(g,mat,points,x,y,z,depth=1){const m=new T.Mesh(new T.LatheGeometry(points.map(p=>new T.Vector2(...p)),36),mat);m.position.set(x,y,z);m.scale.z=depth;g.add(m);return m;}
+function tube(g,mat,points,r=.027){const c=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));g.add(new T.Mesh(new T.TubeGeometry(c,16,r,6,false),mat));}
+function lathe(g,mat,points,x,y,z,depth=1){const m=new T.Mesh(new T.LatheGeometry(points.map(p=>new T.Vector2(...p)),24),mat);m.position.set(x,y,z);m.scale.z=depth;g.add(m);return m;}
 function batch(g){
  g.updateMatrixWorld(true);const buckets=new Map();
  for(const m of g.children){if(!m.isMesh)continue;const geo=m.geometry.clone().applyMatrix4(m.matrixWorld);if(!buckets.has(m.material))buckets.set(m.material,[]);buckets.get(m.material).push(geo);}

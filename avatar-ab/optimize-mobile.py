@@ -1,0 +1,77 @@
+"""Run with blender -b -t 4 --python avatar-ab/optimize-mobile.py from repo root.
+Keep originals intact: decimate in new scenes, preserve UV/material/skin and animations.
+"""
+import bpy, pathlib, json, math, struct
+from mathutils.kdtree import KDTree
+ROOT=pathlib.Path.cwd()
+out=ROOT/'avatar-ab/mobile'
+out.mkdir(exist_ok=True)
+files={
+ 'body':('chibi-avatar-rig/Chibi_CommonRig_v1.glb',9000),
+ 'bob':('BrownBobHairModel.glb',6000),
+ 'strawberry':('Meshy_AI_StrawberryWavyHairModel_20261229_generate.glb',7000),
+ 'twintails':('PinkTwinTailsHairMode.glb',7000),
+ 'hoodie':('Meshy_AI_CreamHoodieModel_20261229_image-to-3d-texture.glb',5500),
+ 'dress':('PurpleOverallDressMod.glb',6000)
+}
+def count(obj):
+ obj.data.calc_loop_triangles()
+ return len(obj.data.loop_triangles)
+stats={}
+for key,(name,budget) in files.items():
+ bpy.ops.wm.read_factory_settings(use_empty=True)
+ bpy.ops.import_scene.gltf(filepath=str(ROOT/name))
+ meshes=[o for o in bpy.context.scene.objects if o.type=='MESH']
+ before=sum(count(o) for o in meshes)
+ for ob in meshes:
+  bpy.context.view_layer.objects.active=ob
+  ob.select_set(True)
+  # Decimate the rest mesh before its armature, preserving UV and skin weights.
+  if count(ob)>1:
+   # Decimate cannot run with morphs. Preserve each original morph displacement
+   # by nearest original rest vertex after the collapse.
+   morphs=[];tree=None
+   if ob.data.shape_keys:
+    keys=ob.data.shape_keys.key_blocks;basis=keys[0]
+    tree=KDTree(len(basis.data))
+    for i,v in enumerate(basis.data):tree.insert(v.co,i)
+    tree.balance()
+    morphs=[(k.name,k.slider_min,k.slider_max,k.value,[v.co-basis.data[i].co for i,v in enumerate(k.data)]) for k in list(keys)[1:]]
+    ob.shape_key_clear()
+   mod=ob.modifiers.new('Mobile collapse','DECIMATE')
+   mod.decimate_type='COLLAPSE';mod.ratio=min(1,budget/before);mod.use_collapse_triangulate=True
+   bpy.ops.object.modifier_move_to_index(modifier=mod.name,index=0)
+   bpy.ops.object.modifier_apply(modifier=mod.name)
+   if morphs:
+    base=ob.shape_key_add(name='Basis')
+    nearest=[tree.find(v.co)[1] for v in ob.data.vertices]
+    for name,lo,hi,value,delta in morphs:
+     k=ob.shape_key_add(name=name);k.slider_min=lo;k.slider_max=hi;k.value=value
+     for i,v in enumerate(k.data):v.co=base.data[i].co+delta[nearest[i]]
+  ob.select_set(False)
+ # Remove unused metallic/roughness and normal maps from mobile shading.
+ # The renderer already uses nonmetallic rough clay; drop normal input to reduce GPU memory.
+ for mat in bpy.data.materials:
+  if not mat.use_nodes: continue
+  for node in mat.node_tree.nodes:
+   if node.type=='BSDF_PRINCIPLED':
+    for port in ('Metallic','Roughness','Normal'):
+     for link in list(node.inputs[port].links):mat.node_tree.links.remove(link)
+    node.inputs['Metallic'].default_value=0
+    node.inputs['Roughness'].default_value=.9
+ for im in bpy.data.images:
+  if im.size[0]>1024 or im.size[1]>1024:
+   w,h=im.size;ratio=1024/max(w,h)
+   im.scale(max(1,round(w*ratio)),max(1,round(h*ratio)))
+   # Save modified pixels rather than original packed 4k image.
+   im.file_format='JPEG';im.filepath_raw=str(out/(key+'-'+str(im.name).replace('/','_')+'.jpg'));im.save();im.pack()
+ after=sum(count(o) for o in meshes)
+ opts=dict(filepath=str(out/(key+'.glb')),export_format='GLB',export_image_format='JPEG',export_animations=True,export_skins=True)
+ bpy.ops.export_scene.gltf(**opts)
+ data=(out/(key+'.glb')).read_bytes()
+ meta=json.loads(data[20:20+struct.unpack_from('<I',data,12)[0]])
+ exported=sum(meta['accessors'][p.get('indices',p['attributes']['POSITION'])]['count']//3 for mesh in meta['meshes'] for p in mesh['primitives'])
+ stats[key]={'sourceTriangles':before,'mobileTriangles':exported,'bytes':len(data)}
+ print('MOBILE',key,stats[key],flush=True)
+ for tmp in out.glob('*.jpg'):tmp.unlink()
+(out/'stats.json').write_text(json.dumps(stats,indent=2)+'\n')

@@ -1,6 +1,6 @@
 import * as T from '../jjim/vendor/three.module.min.js';
 import { GLTFLoader } from '../jjim/vendor/three-addons/GLTFLoader.js';
-import { addAccessories, addHairLiner, chooseLook } from './ab-outfit.js?v=outfit2';
+import { addAccessories, addHairLiner, chooseLook } from './ab-outfit.js?v=mobile3';
 import { clone } from '../jjim/vendor/three-addons/SkeletonUtils.js';
 
 const asset=name=>new URL('./ab-assets/'+name,import.meta.url).href;
@@ -57,21 +57,27 @@ export async function createAdapter(gl,cfg){
  const pad=createPadding(gl);
  if(cfg.variant!=='A')return {pad,draw(){}};
  // All original variants are shared; textures and geometry aren't cloned for each actor.
- const keys=cfg.look==='mixed'?variants:[variants.includes(cfg.look)?cfg.look:'strawberry'];
- const manifest=await (await fetch(asset('manifest.json'))).json();
- const loadOriginal=async key=>{const item=manifest[key];if(!item)throw Error('Missing A asset: '+key);const chunks=await Promise.all(item.parts.map(async path=>{const r=await fetch(asset(path));if(!r.ok)throw Error(path+' HTTP '+r.status);return new Uint8Array(await r.arrayBuffer());}));const bytes=new Uint8Array(item.bytes);let at=0;for(const c of chunks){bytes.set(c,at);at+=c.length;}if(at!==item.bytes)throw Error('Incomplete GLB: '+key);return loader.parseAsync(bytes.buffer,asset(''));};
- const files=[...new Set(['body',...keys,'hoodie','dress'])];
- const models=Object.fromEntries(await Promise.all(files.map(async k=>[k,await loadOriginal(k)])));
+ const forced=variants.includes(cfg.look)?cfg.look:'mixed';
+ const lookFor=index=>chooseLook(cfg.seed,index,forced);
+ // Only prepare the combinations actually assigned to the player and configured NPCs.
+ const combos=new Map();
+ for(let i=0;i<=cfg.count;i++){const l=lookFor(i);combos.set(l.hair+':'+l.outfit,l);}
+ const manifest=await (await fetch(asset('manifest.json')+'?v=mobile3')).json();
+ const loadOriginal=async key=>{const item=manifest[(cfg.quality==='raw'?'':'mobile-')+key];if(!item)throw Error('Missing A asset: '+key);const bytes=new Uint8Array(item.bytes);let at=0;
+  // Fetch sequentially to bound transient memory in Safari.
+  for(const path of item.parts){const r=await fetch(asset(path));if(!r.ok)throw Error(path+' HTTP '+r.status);const chunk=new Uint8Array(await r.arrayBuffer());bytes.set(chunk,at);at+=chunk.length;}
+  if(at!==item.bytes)throw Error('Incomplete GLB: '+key);return loader.parseAsync(bytes.buffer,asset(''));};
+ const files=[...new Set(['body','hoodie',...[...combos.values()].map(l=>l.hair),...([...combos.values()].some(l=>l.outfit===0)?['dress']:[])])];
+ const models={};
+ for(const k of files){cfg.onProgress?.(k);models[k]=await loadOriginal(k);}
  models.body.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;}});
  const source={};
- for(const k of keys)for(const outfit of [0,1]){
-  const root=clone(models.body.scene);
-  const head=models[k].scene.clone(true);
-  const clothing=models.hoodie.scene.clone(true);
+ for(const [combo,{hair:k,outfit}] of combos){
+  const root=clone(models.body.scene),head=models[k].scene.clone(true),clothing=models.hoodie.scene.clone(true);
   if(k==='strawberry')head.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set('#e5a3bd');}});
   addHairLiner(root,k);fit(root,head,k);fit(root,clothing,'hoodie');if(outfit===0)fit(root,models.dress.scene.clone(true),'dress');
   root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material?.isMeshStandardMaterial){o.material.metalness=0;o.material.roughness=.9;}}});
-  source[k+':'+outfit]=root;
+  source[combo]=root;
  }
  const initial=gpuState(gl);
  let renderer;
@@ -82,7 +88,7 @@ export async function createAdapter(gl,cfg){
  const sun=new T.DirectionalLight(0xffeeee,2.0);sun.position.set(-.6,.7,.5);scene.add(sun);
  const clips=Object.fromEntries(models.body.animations.map(c=>[c.name,c])),actors=new Map();
  function make(index){
-  const look=chooseLook(cfg.seed,index,cfg.look==='mixed'?'mixed':keys[0]),root=clone(source[look.hair+':'+look.outfit]);addAccessories(root,look);const mixer=new T.AnimationMixer(root),actions={};
+  const look=lookFor(index),root=clone(source[look.hair+':'+look.outfit]);addAccessories(root,look);const mixer=new T.AnimationMixer(root),actions={};
   for(const [name,clip] of Object.entries(clips))actions[name]=mixer.clipAction(clip);
   scene.add(root);return {root,mixer,actions,active:null};
  }
