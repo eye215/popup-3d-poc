@@ -1,0 +1,446 @@
+{
+  "coordinate_system": {
+    "blender": "X left, -Y forward, Z up, root floor",
+    "gltf": "X left, +Z forward, Y up, root floor",
+    "meters_per_unit": 1,
+    "source_floor_offset": 0.9518550038337708
+  },
+  "rest_pose": "Original A-pose (no reposing or rescaling)",
+  "bones": [
+    {
+      "name": "Root",
+      "head": [
+        0,
+        0,
+        0.0
+      ],
+      "tail": [
+        0,
+        0,
+        0.12
+      ],
+      "parent": null,
+      "deform": false
+    },
+    {
+      "name": "Hips",
+      "head": [
+        0,
+        0.015,
+        0.49185500383377073
+      ],
+      "tail": [
+        0,
+        0.015,
+        0.6218550038337707
+      ],
+      "parent": "Root",
+      "deform": true
+    },
+    {
+      "name": "Spine",
+      "head": [
+        0,
+        0.015,
+        0.6218550038337707
+      ],
+      "tail": [
+        0,
+        0.008,
+        0.7318550038337708
+      ],
+      "parent": "Hips",
+      "deform": true
+    },
+    {
+      "name": "Chest",
+      "head": [
+        0,
+        0.008,
+        0.7318550038337708
+      ],
+      "tail": [
+        0,
+        0.003,
+        0.8568550038337708
+      ],
+      "parent": "Spine",
+      "deform": true
+    },
+    {
+      "name": "UpperChest",
+      "head": [
+        0,
+        0.003,
+        0.8568550038337708
+      ],
+      "tail": [
+        0,
+        0,
+        0.9268550038337707
+      ],
+      "parent": "Chest",
+      "deform": true
+    },
+    {
+      "name": "Neck",
+      "head": [
+        0,
+        0,
+        0.9268550038337707
+      ],
+      "tail": [
+        0,
+        0,
+        1.0418550038337708
+      ],
+      "parent": "UpperChest",
+      "deform": true
+    },
+    {
+      "name": "Head",
+      "head": [
+        0,
+        0,
+        1.0418550038337708
+      ],
+      "tail": [
+        0,
+        0,
+        1.7318550038337708
+      ],
+      "parent": "Neck",
+      "deform": true
+    },
+    {
+      "name": "LeftShoulder",
+      "head": [
+        0.035,
+        0.006,
+        0.8998550038337707
+      ],
+      "tail": [
+        0.151,
+        0.002,
+        0.8718550038337708
+      ],
+      "parent": "UpperChest",
+      "deform": true
+    },
+    {
+      "name": "LeftUpperArm",
+      "head": [
+        0.151,
+        0.002,
+        0.8718550038337708
+      ],
+      "tail": [
+        0.253,
+        -0.012,
+        0.7068550038337708
+      ],
+      "parent": "LeftShoulder",
+      "deform": true
+    },
+    {
+      "name": "LeftLowerArm",
+      "head": [
+        0.253,
+        -0.012,
+        0.7068550038337708
+      ],
+      "tail": [
+        0.355,
+        -0.025,
+        0.5868550038337708
+      ],
+      "parent": "LeftUpperArm",
+      "deform": true
+    },
+    {
+      "name": "LeftHand",
+      "head": [
+        0.355,
+        -0.025,
+        0.5868550038337708
+      ],
+      "tail": [
+        0.41,
+        -0.027,
+        0.5368550038337707
+      ],
+      "parent": "LeftLowerArm",
+      "deform": true
+    },
+    {
+      "name": "LeftUpperLeg",
+      "head": [
+        0.124,
+        0.012,
+        0.5088550038337707
+      ],
+      "tail": [
+        0.132,
+        0.018,
+        0.2858550038337707
+      ],
+      "parent": "Hips",
+      "deform": true
+    },
+    {
+      "name": "LeftLowerLeg",
+      "head": [
+        0.132,
+        0.018,
+        0.2858550038337707
+      ],
+      "tail": [
+        0.145,
+        0.006,
+        0.11385500383377078
+      ],
+      "parent": "LeftUpperLeg",
+      "deform": true
+    },
+    {
+      "name": "LeftFoot",
+      "head": [
+        0.145,
+        0.006,
+        0.11385500383377078
+      ],
+      "tail": [
+        0.145,
+        -0.125,
+        0.04185500383377072
+      ],
+      "parent": "LeftLowerLeg",
+      "deform": true
+    },
+    {
+      "name": "LeftToes",
+      "head": [
+        0.145,
+        -0.125,
+        0.04185500383377072
+      ],
+      "tail": [
+        0.145,
+        -0.205,
+        0.036855003833770716
+      ],
+      "parent": "LeftFoot",
+      "deform": true
+    },
+    {
+      "name": "RightShoulder",
+      "head": [
+        -0.035,
+        0.006,
+        0.8998550038337707
+      ],
+      "tail": [
+        -0.151,
+        0.002,
+        0.8718550038337708
+      ],
+      "parent": "UpperChest",
+      "deform": true
+    },
+    {
+      "name": "RightUpperArm",
+      "head": [
+        -0.151,
+        0.002,
+        0.8718550038337708
+      ],
+      "tail": [
+        -0.253,
+        -0.012,
+        0.7068550038337708
+      ],
+      "parent": "RightShoulder",
+      "deform": true
+    },
+    {
+      "name": "RightLowerArm",
+      "head": [
+        -0.253,
+        -0.012,
+        0.7068550038337708
+      ],
+      "tail": [
+        -0.355,
+        -0.025,
+        0.5868550038337708
+      ],
+      "parent": "RightUpperArm",
+      "deform": true
+    },
+    {
+      "name": "RightHand",
+      "head": [
+        -0.355,
+        -0.025,
+        0.5868550038337708
+      ],
+      "tail": [
+        -0.41,
+        -0.027,
+        0.5368550038337707
+      ],
+      "parent": "RightLowerArm",
+      "deform": true
+    },
+    {
+      "name": "RightUpperLeg",
+      "head": [
+        -0.124,
+        0.012,
+        0.5088550038337707
+      ],
+      "tail": [
+        -0.132,
+        0.018,
+        0.2858550038337707
+      ],
+      "parent": "Hips",
+      "deform": true
+    },
+    {
+      "name": "RightLowerLeg",
+      "head": [
+        -0.132,
+        0.018,
+        0.2858550038337707
+      ],
+      "tail": [
+        -0.145,
+        0.006,
+        0.11385500383377078
+      ],
+      "parent": "RightUpperLeg",
+      "deform": true
+    },
+    {
+      "name": "RightFoot",
+      "head": [
+        -0.145,
+        0.006,
+        0.11385500383377078
+      ],
+      "tail": [
+        -0.145,
+        -0.125,
+        0.04185500383377072
+      ],
+      "parent": "RightLowerLeg",
+      "deform": true
+    },
+    {
+      "name": "RightToes",
+      "head": [
+        -0.145,
+        -0.125,
+        0.04185500383377072
+      ],
+      "tail": [
+        -0.145,
+        -0.205,
+        0.036855003833770716
+      ],
+      "parent": "RightFoot",
+      "deform": true
+    }
+  ],
+  "attachments": {
+    "ATT_Head": {
+      "bone": "Head",
+      "rest_world_blender": [
+        0,
+        0,
+        1.6618550038337707
+      ]
+    },
+    "ATT_Hair": {
+      "bone": "Head",
+      "rest_world_blender": [
+        0,
+        0,
+        1.6718550038337707
+      ]
+    },
+    "ATT_Hat": {
+      "bone": "Head",
+      "rest_world_blender": [
+        0,
+        0,
+        1.8518550038337707
+      ]
+    },
+    "ATT_Face": {
+      "bone": "Head",
+      "rest_world_blender": [
+        0,
+        -0.42,
+        1.2918550038337708
+      ]
+    },
+    "ATT_Back": {
+      "bone": "Chest",
+      "rest_world_blender": [
+        0,
+        0.16,
+        0.7918550038337707
+      ]
+    },
+    "ATT_Chest": {
+      "bone": "Chest",
+      "rest_world_blender": [
+        0,
+        -0.18,
+        0.7818550038337707
+      ]
+    },
+    "ATT_Waist": {
+      "bone": "Hips",
+      "rest_world_blender": [
+        0,
+        0.14,
+        0.6018550038337708
+      ]
+    },
+    "ATT_LeftHand": {
+      "bone": "LeftHand",
+      "rest_world_blender": [
+        0.402,
+        -0.045,
+        0.5638550038337707
+      ]
+    },
+    "ATT_RightHand": {
+      "bone": "RightHand",
+      "rest_world_blender": [
+        -0.402,
+        -0.045,
+        0.5638550038337707
+      ]
+    },
+    "ATT_LeftFoot": {
+      "bone": "LeftFoot",
+      "rest_world_blender": [
+        0.145,
+        -0.055,
+        0.06185500383377074
+      ]
+    },
+    "ATT_RightFoot": {
+      "bone": "RightFoot",
+      "rest_world_blender": [
+        -0.145,
+        -0.055,
+        0.06185500383377074
+      ]
+    }
+  }
+}
