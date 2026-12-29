@@ -1,5 +1,6 @@
 import * as T from '../jjim/vendor/three.module.min.js';
 import { GLTFLoader } from '../jjim/vendor/three-addons/GLTFLoader.js';
+import { addAccessories, addHairLiner, chooseLook } from './ab-outfit.js?v=outfit2';
 import { clone } from '../jjim/vendor/three-addons/SkeletonUtils.js';
 
 const asset=name=>new URL('./ab-assets/'+name,import.meta.url).href;
@@ -7,15 +8,17 @@ const loader=new GLTFLoader();
 const variants=['strawberry','bob','twintails'];
 const fitSpec={
  strawberry:{width:1.23,top:1.96,z:-.08,bone:'Head'},
- bob:{width:1.23,top:1.96,z:-.05,bone:'Head'},
+ bob:{width:1.31,top:1.99,z:-.075,depth:1.09,bone:'Head'},
  twintails:{width:1.55,top:1.96,z:-.07,bone:'Head'},
- hoodie:{width:.95,top:.99,z:.015,bone:'Chest'},
- dress:{width:.76,top:.98,z:.015,bone:'Hips'}
+ hoodie:{width:1.075,height:.67,top:1.045,z:.015,depth:.62,bone:'Chest'},
+ dress:{width:.98,height:.84,top:1.04,z:.035,depth:.77,bone:'Hips'}
 };
 function fit(scene,part,name){
  const spec=fitSpec[name],bounds=new T.Box3().setFromObject(part),size=bounds.getSize(new T.Vector3()),mid=bounds.getCenter(new T.Vector3());
  const wrap=new T.Group(),scale=spec.width/size.x;
- wrap.add(part);part.scale.multiplyScalar(scale);part.position.set(-mid.x*scale,spec.top-bounds.max.y*scale,spec.z-mid.z*scale);
+ const sy=spec.height?spec.height/size.y:scale,sz=spec.depth?spec.depth/size.z:scale;
+ wrap.add(part);part.scale.set(scale,sy,sz);part.position.set(-mid.x*scale,spec.top-bounds.max.y*sy,spec.z-mid.z*sz);
+ if(name==='dress')part.traverse(o=>{if(!o.isMesh)return;const g=o.geometry=o.geometry.clone(),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)*sy+part.position.y,z=p.getZ(i)*sz-mid.z*sz;if(y>.57)p.setZ(i,p.getZ(i)+Math.sign(z)*Math.min(1,Math.abs(z)/.10)*(.065+.04*Math.min(1,(y-.57)/.35))/sz);}p.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();});
  scene.add(wrap);scene.updateMatrixWorld(true);
  const bone=scene.getObjectByName(spec.bone);if(bone)bone.attach(wrap);
  // Standalone raw parts do not have weights; rigid bone attachment is intentionally temporary.
@@ -57,18 +60,18 @@ export async function createAdapter(gl,cfg){
  const keys=cfg.look==='mixed'?variants:[variants.includes(cfg.look)?cfg.look:'strawberry'];
  const manifest=await (await fetch(asset('manifest.json'))).json();
  const loadOriginal=async key=>{const item=manifest[key];if(!item)throw Error('Missing A asset: '+key);const chunks=await Promise.all(item.parts.map(async path=>{const r=await fetch(asset(path));if(!r.ok)throw Error(path+' HTTP '+r.status);return new Uint8Array(await r.arrayBuffer());}));const bytes=new Uint8Array(item.bytes);let at=0;for(const c of chunks){bytes.set(c,at);at+=c.length;}if(at!==item.bytes)throw Error('Incomplete GLB: '+key);return loader.parseAsync(bytes.buffer,asset(''));};
- const files=[...new Set(['body',...keys,...keys.map(k=>k==='bob'?'dress':'hoodie')])];
+ const files=[...new Set(['body',...keys,'hoodie','dress'])];
  const models=Object.fromEntries(await Promise.all(files.map(async k=>[k,await loadOriginal(k)])));
  models.body.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;}});
  const source={};
- for(const k of keys){
+ for(const k of keys)for(const outfit of [0,1]){
   const root=clone(models.body.scene);
   const head=models[k].scene.clone(true);
-  const clothing=models[k==='bob'?'dress':'hoodie'].scene.clone(true);
+  const clothing=models.hoodie.scene.clone(true);
   if(k==='strawberry')head.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set('#e5a3bd');}});
-  fit(root,head,k);fit(root,clothing,k==='bob'?'dress':'hoodie');
+  addHairLiner(root,k);fit(root,head,k);fit(root,clothing,'hoodie');if(outfit===0)fit(root,models.dress.scene.clone(true),'dress');
   root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material?.isMeshStandardMaterial){o.material.metalness=0;o.material.roughness=.9;}}});
-  source[k]=root;
+  source[k+':'+outfit]=root;
  }
  const initial=gpuState(gl);
  let renderer;
@@ -79,7 +82,7 @@ export async function createAdapter(gl,cfg){
  const sun=new T.DirectionalLight(0xffeeee,2.0);sun.position.set(-.6,.7,.5);scene.add(sun);
  const clips=Object.fromEntries(models.body.animations.map(c=>[c.name,c])),actors=new Map();
  function make(index){
-  const k=keys[index%keys.length],root=clone(source[k]),mixer=new T.AnimationMixer(root),actions={};
+  const look=chooseLook(cfg.seed,index,cfg.look==='mixed'?'mixed':keys[0]),root=clone(source[look.hair+':'+look.outfit]);addAccessories(root,look);const mixer=new T.AnimationMixer(root),actions={};
   for(const [name,clip] of Object.entries(clips))actions[name]=mixer.clipAction(clip);
   scene.add(root);return {root,mixer,actions,active:null};
  }
