@@ -32,7 +32,7 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 
 /* Booth: mobile portrait = stage on top, controls below; wide screens = side by side. */
 .booth { flex-direction: column; min-height: 100dvh; }
-.stage { position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 68dvh; margin: 0 auto; overflow: hidden; background: #fce4ec; touch-action: none; user-select: none; -webkit-user-select: none; }
+.stage { position: relative; width: 100%; aspect-ratio: var(--cut, .75); max-height: 68dvh; margin: 0 auto; overflow: hidden; background: #fce4ec; touch-action: none; user-select: none; -webkit-user-select: none; }
 .layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #video { object-fit: cover; transform: scaleX(-1); }
 #video[data-mirror="false"] { transform: none; }
@@ -96,6 +96,7 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 @media (min-width: 860px) and (min-aspect-ratio: 1/1) {
   .booth { flex-direction: row; align-items: center; justify-content: center; gap: 24px; padding: 24px; }
   .stage { height: calc(100dvh - 48px); width: auto; max-height: none; margin: 0; border-radius: 20px; }
+  .stage.wide { height: auto; width: calc(100vw - 412px); max-width: 720px; }
   .controls { flex: 0 0 340px; height: calc(100dvh - 48px); padding: 0; }
   .panel { flex-wrap: wrap; overflow: visible; align-content: flex-start; }
 }
@@ -114,8 +115,25 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 .controls { background: var(--bg); }
 #mirror[aria-pressed="true"] { color: #b72656; background: #ffe1ec; }
 @media (max-width: 859px) {
-  .stage { max-height: calc(100dvh - 300px); min-height: 300px; width: min(100%, max(225px, calc(75dvh - 225px))); flex: none; }
+  .stage { max-height: calc(100dvh - 360px); min-height: 300px; width: min(100%, max(225px, calc((100dvh - 360px) * var(--cut, .75)))); flex: none; }
+  .stage.wide { min-height: 0; }
   .controls { width: 100%; max-width: 540px; margin-inline: auto; }
 }
 @media (max-height: 620px) and (max-width: 859px) { .stage { min-height: 220px; } .shutter { width: 60px; height: 60px; } .shutter span { width: 46px; height: 46px; } .controls { gap: 6px; padding-top: 6px; } }
 .to-map { min-height: 48px; padding: 0 22px; border-radius: 99px; background: #fff; color: var(--accent); font-weight: 700; align-self: center; }
+
+/* One picture or four */
+.cuts button { height: 44px; }
+.cuts button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(122,74,44,.12); }
+.shots { display: flex; justify-content: center; gap: 8px; height: 52px; }
+.shots span { width: 52px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: var(--chip); color: var(--sub); font-size: 14px; font-weight: 700; }
+.shots span[aria-current] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.shots canvas { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
+.opt.four canvas { width: auto; height: 72px; border-radius: 4px; }
+#photo { width: auto; max-width: min(100%, 480px); max-height: 76dvh; }
+.friends p { grid-column: 1 / -1; margin: 0; font-weight: 600; line-height: 1.5; }
+.friends .row > * { min-height: 44px; }
+.friends .row button { height: 44px; }
+.friends input { flex: 1; min-width: 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; }
+.friends .row span { flex: 1; min-height: 32px; display: grid; place-items: center; border-radius: 999px; background: var(--chip); }
+.friends .row span.ready { background: #fff; color: var(--ink); }
