@@ -15,7 +15,7 @@ $('#brand-name').textContent = brand.name;
 
 const state = {
   mode: 'with', bg: brand.backgrounds[0].id, frame: brand.frames[1]?.id || brand.frames[0].id, expression: 'auto', pose: 'auto',
-  tracking: false, mirror: true, facing: 'user', autoFrame: true, people: 1, tab: 'bg', busy: false, frozen: false,
+  tracking: false, mirror: true, facing: 'user', autoFrame: true, cuts: 1, fourFrame: 0, people: 1, tab: 'bg', busy: false, frozen: false,
   stream: null, tracker: null, cameraError: null
 };
 let stage = null, lastSolve = null, solvedAt = 0;
@@ -36,7 +36,7 @@ for (const card of document.querySelectorAll('[data-mode]')) card.addEventListen
 // The map opened this page beside itself: closing it goes back to the map as it was left.
 $('#to-map').addEventListener('click', () => { if (window.opener) window.close(); setTimeout(() => { location.href = '../../village-ddalba/'; }, 400); });
 $('#exit').addEventListener('click', () => { leaveBooth(); show('home'); });
-$('#retake').addEventListener('click', () => { state.frozen = false; stage?.freeze(false); fx.clear(); show('booth'); resumeTracking(); });
+$('#retake').addEventListener('click', () => { showShots(null); state.frozen = false; stage?.freeze(false); fx.clear(); show('booth'); resumeTracking(); });
 
 async function enterBooth(mode) {
   state.mode = mode; state.frozen = false;
@@ -89,6 +89,7 @@ $('#flip').addEventListener('click', async () => {
 });
 
 function leaveBooth() {
+  shootRun++;
   // Release the camera and every AI resource (WASM, GPU, models) when leaving.
   state.tracker?.close(); state.tracker = null;
   closeCamera(video, state.stream); pip.srcObject = null; state.stream = null;
@@ -228,7 +229,9 @@ function frame(t) {
   stage.setFov(arAnchored() ? AR_FOV : 30);
   stage.setView(arAnchored() ? gyro.delta() : null);
   const fresh = lastSolve && trackingFresh(1.5);
-  stage.setFraming(state.mode === 'as' && state.facing === 'user' && state.autoFrame && fresh ? frameGoal : 0);
+  // A wide cut is low: the character is taken closer so that it fills it.
+  const near = stageEl.classList.contains('wide') && !arAnchored() ? (state.mode === 'as' ? 1 : .6) : 0;
+  stage.setFraming(Math.max(near, state.mode === 'as' && state.facing === 'user' && state.autoFrame && fresh ? frameGoal : 0));
   stage.update(dt); stage.render();
   // Hearts keep rising while one of the heart poses is held.
   if (!state.frozen && t > heartsAt && currentTarget().hearts) { heartsAt = t + 900; fx.emit('heart', stage.headScreen(0), 3); }
@@ -248,6 +251,34 @@ function frame(t) {
   }
 }
 
+// ---------- One picture or four ----------
+let four = null, shootRun = 0; // four = fourcut-frames.js, loaded the first time it is chosen
+const hole = () => four.frames[state.fourFrame].holes[0];
+for (const b of document.querySelectorAll('[data-cuts]')) b.addEventListener('click', () => setCuts(+b.dataset.cuts));
+async function setCuts(n) {
+  if (state.busy || n === state.cuts) return;
+  if (n === 4 && !four) {
+    state.busy = true; loading('네컷 프레임 불러오는 중');
+    try { const m = await import('./fourcut-frames.js?v=1'); await m.loadFrames(); four = m; }
+    catch (error) { console.error(error); toast('네컷 프레임을 불러오지 못했어요. 다시 눌러 주세요.'); return; }
+    finally { state.busy = false; loading(''); }
+  }
+  state.cuts = n; if (n === 4) state.tab = 'frame';
+  document.querySelectorAll('[data-cuts]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.cuts === n)));
+  shapeStage(); renderPanel();
+}
+// The stage takes the shape of one hole of the frame, so each cut comes out as it is seen.
+function shapeStage() {
+  if (state.cuts === 4) { const [, , w, h] = hole(); stageEl.style.setProperty('--cut', w / h); } else stageEl.style.removeProperty('--cut');
+  stageEl.classList.toggle('wide', state.cuts === 4 && hole()[2] > hole()[3]);
+  resize();
+}
+// While four cuts are taken, the finished ones stand where the choice was.
+function showShots(shots) {
+  $('#cuts').hidden = !!shots; $('#shots').hidden = !shots;
+  if (shots) $('#shots').replaceChildren(...Array.from({ length: 4 }, (_, i) => { const s = document.createElement('span'); if (i === shots.length) s.setAttribute('aria-current', 'step'); s.append(shots[i] || String(i + 1)); return s; }));
+}
+
 // ---------- Layers ----------
 const frameLayer = document.createElement('canvas');
 function resize() {
@@ -262,7 +293,7 @@ addEventListener('resize', resize);
 // Safari's bars come and go and the panel changes height without a window resize
 if ('ResizeObserver' in window) new ResizeObserver(() => { if (app.dataset.screen === 'booth') resize(); }).observe(document.querySelector('.stage'));
 function drawBackground(t) { if (state.bg === 'camera') return; const b = brand.backgrounds.find(x => x.id === state.bg) || brand.backgrounds[0]; b.draw(bgCanvas.getContext('2d'), bgCanvas.width, bgCanvas.height, t); }
-function drawFrame() { const c = frameLayer.getContext('2d'); c.clearRect(0, 0, frameLayer.width, frameLayer.height); (brand.frames.find(f => f.id === state.frame) || brand.frames[0]).draw(c, frameLayer.width, frameLayer.height); }
+function drawFrame() { const c = frameLayer.getContext('2d'); c.clearRect(0, 0, frameLayer.width, frameLayer.height); if (state.cuts === 4) return; (brand.frames.find(f => f.id === state.frame) || brand.frames[0]).draw(c, frameLayer.width, frameLayer.height); }
 // The character keeps its place in the room only over the rear camera's view.
 function arAnchored() { return state.facing === 'environment' && useCameraBackground(); }
 function useCameraBackground() { return (state.mode === 'with' || state.bg === 'camera') && !!state.stream; }
@@ -297,7 +328,11 @@ function renderPanel() {
     state.bg = 'camera'; applyLayers();
   }, '📷'));
   if (state.tab === 'bg') for (const b of brand.backgrounds) panel.append(option(b.name, state.bg === b.id, () => { state.bg = b.id; applyLayers(); drawBackground(0); }, thumb((c, w, h) => b.draw(c, w, h, 0))));
-  if (state.tab === 'frame') for (const f of brand.frames) panel.append(option(f.name, state.frame === f.id, () => { state.frame = f.id; drawFrame(); }, thumb((c, w, h) => { c.fillStyle = '#fce4ec'; c.fillRect(0, 0, w, h); f.draw(c, w, h); })));
+  if (state.tab === 'frame' && state.cuts === 4) four.frames.forEach((f, i) => {
+    const b = option(f.name, state.fourFrame === i, () => { if (!state.busy) { state.fourFrame = i; shapeStage(); } }, four.frameCanvas(i, .3));
+    b.classList.add('four'); b.disabled = state.busy; b.setAttribute('aria-label', f.name + ' ' + f.kind); panel.append(b);
+  });
+  if (state.tab === 'frame' && state.cuts === 1) for (const f of brand.frames) panel.append(option(f.name, state.frame === f.id, () => { state.frame = f.id; drawFrame(); }, thumb((c, w, h) => { c.fillStyle = '#fce4ec'; c.fillRect(0, 0, w, h); f.draw(c, w, h); })));
   if (state.tab === 'face') {
     if (state.tracking) panel.append(option('AI 자동', state.expression === 'auto', () => { state.expression = 'auto'; }, FACE_ICON.auto));
     for (const e of brand.expressions) panel.append(option(e.name, state.expression === e.id || (!state.tracking && state.expression === 'auto' && e.id === 'neutral'), () => { state.expression = e.id; }, FACE_ICON[e.id]));
@@ -338,21 +373,41 @@ stageEl.addEventListener('pointerup', endPointer); stageEl.addEventListener('poi
 // ---------- Capture ----------
 $('#shutter').addEventListener('click', async () => {
   if (state.busy || !stage) return; state.busy = true; $('#shutter').disabled = true; sounds.unlock();
-  for (let n = delay; n > 0; n--) { countdownEl.textContent = n; sounds.beep(); await wait(1000); }
-  countdownEl.textContent = '';
-  // Freeze the pose of this instant: recognition pauses, the character holds still.
-  state.frozen = true; stage.freeze(true); state.tracker?.stop();
-  sounds.shutter(); sounds.beep(true);
-  const photo = compose();
-  fx.flash();
-  const blob = await new Promise(r => photo.toBlob(r, 'image/png'));
-  state.busy = false; $('#shutter').disabled = false;
-  if (!blob) { toast('사진을 만들지 못했어요. 다시 찍어 주세요.'); state.frozen = false; stage.freeze(false); resumeTracking(); return; }
-  setPhoto(blob);
-  await wait(250); show('result');
+  const run = ++shootRun, cuts = state.cuts, shots = [];
+  if (cuts === 4) { showShots(shots); renderPanel(); }
+  try {
+    for (;;) {
+      // Between two cuts there is always time to change the pose.
+      for (let n = shots.length ? Math.max(delay, 3) : delay; n > 0; n--) { countdownEl.textContent = n; sounds.beep(); await wait(1000); if (run !== shootRun) return; }
+      countdownEl.textContent = '';
+      if (shots.length === cuts - 1) { // the last one: the character holds still, recognition pauses
+        state.frozen = true; stage.freeze(true); state.tracker?.stop();
+      }
+      sounds.shutter(); sounds.beep(true);
+      if (cuts === 4) { const [, , w, h] = hole(); shots.push(compose(w * FOUR_SCALE, h * FOUR_SCALE)); showShots(shots); } else shots.push(compose());
+      fx.flash();
+      if (shots.length === cuts) break;
+    }
+    const photo = cuts === 4 ? composeFour(shots) : shots[0];
+    const blob = await new Promise(r => photo.toBlob(r, cuts === 4 ? 'image/jpeg' : 'image/png', .92));
+    if (run !== shootRun) return;
+    if (!blob) { toast('사진을 만들지 못했어요. 다시 찍어 주세요.'); state.frozen = false; stage.freeze(false); resumeTracking(); return; }
+    setPhoto(blob);
+    await wait(250); if (run === shootRun) show('result');
+  } finally {
+    countdownEl.textContent = ''; state.busy = false; $('#shutter').disabled = false;
+    if (app.dataset.screen !== 'result') { state.frozen = false; stage.freeze(false); showShots(null); renderPanel(); }
+  }
 });
-function compose() {
-  const { width: W, height: H } = brand.output, out = document.createElement('canvas'); out.width = W; out.height = H;
+const FOUR_SCALE = 3;
+function composeFour(shots) {
+  const out = four.frameCanvas(state.fourFrame, FOUR_SCALE), c = out.getContext('2d');
+  c.globalCompositeOperation = 'destination-over';
+  four.frames[state.fourFrame].holes.forEach(([x, y, w, h], i) => c.drawImage(shots[i], x * FOUR_SCALE, y * FOUR_SCALE, w * FOUR_SCALE, h * FOUR_SCALE));
+  return out;
+}
+function compose(W = brand.output.width, H = brand.output.height) {
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
   const c = out.getContext('2d');
   if (useCameraBackground() && video.videoWidth) {
     // Same crop as the preview (object-fit: cover), mirrored like the preview.
@@ -361,7 +416,7 @@ function compose() {
   } else (brand.backgrounds.find(b => b.id === state.bg) || brand.backgrounds[0]).draw(c, W, H, performance.now() / 1000);
   c.drawImage(stage.snapshot(W, H), 0, 0);
   fx.draw(c, W, H, { withFlash: false });
-  (brand.frames.find(f => f.id === state.frame) || brand.frames[0]).draw(c, W, H);
+  if (state.cuts === 1) (brand.frames.find(f => f.id === state.frame) || brand.frames[0]).draw(c, W, H);
   return out;
 }
 let photoUrl = null, photoBlob = null;
@@ -372,8 +427,8 @@ function setPhoto(blob) {
 }
 $('#save').addEventListener('click', async () => {
   if (!photoBlob) return;
-  const name = `${brand.id}-photobooth-${Date.now()}.png`;
-  const file = new File([photoBlob], name, { type: 'image/png' });
+  const jpeg = photoBlob.type === 'image/jpeg', name = `${brand.id}-${jpeg ? 'fourcut' : 'photobooth'}-${Date.now()}.${jpeg ? 'jpg' : 'png'}`;
+  const file = new File([photoBlob], name, { type: photoBlob.type });
   if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share({ files: [file], title: brand.name + ' 포토부스' }); return; } catch (error) { if (error?.name === 'AbortError') return; }
   }
@@ -385,7 +440,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // ---------- Lifecycle: give the camera back whenever the page is hidden ----------
 document.addEventListener('visibilitychange', async () => {
   if (app.dataset.screen === 'home') return;
-  if (document.hidden) { state.tracker?.stop(); closeCamera(video, state.stream); pip.srcObject = null; state.stream = null; stopLoop(); }
+  if (document.hidden) { shootRun++; state.tracker?.stop(); closeCamera(video, state.stream); pip.srcObject = null; state.stream = null; stopLoop(); }
   else if (app.dataset.screen === 'booth' && !state.cameraError) {
     startLoop();
     try { await startCamera(); applyLayers(); resumeTracking(); } catch { if (state.bg === 'camera') state.bg = brand.backgrounds[0].id; setTracking(false); applyLayers(); drawBackground(0); }

@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#fff4ea">
   <title>AI 포토부스</title>
-  <link rel="stylesheet" href="booth.css?v=pb-7">
+  <link rel="stylesheet" href="booth.css?v=pb-8">
 </head>
 <body>
   <main id="app" data-screen="home">
@@ -27,7 +27,7 @@
       </button>
       <a class="mode-card" href="./fourcut.html" id="fourcut-entry" style="text-decoration:none;color:inherit">
         <span class="mode-art" aria-hidden="true" style="display:grid;place-items:center;background:linear-gradient(140deg,#ffc5d6,#ffe4a6);font-size:28px">▦</span>
-        <span class="mode-text"><strong>딸바 네컷</strong><small>6종 프레임 · 혼자 또는 원격으로 친구와 촬영</small></span>
+        <span class="mode-text"><strong>딸바 네컷</strong><small>캐릭터 없이 내 모습만 · 멀리 있는 친구와도 촬영</small></span>
       </a>
       <button class="to-map" id="to-map" type="button">딸바 맵으로 돌아가기</button>
       <p class="privacy">카메라 영상은 이 기기 안에서만 처리돼요. 서버로 보내거나 저장하지 않고, 마이크는 쓰지 않아요.</p>
@@ -54,6 +54,11 @@
         <pre class="hud" id="hud" hidden></pre>
       </div>
       <div class="controls">
+        <div class="tabs cuts" id="cuts" role="group" aria-label="사진 종류">
+          <button type="button" data-cuts="1" aria-pressed="true">한 장</button>
+          <button type="button" data-cuts="4" aria-pressed="false">인생네컷</button>
+        </div>
+        <div class="shots" id="shots" hidden></div>
         <nav class="tabs" role="tablist">
           <button role="tab" data-tab="bg" aria-selected="true">배경</button>
           <button role="tab" data-tab="frame">프레임</button>
@@ -82,6 +87,6 @@
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-8"></script>
+  <script type="module" src="booth.js?v=pb-9"></script>
 </body>
 </html>
