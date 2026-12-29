@@ -25,7 +25,7 @@
         <span class="mode-art as" aria-hidden="true"></span>
         <span class="mode-text"><strong>캐릭터로 찍기</strong><small>내 얼굴은 안 나오고 캐릭터만 찍혀요</small></span>
       </button>
-      <a class="mode-card" href="./fourcut.html" style="text-decoration:none;color:inherit">
+      <a class="mode-card" href="./fourcut.html" id="fourcut-entry" style="text-decoration:none;color:inherit">
         <span class="mode-art" aria-hidden="true" style="display:grid;place-items:center;background:linear-gradient(140deg,#ffc5d6,#ffe4a6);font-size:28px">▦</span>
         <span class="mode-text"><strong>딸바 네컷</strong><small>6종 프레임 · 혼자 또는 원격으로 친구와 촬영</small></span>
       </a>
@@ -81,6 +81,7 @@
     </section>
     <div class="toast" id="toast" role="status"></div>
   </main>
+  <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
   <script type="module" src="booth.js?v=pb-8"></script>
 </body>
 </html>
