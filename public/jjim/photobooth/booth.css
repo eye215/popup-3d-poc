@@ -138,3 +138,53 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 .friends .row span { flex: 1; min-height: 32px; display: grid; place-items: center; border-radius: 999px; background: var(--chip); }
 .friends .row span.ready { background: #fff; color: var(--ink); }
 .place .row button.primary { background: var(--accent); color: var(--accent-ink); }
+
+/* Sweet Seoul: fixed illustrated hardware, full-width display. */
+#app { display:flex; flex-direction:column; min-height:100dvh; background:#f8e8ec; }
+#app[data-screen="home"] { background:#f8e8ec; }
+.booth-shell-top { flex:none; min-height:54px; padding: max(6px,env(safe-area-inset-top)) 12px 6px; display:flex; align-items:center; justify-content:center; gap:10px; background:#f8e8ec; border-bottom:1px solid #e7d2da; }
+.booth-shell-top strong { font-size:11px; letter-spacing:.13em; color:#684854; }
+.lens { width:28px; height:28px; border-radius:50%; background:radial-gradient(circle at 39% 34%,#b8bac8 0 5%,#353447 7% 23%,#171925 25% 40%,#666474 42% 53%,#25232b 56%); border:2px solid #48434a; }
+.booth-display { flex:1; display:flex; flex-direction:column; width:100%; min-width:0; background:#fff9fb; }
+.booth-shell-bottom { flex:none; position:relative; background:#f8e8ec; min-height:36px; padding:10px 0 max(10px,env(safe-area-inset-bottom)); border-top:1px solid #e7d2da; }
+.print-slot { height:8px; width:min(42%,150px); background:#4a3942; border:2px solid #bfa0aa; border-radius:4px; margin:auto; position:relative; z-index:2; }
+.paper-track { display:none; width:100%; height:0; overflow:hidden; text-align:center; }
+#app[data-screen="party"] [data-for="party"],#app[data-screen="layout"] [data-for="layout"],#app[data-screen="printing"] [data-for="printing"] {display:flex;}
+.home,.setup { width:100%; max-width:520px; min-height:0; flex:1; margin:auto; flex-direction:column; justify-content:center; gap:14px; padding:20px 14px; }
+.setup { position:relative; }
+.setup-back { align-self:flex-start; width:44px; height:44px; font-size:32px; border-radius:50%; background:#fff; }
+.setup .home-head { margin:0; }
+.mode-card { border:1px solid #edd7e0; background:#fff3f6; border-radius:14px; box-shadow:none; }
+.mode-card[aria-pressed="true"] { border:2px solid var(--accent); background:#fff; }
+.layout-art { display:grid; flex:none; width:76px; height:80px; padding:6px; gap:3px; background:#f3d5e1; border:1px solid #dca5ba; border-radius:5px; }
+.layout-art i { display:block; background:#fff; border:1px solid #e2b8c7; border-radius:2px; }
+.layout-art.single { height:76px; }.layout-art.strip { width:35px; margin:0 20px; grid-template-rows:repeat(4,1fr); }.layout-art.grid { grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr); }
+.setup-start { min-height:48px; border-radius:12px; font-weight:800; }.setup-start:disabled { opacity:.5; }
+.booth { min-height:0; flex:1; }
+.controls { padding-bottom:12px; }
+#app .stage { margin:0 auto; }
+@media (max-width:859px) {
+  #app .stage { width:100%; min-height:0; max-height:none; aspect-ratio:var(--cut,1); }
+  .controls { max-width:none; padding-inline:8px; }
+  .topbar { padding:8px; }
+  .tabs button { font-size:12px; }
+}
+@media (min-width:860px) and (min-aspect-ratio:1/1) {
+  .booth { padding:12px; gap:18px; }
+  .stage,.controls { height:calc(100dvh - 120px); }
+}
+.printing { flex:1; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:16px; text-align:center; }
+.printing h1 { font-size:clamp(20px,5vw,30px); margin:0; }
+.print-status { color:var(--sub); margin:0; }
+#print-preview { max-width:70%; max-height:25dvh; object-fit:contain; }
+#app[data-screen="printing"] .paper-track { display:block; height: min(40dvh,300px); }
+#app[data-screen="printing"] .print-slot { width:min(65%,260px); }
+#print-paper { display:block; margin:0 auto; max-width:55%; max-height:min(39dvh,290px); object-fit:contain; transform:translateY(-105%); }
+#app[data-screen="printing"] #print-paper { animation:feed-paper 1.65s .12s ease-out forwards; }
+@keyframes feed-paper { to { transform:translateY(0); } }
+@media(prefers-reduced-motion:reduce) { #app[data-screen="printing"] #print-paper { animation:none; transform:none; } }
+.result { flex:1; justify-content:center; padding:14px; }
+#photo { max-height:55dvh; object-fit:contain; border-radius:4px; }
+.result-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.result-actions button { min-width:0; font-size:14px; }
+#save { grid-column:1/-1; } #result-map { grid-column:1/-1; }
