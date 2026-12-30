@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#fff4ea">
   <title>AI 포토부스</title>
-  <link rel="stylesheet" href="booth.css?v=lens-1">
+  <link rel="stylesheet" href="booth.css?v=kiosk-2">
 </head>
 <body>
   <main id="app" data-screen="home">
@@ -16,8 +16,7 @@
     <section class="screen home" data-for="home">
       <header class="home-head">
         <p class="eyebrow" id="brand-name">딸바 빌리지</p>
-        <h1>AI 포토부스</h1>
-        <p class="lead">빌리지에서 꾸민 내 캐릭터로 촬영해요.</p>
+        <h1>어떻게 찍을까요?</h1>
       </header>
       <button class="mode-card" data-mode="as" type="button">
         <span class="mode-art as" aria-hidden="true"></span>
@@ -25,14 +24,14 @@
       </button>
       <button class="mode-card" data-mode="with" type="button">
         <span class="mode-art with" aria-hidden="true"></span>
-        <span class="mode-text"><strong>캐릭터와 찍기</strong><small>내 모습 옆에 캐릭터가 함께 나와요</small></span>
+        <span class="mode-text"><strong>캐릭터와 함께 찍기</strong><small>내 모습 옆에 캐릭터가 함께 나와요</small></span>
       </button>
       <a class="mode-card" href="./fourcut.html" id="fourcut-entry" hidden style="text-decoration:none;color:inherit">
         <span class="mode-art" aria-hidden="true" style="display:grid;place-items:center;background:linear-gradient(140deg,#ffc5d6,#ffe4a6);font-size:28px">▦</span>
         <span class="mode-text"><strong>딸바 네컷</strong><small>캐릭터 없이 내 모습만 · 멀리 있는 친구와도 촬영</small></span>
       </a>
       <button class="to-map" id="to-map" type="button">딸바 맵으로 돌아가기</button>
-      <p class="privacy">카메라 영상은 이 기기 안에서만 처리돼요. 서버에 저장하지 않고, 마이크는 쓰지 않아요. 친구와 네컷을 찍을 때만 오려낸 내 모습과 사진을 방 친구에게 보내요.</p>
+      <p class="privacy">카메라 영상은 이 기기 안에서만 처리돼요. 서버에 저장하지 않고, 마이크는 쓰지 않아요. 친구와 촬영할 때만 오려낸 내 모습과 사진을 방 친구에게 보내요.</p>
     </section>
 
     <section class="screen setup" data-for="party">
@@ -44,9 +43,9 @@
     <section class="screen setup" data-for="layout">
       <button class="setup-back" data-back="party" type="button" aria-label="이전">‹</button>
       <header class="home-head"><p class="eyebrow">SWEET SEOUL</p><h1>사진 형태를 골라 주세요</h1></header>
-      <button class="mode-card layout-card" data-layout="single" type="button"><span class="layout-art single"><i></i></span><span class="mode-text"><strong>1×1</strong><small>한 장</small></span></button>
-      <button class="mode-card layout-card" data-layout="strip" type="button"><span class="layout-art strip"><i></i><i></i><i></i><i></i></span><span class="mode-text"><strong>1×4</strong><small>세로 네컷</small></span></button>
-      <button class="mode-card layout-card" data-layout="grid" type="button"><span class="layout-art grid"><i></i><i></i><i></i><i></i></span><span class="mode-text"><strong>2×2</strong><small>사각 네컷</small></span></button>
+      <button class="mode-card layout-card" data-layout="single" type="button" aria-pressed="false"><span class="layout-art single"><i></i></span><span class="mode-text"><strong>1×1</strong><small>한 장</small></span></button>
+      <button class="mode-card layout-card" data-layout="strip" type="button" aria-pressed="false"><span class="layout-art strip"><i></i><i></i><i></i><i></i></span><span class="mode-text"><strong>1×4</strong><small>세로 네컷</small></span></button>
+      <button class="mode-card layout-card" data-layout="grid" type="button" aria-pressed="false"><span class="layout-art grid"><i></i><i></i><i></i><i></i></span><span class="mode-text"><strong>2×2</strong><small>사각 네컷</small></span></button>
       <button class="primary setup-start" id="setup-start" type="button" disabled>촬영 시작</button>
     </section>
     <!-- 2. Booth -->
@@ -60,7 +59,7 @@
         <video class="pip" id="pip" playsinline muted hidden></video>
         <div class="topbar">
           <button class="icon-btn" id="exit" type="button" aria-label="처음으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <span class="mode-chip" id="mode-chip">함께 찍기</span>
+          <span class="mode-chip" id="mode-chip">캐릭터와 함께 찍기</span>
           <button class="toggle" id="track-toggle" type="button" aria-pressed="false"><span class="dot"></span>AI 따라하기</button>
         </div>
         <button class="icon-btn flip" id="flip" type="button" aria-label="앞뒤 카메라 바꾸기" hidden><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/></svg></button>
@@ -98,7 +97,7 @@
       <p class="eyebrow">LANEIGE · SWEET SEOUL</p>
       <h1>사진을 출력하고 있어요</h1>
       <p class="print-status">잠시만 기다려 주세요</p>
-      <img id="print-preview" alt="촬영한 사진">
+      
     </section>
     <!-- 3. Result -->
     <section class="screen result" data-for="result">
@@ -116,6 +115,6 @@
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-16"></script>
+  <script type="module" src="booth.js?v=pb-17"></script>
 </body>
 </html>
