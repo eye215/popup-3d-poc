@@ -56,7 +56,7 @@ function renderInvite() {
   $('#invite-next').hidden=guest; $('#invite-next').disabled=!room.code||!room.host||room.joining||room.members.length<2||!guestLook;
 }
 async function loadFour() {
-  if(!four){const m=await import('./fourcut-frames.js?v=5');await m.loadFrames();four=m;}
+  if(!four){const m=await import('./fourcut-frames.js?v=6');await m.loadFrames();four=m;}
   return four;
 }
 function setupSquare(draw){const c=document.createElement('canvas');c.width=c.height=160;draw(c.getContext('2d'),160,160);return c;}
@@ -335,7 +335,7 @@ async function setCuts(kind, layout = kind === '1' ? 'single' : 'strip') {
   if (state.busy || room.busy) return;
   if (!four) {
     state.busy = true; loading('네컷 프레임 불러오는 중');
-    try { const m = await import('./fourcut-frames.js?v=5'); await m.loadFrames(); four = m; }
+    try { const m = await import('./fourcut-frames.js?v=6'); await m.loadFrames(); four = m; }
     catch (error) { console.error(error); toast('네컷 프레임을 불러오지 못했어요. 다시 눌러 주세요.'); return; }
     finally { state.busy = false; loading(''); }
   }
@@ -462,7 +462,7 @@ window.__booth.room = room; window.__booth.mates = mates; window.__booth.cutter 
 const sendLook = () => {if(configured&&room.host)room.send({t:'look',i:state.fourFrame,frame:state.frame,bg:state.sharedBg,cuts:state.cuts,mode:state.mode,guestLook,configured:true});};
 async function syncFriendLook(m) {
   if(m.mode!=='as'||!m.configured||state.busy||![1,4].includes(m.cuts)||!brand.backgrounds.some(b=>b.id===m.bg))return;
-  if(m.cuts===4&&(!Number.isInteger(m.i)||m.i<0||m.i>7))return;
+  if(m.cuts===4&&(!Number.isInteger(m.i)||m.i<0))return;
   pendingLook=m;consumeGuestLook();
 }
 async function consumeGuestLook(){

@@ -2,7 +2,14 @@
 import { boards } from './fourcut-assets.js';
 const names = ['Sweet Pink', 'Smoothie Swirl', 'Winter Sweet'];
 const images = boards.map(src => { const im = new Image(); im.src = src; return im; });
-const korean = ['dancheong-green.webp','hanok-wood.webp'].map(src=>{const im=new Image();im.src=new URL(src,import.meta.url).href;return im;});
+const koreanDesigns = [
+  {id:'hanok-paper',name:'Hanok Paper',w:256,strip:[[32,77,193,158],[32,245,193,156],[32,411,193,157],[32,577,193,159]],grid:[[24,59,211,141],[245,59,211,141],[24,210,211,142],[245,210,211,142]]},
+  {id:'norigae-ribbon',name:'Norigae Ribbon',w:250,strip:[[29,79,191,158],[29,247,191,157],[29,414,191,157],[29,580,191,159]],grid:[[22,60,212,142],[244,60,213,142],[22,212,212,142],[244,212,213,142]]},
+  {id:'moonlit-hanok',name:'Moonlit Hanok',w:251,strip:[[29,81,193,157],[29,248,193,155],[29,414,193,158],[29,581,193,161]],grid:[[22,62,213,142],[245,62,213,142],[22,214,213,142],[245,214,213,142]]}
+];
+const korean = koreanDesigns.flatMap(d=>['strip','grid','single'].map(kind=>{
+  const im=new Image();im.src=new URL(d.id+'-'+kind+'.webp',import.meta.url).href;return im;
+}));
 const stripXs = [[133,501,177,459],[578,953,626,907],[1030,1402,1076,1358]];
 const gridXs = [[15,505,46,252,265,473],[526,1012,558,763,776,983],[1032,1522,1069,1271,1284,1490]];
 // rect = the frame on its board, holes = the four pictures inside the frame, all [x, y, w, h].
@@ -12,10 +19,10 @@ export const frames = [
 ];
 // A little wider than the white, so no white line is left around a picture.
 for (const f of frames) f.holes = f.holes.map(([x, y, w, h]) => [x - 2, y - 2, w + 4, h + 4]);
-// Preserve indices 0–5 for existing room links. Korean references marked NEW.
+// Preserve legacy indices 0–5. The three reference designs appear in all layouts.
 frames.push(
-  {name:'Dancheong Green',kind:'세로형',board:2,rect:[0,0,238,717],holes:[[20,70,197,135],[20,209,197,132],[20,348,197,132],[20,488,197,134]]},
-  {name:'Hanok Wood',kind:'세로형',board:3,rect:[0,0,234,715],holes:[[19,70,194,132],[19,208,194,132],[19,347,194,132],[19,486,194,134]]}
+  ...koreanDesigns.map((d,i)=>({name:d.name,kind:'세로형',board:2+3*i,rect:[0,0,d.w,905],holes:d.strip})),
+  ...koreanDesigns.map((d,i)=>({name:d.name,kind:'2×2',board:3+3*i,rect:[0,0,480,480],holes:d.grid}))
 );
 export const layoutOf = f => f?.kind === '세로형' ? 'strip' : f?.kind === '2×2' ? 'grid' : null;
 export const loadFrames = () => Promise.all([...images,...korean].map(im => im.decode()));
@@ -29,9 +36,10 @@ function cutout(index) {
   c.width = w; c.height = h;
   const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(board < 2 ? images[board] : korean[board-2], x, y, w, h, 0, 0, w, h);
+  // Korean assets already include precisely cut transparent photo apertures.
+  if(board>=2)return cut[index]=c;
   const image = ctx.getImageData(0, 0, w, h), d = image.data;
   for (const [hx, hy, hw, hh] of holes) {
-    if(board>=2){for(let py=hy;py<hy+hh;py++)for(let px=hx;px<hx+hw;px++)d[(py*w+px)*4+3]=0;continue;}
     const keep = new Uint8Array(w * h), rim = 5;
     if (board < 2 && names[index % 3] === 'Winter Sweet') for (let py = hy + 7; py < hy + hh - 7; py++) for (let px = hx + 7; px < hx + hw - 7; px++) {
       const i = (py * w + px) * 4;
@@ -59,6 +67,7 @@ export function frameCanvas(index, scale = 1) {
 // Square siblings: reuse the actual existing 2×2 border, product artwork and header.
 // Only the interior partition is removed; old IDs remain accepted by the booth.
 export const singleFrames = names.map((name,i)=>({id:'single-'+i,name}));
+singleFrames.push(...koreanDesigns.map(d=>({id:'single-'+d.id,name:d.name})));
 singleFrames.push({id:'no-border',name:'No Border'});
 const singleCache=new Map();
 export function singleFrameCanvas(id, size=480){
@@ -66,7 +75,8 @@ export function singleFrameCanvas(id, size=480){
   const out=document.createElement('canvas');out.width=out.height=size;
   if(id!=='no-border'){
     const i=singleFrames.findIndex(f=>f.id===id);
-    if(i<0||i>2)throw Error('Unknown single frame');
+    if(i<0)throw Error('Unknown single frame');
+    if(i>=3){out.getContext('2d').drawImage(korean[(i-3)*3+2],0,0,size,size);singleCache.set(id+'-'+size,out);return out;}
     const f=frames[i+3],src=cutout(i+3),c=out.getContext('2d');
     const x=Math.min(...f.holes.map(a=>a[0])),y=Math.min(...f.holes.map(a=>a[1]));
     const right=Math.max(...f.holes.map(a=>a[0]+a[2])),bottom=Math.max(...f.holes.map(a=>a[1]+a[3]));

@@ -1,4 +1,4 @@
-import { frames, frameCanvas, loadFrames as loadFrameArt } from './fourcut-frames.js?v=4';
+import { frames, frameCanvas, loadFrames as loadFrameArt } from './fourcut-frames.js?v=6';
 const $=id=>document.getElementById(id), video=$('video'), status=t=>$('status').textContent=t, rs=t=>$('room-status').textContent=t;
 const N=4, maxMembers=4, MAX_PHOTO=350000, MAX_RESULT=1800000, CHUNK=14000;
 let frame=1, mode='local', stream=null, facing='user', mirror=true, busy=false, epoch=0, shots=[], resultUrl='', resultBlob=null, startingCamera=false, framesReady=false;
@@ -55,3 +55,4 @@ $('back').href='./index.html'+location.hash;
 const invited=cleanCode(new URLSearchParams(location.search).get('room'));if(invited){switchMode('remote');$('code').value=invited;rs('초대받은 방에 참여해 주세요.')}
 clearShots();loadFrames().catch(()=>status('프레임을 불러오지 못했어요. 잠시 후 새로고침해 주세요.'));update();
 addEventListener('pagehide',()=>{epoch++;stopCamera();try{peer?.destroy()}catch{}});
+
