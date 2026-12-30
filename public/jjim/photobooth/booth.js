@@ -29,22 +29,22 @@ const perf = { fps: 0, frameMs: 0, frames: 0 };
 window.__booth = { state, perf, gyro, get tracker() { return state.tracker; }, get stage() { return stage; }, fx, get last() { return lastSolve; }, get solves() { return solves; }, get count() { return stage?.count; } };
 
 // ---------- Screens ----------
-function show(screen) { app.dataset.screen = screen; if (screen === 'booth') requestAnimationFrame(resize); }
+function show(screen) { app.dataset.screen = screen; $('.booth-display').scrollTop = 0; if (screen === 'booth') requestAnimationFrame(resize); }
 function toast(text, ms = 2600) { const t = $('#toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), ms); }
 function loading(text) { loadingEl.hidden = !text; if (text) $('#loading-text').textContent = text; }
 
-let setupMode = 'as', setupParty = 'solo', setupLayout = 'single', entering = false;
+let setupMode = null, setupParty = null, setupLayout = null, entering = false;
 function chooseLayout(layout) {
-  setupLayout = layout;
-  document.querySelectorAll('[data-layout]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layout === layout)));
-  $('#setup-start').disabled = false;
+  setupLayout = ['single','strip','grid'].includes(layout) ? layout : null;
+  document.querySelectorAll('[data-layout]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layout === setupLayout)));
+  $('#setup-start').disabled = !setupLayout;
 }
-for (const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click', () => { sounds.unlock(); setupMode = card.dataset.mode; show('party'); });
-for (const card of document.querySelectorAll('[data-party]')) card.addEventListener('click', () => { setupParty = card.dataset.party; chooseLayout('single'); show('layout'); });
+for (const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click', () => { sounds.unlock(); setupMode = card.dataset.mode; setupParty = null; chooseLayout(null); show('party'); });
+for (const card of document.querySelectorAll('[data-party]')) card.addEventListener('click', () => { setupParty = card.dataset.party; chooseLayout(null); show('layout'); });
 for (const card of document.querySelectorAll('[data-layout]')) card.addEventListener('click', () => chooseLayout(card.dataset.layout));
 for (const btn of document.querySelectorAll('[data-back]')) btn.addEventListener('click', () => show(btn.dataset.back));
 $('#setup-start').addEventListener('click', async () => {
-  if (entering) return; entering = true; sounds.unlock();
+  if (entering || !setupMode || !setupParty || !setupLayout) return; entering = true; sounds.unlock();
   try { await enterBooth(setupMode, setupParty, setupLayout); } finally { entering = false; }
 });
 // The map opened this page beside itself: closing it goes back to the map as it was left.
@@ -60,7 +60,7 @@ $('#retake').addEventListener('click', async () => { showShots(null); state.froz
 
 async function enterBooth(mode, party = 'solo', layout = 'single') {
   state.mode = mode; state.frozen = false; stage?.freeze(false); showShots(null);
-  $('#mode-chip').textContent = mode === 'with' ? '함께 찍기' : '캐릭터로 찍기';
+  $('#mode-chip').textContent = mode === 'with' ? '캐릭터와 함께 찍기' : '캐릭터로 찍기';
   show('booth'); loading('캐릭터 불러오는 중');
   try { if (!stage) stage = await createStage(threeCanvas); }
   catch (error) { console.error(error); loading('3D 화면을 열 수 없어요. 최신 Safari 또는 Chrome에서 열어 주세요.'); return; }
@@ -734,8 +734,8 @@ $('#insta').addEventListener('click', async () => {
 });
 let photoUrl = null, photoBlob = null;
 async function showPrint(run) {
-  const paper = $('#print-paper'), preview = $('#print-preview');
-  paper.src = preview.src = photoUrl;
+  const paper = $('#print-paper');
+  paper.src = photoUrl;
   app.dataset.printLayout = state.layout; stopLoop(); show('printing');
   await wait(2300);
   if (run === shootRun && app.dataset.screen === 'printing') show('result');
