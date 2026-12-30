@@ -17,14 +17,21 @@ export function guardNetwork() {
   if (navigator.sendBeacon) navigator.sendBeacon = () => false;
 }
 
-export async function openCamera(video, facing = 'user') {
+export async function openCamera(video, facing = 'user', active = () => true) {
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no-camera-api'), { code: 'unsupported' });
   // Video only: the booth never asks for the microphone.
   const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 960 }, frameRate: { ideal: 30, max: 30 } } });
-  video.srcObject = stream; video.muted = true; video.playsInline = true;
-  await video.play();
-  if (!video.videoWidth) await new Promise(r => video.addEventListener('loadedmetadata', r, { once: true }));
-  return stream;
+  try{
+    if(!active())throw Error('Camera request cancelled');
+    video.srcObject=stream;video.muted=true;video.playsInline=true;
+    await video.play();
+    if(!active()||!video.videoWidth)throw Error('Camera preview unavailable');
+    return stream;
+  }catch(error){
+    stream.getTracks().forEach(t=>t.stop());
+    if(video.srcObject===stream){video.pause();video.srcObject=null;}
+    throw error;
+  }
 }
 export function closeCamera(video, stream) {
   stream?.getTracks().forEach(t => t.stop());

@@ -529,3 +529,37 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 #app .booth .capture-counter {top:var(--ds-gap-min);left:var(--ds-gap-min);}
 #app .booth .gesture {top:var(--ds-gap-min);}
 #app .booth .status {top:calc(var(--ds-touch) + var(--ds-gap-min));}
+
+
+/* Compact cabinet: the monitor gets the space, not unused printer paper. */
+#app {
+  margin-inline:auto;
+  --kiosk-foot:calc(var(--ds-touch) + var(--ds-gap) + env(safe-area-inset-bottom));
+}
+#app .booth-shell-top {
+  padding:calc(var(--ds-gap-min) + env(safe-area-inset-top)) var(--ds-gap) var(--ds-gap-min);
+}
+#app .lens {width:calc(var(--ds-touch)*.8);}
+#app .shell-brand {margin:calc(var(--ds-gap-min)/2) 0;}
+#app .shell-flower span {font-size:14px;}
+#app .paper-track {display:none;}
+#app[data-screen="printing"] .booth-shell-bottom {flex-basis:clamp(var(--kiosk-foot),23dvh,calc(var(--ds-touch)*5));height:auto;}
+#app[data-screen="printing"] .paper-track {display:block;}
+/* Pin navigation and CTA inside the display; options alone scroll on small phones. */
+#app [data-for="frame-setup"],#app [data-for="bg-setup"] {
+  height:100%;min-height:0;flex:1 1 0;overflow:hidden;
+}
+#app [data-for="frame-setup"] .setup-choices,#app [data-for="bg-setup"] .setup-choices {
+  flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  align-content:start;padding:2px;
+}
+#app .frame-choices button {min-height:var(--ds-touch);}
+#app .frame-choices canvas {max-height:clamp(55px,12dvh,calc(var(--ds-touch)*2.6));}
+#app [data-for="frame-setup"] .setup-start,#app [data-for="bg-setup"] .setup-start {flex:none;margin-top:0;}
+#app .bg-preview {flex:0 1 auto;min-height:0;overflow:hidden;}
+#app .bg-preview canvas {max-height:min(20dvh,calc(var(--ds-touch)*3.4));}
+#app .booth .camera-well {background:var(--ds-snow-white);}
+#app .booth .stage {width:min(100%,calc(var(--camera-well-height,40dvh)*var(--cut,1)));width:min(100%,calc(100cqh * var(--cut,1)));}
+#app .booth .loading {background:color-mix(in srgb,var(--ds-snow-white) 56%,transparent);}
+#app .booth .controls #camera-retry {width:100%;margin:0;min-height:var(--ds-touch);}
+#app .result-actions button {min-height:var(--ds-touch);}
