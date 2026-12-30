@@ -142,9 +142,9 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 /* Sweet Seoul: fixed illustrated hardware, full-width display. */
 #app { display:flex; flex-direction:column; min-height:100dvh; background:#f8e8ec; }
 #app[data-screen="home"] { background:#f8e8ec; }
-.booth-shell-top { flex:none; min-height:54px; padding: max(6px,env(safe-area-inset-top)) 12px 6px; display:flex; align-items:center; justify-content:center; gap:10px; background:#f8e8ec; border-bottom:1px solid #e7d2da; }
-.booth-shell-top strong { font-size:11px; letter-spacing:.13em; color:#684854; }
-.lens { width:28px; height:28px; border-radius:50%; background:radial-gradient(circle at 39% 34%,#b8bac8 0 5%,#353447 7% 23%,#171925 25% 40%,#666474 42% 53%,#25232b 56%); border:2px solid #48434a; }
+.booth-shell-top { flex:none; min-height:54px; padding: max(6px,env(safe-area-inset-top)) 12px 6px; display:flex; align-items:center; justify-content:center; gap:clamp(14px,5vw,26px); background:#f8e8ec; border-bottom:1px solid #e7d2da; }
+.booth-shell-top strong { font-size:clamp(20px,6.4vw,28px); font-weight:800; letter-spacing:.04em; color:#684854; }
+.lens { flex:none; width:clamp(72px,12dvh,104px); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 38% 33%,#d3d6ea 0 3%,transparent 4%),radial-gradient(circle,#3b4060 0 10%,#10121c 12% 30%,#4a4760 31% 34%,#14141b 35% 48%,#3a373f 49% 52%,#1b1a1f 53% 66%,#48444c 67% 70%,#222026 71%); box-shadow:0 3px 10px rgba(50,30,40,.35), 0 0 0 4px #fff9fb; }
 .booth-display { flex:1; display:flex; flex-direction:column; width:100%; min-width:0; background:#fff9fb; }
 .booth-shell-bottom { flex:none; position:relative; background:#f8e8ec; min-height:36px; padding:10px 0 max(10px,env(safe-area-inset-bottom)); border-top:1px solid #e7d2da; }
 .print-slot { height:8px; width:min(42%,150px); background:#4a3942; border:2px solid #bfa0aa; border-radius:4px; margin:auto; position:relative; z-index:2; }
@@ -188,3 +188,10 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 .result-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .result-actions button { min-width:0; font-size:14px; }
 #save { grid-column:1/-1; } #result-map { grid-column:1/-1; }
+/* Short phones: keep the big lens without pushing the shutter off the screen. */
+@media (max-height:720px) and (max-width:859px) {
+  .lens { width:60px; }
+  .booth-shell-top { padding-block:4px; }
+  .booth-shell-bottom { display:none; }
+  #app .stage { max-height:calc(100dvh - 330px); width:auto; height:calc(100dvh - 330px); max-width:100%; }
+}
