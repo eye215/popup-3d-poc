@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#fff4ea">
   <title>AI 포토부스</title>
   <link rel="stylesheet" href="../../village-ddalba/ds-tokens-3.css">
-  <link rel="stylesheet" href="booth.css?v=kiosk-6">
+  <link rel="stylesheet" href="booth.css?v=kiosk-7">
 </head>
 <body>
   <main id="app" data-screen="home">
@@ -16,7 +16,7 @@
       <div class="shell-brand"><span>LANEIGE</span><small>SWEET SEOUL</small></div>
       <div class="shell-flower" aria-hidden="true"><span>❀</span></div>
     </header>
-    <div class="booth-display">
+    <div class="booth-monitor"><div class="booth-display">
     <!-- 1. Mode select -->
     <section class="screen home" data-for="home">
       <header class="home-head">
@@ -143,11 +143,12 @@
       <p class="hint" id="save-hint"></p>
     </section>
     </div>
-    <footer class="booth-shell-bottom" aria-hidden="true"><div class="print-slot"></div><div class="paper-track"><img id="print-paper" alt=""></div></footer>
+    </div><!-- fixed monitor bezel -->
+    <footer class="booth-shell-bottom" aria-hidden="true"><span class="print-caption">PHOTO OUT</span><div class="print-slot"></div><div class="paper-track"><img id="print-paper" alt=""></div></footer>
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-23"></script>
+  <script type="module" src="booth.js?v=pb-24"></script>
 </body>
 </html>
 
