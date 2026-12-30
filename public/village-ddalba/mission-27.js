@@ -336,45 +336,30 @@ function leave(done){G.mi=null;G.down=false;G.out=still?0:1;mk.hidden=true;docum
   if(done){G.basket.strawberry=G.basket.banana=0; // the basket is emptied, extra fruit too
     makeHeld();const[X,,Z]=world(0,0,1.2);S.x=X;S.z=Z;S.yaw=sy+PI/2*c.side;S.pitch=.12;S.dist=4.2;G.back=[4.2,.12];say(G.judge==='perfect'?'완벽한 딸바 스무디 완성!':'딸바 스무디 완성!',7);c.act(S,2,2.2);G.prized=true;G.wait=2.6}setStep('walk')}
 /* the first smoothie earns the fruit footprints; steps-3.js switches them on for a drink made here */
-// The same miniature is used in the reward and the export.
-const maskIcon=document.createElement('canvas');maskIcon.width=360;maskIcon.height=300;
+// Smoothie reward artwork and existing world camera entry.
+const maskIcon=document.createElement('canvas');maskIcon.width=360;maskIcon.height=320;
 {
- const g=maskIcon.getContext('2d'),oval=(x,y,a,b,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,a,b,0,0,TAU);g.fill()};
- const glaze=(...colors)=>{const f=g.createLinearGradient(40,0,320,0);colors.forEach((v,i)=>f.addColorStop(i/(colors.length-1),v));return f};
- oval(180,263,142,19,'#86234a30');
- g.fillStyle=glaze('#f69458','#ffcc73','#ff8688','#f65573','#ffb875','#f78253');
- g.beginPath();g.roundRect(46,78,268,185,45);g.fill();
- const pink=glaze('#b92b56','#ff98b2','#fa6689','#eb375e','#b9254d');
- g.fillStyle=pink;g.beginPath();g.roundRect(41,53,278,72,22);g.fill();
- oval(180,58,138,32,'#ffafbc');oval(180,56,132,27,'#ff789a');
- oval(126,46,44,5,'#ffffff66');
- g.fillStyle='white';g.textAlign='center';g.font='bold 32px sans-serif';g.fillText('L A N E I G E',180,172);
- g.font='bold 16px sans-serif';g.fillText('LIP SLEEPING MASK',180,204);
- g.font='12px sans-serif';g.fillText('STRAWBERRY BANANA',180,226);
+ const g=maskIcon.getContext('2d');
+ const oval=(x,y,a,b,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,a,b,0,0,TAU);g.fill()};
+ const glow=g.createRadialGradient(180,150,10,180,150,150);glow.addColorStop(0,'#fff9df');glow.addColorStop(1,'#fff9df00');g.fillStyle=glow;g.fillRect(0,0,360,320);
+ oval(180,290,83,12,'#a9346022');
+ g.save();g.translate(215,95);g.rotate(.22);g.fillStyle='#ed7198';g.fillRect(-6,-70,12,100);g.restore();
+ g.save();g.beginPath();g.moveTo(103,106);g.lineTo(257,106);g.lineTo(237,265);g.quadraticCurveTo(180,285,123,265);g.closePath();g.clip();
+ const mix=g.createLinearGradient(105,110,255,270);mix.addColorStop(0,'#fff0b0');mix.addColorStop(.35,'#ff9fbb');mix.addColorStop(.65,'#fff1b7');mix.addColorStop(1,'#ee719a');g.fillStyle=mix;g.fillRect(100,100,160,180);
+ g.strokeStyle='#ffffff55';g.lineWidth=18;g.beginPath();g.moveTo(125,110);g.bezierCurveTo(250,150,100,190,245,235);g.stroke();g.restore();
+ oval(180,106,77,16,'#ffd2db');for(let i=0;i<5;i++)oval(180,100-i*10,65-i*12,16,'#fff4df');
+ g.fillStyle='#a83c64';g.font='bold 18px sans-serif';g.textAlign='center';g.fillText('LANEIGE',180,191);g.font='12px sans-serif';g.fillText('SWEET SMOOTHIE',180,212);
+ for(const [x,y] of [[65,80],[285,55],[290,200],[73,230]]){g.fillStyle='#fff';g.font='30px sans-serif';g.fillText('✦',x,y)}
 }
-const prize=el('div',{id:'prize',hidden:true,innerHTML:'<small>미션 완료 · 디지털 기념품</small><b>딸바 립 슬리핑 마스크</b><span>과일 발자국도 받았어요!</span><button class="photo">기념사진 저장</button><button class="yes">마을로 돌아가기</button>'});
+const prize=el('div',{id:'prize',hidden:true,innerHTML:'<small>✦ &nbsp; MISSION COMPLETE &nbsp; ✦</small><b>Sweet Smoothie!</b><span>딸바 스무디를 획득했어요!</span><button class="photo">기념사진 찍기</button><button class="yes">마을로 돌아가기</button>'});
 prize.setAttribute('role','dialog');
-prize.style.cssText='max-height:76dvh;overflow:auto';
-maskIcon.style.cssText='width:min(132px,22vh);height:auto;margin:auto';
+prize.style.cssText='position:fixed;inset:0;margin:auto;width:min(340px,calc(100vw - 40px));height:max-content;max-height:86dvh;overflow:auto;padding:24px 20px 16px;gap:8px;border:1px solid #fff;border-radius:30px;background:linear-gradient(145deg,#fff6f8,#ffdce8 55%,#fff3d8);box-shadow:0 0 0 100vmax #43243b55,0 16px 60px #a54a6555;z-index:5;color:#9d315c';
+maskIcon.style.cssText='width:min(220px,35vh);height:auto;margin:auto;display:block';
 prize.querySelector('b').after(maskIcon);
-prize.querySelector('.yes').style.cssText='background:#ffe3ee;color:#842442';
+prize.querySelector('.photo').style.cssText='background:linear-gradient(110deg,#d94f82,#bb376b);font-size:16px;border:0;box-shadow:0 5px 15px #c33e7133';
+prize.querySelector('.yes').style.cssText='background:transparent;color:#934761;font-size:14px;border:0;min-height:36px';
 prize.querySelector('.yes').onclick=()=>prize.hidden=true;
-prize.querySelector('.photo').onclick=()=>{
- const card=document.createElement('canvas');card.width=900;card.height=1200;
- const g=card.getContext('2d');
- const original={x:S.x,z:S.z,face:S.face};
- Object.assign(S,{x:0,z:12,face:0});G.portrait=true;
- try{
-   const frame=c.portrait(),size=min(frame.width,frame.height);
-   g.fillStyle='#fff6f6';g.fillRect(0,0,900,1200);
-   g.drawImage(frame,(frame.width-size)/2,(frame.height-size)/2,size,size,32,32,836,836);
- }finally{Object.assign(S,original);G.portrait=false}
- g.drawImage(maskIcon,539,756,333,278);
- g.fillStyle='#ac315d';g.font='bold 44px sans-serif';g.fillText('L A N E I G E',60,970);
- g.font='bold 32px sans-serif';g.fillText('딸바 윈터 빌리지',60,1030);
- g.font='26px sans-serif';g.fillText('Strawberry Banana  ·  Lip Sleeping Mask',60,1120);
- const a=el('a',{download:'ddalba-winter.png',href:card.toDataURL()});a.click();a.remove();
-};
+prize.querySelector('.photo').onclick=()=>{prize.hidden=true;window.village?.photo?.open()};
 /* Winter activities. The sled run goes round the village, far out, comes down the sled hill of the map (play.js) and ends on the square. */
 const snow=[255,247,255],rose=[240,57,117],gold=[255,196,80],coal=[72,40,66];
 const winterMeshes=[];
