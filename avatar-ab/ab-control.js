@@ -70,11 +70,11 @@ async function prepare(){
  try{
   if(cfg.variant==='A'){
     status('A 모델 로딩 중…');
-    if(!aAdapter){const m=await import('./ab-renderer.js?v=light10');aAdapter=await m.createAdapter(v.gl,{...cfg,variant:'A',onProgress:k=>status('A 파츠 순차 로딩 · '+k)});}
+    if(!aAdapter){const m=await import('./ab-renderer.js?v=light11');aAdapter=await m.createAdapter(v.gl,{...cfg,variant:'A',onProgress:k=>status('A 파츠 순차 로딩 · '+k)});}
     adapter=aAdapter;AB.aActive=true;
   }else{
     AB.aActive=false;
-    if(cfg.mode==='matched'&&!adapter){const m=await import('./ab-renderer.js?v=light10');adapter=await m.createAdapter(v.gl,{...cfg,variant:'B'});}
+    if(cfg.mode==='matched'&&!adapter){const m=await import('./ab-renderer.js?v=light11');adapter=await m.createAdapter(v.gl,{...cfg,variant:'B'});}
   }
   AB.ready=true;$('ab-start').disabled=false;
   status(cfg.variant==='A'?'A '+({raw:'원본',mobile:'초경량',balanced:'B안 수준',adaptive:'거리별 LOD'}[cfg.quality])+' GLB · 임시 파츠 포함'+(cfg.count>=50?' · 고부하 주의':''):'B 기존 캐릭터 · 원래 스무디 미션');
