@@ -6,10 +6,12 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#fff4ea">
   <title>AI 포토부스</title>
-  <link rel="stylesheet" href="booth.css?v=pb-9">
+  <link rel="stylesheet" href="booth.css?v=pb-10">
 </head>
 <body>
   <main id="app" data-screen="home">
+    <header class="booth-shell-top" aria-hidden="true"><span class="lens"></span><strong>LOOK HERE</strong></header>
+    <div class="booth-display">
     <!-- 1. Mode select -->
     <section class="screen home" data-for="home">
       <header class="home-head">
@@ -17,13 +19,13 @@
         <h1>AI 포토부스</h1>
         <p class="lead">빌리지에서 꾸민 내 캐릭터로 촬영해요.</p>
       </header>
-      <button class="mode-card" data-mode="with" type="button">
-        <span class="mode-art with" aria-hidden="true"></span>
-        <span class="mode-text"><strong>함께 찍기</strong><small>내 모습 옆에 캐릭터가 함께 나와요</small></span>
-      </button>
       <button class="mode-card" data-mode="as" type="button">
         <span class="mode-art as" aria-hidden="true"></span>
         <span class="mode-text"><strong>캐릭터로 찍기</strong><small>내 얼굴은 안 나오고 캐릭터만 찍혀요</small></span>
+      </button>
+      <button class="mode-card" data-mode="with" type="button">
+        <span class="mode-art with" aria-hidden="true"></span>
+        <span class="mode-text"><strong>캐릭터와 찍기</strong><small>내 모습 옆에 캐릭터가 함께 나와요</small></span>
       </button>
       <a class="mode-card" href="./fourcut.html" id="fourcut-entry" hidden style="text-decoration:none;color:inherit">
         <span class="mode-art" aria-hidden="true" style="display:grid;place-items:center;background:linear-gradient(140deg,#ffc5d6,#ffe4a6);font-size:28px">▦</span>
@@ -33,6 +35,20 @@
       <p class="privacy">카메라 영상은 이 기기 안에서만 처리돼요. 서버에 저장하지 않고, 마이크는 쓰지 않아요. 친구와 네컷을 찍을 때만 오려낸 내 모습과 사진을 방 친구에게 보내요.</p>
     </section>
 
+    <section class="screen setup" data-for="party">
+      <button class="setup-back" data-back="home" type="button" aria-label="이전">‹</button>
+      <header class="home-head"><p class="eyebrow">SWEET SEOUL</p><h1>누구와 찍을까요?</h1></header>
+      <button class="mode-card" data-party="solo" type="button"><span class="mode-art as" aria-hidden="true"></span><span class="mode-text"><strong>혼자 찍기</strong></span></button>
+      <button class="mode-card" data-party="friends" type="button"><span class="mode-art with" aria-hidden="true"></span><span class="mode-text"><strong>친구와 찍기</strong><small>초대 링크로 함께 촬영해요</small></span></button>
+    </section>
+    <section class="screen setup" data-for="layout">
+      <button class="setup-back" data-back="party" type="button" aria-label="이전">‹</button>
+      <header class="home-head"><p class="eyebrow">SWEET SEOUL</p><h1>사진 형태를 골라 주세요</h1></header>
+      <button class="mode-card layout-card" data-layout="single" type="button"><span class="layout-art single"><i></i></span><span class="mode-text"><strong>1×1</strong><small>한 장</small></span></button>
+      <button class="mode-card layout-card" data-layout="strip" type="button"><span class="layout-art strip"><i></i><i></i><i></i><i></i></span><span class="mode-text"><strong>1×4</strong><small>세로 네컷</small></span></button>
+      <button class="mode-card layout-card" data-layout="grid" type="button"><span class="layout-art grid"><i></i><i></i><i></i><i></i></span><span class="mode-text"><strong>2×2</strong><small>사각 네컷</small></span></button>
+      <button class="primary setup-start" id="setup-start" type="button" disabled>촬영 시작</button>
+    </section>
     <!-- 2. Booth -->
     <section class="screen booth" data-for="booth">
       <div class="stage" id="stage">
@@ -55,7 +71,7 @@
         <pre class="hud" id="hud" hidden></pre>
       </div>
       <div class="controls">
-        <div class="tabs cuts" id="cuts" role="group" aria-label="사진 종류">
+        <div class="tabs cuts" id="cuts" role="group" aria-label="사진 종류" hidden>
           <button type="button" data-cuts="1" aria-pressed="true">한 장</button>
           <button type="button" data-cuts="4" aria-pressed="false">인생네컷</button>
           <button type="button" data-cuts="friends" aria-pressed="false">친구와 네컷</button>
@@ -78,6 +94,12 @@
       </div>
     </section>
 
+    <section class="screen printing" data-for="printing" aria-live="polite">
+      <p class="eyebrow">LANEIGE · SWEET SEOUL</p>
+      <h1>사진을 출력하고 있어요</h1>
+      <p class="print-status">잠시만 기다려 주세요</p>
+      <img id="print-preview" alt="촬영한 사진">
+    </section>
     <!-- 3. Result -->
     <section class="screen result" data-for="result">
       <img id="photo" alt="찍은 사진">
@@ -85,12 +107,15 @@
         <button class="primary" id="save" type="button">사진 저장</button>
         <button class="secondary" id="insta" type="button">인스타 공유</button>
         <button class="secondary" id="retake" type="button">다시 찍기</button>
+        <button class="secondary" id="result-map" type="button">광장으로 돌아가기</button>
       </div>
       <p class="hint" id="save-hint"></p>
     </section>
+    </div>
+    <footer class="booth-shell-bottom" aria-hidden="true"><div class="print-slot"></div><div class="paper-track"><img id="print-paper" alt=""></div></footer>
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-14"></script>
+  <script type="module" src="booth.js?v=pb-15"></script>
 </body>
 </html>
