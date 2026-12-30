@@ -60,7 +60,7 @@ async function renderSetupFrames() {
   if(setupLayout!=='single') {
     try{await loadFour();}catch(e){console.warn(e);toast('프레임을 불러오지 못했어요. 다시 눌러 주세요.');return false;}
     if(app.dataset.screen!=='frame-setup')return false;
-    four.frames.forEach((f,i)=>{if((i<3?'strip':'grid')===setupLayout)setupChoice(list,i,f.name,four.frameCanvas(i,.18),id=>{setupFrame=id;next.disabled=false;});});
+    four.frames.forEach((f,i)=>{if(f.kind=== (setupLayout==='strip'?'세로형':'2×2'))setupChoice(list,i,f.name,four.frameCanvas(i,.18),id=>{setupFrame=id;next.disabled=false;});});
   } else brand.frames.forEach(f=>setupChoice(list,f.id,f.name,setupSquare((c,w,h)=>{c.fillStyle='#f6ccd9';c.fillRect(0,0,w,h);f.draw(c,w,h);}),id=>{setupFrame=id;next.disabled=false;}));
   return true;
 }
