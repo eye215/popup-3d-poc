@@ -538,17 +538,24 @@ function friendsPanel() {
           b.onclick=()=>{guestLook=look;renderInvite();};outfits.append(b);});box.append(outfits);
       }
     }
-    const make = add('button', '친구 초대방 만들기'), code = add('input', ''), go = add('button', '들어가기');
+    const make = add('button', '친구 초대방 만들기', 'primary invite-share'), code = add('input', ''), go = add('button', '참여하기', 'invite-secondary');
     Object.assign(code, { placeholder: '초대 코드', autocomplete: 'off', autocapitalize: 'characters', enterKeyHint: 'go' }); code.setAttribute('aria-label', '초대 코드');
     make.disabled=!guestLook; make.onclick = () => room.open(); go.onclick = () => { const c = typedCode(code.value); if (c.length !== 6) toast('초대 코드 6자리를 넣어 주세요. 받은 링크를 붙여 넣어도 돼요.'); else room.join(c); };
     code.onkeydown = e => { if (e.key === 'Enter') go.click(); };
-    row(make); row(code, go); box.append(add('p', '4명까지, 멀리 있어도 같이 찍어요. 찍은 사진은 방 친구에게만 보내요.'));
+    box.append(make); const join=add('div','','invite-join'); join.append(add('p','받은 초대 코드로 참여하기')); const joinRow=add('div','','row invite-join-row'); joinRow.append(code,go);join.append(joinRow);box.append(join);
   } else {
-    const send = add('button', '친구에게 보내기', 'primary'), out = add('button', '나가기'), code = add('button', `코드 ${room.code} 복사`), link = add('button', '링크 복사');
+    const send = add('button', '친구에게 보내기', 'primary invite-share');
+    const out = add('button', '초대방 나가기', 'invite-leave');
+    const code = add('button', '복사', 'invite-secondary'), link = add('button', '링크 복사', 'invite-secondary');
     code.onclick = () => copy(room.code, '초대 코드를 복사했어요.'); link.onclick = () => copy(inviteLink(), '초대 링크를 복사했어요.'); send.onclick = invite; out.onclick = () => { if (!state.busy) { room.leave(); friendsHere = 0; gather(); } };
-    row(send, out); row(code, link);
-    const list = add('div', '', 'row'); room.members.forEach((m, i) => list.append(add('span', (m.id === room.me ? '나' : i ? '친구 ' + i : '방장') + (m.ready ? ' ✓' : ' …'), m.ready ? 'ready' : ''))); box.append(list);
-    box.append(add('p', room.host ? (room.members.length<2?'친구 접속을 기다리지 않고 사진을 먼저 설정할 수 있어요.':'친구가 접속했어요. 사진을 설정해 주세요.') : '방장이 사진 형태와 프레임, 배경을 선택하고 있어요.'));
+    const status=add('div','','invite-status');status.setAttribute('role','status');
+    status.append(add('strong',room.host ? (room.members.length<2?'친구 접속 대기 중':'친구가 접속했어요') : '방장 설정 대기 중'),add('span',room.members.length+' / 4명'));
+    box.append(status);
+    if(room.host)box.append(send);
+    const codeRow=add('div','','invite-code');const info=add('div','','invite-code-value');info.append(add('small','초대 코드'),add('strong',room.code));codeRow.append(info,code);box.append(codeRow);
+    box.append(link);
+    if(room.members.length>1){const list=add('div','','row invite-members');room.members.forEach((m,i)=>list.append(add('span',(m.id===room.me?'나':i?'친구 '+i:'방장')+(m.ready?' ✓':''),m.ready?'ready':'')));box.append(list);}
+    box.append(add('p',room.host?'친구가 오기 전에 사진을 먼저 설정해도 돼요.':'방장이 사진 설정을 마치면 함께 촬영할 수 있어요.','invite-note'),out);
   }
   return box;
 }
