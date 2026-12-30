@@ -49,11 +49,13 @@ function chooseLayout(layout) {
   document.querySelectorAll('[data-layout]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layout === setupLayout)));
   $('#setup-start').disabled = !setupLayout;
 }
+// A successfully opened room is enough to configure photos; guests may join later.
+const canConfigureFriends = () => !!(room.code && room.host && !room.joining && validLook(guestLook));
 function renderInvite() {
   if(app.dataset.screen !== 'invite') return;
   $('#invite-content').replaceChildren(friendsPanel());
   const guest=!!room.code&&!room.host;
-  $('#invite-next').hidden=guest; $('#invite-next').disabled=!room.code||!room.host||room.joining||room.members.length<2||!guestLook;
+  $('#invite-next').hidden=guest; $('#invite-next').disabled=!canConfigureFriends();
 }
 async function loadFour() {
   if(!four){const m=await import('./fourcut-frames.js?v=6');await m.loadFrames();four=m;}
@@ -95,7 +97,7 @@ for(const card of document.querySelectorAll('[data-party]'))card.addEventListene
 for(const card of document.querySelectorAll('[data-layout]'))card.addEventListener('click',()=>chooseLayout(card.dataset.layout));
 for(const btn of document.querySelectorAll('[data-back]'))btn.addEventListener('click',()=>{let target=btn.dataset.back;if(target==='party'&&app.dataset.screen==='layout')target=setupMode==='with'?'home':setupParty==='friends'?'invite':'party';show(target);if(target==='invite')renderInvite();if(target==='frame-setup')renderSetupFrames();if(target==='bg-setup')renderSetupBackgrounds();});
 $('#invite-back').onclick=()=>{room.leave();pendingLook=null;configured=false;show('party');};
-$('#invite-next').onclick=()=>{if(room.code&&room.host&&room.members.length>1&&guestLook)show('layout');};
+$('#invite-next').onclick=()=>{if(canConfigureFriends())show('layout');};
 $('#setup-start').onclick=async()=>{if(!setupMode||!setupParty||!setupLayout||entering)return;show('frame-setup');await renderSetupFrames();};
 $('#frame-next').onclick=()=>{if(setupFrame==null)return;show('bg-setup');renderSetupBackgrounds();};
 $('#bg-next').onclick=async()=>{if(entering||setupFrame==null||!setupBg)return;if(setupParty==='friends'&&(!room.code||!room.host)){toast('친구 초대방을 다시 열어 주세요.');toInvite();return;}entering=true;sounds.unlock();try{await enterBooth(setupMode,setupParty,setupLayout,setupFrame,setupBg);}finally{entering=false;}};
@@ -492,7 +494,7 @@ function updateShutter(){
   const help=$('#capture-help');
   if(state.cameraError)help.textContent='카메라와 AI 인식을 연결해 주세요.';
   else if(!canShoot())help.textContent='카메라와 AI 인식을 준비하고 있어요.';
-  else if(wait)help.textContent=room.host?'친구가 준비되면 촬영할 수 있어요.':'방장이 촬영을 시작하면 함께 찍혀요.';
+  else if(wait)help.textContent=room.host?(room.members.length<2?'친구 접속을 기다리고 있어요. 접속 후 준비되면 촬영할 수 있어요.':'친구가 준비되면 촬영할 수 있어요.'):'방장이 촬영을 시작하면 함께 찍혀요.';
   else help.textContent='캐릭터를 끌어서 이동하거나 두 손가락으로 크기를 조정해요.';
 }
 let invited=cleanCode(params.get('room'));
@@ -546,7 +548,7 @@ function friendsPanel() {
     code.onclick = () => copy(room.code, '초대 코드를 복사했어요.'); link.onclick = () => copy(inviteLink(), '초대 링크를 복사했어요.'); send.onclick = invite; out.onclick = () => { if (!state.busy) { room.leave(); friendsHere = 0; gather(); } };
     row(send, out); row(code, link);
     const list = add('div', '', 'row'); room.members.forEach((m, i) => list.append(add('span', (m.id === room.me ? '나' : i ? '친구 ' + i : '방장') + (m.ready ? ' ✓' : ' …'), m.ready ? 'ready' : ''))); box.append(list);
-    box.append(add('p', room.host ? '초대 링크를 보내고 친구가 접속하면 다음으로 이동해 주세요.' : '방장이 사진 형태와 프레임, 배경을 선택하고 있어요.'));
+    box.append(add('p', room.host ? (room.members.length<2?'친구 접속을 기다리지 않고 사진을 먼저 설정할 수 있어요.':'친구가 접속했어요. 사진을 설정해 주세요.') : '방장이 사진 형태와 프레임, 배경을 선택하고 있어요.'));
   }
   return box;
 }
