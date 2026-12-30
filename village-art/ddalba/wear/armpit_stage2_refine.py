@@ -21,12 +21,14 @@ def project(w,allowed):
     np.put_along_axis(out,idx,v,axis=1)
     return out
 
-def refine(keys,previous,iterations=65,peak_bias=0.):
+def refine(keys,previous,iterations=65,peak_bias=0.,weld_tags=None):
     # Use original coordinates to weld UV splits / detachable sleeve seams.
     points=np.concatenate([a.M[k][0] for k in keys])
     actual=np.concatenate([a.arr(a.override[k],'<f4',3) if k in a.override else a.M[k][0] for k in keys])
     weights=np.concatenate([previous[k] for k in keys])
-    _,ix=np.unique((points*4000).round().astype(np.int32),axis=0,return_inverse=True)
+    coords=(points*4000).round().astype(np.int32)
+    if weld_tags is not None:coords=np.c_[coords,np.asarray(weld_tags,dtype=np.int32)]
+    _,ix=np.unique(coords,axis=0,return_inverse=True)
     ix=ix.ravel();n=ix.max()+1
     C=csr_matrix((np.ones(len(ix),np.float32),(ix,np.arange(len(ix)))),(n,len(ix)))
     count=np.asarray(C.sum(1))
