@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#fff4ea">
   <title>AI 포토부스</title>
-  <link rel="stylesheet" href="booth.css?v=kiosk-2">
+  <link rel="stylesheet" href="booth.css?v=kiosk-3">
 </head>
 <body>
   <main id="app" data-screen="home">
@@ -15,7 +15,7 @@
     <!-- 1. Mode select -->
     <section class="screen home" data-for="home">
       <header class="home-head">
-        <p class="eyebrow" id="brand-name">딸바 빌리지</p>
+        <p class="eyebrow" id="brand-name">LANEIGE · SWEET SEOUL</p>
         <h1>어떻게 찍을까요?</h1>
       </header>
       <button class="mode-card" data-mode="as" type="button">
@@ -36,16 +36,16 @@
 
     <section class="screen setup" data-for="party">
       <button class="setup-back" data-back="home" type="button" aria-label="이전">‹</button>
-      <header class="home-head"><p class="eyebrow">SWEET SEOUL</p><h1>누구와 찍을까요?</h1></header>
+      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>누구와 찍을까요?</h1></header>
       <button class="mode-card" data-party="solo" type="button"><span class="mode-art as" aria-hidden="true"></span><span class="mode-text"><strong>혼자 찍기</strong></span></button>
       <button class="mode-card" data-party="friends" type="button"><span class="mode-art with" aria-hidden="true"></span><span class="mode-text"><strong>친구와 찍기</strong><small>초대 링크로 함께 촬영해요</small></span></button>
     </section>
     <section class="screen setup" data-for="layout">
       <button class="setup-back" data-back="party" type="button" aria-label="이전">‹</button>
-      <header class="home-head"><p class="eyebrow">SWEET SEOUL</p><h1>사진 형태를 골라 주세요</h1></header>
-      <button class="mode-card layout-card" data-layout="single" type="button" aria-pressed="false"><span class="layout-art single"><i></i></span><span class="mode-text"><strong>1×1</strong><small>한 장</small></span></button>
+      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>사진 형태를 골라 주세요</h1></header>
+      <div class="layout-options"><button class="mode-card layout-card" data-layout="single" type="button" aria-pressed="false"><span class="layout-art single"><i></i></span><span class="mode-text"><strong>1×1</strong><small>한 장</small></span></button>
       <button class="mode-card layout-card" data-layout="strip" type="button" aria-pressed="false"><span class="layout-art strip"><i></i><i></i><i></i><i></i></span><span class="mode-text"><strong>1×4</strong><small>세로 네컷</small></span></button>
-      <button class="mode-card layout-card" data-layout="grid" type="button" aria-pressed="false"><span class="layout-art grid"><i></i><i></i><i></i><i></i></span><span class="mode-text"><strong>2×2</strong><small>사각 네컷</small></span></button>
+      <button class="mode-card layout-card" data-layout="grid" type="button" aria-pressed="false"><span class="layout-art grid"><i></i><i></i><i></i><i></i></span><span class="mode-text"><strong>2×2</strong><small>사각 네컷</small></span></button></div>
       <button class="primary setup-start" id="setup-start" type="button" disabled>촬영 시작</button>
     </section>
     <!-- 2. Booth -->
@@ -65,7 +65,7 @@
         <button class="icon-btn flip" id="flip" type="button" aria-label="앞뒤 카메라 바꾸기" hidden><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/></svg></button>
         <div class="status" id="status" aria-live="polite"></div>
         <div class="gesture" id="gesture" aria-live="polite"></div>
-        <div class="countdown" id="countdown" aria-live="assertive"></div>
+        <div class="capture-counter" id="capture-counter" hidden></div><div class="countdown" id="countdown" aria-live="assertive"></div>
         <div class="loading" id="loading" hidden><span class="spinner"></span><p id="loading-text">불러오는 중</p></div>
         <pre class="hud" id="hud" hidden></pre>
       </div>
@@ -93,20 +93,35 @@
       </div>
     </section>
 
+    <section class="screen review" data-for="pick">
+      <header class="review-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>사진을 골라 주세요</h1><p id="pick-count" class="lead" aria-live="polite">4장을 선택해 주세요</p></header>
+      <div class="pick-grid" id="pick-grid"></div>
+      <button class="primary review-next" id="pick-next" disabled type="button">다음</button>
+      <button class="review-link" id="pick-retake" type="button">다시 찍기</button>
+    </section>
+    <section class="screen review" data-for="frame-review">
+      <header class="review-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>프레임을 골라 주세요</h1></header>
+      <div class="review-preview" id="review-preview"></div>
+      <div class="review-frames" id="review-frames" role="group" aria-label="프레임 디자인"></div>
+      <button class="primary review-next" id="review-print" type="button">사진 출력</button>
+      <button class="review-link" id="review-back" type="button">이전</button>
+    </section>
+
     <section class="screen printing" data-for="printing" aria-live="polite">
       <p class="eyebrow">LANEIGE · SWEET SEOUL</p>
-      <h1>사진을 출력하고 있어요</h1>
-      <p class="print-status">잠시만 기다려 주세요</p>
+      <div class="print-icon" aria-hidden="true">▧</div><h1>사진 출력 중</h1>
+      <p class="print-status">잠시만 기다려 주세요!</p><div class="print-dots" aria-hidden="true"><i></i><i></i><i></i></div>
       
     </section>
     <!-- 3. Result -->
     <section class="screen result" data-for="result">
+      <header class="review-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>사진이 완성되었어요!</h1></header>
       <img id="photo" alt="찍은 사진">
       <div class="result-actions">
         <button class="primary" id="save" type="button">사진 저장</button>
-        <button class="secondary" id="insta" type="button">인스타 공유</button>
+        <button class="secondary" id="insta" type="button">인스타그램 공유</button>
         <button class="secondary" id="retake" type="button">다시 찍기</button>
-        <button class="secondary" id="result-map" type="button">광장으로 돌아가기</button>
+        <button class="secondary" id="result-map" type="button">돌아가기</button>
       </div>
       <p class="hint" id="save-hint"></p>
     </section>
@@ -115,6 +130,6 @@
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-18"></script>
+  <script type="module" src="booth.js?v=pb-19"></script>
 </body>
 </html>
