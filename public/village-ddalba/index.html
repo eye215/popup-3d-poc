@@ -776,6 +776,7 @@ let PH={on:false};const PB={x:-8.9,z:13.2,k:1.15,tag:document.createElement('div
 {const m=load('PhotoBooth',1);put(m,PB.x,.02,PB.z,PB.yaw,PB.k);upload(m);parts.push({m,mode:9,g:.22,two:true,shade:'booth',dye:5})}
 /* Temporary Sweet Dream Hotel */
 const HOTEL={...TK.at(7.8,0),yaw:TK.yaw};
+HOTEL.tag=document.createElement('div');HOTEL.tag.id='hotelTag';HOTEL.tag.textContent='SWEET DREAM HOTEL';HOTEL.tag.hidden=true;HOTEL.tag.style.cssText='position:fixed;left:0;top:0;padding:7px 14px;border-radius:99px;background:#fff4ee;color:#8a1f45;font:700 13px sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 2px 7px #b04f7a33';document.body.append(HOTEL.tag);
 {
 const P=[],N=[],C=[],I=[];
 const box=(x,y,z,w,h,d,col)=>{const a=w/2,b=h/2,e=d/2;const faces=[[[a,-b,-e],[a,b,-e],[a,b,e],[a,-b,e]],[[-a,-b,e],[-a,b,e],[-a,b,-e],[-a,-b,-e]],[[-a,b,-e],[-a,b,e],[a,b,e],[a,b,-e]],[[-a,-b,e],[-a,-b,-e],[a,-b,-e],[a,-b,e]],[[a,-b,e],[a,b,e],[-a,b,e],[-a,-b,e]],[[-a,-b,-e],[-a,b,-e],[a,b,-e],[a,-b,-e]]];const normals=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];faces.forEach((f,j)=>{const o=P.length/3;for(const v of f){P.push(x+v[0],y+v[1],z+v[2]);N.push(...normals[j].map(n=>n*127),0);C.push(...col,255)}I.push(o,o+1,o+2,o,o+2,o+3)})};
@@ -1200,6 +1201,7 @@ const V=look(e,t,up),vp=mul(P,V);lodE=top?null:[e,h/2/k[1],vp,[hypot(1,1/k[0]),h
 PB.tag.hidden=!show;if(show)PB.tag.style.transform=`translate(-50%,-50%) translate(${(cx+1)*50}vw,${(1-cy)*innerHeight/2}px)`;}
   pin(vp,top);if(DR.on)DR.spots(vp);
   {GF.step(0);DR.signs(vp,WE.list,!top&&S.view==='walk'&&!DR.on&&!SM.on&&!(SM.fp>.3),level);DR.names(vp,WE.list,!top&&S.view==='walk'&&!DR.on&&!SM.on&&!(SM.fp>.3),level);const x=TK.x,y=4.6,z=TK.z,cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],cx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/cw,cy=(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/cw,show=TK.on&&!top&&S.view==='walk'&&!DR.on&&!SM.on&&cw>1&&abs(cx)<.95&&abs(cy)<.95&&hypot(S.x-x,S.z-z)<14;TK.tag.hidden=!show;if(show)TK.tag.style.transform=`translate(-50%,-50%) translate(${(cx+1)*50}vw,${(1-cy)*innerHeight/2}px)`}
+  {const x=HOTEL.x,y=5.7,z=HOTEL.z,cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],cx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/cw,cy=(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/cw,show=!top&&S.view==='walk'&&!DR.on&&!SM.on&&cw>1&&abs(cx)<.95&&abs(cy)<.95&&hypot(S.x-x,S.z-z)<22;HOTEL.tag.hidden=!show;if(show)HOTEL.tag.style.transform=`translate(-50%,-50%) translate(${(cx+1)*50}vw,${(1-cy)*innerHeight/2}px)`}
   for(const b of benches)if(!(PH.on&&PH.hides(b))&&seen(b.x,b.z,2)){if(!FAR.add(2,b.x,b.z,b.yaw,1.1,e))put(bench,b.x,0,b.z,b.yaw,1.1);shade(b.x,b.z,1.5)}
   for(const l of lamps)if(!(PH.on&&PH.hides(l))&&seen(l.x,l.z,3)&&!blocks(l,.75)){if(!FAR.add(1,l.x,l.z,l.yaw,1.1,e)){put(lamp,l.x,0,l.z,l.yaw,1.1);put(lampLit,l.x,0,l.z,l.yaw,1.1)}shade(l.x,l.z,.8)}
   M.near=M.far=0;nearD=O.lod?O.lodD:1e9;if(bots.length>=O.near){const q=[];for(const b of bots)if(shown(b.x,b.z))q.push(hypot(b.x-e[0],b.z-e[2]));if(q.length>=O.near){q.sort((a,b)=>a-b);nearD=min(nearD,q[O.near-1])}}
