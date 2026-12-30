@@ -7,7 +7,7 @@ ctx.window=ctx;
 function run(path){vm.runInContext(fs.readFileSync(path,'utf8'),ctx,{filename:path});}
 for(const f of ['models.js','props.js','shop.js','people-2.js','hair2.js'])run(V+f);
 for(const f of ['wear-13.js','legs-2.js','suit-1.js','base-2.js','rig-6.js','shoes-2.js','cream-1.js','hairs-1.js','boots-2.js','snow-2.js'])run(D+f);
-for(const f of fs.readdirSync(D).filter(f=>/^garment-fit-data-1-\d+\.js$/.test(f)).sort())run(D+f);run(D+'garment-fit-1.js');
+for(const f of fs.readdirSync(D).filter(f=>/^garment-fit-data-2-\d+\.js$/.test(f)).sort())run(D+f);run(D+'garment-fit-1.js');
 for(const file of ['hanbok/clothes-1.bin','cape/cape-2.bin','red/red-2.bin','mint/mint-1.bin']){
  const a=fs.readFileSync(D+file),n=a.readUInt32LE(0),h=JSON.parse(a.subarray(4,4+n)),cut=([o,l])=>Uint8Array.from(a.subarray(4+n+o,4+n+o+l)).buffer;
  for(const k of Object.keys(h)){
