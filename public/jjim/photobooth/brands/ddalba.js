@@ -1,9 +1,24 @@
 import { EXPRESSIONS } from '../../expression/expressions.js';
+import { atlas, atlasReady } from './sweet-seoul-atlas.js';
+const atlasLoaded = await atlasReady;
 
 const FONT = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
 
 // Backgrounds are drawn (no image downloads); `draw(ctx, w, h, t)` may animate with t (seconds).
+const koreanBackgrounds = [
+  {id:'hanok-snow',name:'겨울 한옥',column:0,row:0,focus:.5},
+  {id:'seoul-sunset',name:'서울의 노을',column:1,row:0,focus:.7},
+  {id:'silk-screen',name:'달빛 병풍',column:0,row:1,focus:.5},
+  {id:'palace-garden',name:'눈 내린 궁궐',column:1,row:1,focus:.6}
+].map(b=>({...b,draw(c,w,h){
+  if(!atlasLoaded){c.fillStyle='#f4e5ec';c.fillRect(0,0,w,h);return;}
+  const tileW=atlas.naturalWidth/2,tileH=atlas.naturalHeight/2,aw=tileW-2,ah=tileH-2;
+  const scale=Math.max(w/aw,h/ah),sw=w/scale,sh=h/scale;
+  const sx=b.column*tileW+1+(aw-sw)*b.focus,sy=b.row*tileH+1+(ah-sh)*.5;
+  c.drawImage(atlas,sx,sy,sw,sh,0,0,w,h);
+}}));
 const backgrounds = [
+  ...koreanBackgrounds,
   { id: 'pastel', name: '파스텔', draw(c, w, h) {
     const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#ffe3ec'); g.addColorStop(.5, '#fff4dc'); g.addColorStop(1, '#dff1ff'); c.fillStyle = g; c.fillRect(0, 0, w, h);
     c.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 26; i++) { const x = (i * 197) % w, y = (i * 331) % h; c.beginPath(); c.arc(x, y, w * (.012 + (i % 4) * .006), 0, 7); c.fill(); }
@@ -26,14 +41,14 @@ function heart(c, x, y, s, color) {
 }
 function logo(c, x, y, size, color = '#af315b') {
   c.save(); c.font = `900 ${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.lineWidth = size * .22; c.strokeStyle = '#fff8ee'; c.lineJoin = 'round'; c.strokeText('딸바 빌리지', x, y); c.fillStyle = color; c.fillText('딸바 빌리지', x, y); c.restore();
+  c.lineWidth = size * .22; c.strokeStyle = '#fff8ee'; c.lineJoin = 'round'; c.strokeText('SWEET SEOUL', x, y); c.fillStyle = color; c.fillText('SWEET SEOUL', x, y); c.restore();
 }
 const stamp = () => { const d = new Date(); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
 
 // Frames draw over the finished photo. `inset` is how much of each edge they cover (0..1),
 // so the live preview can show the same border.
 const frames = [
-  { id: 'none', name: '없음', draw(c, w, h) { logo(c, w * .86, h * .955, w * .045); } },
+  { id: 'none', name: '없음', draw(c, w, h) { logo(c, w * .5, h * .955, w * .04); } },
   { id: 'polaroid', name: '폴라로이드', draw(c, w, h) {
     const side = w * .045, bottom = h * .14; c.fillStyle = '#fffdf8';
     c.fillRect(0, 0, w, side); c.fillRect(0, 0, side, h); c.fillRect(w - side, 0, side, h); c.fillRect(0, h - bottom, w, bottom);
@@ -80,7 +95,7 @@ const poses = [
 
 export default {
   id: 'ddalba',
-  name: '딸바 빌리지',
+  name: 'LANEIGE · SWEET SEOUL',
   accent: '#d84472',
   bones: {
     limits: { yaw: .75, pitch: .45, roll: .45, spineYaw: .4, spineRoll: .3, minArmZ: -.35, maxBend: 2.4, maxArmUp: .5 },

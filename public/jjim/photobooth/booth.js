@@ -6,7 +6,7 @@ import { createEffects, createSounds } from './effects.js?v=pb-3';
 import { createRoom, cleanCode } from './room.js?v=3';
 import { createGyro } from './gyro.js?v=pb-3';
 
-import brand from './brands/ddalba.js?v=3';
+import brand from './brands/ddalba.js?v=4';
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const app = $('#app'), stageEl = $('#stage'), video = $('#video'), pip = $('#pip'), bgCanvas = $('#bg'), fxCanvas = $('#fx'), threeCanvas = $('#three');
@@ -16,7 +16,7 @@ $('#brand-name').textContent = brand.name;
 
 const state = {
   mode: 'with', bg: brand.backgrounds[0].id, frame: brand.frames[1]?.id || brand.frames[0].id, expression: 'auto', pose: 'auto',
-  tracking: false, mirror: true, facing: 'user', autoFrame: true, cuts: 1, friends: false, fourFrame: 0, sharedBg: brand.backgrounds[0].id, people: 1, tab: 'bg', busy: false, frozen: false,
+  layout: 'single', tracking: false, mirror: true, facing: 'user', autoFrame: true, cuts: 1, friends: false, fourFrame: 0, sharedBg: brand.backgrounds[0].id, people: 1, tab: 'bg', busy: false, frozen: false,
   stream: null, tracker: null, cameraError: null
 };
 let stage = null, lastSolve = null, solvedAt = 0;
@@ -29,32 +29,50 @@ const perf = { fps: 0, frameMs: 0, frames: 0 };
 window.__booth = { state, perf, gyro, get tracker() { return state.tracker; }, get stage() { return stage; }, fx, get last() { return lastSolve; }, get solves() { return solves; }, get count() { return stage?.count; } };
 
 // ---------- Screens ----------
-function show(screen) { app.dataset.screen = screen; if (screen === 'booth') requestAnimationFrame(resize); }
+function show(screen) { app.dataset.screen = screen; $('.booth-display').scrollTop = 0; if (screen === 'booth') requestAnimationFrame(resize); }
 function toast(text, ms = 2600) { const t = $('#toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), ms); }
 function loading(text) { loadingEl.hidden = !text; if (text) $('#loading-text').textContent = text; }
 
-for (const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click', () => { sounds.unlock(); enterBooth(card.dataset.mode); });
+let setupMode = null, setupParty = null, setupLayout = null, entering = false;
+function chooseLayout(layout) {
+  setupLayout = ['single','strip','grid'].includes(layout) ? layout : null;
+  document.querySelectorAll('[data-layout]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layout === setupLayout)));
+  $('#setup-start').disabled = !setupLayout;
+}
+for (const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click', () => { sounds.unlock(); setupMode = card.dataset.mode; setupParty = null; chooseLayout(null); show('party'); });
+for (const card of document.querySelectorAll('[data-party]')) card.addEventListener('click', () => { setupParty = card.dataset.party; chooseLayout(null); show('layout'); });
+for (const card of document.querySelectorAll('[data-layout]')) card.addEventListener('click', () => chooseLayout(card.dataset.layout));
+for (const btn of document.querySelectorAll('[data-back]')) btn.addEventListener('click', () => show(btn.dataset.back));
+$('#setup-start').addEventListener('click', async () => {
+  if (entering || !setupMode || !setupParty || !setupLayout) return; entering = true; sounds.unlock();
+  try { await enterBooth(setupMode, setupParty, setupLayout); } finally { entering = false; }
+});
 // The map opened this page beside itself: closing it goes back to the map as it was left.
 // Whoever was on the map before has seen the opening: straight back to the booth on the square. Someone new starts from
 // the beginning. Read at once, so that nothing loaded here counts as a visit. Only this browser's own visits are known.
 let been = !!location.hash; try { been ||= !!localStorage.getItem('ddalba:visitor-look:v1'); } catch { /* storage is off */ }
 const mapAddress = () => '../../village-ddalba/' + (been ? '?intro=0&at=booth' : '');
-$('#to-map').addEventListener('click', () => { if (window.opener) window.close(); setTimeout(() => { location.href = mapAddress(); }, 400); });
+function returnToMap() { leaveBooth(); if (window.opener) window.close(); setTimeout(() => { location.href = mapAddress(); }, 400); }
+$('#to-map').addEventListener('click', returnToMap);
+$('#result-map').addEventListener('click', returnToMap);
 $('#exit').addEventListener('click', () => { leaveBooth(); show('home'); });
-$('#retake').addEventListener('click', () => { showShots(null); state.frozen = false; stage?.freeze(false); fx.clear(); show('booth'); resumeTracking(); });
+$('#retake').addEventListener('click', async () => { showShots(null); state.frozen = false; stage?.freeze(false); fx.clear(); show('booth'); startLoop(); if (!state.stream && !state.cameraError) { try { await startCamera(); applyLayers(); } catch { setTracking(false); } } resumeTracking(); });
 
-async function enterBooth(mode) {
-  state.mode = mode; state.frozen = false;
-  $('#mode-chip').textContent = mode === 'with' ? '함께 찍기' : '캐릭터로 찍기';
+async function enterBooth(mode, party = 'solo', layout = 'single') {
+  state.mode = mode; state.frozen = false; stage?.freeze(false); showShots(null);
+  $('#mode-chip').textContent = mode === 'with' ? '캐릭터와 함께 찍기' : '캐릭터로 찍기';
   show('booth'); loading('캐릭터 불러오는 중');
   try { if (!stage) stage = await createStage(threeCanvas); }
   catch (error) { console.error(error); loading('3D 화면을 열 수 없어요. 최신 Safari 또는 Chrome에서 열어 주세요.'); return; }
   Object.assign(stage.placement, mode === 'with' ? { x: .55, y: 0, scale: .62 } : { x: 0, y: 0, scale: 1 });
   // Selfie tracking starts immediately. The camera switch still offers rear AR.
   state.facing = 'user';
-  state.bg = brand.backgrounds[0].id;
+  state.bg = mode === 'with' ? 'camera' : brand.backgrounds[0].id;
+  state.sharedBg = brand.backgrounds[0].id;
   state.expression = 'auto'; state.pose = 'auto';
   frameGoal = framePending = 0;
+  await setCuts(party === 'friends' ? 'friends' : layout === 'single' ? '1' : '4', layout);
+  if (state.layout !== layout || state.cuts !== (layout === 'single' ? 1 : 4) || state.friends !== (party === 'friends')) { leaveBooth(); show('layout'); return; }
   resize(); renderPanel(); applyLayers(); startLoop();
   await joinInvited(); // before the camera is asked for: an invited friend sees the friends' screen at once
   loading('카메라 켜는 중');
@@ -86,7 +104,7 @@ $('#flip').addEventListener('click', async () => {
   const next = state.facing === 'user' ? 'environment' : 'user';
   if (next === 'environment') gyro.request();
   state.tracker?.stop(); closeCamera(video, state.stream); state.stream = null;
-  state.facing = next; loading('카메라 바꾸는 중');
+  state.facing = next; if(next === 'environment') state.bg = 'camera'; loading('카메라 바꾸는 중');
   try { await startCamera(); }
   catch { state.facing = next === 'user' ? 'environment' : 'user'; try { await startCamera(); } catch { /* keep manual */ } toast('다른 카메라를 열 수 없어요.'); }
   loading(''); applyLayers();
@@ -95,7 +113,7 @@ $('#flip').addEventListener('click', async () => {
 });
 
 function leaveBooth() {
-  shootRun++; room.leave(); friendsHere = 0;
+  shootRun++; room.leave(); friendsHere = 0; cutterEpoch++; cutter?.close(); cutter = null;
   // Release the camera and every AI resource (WASM, GPU, models) when leaving.
   state.tracker?.close(); state.tracker = null;
   closeCamera(video, state.stream); pip.srcObject = null; state.stream = null;
@@ -261,30 +279,32 @@ function frame(t) {
 // ---------- One picture, four, or four with friends ----------
 let four = null, shootRun = 0; // four = fourcut-frames.js, loaded the first time it is chosen
 for (const b of document.querySelectorAll('[data-cuts]')) b.addEventListener('click', () => setCuts(b.dataset.cuts));
-async function setCuts(kind) {
-  const friends = kind === 'friends', n = kind === '1' ? 1 : 4;
-  if (state.busy || room.busy || n === state.cuts && friends === state.friends) return;
+async function setCuts(kind, layout = kind === '1' ? 'single' : 'strip') {
+  const friends = kind === 'friends', n = layout === 'single' ? 1 : 4;
+  if (state.busy || room.busy) return;
   if (n === 4 && !four) {
     state.busy = true; loading('네컷 프레임 불러오는 중');
-    try { const m = await import('./fourcut-frames.js?v=2'); await m.loadFrames(); four = m; }
+    try { const m = await import('./fourcut-frames.js?v=3'); await m.loadFrames(); four = m; }
     catch (error) { console.error(error); toast('네컷 프레임을 불러오지 못했어요. 다시 눌러 주세요.'); return; }
     finally { state.busy = false; loading(''); }
   }
   if (!friends) { room.leave(); friendsHere = 0; }
-  state.cuts = n; state.friends = friends;
+  state.cuts = n; state.friends = friends; state.layout = layout;
+  if (n === 4) state.fourFrame = layout === 'grid' ? 3 : 0;
+  state.tab = 'bg';
   if (friends) state.tab = 'friends'; else if (n === 4 || state.tab === 'friends') state.tab = 'frame';
   $('[data-tab="friends"]').hidden = !friends;
   document.querySelectorAll('[data-cuts]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cuts === kind)));
-  gather(); updateShutter();
+  shapeStage(); gather(); renderPanel(); updateShutter();
 }
 
 // ---------- Friends on other phones ----------
 // Everyone stands in one place: each phone draws only its own person and character, cut out, at that
 // person's spot, and shows the friends' cutouts on the same background. The picture is taken from exactly that.
 const matesCanvas = $('#mates'), mates = new Map(); // id → { image, at }, the friends' newest cutouts
-let cutter = null, cutterLoading = null;
+let cutter = null, cutterLoading = null, cutterEpoch = 0;
 const crowd = () => sharing ? sharing.order : state.friends ? room.members.map(m => m.id) : [];
-const together = () => state.cuts === 4 && crowd().length > 1;
+const together = () => state.friends && crowd().length > 1;
 const bgId = () => together() ? state.sharedBg : state.bg;
 // My spot among n people. About 1.1 m each: the camera steps back first, then everyone gets smaller.
 function place() {
@@ -303,16 +323,31 @@ function drawMe(c, W, H) {
   const { n, at } = place(), me = cutter.canvas, ratio = me.width / me.height, w = Math.min(W / n * (W > H ? 1.35 : 1.6), H * ratio), h = w / ratio;
   c.save(); c.translate(W * at, H - h); if (effectiveMirror()) c.scale(-1, 1); c.drawImage(me, -w / 2, 0, w, h); c.restore();
 }
+const soloCutout = () => !together() && state.mode === 'with' && state.bg !== 'camera' && !!state.stream && !!cutter && state.facing === 'user';
+function drawSoloMe(c,W,H){
+  const me=cutter?.canvas;if(!me?.width||!me.height)return;
+  const scale=Math.max(W/me.width,H/me.height),w=me.width*scale,h=me.height*scale;
+  c.save();if(effectiveMirror()){c.translate(W,0);c.scale(-1,1);}c.drawImage(me,(W-w)/2,(H-h)/2,w,h);c.restore();
+}
+async function ensureCutter(){
+  if(cutter)return true;
+  if(cutterLoading){await cutterLoading;return !!cutter;}
+  const epoch=cutterEpoch;
+  loading('배경 합성 준비 중');
+  cutterLoading=createCutter().then(value=>{if(epoch===cutterEpoch)cutter=value;else value.close();},error=>{console.warn('background segmentation unavailable',error);}).finally(()=>{cutterLoading=null;if(epoch===cutterEpoch&&$('#loading-text').textContent==='배경 합성 준비 중')loading('');});
+  await cutterLoading;
+  return !!cutter;
+}
 let cutAt = 0, liveAt = 0, liveBusy = false;
 function drawMates(t) {
-  if (!together()) return;
+  if (!together() && !soloCutout()) return;
   if (state.mode === 'with' && cutter && state.stream && !state.frozen && t > cutAt) {
     const start = performance.now(); try { cutter.update(video); } catch (error) { console.warn('cutter', error); }
     cutAt = t + Math.max(70, (performance.now() - start) * 3);
   }
   const c = matesCanvas.getContext('2d'), { width: W, height: H } = matesCanvas;
-  c.clearRect(0, 0, W, H); drawFriends(c, W, H); drawMe(c, W, H);
-  if (t > liveAt && !liveBusy && !state.frozen && app.dataset.screen === 'booth') sendLive(t);
+  c.clearRect(0, 0, W, H); if(together()){drawFriends(c,W,H);drawMe(c,W,H);}else drawSoloMe(c,W,H);
+  if (together() && t > liveAt && !liveBusy && !state.frozen && app.dataset.screen === 'booth') sendLive(t);
 }
 function drawFriends(c, W, H) { for (const id of crowd()) { const m = mates.get(id); if (m && id !== room.me && performance.now() - m.at < 4000) c.drawImage(m.image, 0, 0, W, H); } }
 async function sendLive(t) {
@@ -333,11 +368,8 @@ async function showMate(id, data) {
 // Everything that changes when friends come or go.
 function gather() {
   for (const id of mates.keys()) if (!crowd().includes(id)) { mates.get(id).image?.close(); mates.delete(id); }
-  if (state.cuts === 4) shapeStage(); if (stage) applyLayers();
-  if (together() && state.mode === 'with' && !cutter && !cutterLoading) {
-    loading('나를 친구 옆에 세울 준비를 하는 중');
-    cutterLoading = createCutter().then(c => { cutter = c; }, error => { console.error(error); toast('내 모습을 오려내지 못해서 캐릭터만 나와요.', 4200); }).finally(() => { cutterLoading = null; loading(''); });
-  }
+  if (stage) { shapeStage(); applyLayers(); }
+  if (together() && state.mode === 'with' && !cutter && !cutterLoading) ensureCutter().then(ok=>{if(!ok && together())toast('내 모습을 오려내지 못해서 캐릭터만 나와요.',4200);});
 }
 let friendsHere = 0, sharing = null; // sharing = { order, photos } while a shared picture is being taken
 const room = createRoom({
@@ -350,7 +382,7 @@ const room = createRoom({
     if (why !== 'host-left') { toast(text, 4200); return; }
     // A finished picture stays on the screen to be saved. Whoever came by a link goes back to where they were before it;
     // whoever typed the code was already here, and sees the start of the friends' screen again.
-    if ($('#app').dataset.screen === 'result') { toast('친구가 방을 나갔어요.', 4200); return; }
+    if (['result', 'printing'].includes($('#app').dataset.screen)) { toast('친구가 방을 나갔어요.', 4200); return; }
     toast('친구가 방을 나갔어요. 이전 화면으로 이동됩니다.', 4200);
     if (byLink) setTimeout(() => { if (!room.code && !room.joining) location.replace(mapAddress()); }, 2600);
   },
@@ -364,14 +396,22 @@ const room = createRoom({
     else if (m.t === 'came') { if (state.bg !== 'camera' && room.members.length === 2) state.sharedBg = state.bg; toast('친구가 들어왔어요!'); sendLook(); gather(); }
     else if (m.t === 'gone') { if (sharing?.order.includes(from)) { room.send({ t: 'stop' }); stopShared('친구가 나가서 촬영을 멈췄어요. 다시 찍어 주세요.'); } else toast('친구가 나갔어요.'); }
     else if (m.t === 'stop') { if (room.host) room.send({ t: 'stop' }); stopShared('친구 쪽에서 촬영이 멈췄어요. 다시 찍어 주세요.'); }
-    else if (m.t === 'look' && !room.host && four?.frames[m.i]) { if (!state.busy) state.fourFrame = m.i; if (brand.backgrounds.some(b => b.id === m.bg)) state.sharedBg = m.bg; shapeStage(); renderPanel(); }
-    else if (m.t === 'start' && !room.host && four?.frames[m.i] && Array.isArray(m.order) && Number.isFinite(m.at) && m.gap >= 3000 && m.gap <= 10000) { if (!canShoot()) room.send({ t: 'stop' }); else { state.fourFrame = m.i; shoot({ order: m.order, at: room.hostTime(m.at), gap: m.gap, id: m.id }); } }
-    else if (m.t === 'photo' && room.host && sharing && m.id === sharing.id && sharing.photos.has(from) && m.i >= 0 && m.i < 4 && small(m.data, 8e6)) sharing.photos.get(from)[m.i] = m.data;
+    else if (m.t === 'look' && !room.host) { syncFriendLook(m).catch(error => console.warn('friend layout sync', error)); }
+    else if (m.t === 'start' && !room.host && (m.cuts ?? 4) === state.cuts && (state.cuts === 1 || four?.frames[m.i]) && Array.isArray(m.order) && Number.isFinite(m.at) && m.gap >= 3000 && m.gap <= 10000) { if (!canShoot()) room.send({ t: 'stop' }); else { if (state.cuts === 4) { state.fourFrame = m.i; state.layout = m.i < 3 ? 'strip' : 'grid'; } shoot({ order: m.order, at: room.hostTime(m.at), gap: m.gap, id: m.id }); } }
+    else if (m.t === 'photo' && room.host && sharing && m.id === sharing.id && sharing.photos.has(from) && m.i >= 0 && m.i < state.cuts && small(m.data, 8e6)) sharing.photos.get(from)[m.i] = m.data;
     else if (m.t === 'result' && !room.host && sharing && m.id === sharing.id && small(m.data, 8e6)) sharing.result = m.data;
   }
 });
 window.__booth.room = room; window.__booth.mates = mates; window.__booth.cutter = () => cutter;
-const sendLook = () => room.send({ t: 'look', i: state.fourFrame, bg: state.sharedBg });
+const sendLook = () => room.send({ t: 'look', i: state.fourFrame, bg: state.sharedBg, cuts: state.cuts });
+async function syncFriendLook(m) {
+  if (state.busy || ![1,4].includes(m.cuts ?? 4)) return;
+  const layout = (m.cuts ?? 4) === 1 ? 'single' : Number.isInteger(m.i) && m.i >= 3 && m.i < 6 ? 'grid' : 'strip';
+  if (state.layout !== layout) await setCuts('friends', layout);
+  if (state.cuts === 4 && four?.frames[m.i]) state.fourFrame = m.i;
+  if (brand.backgrounds.some(b => b.id === m.bg)) state.sharedBg = m.bg;
+  shapeStage(); renderPanel();
+}
 const small = (data, limit) => (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) && data.byteLength < limit;
 const canShoot = () => !!stage && !state.busy && app.dataset.screen === 'booth' && loadingEl.hidden && !document.hidden;
 function stopShared(text) { if (!sharing) return; shootRun++; sharing = null; loading(''); if (text) toast(text, 4200); }
@@ -384,18 +424,19 @@ function updateShutter() {
 }
 async function joinInvited() {
   if (!invited) return; const code = invited; invited = '';
-  await setCuts('friends'); if (state.friends) room.join(code);
+  if (!state.friends) await setCuts('friends', state.layout); if (state.friends) room.join(code);
 }
 let invited = cleanCode(params.get('room'));
 const byLink = !!invited;
 // An invitation opens the friends' screen itself, the way the friend who sent it is shooting. Its own first screen is only met on going back.
 if (invited) {
   addEventListener('pointerdown', () => sounds.unlock(), { once: true }); // no tap has opened this screen, and a phone gives sound only after one
-  enterBooth(params.get('mode') === 'as' ? 'as' : 'with');
+  const layout = ['single','strip','grid'].includes(params.get('layout')) ? params.get('layout') : 'strip';
+  enterBooth(params.get('mode') === 'as' ? 'as' : 'with', 'friends', layout);
 }
-function inviteLink() { const url = new URL(location.href); url.search = ''; url.hash = ''; url.searchParams.set('room', room.code); url.searchParams.set('mode', state.mode); return url.href; }
+function inviteLink() { const url = new URL(location.href); url.search = ''; url.hash = ''; url.searchParams.set('room', room.code); url.searchParams.set('mode', state.mode); url.searchParams.set('layout', state.layout); return url.href; }
 async function invite() {
-  if (navigator.share) try { await navigator.share({ title: '딸바 네컷', text: `딸바 네컷 같이 찍자! 초대 코드 ${room.code}`, url: inviteLink() }); return; } catch (error) { if (error?.name === 'AbortError') return; }
+  if (navigator.share) try { await navigator.share({ title: 'Sweet Seoul 포토부스', text: `Sweet Seoul에서 같이 찍자! 초대 코드 ${room.code}`, url: inviteLink() }); return; } catch (error) { if (error?.name === 'AbortError') return; }
   copy(inviteLink(), '링크를 복사했어요. 친구에게 붙여 넣어 보내 주세요.');
 }
 async function copy(text, done) {
@@ -430,16 +471,16 @@ function friendsPanel() {
   return box;
 }
 
-const hole = () => four.frames[state.fourFrame].holes[0];
+const hole = () => state.cuts === 4 ? four.frames[state.fourFrame].holes[0] : [0, 0, 360, 360];
 // The stage takes the shape of one hole of the frame, so each cut comes out as it is seen.
 function shapeStage() {
-  if (state.cuts === 4) { const [, , w, h] = hole(); stageEl.style.setProperty('--cut', w / h); } else stageEl.style.removeProperty('--cut');
+  if (state.cuts === 4) { const [, , w, h] = hole(); stageEl.style.setProperty('--cut', w / h); } else stageEl.style.setProperty('--cut', '1');
   stageEl.classList.toggle('wide', state.cuts === 4 && hole()[2] > hole()[3]);
   resize();
 }
 // While four cuts are taken, the finished ones stand where the choice was.
 function showShots(shots) {
-  $('#cuts').hidden = !!shots; $('#shots').hidden = !shots;
+  $('#cuts').hidden = true; $('#shots').hidden = !shots;
   if (shots) $('#shots').replaceChildren(...Array.from({ length: 4 }, (_, i) => { const s = document.createElement('span'); if (i === shots.length) s.setAttribute('aria-current', 'step'); s.append(shots[i] || String(i + 1)); return s; }));
 }
 
@@ -461,16 +502,16 @@ function drawBackground(t) { if (bgId() === 'camera') return; const b = brand.ba
 function drawFrame() { const c = frameLayer.getContext('2d'); c.clearRect(0, 0, frameLayer.width, frameLayer.height); if (state.cuts === 4) return; (brand.frames.find(f => f.id === state.frame) || brand.frames[0]).draw(c, frameLayer.width, frameLayer.height); }
 // The character keeps its place in the room only over the rear camera's view.
 function arAnchored() { return state.facing === 'environment' && useCameraBackground(); }
-function useCameraBackground() { return !together() && (state.mode === 'with' || state.bg === 'camera') && !!state.stream; }
+function useCameraBackground() { return !together() && !!state.stream && (state.bg === 'camera' || (state.mode === 'with' && !soloCutout())); }
 function applyLayers() {
   const cam = useCameraBackground();
-  video.hidden = !cam; bgCanvas.hidden = cam; matesCanvas.hidden = !together();
+  video.hidden = !cam; bgCanvas.hidden = cam; matesCanvas.hidden = !together() && !soloCutout();
   // "As the character": the user sees themselves in a small window that never goes in the photo.
   // A drawn background in "as the character": the user still sees themselves in a small window.
   // Not with friends: it would cover them.
   pip.hidden = together() || !(state.mode === 'as' && !cam && state.stream && state.facing === 'user');
   // With friends there is one background for everyone, chosen by the host.
-  const noBg = together() ? !room.host : state.mode === 'with';
+  const noBg = together() && !room.host;
   $('[data-tab="bg"]').hidden = noBg; if (noBg && state.tab === 'bg') state.tab = 'frame';
   $('#flip').hidden = !state.stream;
   stageEl.classList.toggle('ar', cam);
@@ -487,16 +528,32 @@ function option(label, pressed, onClick, art) {
 function thumb(draw) { const c = document.createElement('canvas'); c.width = 96; c.height = 128; draw(c.getContext('2d'), 96, 128); return c; }
 const FACE_ICON = { auto:'✨', neutral:'🙂', happy:'😊', joy:'😆', surprised:'😮', sad:'😢', angry:'😠', wink:'😜', smug:'😏', bored:'😑' };
 const POSE_ICON = { idle: '🧍', wave: '👋', cheer: '🙌', finger: '🫰', cheek: '🥰', both: '🫶', v: '✌️', open: '🤗', shy: '☺️' };
+let backgroundPick = 0;
+async function selectBackground(id){
+  if(state.busy)return;
+  const pick=++backgroundPick;
+  if(together()){if(!room.host)return;state.sharedBg=id;sendLook();}
+  else {
+    if(state.mode==='with' && state.stream){
+      if(state.facing!=='user'){toast('배경 합성은 앞 카메라에서 사용할 수 있어요.');return;}
+      if(!await ensureCutter()){toast('배경 합성을 시작하지 못했어요. 기존 카메라 배경을 유지합니다.');return;}
+      if(pick!==backgroundPick||app.dataset.screen!=='booth')return;
+    }
+    state.bg=id;
+  }
+  applyLayers();drawBackground(0);
+}
 function renderPanel() {
   for (const tab of document.querySelectorAll('[data-tab]')) tab.setAttribute('aria-selected', String(tab.dataset.tab === state.tab));
   const panel = $('#panel'); panel.replaceChildren();
-  if (state.tab === 'bg' && state.mode === 'as' && !together()) panel.append(option('카메라', state.bg === 'camera', () => {
+  if (state.tab === 'bg' && !together()) panel.append(option('카메라', state.bg === 'camera', () => {
     if (!state.stream) { toast('카메라가 꺼져 있어요. 카메라 권한을 허용하고 다시 들어와 주세요.'); return; }
-    state.bg = 'camera'; applyLayers();
+    backgroundPick++; state.bg = 'camera'; applyLayers();
   }, '📷'));
-  if (state.tab === 'bg') for (const b of brand.backgrounds) panel.append(option(b.name, bgId() === b.id, () => { if (together()) { state.sharedBg = b.id; sendLook(); } else state.bg = b.id; applyLayers(); drawBackground(0); }, thumb((c, w, h) => b.draw(c, w, h, 0))));
+  if (state.tab === 'bg') for (const b of brand.backgrounds) panel.append(option(b.name, bgId() === b.id, () => { selectBackground(b.id); }, thumb((c, w, h) => b.draw(c, w, h, 0))));
   if (state.tab === 'friends') panel.append(friendsPanel());
-  if (state.tab === 'frame' && state.cuts === 4) four.frames.forEach((f, i) => {
+  if (state.tab === 'frame' && state.cuts === 4 && four) four.frames.forEach((f, i) => {
+    if ((i < 3 ? 'strip' : 'grid') !== state.layout) return;
     const b = option(f.name, state.fourFrame === i, () => { if (!state.busy) { state.fourFrame = i; shapeStage(); if (room.host) sendLook(); } }, four.frameCanvas(i, .3));
     b.classList.add('four'); b.disabled = state.busy || !!room.code && !room.host; b.setAttribute('aria-label', f.name + ' ' + f.kind); panel.append(b);
   });
@@ -540,10 +597,10 @@ stageEl.addEventListener('pointerup', endPointer); stageEl.addEventListener('poi
 
 // ---------- Capture ----------
 $('#shutter').addEventListener('click', () => {
-  if (state.busy || !stage) return;
+  if (state.busy || !stage || !loadingEl.hidden) return;
   if (!state.friends) { shoot(); return; }
   if (!room.host || !friendsReady()) return;
-  const gap = Math.max(delay, 3) * 1000 + 1000, start = { t: 'start', id: Date.now(), i: state.fourFrame, order: room.members.map(m => m.id), at: Date.now() + gap, gap };
+  const gap = Math.max(delay, 3) * 1000 + 1000, start = { t: 'start', id: Date.now(), i: state.fourFrame, cuts: state.cuts, order: room.members.map(m => m.id), at: Date.now() + gap, gap };
   room.send(start); shoot(start);
 });
 // `shared` = taken together with friends: { id, order, at, gap }, the moments are the same on every phone.
@@ -568,40 +625,41 @@ async function shoot(shared = null) {
         state.frozen = true; stage.freeze(true); state.tracker?.stop();
       }
       sounds.shutter(); sounds.beep(true);
-      if (cuts === 4) { const [, , w, h] = hole(); 
+      if (cuts === 4 || shared) { const [, , w, h] = hole(); 
         const W = Math.round(w * FOUR_SCALE), H = Math.round(h * FOUR_SCALE);
         if (shared) {
           if (state.mode === 'with' && cutter && state.stream) try { cutter.update(video); } catch (error) { console.warn('cutter', error); }
           const own = composeOwn(W, H); shots.push(own);
           seen.push(scene([...shared.order.filter(id => id !== room.me && mates.get(id)?.image).map(id => mates.get(id).image), own], W >> 1, H >> 1));
         } else { shots.push(compose(W, H)); seen.push(shots.at(-1)); }
-        showShots(seen);
-      } else shots.push(compose());
+        if (cuts === 4) showShots(seen);
+      } else shots.push(compose(1080, 1080));
       fx.flash();
       if (shots.length === cuts) break;
     }
     let blob;
     if (shared && !room.host) {
       loading('친구들 사진을 한 장으로 모으는 중');
-      for (let i = 0; i < 4; i++) { const data = await (await toBlob(shots[i], 'image/webp')).arrayBuffer(); if (run !== shootRun) return; room.send({ t: 'photo', id: shared.id, i, data }); }
+      for (let i = 0; i < cuts; i++) { const data = await (await toBlob(shots[i], 'image/webp')).arrayBuffer(); if (run !== shootRun) return; room.send({ t: 'photo', id: shared.id, i, data }); }
       if (!await until(() => mine.result, run)) return;
-      blob = new Blob([mine.result], { type: 'image/jpeg' });
+      blob = new Blob([mine.result], { type: cuts === 4 ? 'image/jpeg' : 'image/png' });
     } else {
       let cutsDone = shots;
       if (shared) {
         loading('친구들 사진을 한 장으로 모으는 중');
         const others = shared.order.filter(id => id !== room.me);
-        if (!await until(() => others.every(id => [0, 1, 2, 3].every(i => mine.photos.get(id)[i])), run)) return;
-        const people = await Promise.all(shared.order.map(id => id === room.me ? shots : Promise.all([0, 1, 2, 3].map(i => createImageBitmap(new Blob([mine.photos.get(id)[i]]))))));
+        if (!await until(() => others.every(id => Array.from({length: cuts}, (_, i) => i).every(i => mine.photos.get(id)[i])), run)) return;
+        const people = await Promise.all(shared.order.map(id => id === room.me ? shots : Promise.all(Array.from({length: cuts}, (_, i) => createImageBitmap(new Blob([mine.photos.get(id)[i]]))))));
         cutsDone = shots.map((own, i) => scene(people.map(p => p[i]), own.width, own.height));
       }
-      blob = await toBlob(cuts === 4 ? composeFour(cutsDone) : shots[0], cuts === 4 ? 'image/jpeg' : 'image/png');
+      if (shared && cuts === 1) (brand.frames.find(f => f.id === state.frame) || brand.frames[0]).draw(cutsDone[0].getContext('2d'), cutsDone[0].width, cutsDone[0].height);
+      blob = await toBlob(cuts === 4 ? composeFour(cutsDone) : cutsDone[0], cuts === 4 ? 'image/jpeg' : 'image/png');
       if (shared && blob) room.send({ t: 'result', id: shared.id, data: await blob.arrayBuffer() });
     }
     if (run !== shootRun) return;
     if (!blob) throw Error('no picture');
     setPhoto(blob); loading('');
-    await wait(250); if (run === shootRun) show('result');
+    await wait(250); if (run === shootRun) await showPrint(run);
   } catch (error) {
     console.error(error); if (run === shootRun) { if (shared) room.send({ t: 'stop' }); toast('사진을 만들지 못했어요. 다시 찍어 주세요.'); }
   } finally {
@@ -644,7 +702,10 @@ function compose(W = brand.output.width, H = brand.output.height) {
     // Same crop as the preview (object-fit: cover), mirrored like the preview.
     const vw = video.videoWidth, vh = video.videoHeight, s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
     c.save(); if (effectiveMirror()) { c.translate(W, 0); c.scale(-1, 1); } c.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh); c.restore();
-  } else (brand.backgrounds.find(b => b.id === state.bg) || brand.backgrounds[0]).draw(c, W, H, performance.now() / 1000);
+  } else {
+    (brand.backgrounds.find(b => b.id === state.bg) || brand.backgrounds[0]).draw(c, W, H, performance.now() / 1000);
+    if(soloCutout()){try{cutter.update(video);}catch(error){console.warn('cutout capture',error);}drawSoloMe(c,W,H);}
+  }
   c.drawImage(stage.snapshot(W, H), 0, 0);
   fx.draw(c, W, H, { withFlash: false });
   if (state.cuts === 1) (brand.frames.find(f => f.id === state.frame) || brand.frames[0]).draw(c, W, H);
@@ -672,6 +733,13 @@ $('#insta').addEventListener('click', async () => {
   toast('스토리용 사진을 저장했어요. 인스타그램에서 이 사진을 골라 올려 주세요.', 5000);
 });
 let photoUrl = null, photoBlob = null;
+async function showPrint(run) {
+  const paper = $('#print-paper');
+  paper.src = photoUrl;
+  app.dataset.printLayout = state.layout; stopLoop(); show('printing');
+  await wait(2300);
+  if (run === shootRun && app.dataset.screen === 'printing') show('result');
+}
 function setPhoto(blob) {
   if (photoUrl) URL.revokeObjectURL(photoUrl);
   photoBlob = blob; photoUrl = URL.createObjectURL(blob); $('#photo').src = photoUrl;
@@ -697,11 +765,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- Lifecycle: give the camera back whenever the page is hidden ----------
 document.addEventListener('visibilitychange', async () => {
-  if (app.dataset.screen === 'home') return;
+  if (['home','party','layout'].includes(app.dataset.screen)) return;
+  if (app.dataset.screen === 'printing' && document.hidden) { show('result'); }
   if (document.hidden) { if (sharing) { room.send({ t: 'stop' }); stopShared('화면을 벗어나서 촬영을 멈췄어요. 다시 찍어 주세요.'); } shootRun++; state.tracker?.stop(); closeCamera(video, state.stream); pip.srcObject = null; state.stream = null; stopLoop(); }
   else if (app.dataset.screen === 'booth' && !state.cameraError) {
     startLoop();
     try { await startCamera(); applyLayers(); resumeTracking(); } catch { if (state.bg === 'camera') state.bg = brand.backgrounds[0].id; setTracking(false); applyLayers(); drawBackground(0); }
-  } else startLoop();
+  }
 });
 addEventListener('pagehide', () => { if (stage) leaveBooth(); else room.leave(); sounds.close(); });
