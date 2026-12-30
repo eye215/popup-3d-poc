@@ -42,7 +42,43 @@ const frames = [
     c.fillStyle = '#f4ead9'; for (let y = h * .02; y < h; y += h * .06) { c.fillRect(band * .3, y, band * .4, h * .03); c.fillRect(w - band * .7, y, band * .4, h * .03); }
     logo(c, w / 2, h * .94, w * .055, '#3a2620');
   } }
+  ,{id:'sweet-seoul-hanok',name:'Sweet Seoul · Hanok',draw(c,w,h){koreanSquare(c,w,h,false);}},
+  {id:'korean-winter-maehwa',name:'Korean Winter · Maehwa',draw(c,w,h){koreanSquare(c,w,h,true);}}
 ];
+
+function koreanSquare(c,w,h,winter=false){
+  const ink=winter?'#98566b':'#895b45', rose=winter?'#d9879c':'#c88769';
+  const paper=winter?'#f5e0e3':'#f8e8d9';
+  c.save();
+  // Match the 1×4 concepts: warm paper, delicate double border and restrained Korean details.
+  c.fillStyle=paper;c.fillRect(0,0,w,h*.055);c.fillRect(0,h*.91,w,h*.09);
+  c.strokeStyle=ink;c.lineWidth=Math.max(3,w*.006);c.strokeRect(w*.025,h*.018,w*.95,h*.964);
+  c.strokeStyle=rose;c.lineWidth=Math.max(1,w*.002);c.strokeRect(w*.04,h*.032,w*.92,h*.936);
+  // Window-lattice corner details.
+  c.strokeStyle=rose;c.lineWidth=Math.max(2,w*.004);
+  for(const [x,y,sx,sy] of [[w*.055,h*.065,1,1],[w*.945,h*.065,-1,1],[w*.055,h*.885,1,-1],[w*.945,h*.885,-1,-1]]){
+    c.beginPath();c.moveTo(x,y+sy*h*.075);c.lineTo(x,y);c.lineTo(x+sx*w*.12,y);c.stroke();
+    c.beginPath();c.moveTo(x+sx*w*.035,y);c.lineTo(x+sx*w*.035,y+sy*h*.04);c.lineTo(x+sx*w*.075,y+sy*h*.04);c.stroke();
+  }
+  if(winter){
+    // Moonlit Hanok: snowy roof, moon and a small plum branch.
+    c.fillStyle='#fff0c9';c.beginPath();c.arc(w*.79,h*.105,w*.052,0,Math.PI*2);c.fill();
+    c.fillStyle='#79647c';c.beginPath();c.moveTo(w*.04,h*.16);c.lineTo(w*.28,h*.105);c.lineTo(w*.47,h*.16);c.lineTo(w*.45,h*.18);c.lineTo(w*.27,h*.14);c.lineTo(w*.06,h*.19);c.closePath();c.fill();
+    c.strokeStyle='#8c5b65';c.lineWidth=w*.009;c.beginPath();c.moveTo(w*.94,h*.77);c.quadraticCurveTo(w*.84,h*.7,w*.9,h*.61);c.moveTo(w*.9,h*.69);c.quadraticCurveTo(w*.82,h*.62,w*.8,h*.58);c.stroke();
+    c.fillStyle='#d88a9a';for(const [x,y] of [[.9,.61],[.8,.58],[.86,.66],[.94,.7]]){c.beginPath();c.arc(w*x,h*y,w*.012,0,Math.PI*2);c.fill();}
+  }else{
+    // Hanok Paper: soft plum blossoms and a warm lantern at the upper edge.
+    c.strokeStyle='#8e5e4b';c.lineWidth=w*.009;c.beginPath();c.moveTo(w*.05,h*.17);c.quadraticCurveTo(w*.18,h*.09,w*.31,h*.14);c.quadraticCurveTo(w*.37,h*.16,w*.42,h*.1);c.stroke();
+    for(const [x,y] of [[.09,.13],[.16,.105],[.23,.14],[.34,.12]]){c.fillStyle='#fff8ef';c.beginPath();c.arc(w*x,h*y,w*.022,0,Math.PI*2);c.fill();c.strokeStyle='#d9a28d';c.lineWidth=1;c.stroke();c.fillStyle='#d78b83';c.beginPath();c.arc(w*x,h*y,w*.005,0,Math.PI*2);c.fill();}
+    c.strokeStyle='#6c4435';c.lineWidth=w*.006;c.beginPath();c.moveTo(w*.79,h*.035);c.lineTo(w*.79,h*.09);c.stroke();
+    c.fillStyle='#f5b96d';c.strokeStyle='#8b5941';c.lineWidth=w*.004;c.fillRect(w*.755,h*.09,w*.07,h*.085);c.strokeRect(w*.755,h*.09,w*.07,h*.085);
+  }
+  // Bottom label band mirrors the four-cut frame's quiet brand lockup.
+  c.fillStyle=ink;c.textAlign='center';c.textBaseline='middle';
+  c.font=`600 ${w*.027}px Georgia,serif`;c.fillText('LANEIGE',w*.5,h*.94);
+  c.font=`700 ${w*.034}px Georgia,serif`;c.fillText('SWEET SEOUL',w*.5,h*.972);
+  c.restore();
+}
 
 const expressions = EXPRESSIONS.map(([id,name]) => ({id,name}));
 

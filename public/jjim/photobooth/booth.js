@@ -6,7 +6,7 @@ import { createEffects, createSounds } from './effects.js?v=pb-3';
 import { createRoom, cleanCode } from './room.js?v=3';
 import { createGyro } from './gyro.js?v=pb-3';
 
-import brand from './brands/ddalba.js?v=5';
+import brand from './brands/ddalba.js?v=7';
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const app = $('#app'), stageEl = $('#stage'), video = $('#video'), pip = $('#pip'), bgCanvas = $('#bg'), fxCanvas = $('#fx'), threeCanvas = $('#three');
@@ -46,7 +46,7 @@ function renderInvite() {
   $('#invite-next').hidden=guest; $('#invite-next').disabled=!room.code||!room.host||room.joining;
 }
 async function loadFour() {
-  if(!four){const m=await import('./fourcut-frames.js?v=4');await m.loadFrames();four=m;}
+  if(!four){const m=await import('./fourcut-frames.js?v=5');await m.loadFrames();four=m;}
   return four;
 }
 function setupSquare(draw){const c=document.createElement('canvas');c.width=c.height=160;draw(c.getContext('2d'),160,160);return c;}
@@ -60,7 +60,7 @@ async function renderSetupFrames() {
   if(setupLayout!=='single') {
     try{await loadFour();}catch(e){console.warn(e);toast('프레임을 불러오지 못했어요. 다시 눌러 주세요.');return false;}
     if(app.dataset.screen!=='frame-setup')return false;
-    four.frames.forEach((f,i)=>{if((i<3?'strip':'grid')===setupLayout)setupChoice(list,i,f.name,four.frameCanvas(i,.18),id=>{setupFrame=id;next.disabled=false;});});
+    four.frames.forEach((f,i)=>{if(f.kind=== (setupLayout==='strip'?'세로형':'2×2'))setupChoice(list,i,f.name,four.frameCanvas(i,.18),id=>{setupFrame=id;next.disabled=false;});});
   } else brand.frames.forEach(f=>setupChoice(list,f.id,f.name,setupSquare((c,w,h)=>{c.fillStyle='#f6ccd9';c.fillRect(0,0,w,h);f.draw(c,w,h);}),id=>{setupFrame=id;next.disabled=false;}));
   return true;
 }
@@ -99,7 +99,7 @@ async function enterBooth(mode, party='solo', layout='single', frameChoice=null,
   await setCuts(party==='friends'?'friends':layout==='single'?'1':'4',layout);
   if(state.layout!==layout||state.cuts!==(layout==='single'?1:4)||state.friends!==(party==='friends')){leaveBooth();show('layout');return;}
   if(layout==='single'&&brand.frames.some(f=>f.id===frameChoice))state.frame=frameChoice;
-  if(layout!=='single'&&four?.frames[frameChoice]&&(frameChoice<3?'strip':'grid')===layout)state.fourFrame=frameChoice;
+  if(layout!=='single'&&four?.frames[frameChoice]&&four.frames[frameChoice].kind===(layout==='strip'?'세로형':'2×2'))state.fourFrame=frameChoice;
   configured=true;shapeStage();applyLayers();startLoop();
   if(party==='friends'&&room.host)sendLook();
   await connectAI();
@@ -426,7 +426,7 @@ const room = createRoom({
     else if (m.t === 'gone') { if (sharing?.order.includes(from)) { room.send({ t: 'stop' }); stopShared('친구가 나가서 촬영을 멈췄어요. 다시 찍어 주세요.'); } else toast('친구가 나갔어요.'); }
     else if (m.t === 'stop') { if (room.host) room.send({ t: 'stop' }); stopShared('친구 쪽에서 촬영이 멈췄어요. 다시 찍어 주세요.'); }
     else if (m.t === 'look' && !room.host) { syncFriendLook(m).catch(error => console.warn('friend layout sync', error)); }
-    else if (m.t === 'start' && !room.host && (m.cuts ?? 4) === state.cuts && (state.cuts === 1 || four?.frames[m.i]) && Array.isArray(m.order) && Number.isFinite(m.at) && m.gap >= 3000 && m.gap <= 10000) { if (!canShoot()) room.send({ t: 'stop' }); else { if (state.cuts === 4) { state.fourFrame = m.i; state.layout = m.i < 3 ? 'strip' : 'grid'; } shoot({ order: m.order, at: room.hostTime(m.at), gap: m.gap, id: m.id }); } }
+    else if (m.t === 'start' && !room.host && (m.cuts ?? 4) === state.cuts && (state.cuts === 1 || four?.frames[m.i]) && Array.isArray(m.order) && Number.isFinite(m.at) && m.gap >= 3000 && m.gap <= 10000) { if (!canShoot()) room.send({ t: 'stop' }); else { if (state.cuts === 4) { state.fourFrame = m.i; state.layout = four.frames[m.i].kind === '세로형' ? 'strip' : 'grid'; } shoot({ order: m.order, at: room.hostTime(m.at), gap: m.gap, id: m.id }); } }
     else if (m.t === 'photo' && room.host && sharing && m.id === sharing.id && sharing.photos.has(from) && m.i >= 0 && m.i < state.cuts && small(m.data, 8e6)) sharing.photos.get(from)[m.i] = m.data;
     else if (m.t === 'result' && !room.host && sharing && m.id === sharing.id && small(m.data, 8e6)) sharing.result = m.data;
   }
@@ -435,7 +435,7 @@ window.__booth.room = room; window.__booth.mates = mates; window.__booth.cutter 
 const sendLook = () => {if(configured&&room.host)room.send({t:'look',i:state.fourFrame,frame:state.frame,bg:state.sharedBg,cuts:state.cuts,mode:state.mode,configured:true});};
 async function syncFriendLook(m) {
   if(!m.configured||state.busy||![1,4].includes(m.cuts)||!brand.backgrounds.some(b=>b.id===m.bg))return;
-  if(m.cuts===4&&(!Number.isInteger(m.i)||m.i<0||m.i>5))return;
+  if(m.cuts===4&&(!Number.isInteger(m.i)||m.i<0||m.i>=four.frames.length))return;
   pendingLook=m;consumeGuestLook();
 }
 async function consumeGuestLook(){
