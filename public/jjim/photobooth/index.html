@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#fff4ea">
   <title>AI 포토부스</title>
   <link rel="stylesheet" href="../../village-ddalba/ds-tokens-3.css">
-  <link rel="stylesheet" href="booth.css?v=kiosk-8">
+  <link rel="stylesheet" href="booth.css?v=kiosk-9">
 </head>
 <body>
   <main id="app" data-screen="home">
@@ -85,7 +85,7 @@
         <canvas class="layer" id="mates" hidden></canvas>
         <canvas class="layer" id="three"></canvas>
         <canvas class="layer" id="fx"></canvas>
-        <video class="pip" id="pip" playsinline muted hidden></video>
+        <video class="pip" id="pip" aria-label="내 카메라 미리보기" playsinline muted hidden></video>
         <button class="icon-btn flip" id="flip" type="button" aria-label="앞뒤 카메라 바꾸기" hidden><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/></svg></button>
         <div class="status" id="status" aria-live="polite"></div>
         <div class="gesture" id="gesture" aria-live="polite"></div>
@@ -142,7 +142,7 @@
         <button class="secondary" id="retake" type="button">다시 찍기</button>
         <button class="secondary" id="result-map" type="button">돌아가기</button>
       </div>
-      <p class="hint" id="save-hint"></p>
+      <p class="hint" aria-live="polite"><span id="save-hint"></span> <a id="instagram-fallback" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" hidden>Instagram 열기</a></p>
     </section>
     </div>
     </div><!-- fixed monitor bezel -->
@@ -150,7 +150,7 @@
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-25"></script>
+  <script type="module" src="booth.js?v=pb-27"></script>
 </body>
 </html>
 
