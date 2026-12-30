@@ -776,6 +776,7 @@ let PH={on:false};const PB={x:-8.9,z:13.2,k:1.15,tag:document.createElement('div
 {const m=load('PhotoBooth',1);put(m,PB.x,.02,PB.z,PB.yaw,PB.k);upload(m);parts.push({m,mode:9,g:.22,two:true,shade:'booth',dye:5})}
 /* Temporary Sweet Dream Hotel */
 const HOTEL={...TK.at(7.8,0),yaw:TK.yaw};
+HOTEL.at=(u,v)=>({x:HOTEL.x+cos(HOTEL.yaw)*u+sin(HOTEL.yaw)*v,z:HOTEL.z-sin(HOTEL.yaw)*u+cos(HOTEL.yaw)*v});
 HOTEL.tag=document.createElement('div');HOTEL.tag.id='hotelTag';HOTEL.tag.textContent='SWEET DREAM HOTEL';HOTEL.tag.hidden=true;HOTEL.tag.style.cssText='position:fixed;left:0;top:0;padding:7px 14px;border-radius:99px;background:#fff4ee;color:#8a1f45;font:700 13px sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 2px 7px #b04f7a33';document.body.append(HOTEL.tag);
 {
 const P=[],N=[],C=[],I=[];
@@ -836,7 +837,7 @@ for(const l of[benches,lamps])for(let i=l.length;i--;){const c=cos(BQ.yaw),n=sin
 const teas=[[13.9,11.6,.5],[-16.6,-7.6,1.9]].map(([x,z,yaw])=>({x,z,yaw}));for(const l of[benches,lamps])for(let i=l.length;i--;)if(teas.some(t=>hypot(l[i].x-t.x,l[i].z-t.z)<2.3))l.splice(i,1);{const m=load('TeaSet',teas.length);for(const t of teas)put(m,t.x,0,t.z,t.yaw,1.05);upload(m);parts.push({m,mode:0,g:.38,two:true})}
 for(let i=lamps.length;i--;)if(hypot(lamps[i].x-PLAY.SNOW.x,lamps[i].z-PLAY.SNOW.z)<3)lamps.splice(i,1);
 for(const l of[benches,lamps])for(let i=l.length;i--;)if(JB.near(l[i].x,l[i].z,4.2))l.splice(i,1);
-const posts=[...[-.66,-.22,.22,.66].map(u=>({...JB.at(u,-.26),r:.36*JB.k})),{...JB.at(0,.14),r:.5*JB.k},...teas.map(t=>({...t,r:1.35})),...[-.57,-.19,.19,.57].flatMap(u=>[-.57,-.2,.17,.5].map(v=>({...BQ.at(u*BQ.k,v*BQ.k),r:.22*BQ.k}))),...[-.75,0,.75].map(u=>({x:PB.x+cos(PB.yaw)*u,z:PB.z-sin(PB.yaw)*u,r:1.35,booth:true})),...[-2.5,-1.25,0,1.25,2.5].map(u=>({...TK.at(u,0),r:1.35})),...[[-3.1,2.2,.5],[-2.1,2.75,.6],[-1,2.35,.6],[-1.55,3.55,.4],[-2.9,3.35,.4],[.55,2.75,.45],[1.05,3.75,.35],[1.5,2.35,.55],[2.55,2.6,.6],[1.85,3.4,.5],[3.35,3.3,.4]].map(([u,v,r])=>({...TK.at(u,v),r})),...lamps.map(l=>({...l,r:.3})),...benches.flatMap(b=>[-.75,0,.75].map(d=>({x:b.x+cos(b.yaw)*d,z:b.z-sin(b.yaw)*d,r:.5})))];
+const posts=[...[-.66,-.22,.22,.66].map(u=>({...JB.at(u,-.26),r:.36*JB.k})),{...JB.at(0,.14),r:.5*JB.k},...teas.map(t=>({...t,r:1.35})),...[-.57,-.19,.19,.57].flatMap(u=>[-.57,-.2,.17,.5].map(v=>({...BQ.at(u*BQ.k,v*BQ.k),r:.22*BQ.k}))),...[-.75,0,.75].map(u=>({x:PB.x+cos(PB.yaw)*u,z:PB.z-sin(PB.yaw)*u,r:1.35,booth:true})),...[-2.5,-1.25,0,1.25,2.5].map(u=>({...TK.at(u,0),r:1.35})),...[-2.2,0,2.2].map(u=>({...HOTEL.at(u,-2.15),r:.9})),...[-1,1].flatMap(v=>[-2.65,2.65].map(u=>({...HOTEL.at(u,v),r:.9}))),...[-2.2,2.2].map(u=>({...HOTEL.at(u,2.15),r:.9})),...[[-3.1,2.2,.5],[-2.1,2.75,.6],[-1,2.35,.6],[-1.55,3.55,.4],[-2.9,3.35,.4],[.55,2.75,.45],[1.05,3.75,.35],[1.5,2.35,.55],[2.55,2.6,.6],[1.85,3.4,.5],[3.35,3.3,.4]].map(([u,v,r])=>({...TK.at(u,v),r})),...lamps.map(l=>({...l,r:.3})),...benches.flatMap(b=>[-.75,0,.75].map(d=>({x:b.x+cos(b.yaw)*d,z:b.z-sin(b.yaw)*d,r:.5})))];
 
 /* ---- placement ---- */
 const trees=[],mounds=[];
@@ -1196,6 +1197,7 @@ const V=look(e,t,up),vp=mul(P,V);lodE=top?null:[e,h/2/k[1],vp,[hypot(1,1/k[0]),h
   FAR.list.length=0;for(const q of trees)if(seen(q.x,q.z,4)&&!blocks(q,2.3*q.s)){if(!FAR.add(0,q.x,q.z,q.y,q.s,e))put(!top&&!top&&hypot(q.x-e[0],q.z-e[2])<12?tree:far,q.x,0,q.z,q.y,q.s);shade(q.x,q.z,2.2*q.s)}
   shade(PB.x,PB.z,2.5);if(JB.m){for(const u of[-.5,.5]){const q=JB.at(u,-.2);shade(q.x,q.z,.72*JB.k)}const q=JB.at(0,.2);shade(q.x,q.z,.62*JB.k)}PG.shades?.(shade,seen);if(BQ.m)for(const u of[-.4,.4])for(const v of[-.4,.4]){const q=BQ.at(u*BQ.k,v*BQ.k);shade(q.x,q.z,.72*BQ.k)}
   TK.on=![-2,0,2].some(u=>blocks(TK.at(u,0),1.5));for(const u of[-2,0,2]){const q=TK.at(u,0);shade(q.x,q.z,3.1)}
+  shade(HOTEL.x,HOTEL.z,3.4);
   lipBooth.update(vp);
   {const x=PB.x,y=4.5,z=PB.z,cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],cx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/cw,cy=(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/cw,q=hypot(S.x-x,S.z-z),ok=!top&&S.view==='walk'&&!DR.on&&!SM.on&&!GF.open&&!WI.on,dq=hypot(S.x-BQ.door.x,S.z-BQ.door.z),shopping=ok&&!!BQ.m&&dq<4.6&&dq<q,near=ok&&!shopping&&!PG.near&&q<5.2&&q<hypot(S.x-TK.x,S.z-TK.z),show=ok&&cw>1&&abs(cx)<.95&&abs(cy)<.95&&q<14;TK.quiet=near||shopping;{const p=BQ.at(0,.3*BQ.k),y=1.98*BQ.k,W=vp[3]*p.x+vp[7]*y+vp[11]*p.z+vp[15],X=(vp[0]*p.x+vp[4]*y+vp[8]*p.z+vp[12])/W,Y=(vp[1]*p.x+vp[5]*y+vp[9]*p.z+vp[13])/W,on=ok&&!!BQ.m&&W>1&&abs(X)<.95&&abs(Y)<.95&&dq<18;BQ.tag.hidden=!on;if(on)BQ.tag.style.transform=`translate(-50%,-50%) translate(${(X+1)*50}vw,${(1-Y)*innerHeight/2}px)`;}
 PB.tag.hidden=!show;if(show)PB.tag.style.transform=`translate(-50%,-50%) translate(${(cx+1)*50}vw,${(1-cy)*innerHeight/2}px)`;}
