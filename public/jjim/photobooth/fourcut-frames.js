@@ -4,32 +4,19 @@ const names = ['Sweet Pink', 'Smoothie Swirl', 'Winter Sweet'];
 const images = boards.map(src => { const im = new Image(); im.src = src; return im; });
 
 function koreanFrame(index) {
-  const winter = index === 7, w = 368, h = 991, c = document.createElement('canvas');
-  c.width=w; c.height=h; const x=c.getContext('2d');
-  const ink=winter?'#9b536b':'#9a6549', blush=winter?'#f3c7d2':'#f7dfcf';
-  x.fillStyle=blush; x.fillRect(0,0,w,h);
-  x.strokeStyle=ink; x.lineWidth=3; x.strokeRect(5,5,w-10,h-10);
-  x.strokeStyle=winter?'#d58a9c':'#c58b65'; x.lineWidth=1.4; x.strokeRect(13,13,w-26,h-26);
-  x.globalAlpha=.55; x.lineWidth=1;
-  for(let y=34;y<h-110;y+=24){x.strokeRect(17,y,13,17);x.strokeRect(w-30,y,13,17);}
-  x.globalAlpha=1;
-  const top=62, gap=10, bottom=130, ph=(h-top-bottom-gap*3)/4;
-  for(let i=0;i<4;i++)x.clearRect(42,top+i*(ph+gap),w-84,ph);
-  x.fillStyle=ink; x.font='bold 15px serif'; x.textAlign='center'; x.fillText('LANEIGE',w/2,h-78); x.font='bold 13px serif'; x.fillText('SWEET SEOUL',w/2,h-58);
-  if(!winter){
-    x.strokeStyle='#bd805c'; x.lineWidth=3; x.strokeRect(20,20,54,28); x.strokeRect(w-74,20,54,28);
-    x.fillStyle='#fff5e9'; for(const [cx,cy,r] of [[48,47,9],[67,35,7],[w-48,47,9]]){x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fill();}
-    x.fillStyle='#b96f53';x.fillRect(w-78,48,8,36);x.fillRect(w-84,46,20,5);
-  } else {
-    x.strokeStyle='#c77d91';x.lineWidth=3;x.beginPath();x.moveTo(w-104,24);x.bezierCurveTo(w-25,8,w-25,62,w-74,60);x.bezierCurveTo(w-116,58,w-95,94,w-56,88);x.stroke();
-    x.fillStyle='#b96b7d';for(const [cx,cy] of [[48,42],[65,28],[76,48]]){x.beginPath();x.arc(cx,cy,7,0,Math.PI*2);x.fill();}
-    x.fillStyle='#fff2df';x.beginPath();x.arc(w-51,42,17,0,Math.PI*2);x.fill();
-  }
+  const winter=index===7||index===9, grid=index>=8, w=368, h=grid?500:991, c=document.createElement('canvas');
+  c.width=w;c.height=h;const x=c.getContext('2d');const ink=winter?'#9b536b':'#9a6549',blush=winter?'#f3c7d2':'#f7dfcf';
+  x.fillStyle=blush;x.fillRect(0,0,w,h);x.strokeStyle=ink;x.lineWidth=3;x.strokeRect(5,5,w-10,h-10);x.strokeStyle=winter?'#d58a9c':'#c58b65';x.lineWidth=1.4;x.strokeRect(13,13,w-26,h-26);
+  x.globalAlpha=.5;for(let y=grid?22:34;y<h-(grid?75:110);y+=24){x.strokeRect(17,y,13,17);x.strokeRect(w-30,y,13,17);}x.globalAlpha=1;
+  const holes=grid?[[42,58,132,166],[194,58,132,166],[42,238,132,166],[194,238,132,166]]:Array.from({length:4},(_,i)=>[42,62+i*207,284,197]);holes.forEach(([a,b,cw,ch])=>x.clearRect(a,b,cw,ch));
+  x.fillStyle=ink;x.textAlign='center';x.font='bold 14px serif';x.fillText('LANEIGE',w/2,h-48);x.font='bold 12px serif';x.fillText('SWEET SEOUL',w/2,h-30);
+  if(!winter){x.strokeStyle='#bd805c';x.lineWidth=3;x.strokeRect(20,20,54,28);x.strokeRect(w-74,20,54,28);x.fillStyle='#fff5e9';for(const [cx,cy,r] of [[48,47,9],[67,35,7],[w-48,47,9]]){x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fill();}x.fillStyle='#b96f53';x.fillRect(w-78,48,8,36);x.fillRect(w-84,46,20,5);}
+  else{x.strokeStyle='#c77d91';x.lineWidth=3;x.beginPath();x.moveTo(w-104,24);x.bezierCurveTo(w-25,8,w-25,62,w-74,60);x.bezierCurveTo(w-116,58,w-95,94,w-56,88);x.stroke();x.fillStyle='#b96b7d';for(const [cx,cy] of [[48,42],[65,28],[76,48]]){x.beginPath();x.arc(cx,cy,7,0,Math.PI*2);x.fill();}x.fillStyle='#fff2df';x.beginPath();x.arc(w-51,42,17,0,Math.PI*2);x.fill();}
   return c;
 }
-const korean = [6,7].map(index => {
+const korean = [6,7,8,9].map(index => {
   const c=koreanFrame(index), ph=(c.height-62-130-30)/4;
-  return {name:index===6?'Sweet Seoul · Hanok':'Korean Winter · Maehwa',kind:'세로형',rect:[0,0,c.width,c.height],holes:Array.from({length:4},(_,i)=>[42,62+i*(ph+10),c.width-84,ph])};
+  return {name:index===6?'Sweet Seoul · Hanok':'Korean Winter · Maehwa',kind:index<8?'세로형':'2×2',rect:[0,0,c.width,c.height],holes:index<8?Array.from({length:4},(_,i)=>[42,62+i*(ph+10),c.width-84,ph]):[[42,58,132,166],[194,58,132,166],[42,238,132,166],[194,238,132,166]]};
 });
 
 const stripXs = [[133,501,177,459],[578,953,626,907],[1030,1402,1076,1358]];
