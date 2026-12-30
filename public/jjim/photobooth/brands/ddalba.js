@@ -1,4 +1,5 @@
 import { EXPRESSIONS } from '../../expression/expressions.js';
+import { boards } from '../fourcut-assets.js';
 
 const FONT = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
 
@@ -21,27 +22,49 @@ function logo(c, x, y, size, color = '#af315b') {
   c.save(); c.font = `900 ${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.lineWidth = size * .22; c.strokeStyle = '#fff8ee'; c.lineJoin = 'round'; c.strokeText('SWEET SEOUL', x, y); c.fillStyle = color; c.fillText('SWEET SEOUL', x, y); c.restore();
 }
-const stamp = () => { const d = new Date(); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
-
-// Frames draw over the finished photo. `inset` is how much of each edge they cover (0..1),
-// so the live preview can show the same border.
+// Single-photo frames reuse the original four-cut artwork, without the internal dividers.
+// Artwork stays identical to the three four-cut designs; the large transparent window
+// is drawn on its own canvas so drawing a frame never erases the captured photo.
+const singleFrameSpecs = [
+  { id: 'sweet-pink', name: 'Sweet Pink', rect: [15,98,490,829], opening: [46,193,473,765],
+    decorations: [[[461,185],[487,195],[496,220],[497,253],[490,246],[484,224],[475,209],[467,198]]] },
+  { id: 'smoothie-swirl', name: 'Smoothie Swirl', rect: [526,98,486,829], opening: [558,193,983,765], decorations: [] },
+  { id: 'winter-sweet', name: 'Winter Sweet', rect: [1032,98,490,829], opening: [1069,193,1490,765],
+    decorations: [
+      [[1454,207],[1456,194],[1464,186],[1471,184],[1475,178],[1484,179],[1490,183],[1496,178],[1503,183],[1505,190],[1511,194],[1512,201],[1505,208],[1503,220],[1494,230],[1481,237],[1469,239],[1461,233],[1456,224]],
+      [[1037,488],[1042,481],[1055,478],[1064,471],[1070,461],[1071,453],[1076,449],[1083,451],[1089,458],[1093,469],[1096,482],[1092,493],[1085,502],[1076,509],[1063,512],[1052,509],[1044,503],[1038,497]]
+    ] }
+];
+const singleArt = new Image();
+singleArt.src = boards[1];
+const singleArtReady = await singleArt.decode().then(() => true, () => false);
+function makeSingleOverlay(spec) {
+  if (!singleArtReady) return null;
+  const [x,y,w,h] = spec.rect, [left,top,right,bottom] = spec.opening;
+  const out = document.createElement('canvas');
+  out.width = w; out.height = h;
+  const c = out.getContext('2d');
+  const drawArt = () => c.drawImage(singleArt,x,y,w,h,0,0,w,h);
+  drawArt();
+  c.clearRect(left-x,top-y,right-left,bottom-top);
+  // Restore the original ribbon / fruit sticker silhouettes which cross the photo window.
+  for (const polygon of spec.decorations) {
+    c.save();
+    c.beginPath();
+    polygon.forEach(([px,py],i) => i ? c.lineTo(px-x,py-y) : c.moveTo(px-x,py-y));
+    c.closePath(); c.clip(); drawArt(); c.restore();
+  }
+  return out;
+}
 const frames = [
-  { id: 'none', name: '없음', draw(c, w, h) { logo(c, w * .5, h * .955, w * .04); } },
-  { id: 'polaroid', name: '폴라로이드', draw(c, w, h) {
-    const side = w * .045, bottom = h * .14; c.fillStyle = '#fffdf8';
-    c.fillRect(0, 0, w, side); c.fillRect(0, 0, side, h); c.fillRect(w - side, 0, side, h); c.fillRect(0, h - bottom, w, bottom);
-    logo(c, w / 2, h - bottom * .55, w * .07); c.fillStyle = '#b27692'; c.font = `600 ${w * .028}px ${FONT}`; c.textAlign = 'right'; c.fillText(stamp(), w - side * 1.4, h - bottom * .22);
-  } },
-  { id: 'sticker', name: '스티커', draw(c, w, h) {
-    c.lineWidth = w * .035; c.strokeStyle = '#ff9fb4'; c.strokeRect(w * .02, w * .02, w - w * .04, h - w * .04);
-    c.setLineDash([w * .02, w * .02]); c.lineWidth = w * .006; c.strokeStyle = '#fff'; c.strokeRect(w * .045, w * .045, w - w * .09, h - w * .09); c.setLineDash([]);
-    heart(c, w * .1, h * .08, w * .04, '#ff7d9c'); heart(c, w * .9, h * .88, w * .05, '#ffb0c2'); logo(c, w * .5, h * .93, w * .06, '#d94f74');
-  } },
-  { id: 'film', name: '필름', draw(c, w, h) {
-    const band = w * .085; c.fillStyle = '#211a17'; c.fillRect(0, 0, band, h); c.fillRect(w - band, 0, band, h);
-    c.fillStyle = '#f4ead9'; for (let y = h * .02; y < h; y += h * .06) { c.fillRect(band * .3, y, band * .4, h * .03); c.fillRect(w - band * .7, y, band * .4, h * .03); }
-    logo(c, w / 2, h * .94, w * .055, '#3a2620');
-  } }
+  { id: 'none', name: '없음', draw(c,w,h) { logo(c,w*.5,h*.955,w*.04); } },
+  ...singleFrameSpecs.map(spec => {
+    const overlay = makeSingleOverlay(spec);
+    return { id: spec.id, name: spec.name, draw(c,w,h) {
+      if (overlay) c.drawImage(overlay,0,0,w,h);
+      else { c.save(); c.strokeStyle='#f0a9bf'; c.lineWidth=w*.05; c.strokeRect(w*.025,w*.025,w*.95,h-w*.05); c.restore(); logo(c,w*.5,h*.955,w*.04); }
+    }};
+  })
 ];
 
 const expressions = EXPRESSIONS.map(([id,name]) => ({id,name}));
