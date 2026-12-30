@@ -6,7 +6,7 @@ import { createEffects, createSounds } from './effects.js?v=pb-3';
 import { createRoom, cleanCode } from './room.js?v=3';
 import { createGyro } from './gyro.js?v=pb-3';
 
-import brand from './brands/ddalba.js?v=5';
+import brand from './brands/ddalba.js?v=6';
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const app = $('#app'), stageEl = $('#stage'), video = $('#video'), pip = $('#pip'), bgCanvas = $('#bg'), fxCanvas = $('#fx'), threeCanvas = $('#three');
@@ -46,7 +46,7 @@ function renderInvite() {
   $('#invite-next').hidden=guest; $('#invite-next').disabled=!room.code||!room.host||room.joining;
 }
 async function loadFour() {
-  if(!four){const m=await import('./fourcut-frames.js?v=4');await m.loadFrames();four=m;}
+  if(!four){const m=await import('./fourcut-frames.js?v=5');await m.loadFrames();four=m;}
   return four;
 }
 function setupSquare(draw){const c=document.createElement('canvas');c.width=c.height=160;draw(c.getContext('2d'),160,160);return c;}
