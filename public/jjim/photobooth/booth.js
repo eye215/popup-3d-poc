@@ -284,7 +284,7 @@ async function setCuts(kind, layout = kind === '1' ? 'single' : 'strip') {
   if (state.busy || room.busy) return;
   if (n === 4 && !four) {
     state.busy = true; loading('네컷 프레임 불러오는 중');
-    try { const m = await import('./fourcut-frames.js?v=3'); await m.loadFrames(); four = m; }
+    try { const m = await import('./fourcut-frames.js?v=4'); await m.loadFrames(); four = m; }
     catch (error) { console.error(error); toast('네컷 프레임을 불러오지 못했어요. 다시 눌러 주세요.'); return; }
     finally { state.busy = false; loading(''); }
   }
