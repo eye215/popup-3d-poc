@@ -142,7 +142,7 @@
         <button class="secondary" id="retake" type="button">다시 찍기</button>
         <button class="secondary" id="result-map" type="button">돌아가기</button>
       </div>
-      <p class="hint" id="save-hint"></p>
+      <p class="hint" aria-live="polite"><span id="save-hint"></span> <a id="instagram-fallback" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" hidden>Instagram 열기</a></p>
     </section>
     </div>
     </div><!-- fixed monitor bezel -->
@@ -150,7 +150,7 @@
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-25"></script>
+  <script type="module" src="booth.js?v=pb-26"></script>
 </body>
 </html>
 

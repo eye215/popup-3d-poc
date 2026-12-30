@@ -7,6 +7,7 @@ import { createRoom, cleanCode } from './room.js?v=3';
 import { createGyro } from './gyro.js?v=pb-3';
 
 import brand from './brands/ddalba.js?v=5';
+import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=1';
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const app = $('#app'), stageEl = $('#stage'), video = $('#video'), pip = $('#pip'), bgCanvas = $('#bg'), fxCanvas = $('#fx'), threeCanvas = $('#three');
@@ -837,28 +838,7 @@ async function printReviewed(){
   finally{reviewBusy=false;$('#pick-next').disabled=false;}
 }
 
-// A web page cannot open Instagram with a picture in it. The phone's share sheet can, so the picture is made
-// ready in the shape of a story (9:16) beforehand: the sheet only opens straight after a tap.
-let storyFile = null;
-async function makeStory(blob) {
-  storyFile = null;
-  const image = await createImageBitmap(blob), W = 1080, H = 1920, out = document.createElement('canvas'); out.width = W; out.height = H;
-  const c = out.getContext('2d'); brand.backgrounds[0].draw(c, W, H, 0);
-  // Instagram's own buttons lie over the top and bottom.
-  const k = Math.min(W * .86 / image.width, H * .78 / image.height), w = image.width * k, h = image.height * k;
-  c.save(); c.shadowColor = 'rgba(149,52,93,.28)'; c.shadowBlur = 40; c.shadowOffsetY = 14; c.drawImage(image, (W - w) / 2, (H - h) / 2, w, h); c.restore(); image.close();
-  const story = await toBlob(out, 'image/jpeg', .92);
-  if (blob === photoBlob && story) storyFile = new File([story], `${brand.id}-story-${Date.now()}.jpg`, { type: 'image/jpeg' });
-}
-$('#insta').addEventListener('click', async () => {
-  if (!storyFile) { toast('사진을 준비하고 있어요. 잠시 뒤에 다시 눌러 주세요.'); return; }
-  if (navigator.canShare?.({ files: [storyFile] })) {
-    try { await navigator.share({ files: [storyFile] }); return; } catch (error) { if (error?.name === 'AbortError') return; }
-  }
-  const a = document.createElement('a'), url = URL.createObjectURL(storyFile); a.href = url; a.download = storyFile.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-  toast('스토리용 사진을 저장했어요. 인스타그램에서 이 사진을 골라 올려 주세요.', 5000);
-});
-let photoUrl = null, photoBlob = null;
+let photoUrl = null, photoFile = null, deliveryPending = null;
 async function showPrint(run) {
   const paper = $('#print-paper');
   paper.src = photoUrl;
@@ -868,25 +848,31 @@ async function showPrint(run) {
 }
 function setPhoto(blob) {
   if (photoUrl) URL.revokeObjectURL(photoUrl);
-  photoBlob = blob; photoUrl = URL.createObjectURL(blob); $('#photo').src = photoUrl;
-  makeStory(blob).catch(error => console.warn('story', error));
-  $('#save-hint').textContent = /iPhone|iPad|iPod/.test(navigator.userAgent) ? '저장이 안 되면 사진을 길게 눌러 "사진 앱에 저장"을 눌러 주세요.' : state.friends ? '같이 찍은 친구에게도 같은 사진이 갔어요.' : '사진은 이 기기에만 저장돼요.';
-  if (navigator.canShare) $('#save-hint').textContent += ' 인스타 공유를 누르고 목록에서 Instagram을 골라 주세요.';
+  const jpeg = blob.type === 'image/jpeg';
+  photoFile = new File([blob], `${brand.id}-${jpeg ? 'fourcut' : 'photobooth'}-${Date.now()}.${jpeg ? 'jpg' : 'png'}`, { type: blob.type });
+  photoUrl = URL.createObjectURL(blob); $('#photo').src = photoUrl;
+  $('#save-hint').textContent = photoHint(photoFile);
+  $('#instagram-fallback').hidden = true;
 }
-$('#save').addEventListener('click', async () => {
-  if (!photoBlob) return;
-  const jpeg = photoBlob.type === 'image/jpeg', name = `${brand.id}-${jpeg ? 'fourcut' : 'photobooth'}-${Date.now()}.${jpeg ? 'jpg' : 'png'}`;
-  const file = new File([photoBlob], name, { type: photoBlob.type });
-  if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
-    // The picture alone: with a title beside it, an iPhone's sheet may leave out "save image".
-    try { await navigator.share({ files: [file] }); return; } catch (error) { if (error?.name === 'AbortError') return; console.warn('save', error); }
+async function deliverResult(share) {
+  const file = photoFile, url = photoUrl;
+  if (!file || !url || deliveryPending === file) return;
+  deliveryPending = file;
+  const result = await deliverPhoto(file, url, { share });
+  if (deliveryPending === file) deliveryPending = null;
+  if (file !== photoFile || app.dataset.screen !== 'result') return;
+  const hint = deliveryHint(result, share);
+  if (hint) {
+    $('#save-hint').textContent = hint;
+    $('#instagram-fallback').hidden = !share;
+    toast(hint, 5000);
+  } else if (result === 'shared') {
+    $('#save-hint').textContent = photoHint(file);
+    $('#instagram-fallback').hidden = true;
   }
-  // An iPhone, and the browser inside a chat app, often ignore a download without saying so: no "saved" there.
-  const held = /iPhone|iPad|iPod|KAKAOTALK|Instagram|NAVER|; wv\)/i.test(navigator.userAgent);
-  if (held) { toast('사진을 길게 눌러 저장해 주세요. 안 되면 Safari나 Chrome에서 열어 주세요.', 5000); return; }
-  const a = document.createElement('a'); a.href = photoUrl; a.download = name; document.body.append(a); a.click(); a.remove();
-  toast('사진을 저장했어요.');
-});
+}
+$('#save').addEventListener('click', () => deliverResult(false));
+$('#insta').addEventListener('click', () => deliverResult(true));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- Lifecycle: give the camera back whenever the page is hidden ----------
