@@ -2,6 +2,7 @@
 import { boards } from './fourcut-assets.js';
 const names = ['Sweet Pink', 'Smoothie Swirl', 'Winter Sweet'];
 const images = boards.map(src => { const im = new Image(); im.src = src; return im; });
+const korean = ['dancheong-green.webp','hanok-wood.webp'].map(src=>{const im=new Image();im.src=new URL(src,import.meta.url).href;return im;});
 const stripXs = [[133,501,177,459],[578,953,626,907],[1030,1402,1076,1358]];
 const gridXs = [[15,505,46,252,265,473],[526,1012,558,763,776,983],[1032,1522,1069,1271,1284,1490]];
 // rect = the frame on its board, holes = the four pictures inside the frame, all [x, y, w, h].
@@ -11,7 +12,13 @@ export const frames = [
 ];
 // A little wider than the white, so no white line is left around a picture.
 for (const f of frames) f.holes = f.holes.map(([x, y, w, h]) => [x - 2, y - 2, w + 4, h + 4]);
-export const loadFrames = () => Promise.all(images.map(im => im.decode()));
+// Preserve indices 0–5 for existing room links. Korean references marked NEW.
+frames.push(
+  {name:'Dancheong Green',kind:'세로형',board:2,rect:[0,0,238,717],holes:[[20,70,197,135],[20,209,197,132],[20,348,197,132],[20,488,197,134]]},
+  {name:'Hanok Wood',kind:'세로형',board:3,rect:[0,0,234,715],holes:[[19,70,194,132],[19,208,194,132],[19,347,194,132],[19,486,194,134]]}
+);
+export const layoutOf = f => f?.kind === '세로형' ? 'strip' : f?.kind === '2×2' ? 'grid' : null;
+export const loadFrames = () => Promise.all([...images,...korean].map(im => im.decode()));
 
 // Each hole is cut out straight, except for the stickers that reach into it (with their white rim).
 // The pictures go underneath ('destination-over').
@@ -21,11 +28,12 @@ function cutout(index) {
   const { board, rect: [x, y, w, h], holes } = frames[index], c = document.createElement('canvas');
   c.width = w; c.height = h;
   const ctx = c.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(images[board], x, y, w, h, 0, 0, w, h);
+  ctx.drawImage(board < 2 ? images[board] : korean[board-2], x, y, w, h, 0, 0, w, h);
   const image = ctx.getImageData(0, 0, w, h), d = image.data;
   for (const [hx, hy, hw, hh] of holes) {
+    if(board>=2){for(let py=hy;py<hy+hh;py++)for(let px=hx;px<hx+hw;px++)d[(py*w+px)*4+3]=0;continue;}
     const keep = new Uint8Array(w * h), rim = 5;
-    if (names[index % 3] === 'Winter Sweet') for (let py = hy + 7; py < hy + hh - 7; py++) for (let px = hx + 7; px < hx + hw - 7; px++) {
+    if (board < 2 && names[index % 3] === 'Winter Sweet') for (let py = hy + 7; py < hy + hh - 7; py++) for (let px = hx + 7; px < hx + hw - 7; px++) {
       const i = (py * w + px) * 4;
       if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 90) continue;
       for (let v = -rim; v <= rim; v++) for (let u = -rim; u <= rim; u++) if (u * u + v * v <= rim * rim) keep[(py + v) * w + px + u] = 1;
@@ -45,4 +53,30 @@ export function frameCanvas(index, scale = 1) {
   c.width = Math.round(from.width * scale); c.height = Math.round(from.height * scale);
   c.getContext('2d').drawImage(from, 0, 0, c.width, c.height);
   return c;
+}
+
+
+// Square siblings: reuse the actual existing 2×2 border, product artwork and header.
+// Only the interior partition is removed; old IDs remain accepted by the booth.
+export const singleFrames = names.map((name,i)=>({id:'single-'+i,name}));
+singleFrames.push({id:'no-border',name:'No Border'});
+const singleCache=new Map();
+export function singleFrameCanvas(id, size=480){
+  if(singleCache.has(id+'-'+size))return singleCache.get(id+'-'+size);
+  const out=document.createElement('canvas');out.width=out.height=size;
+  if(id!=='no-border'){
+    const i=singleFrames.findIndex(f=>f.id===id);
+    if(i<0||i>2)throw Error('Unknown single frame');
+    const f=frames[i+3],src=cutout(i+3),c=out.getContext('2d');
+    const x=Math.min(...f.holes.map(a=>a[0])),y=Math.min(...f.holes.map(a=>a[1]));
+    const right=Math.max(...f.holes.map(a=>a[0]+a[2])),bottom=Math.max(...f.holes.map(a=>a[1]+a[3]));
+    // Preserve the original art proportions, including the illustrated footer.
+    const k=size/src.width, top=Math.round(y*k), foot=Math.round((src.height-bottom)*k);
+    const left=Math.round(x*k), edge=Math.round((src.width-right)*k), mid=size-top-foot;
+    c.drawImage(src,0,0,src.width,y,0,0,size,top);
+    c.drawImage(src,0,bottom,src.width,src.height-bottom,0,size-foot,size,foot);
+    c.drawImage(src,0,y,x,bottom-y,0,top,left,mid);
+    c.drawImage(src,right,y,src.width-right,bottom-y,size-edge,top,edge,mid);
+  }
+  singleCache.set(id+'-'+size,out);return out;
 }

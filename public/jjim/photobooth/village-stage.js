@@ -39,7 +39,13 @@ export async function createStage(canvas) {
   const ctx = canvas.getContext('2d');
   // The look comes with the address from the map. Without one (a friend's link) the look saved on this phone is used.
   let code = location.hash.slice(1);
-  if (!code) try { const DR = frame.contentWindow.village.DR, saved = JSON.parse(localStorage.getItem('ddalba:visitor-look:v1')); if (Array.isArray(saved)) code = DR.codeOf(DR.clean(saved)); } catch (error) { console.warn('saved look', error); }
+  // Dress v38 stores the 20 ordered part/color fields plus nickname.
+  if (!/^[0-9a-z]{20}$/.test(code)) try {
+    const saved=JSON.parse(localStorage.getItem('ddalba:visitor-look:v1'));
+    code=Array.isArray(saved)&&saved.length===21&&saved.slice(0,20).every(n=>Number.isInteger(n)&&n>=-1&&n<35)
+      ? saved.slice(0,20).map(n=>(n+1).toString(36)).join('') : '';
+  } catch { code=''; }
+  const originalCode=code;
   const camera = new PerspectiveCamera(30, .75, .1, 100);
   const placement = { x: 0, y: 0, scale: 1 };
   const actors = Array.from({length: MAX_ACTORS}, () => ({
@@ -128,7 +134,7 @@ export async function createStage(canvas) {
     return out;
   }
   return {
-    placement, update, render: () => paint(canvas),
+    placement, update, getLook:()=>code, setLook(value){code=/^[0-9a-z]{20}$/.test(value)?value:originalCode;}, render: () => paint(canvas),
     resize(w,h) {
       const ratio = Math.min(devicePixelRatio,2);
       canvas.width = w*ratio; canvas.height = h*ratio; camera.aspect = w/h;
@@ -146,3 +152,4 @@ export async function createStage(canvas) {
     dispose() { frame.remove(); }
   };
 }
+

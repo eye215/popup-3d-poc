@@ -6,7 +6,8 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#fff4ea">
   <title>AI 포토부스</title>
-  <link rel="stylesheet" href="booth.css?v=kiosk-4">
+  <link rel="stylesheet" href="../../village-ddalba/ds-tokens-3.css">
+  <link rel="stylesheet" href="booth.css?v=kiosk-5">
 </head>
 <body>
   <main id="app" data-screen="home">
@@ -28,21 +29,21 @@
       </button>
       <button class="mode-card" data-mode="with" type="button">
         <span class="mode-art with" aria-hidden="true"></span>
-        <span class="mode-text"><strong>캐릭터와 함께 찍기</strong><small>내 모습 옆에 캐릭터가 함께 나와요</small></span>
+        <span class="mode-text"><strong>캐릭터와 찍기</strong><small>내 모습 옆에 캐릭터가 함께 나와요</small></span>
       </button>
       <a class="mode-card" href="./fourcut.html" id="fourcut-entry" hidden style="text-decoration:none;color:inherit">
         <span class="mode-art" aria-hidden="true" style="display:grid;place-items:center;background:linear-gradient(140deg,#ffc5d6,#ffe4a6);font-size:28px">▦</span>
         <span class="mode-text"><strong>딸바 네컷</strong><small>캐릭터 없이 내 모습만 · 멀리 있는 친구와도 촬영</small></span>
       </a>
       <button class="to-map" id="to-map" type="button">딸바 맵으로 돌아가기</button>
-      <p class="privacy">카메라 영상은 이 기기 안에서만 처리돼요. 서버에 저장하지 않고, 마이크는 쓰지 않아요. 친구와 촬영할 때만 오려낸 내 모습과 사진을 방 친구에게 보내요.</p>
+      <p class="privacy">카메라 영상은 이 기기 안에서만 처리돼요. 마이크는 쓰지 않아요. 친구와 찍을 때는 캐릭터 이미지와 완성 사진을 방 친구에게 보내요.</p>
     </section>
 
     <section class="screen setup" data-for="party">
       <button class="setup-back" data-back="home" type="button" aria-label="이전">‹</button>
       <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>누구와 찍을까요?</h1></header>
       <button class="mode-card" data-party="solo" type="button"><span class="mode-art as" aria-hidden="true"></span><span class="mode-text"><strong>혼자 찍기</strong></span></button>
-      <button class="mode-card" data-party="friends" type="button"><span class="mode-art with" aria-hidden="true"></span><span class="mode-text"><strong>친구와 찍기</strong><small>초대 링크로 함께 촬영해요</small></span></button>
+      <button class="mode-card" data-party="friends" type="button"><span class="mode-art friends" aria-hidden="true"></span><span class="mode-text"><strong>친구와 찍기</strong><small>초대 링크로 함께 촬영해요</small></span></button>
     </section>
     <section class="screen setup" data-for="invite">
       <button class="setup-back" id="invite-back" type="button" aria-label="이전">‹</button>
@@ -67,8 +68,8 @@
     <section class="screen setup" data-for="bg-setup">
       <button class="setup-back" data-back="frame-setup" type="button" aria-label="이전">‹</button>
       <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>배경을 골라 주세요</h1></header>
-      <div class="setup-choices bg-choices" id="setup-backgrounds" role="group" aria-label="사진 배경"></div>
-      <button class="primary setup-start" id="bg-next" type="button" disabled>촬영 화면으로</button>
+      <div id="bg-preview" class="bg-preview" aria-label="선택한 배경과 프레임 미리보기"></div><div class="setup-choices bg-choices" id="setup-backgrounds" role="group" aria-label="사진 배경"></div>
+      <button class="primary setup-start" id="bg-next" type="button" disabled>촬영 시작</button>
     </section>
     <!-- 2. Booth -->
     <section class="screen booth" data-for="booth">
@@ -81,7 +82,7 @@
         <video class="pip" id="pip" playsinline muted hidden></video>
         <div class="topbar">
           <button class="icon-btn" id="exit" type="button" aria-label="처음으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <span class="mode-chip" id="mode-chip">캐릭터와 함께 찍기</span>
+          <span class="mode-chip" id="mode-chip">캐릭터와 찍기</span>
           <button class="toggle" id="track-toggle" hidden type="button" aria-pressed="false"><span class="dot"></span>AI 따라하기</button>
         </div>
         <button class="icon-btn flip" id="flip" type="button" aria-label="앞뒤 카메라 바꾸기" hidden><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/></svg></button>
@@ -146,6 +147,7 @@
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-20"></script>
+  <script type="module" src="booth.js?v=pb-21"></script>
 </body>
 </html>
+
