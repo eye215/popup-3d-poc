@@ -6,7 +6,7 @@ import { createEffects, createSounds } from './effects.js?v=pb-3';
 import { createRoom, cleanCode } from './room.js?v=3';
 import { createGyro } from './gyro.js?v=pb-3';
 
-import brand from './brands/ddalba.js?v=4';
+import brand from './brands/ddalba.js?v=5';
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const app = $('#app'), stageEl = $('#stage'), video = $('#video'), pip = $('#pip'), bgCanvas = $('#bg'), fxCanvas = $('#fx'), threeCanvas = $('#three');
@@ -479,9 +479,9 @@ function shapeStage() {
   resize();
 }
 // While four cuts are taken, the finished ones stand where the choice was.
-function showShots(shots) {
+function showShots(shots, count = 4) {
   $('#cuts').hidden = true; $('#shots').hidden = !shots;
-  if (shots) $('#shots').replaceChildren(...Array.from({ length: 4 }, (_, i) => { const s = document.createElement('span'); if (i === shots.length) s.setAttribute('aria-current', 'step'); s.append(shots[i] || String(i + 1)); return s; }));
+  if (shots) $('#shots').replaceChildren(...Array.from({ length: count }, (_, i) => { const s = document.createElement('span'); if (i === shots.length) s.setAttribute('aria-current', 'step'); s.append(shots[i] || String(i + 1)); return s; }));
 }
 
 // ---------- Layers ----------
@@ -609,9 +609,11 @@ async function shoot(shared = null) {
   const run = ++shootRun, cuts = state.cuts, shots = [], seen = []; // seen = the cuts as shown while shooting
   if (shared) { sharing = { ...shared, photos: new Map(shared.order.map(id => [id, []])), result: null }; room.busy = true; shapeStage(); }
   const mine = sharing;
-  if (cuts === 4) { showShots(seen); renderPanel(); }
+  const captureCount = !shared && cuts === 4 ? 6 : cuts;
+  if (cuts === 4) { showShots(seen, captureCount); renderPanel(); }
   try {
     for (;;) {
+      const counter = $('#capture-counter'); counter.hidden = false; counter.textContent = `${shots.length + 1} / ${captureCount}`;
       if (shared) {
         const t = shared.at + shots.length * shared.gap;
         for (let shown = 0, left; (left = t - Date.now()) > 0;) {
@@ -621,7 +623,7 @@ async function shoot(shared = null) {
       // Between two cuts there is always time to change the pose.
       } else for (let n = shots.length ? Math.max(delay, 3) : delay; n > 0; n--) { countdownEl.textContent = n; sounds.beep(); await wait(1000); if (run !== shootRun) return; }
       countdownEl.textContent = '';
-      if (shots.length === cuts - 1) { // the last one: the character holds still, recognition pauses
+      if (shots.length === captureCount - 1) { // the last one: the character holds still, recognition pauses
         state.frozen = true; stage.freeze(true); state.tracker?.stop();
       }
       sounds.shutter(); sounds.beep(true);
@@ -632,11 +634,12 @@ async function shoot(shared = null) {
           const own = composeOwn(W, H); shots.push(own);
           seen.push(scene([...shared.order.filter(id => id !== room.me && mates.get(id)?.image).map(id => mates.get(id).image), own], W >> 1, H >> 1));
         } else { shots.push(compose(W, H)); seen.push(shots.at(-1)); }
-        if (cuts === 4) showShots(seen);
-      } else shots.push(compose(1080, 1080));
+        if (cuts === 4) showShots(seen, captureCount);
+      } else shots.push(compose(1080, 1080, false));
       fx.flash();
-      if (shots.length === cuts) break;
+      if (shots.length === captureCount) break;
     }
+    if (!shared) { if (run === shootRun) openReview(shots); return; }
     let blob;
     if (shared && !room.host) {
       loading('친구들 사진을 한 장으로 모으는 중');
@@ -663,7 +666,7 @@ async function shoot(shared = null) {
   } catch (error) {
     console.error(error); if (run === shootRun) { if (shared) room.send({ t: 'stop' }); toast('사진을 만들지 못했어요. 다시 찍어 주세요.'); }
   } finally {
-    countdownEl.textContent = ''; state.busy = false;
+    countdownEl.textContent = ''; $('#capture-counter').hidden = true; state.busy = false;
     if (shared) { if (sharing === mine) sharing = null; room.busy = false; loading(''); friendsHere = room.members.length; gather(); }
     updateShutter();
     if (app.dataset.screen !== 'result') { state.frozen = false; stage.freeze(false); showShots(null); renderPanel(); if (app.dataset.screen === 'booth') resumeTracking(); }
@@ -689,13 +692,13 @@ async function until(done, run) {
   return run === shootRun;
 }
 const FOUR_SCALE = 3;
-function composeFour(shots) {
-  const out = four.frameCanvas(state.fourFrame, FOUR_SCALE), c = out.getContext('2d');
+function composeFour(shots, scale = FOUR_SCALE) {
+  const out = four.frameCanvas(state.fourFrame, scale), c = out.getContext('2d');
   c.globalCompositeOperation = 'destination-over';
-  four.frames[state.fourFrame].holes.forEach(([x, y, w, h], i) => c.drawImage(shots[i], x * FOUR_SCALE, y * FOUR_SCALE, w * FOUR_SCALE, h * FOUR_SCALE));
+  four.frames[state.fourFrame].holes.forEach(([x, y, w, h], i) => c.drawImage(shots[i], x * scale, y * scale, w * scale, h * scale));
   return out;
 }
-function compose(W = brand.output.width, H = brand.output.height) {
+function compose(W = brand.output.width, H = brand.output.height, withFrame = true) {
   const out = document.createElement('canvas'); out.width = W; out.height = H;
   const c = out.getContext('2d');
   if (useCameraBackground() && video.videoWidth) {
@@ -708,9 +711,74 @@ function compose(W = brand.output.width, H = brand.output.height) {
   }
   c.drawImage(stage.snapshot(W, H), 0, 0);
   fx.draw(c, W, H, { withFlash: false });
-  if (state.cuts === 1) (brand.frames.find(f => f.id === state.frame) || brand.frames[0]).draw(c, W, H);
+  if (state.cuts === 1 && withFrame) (brand.frames.find(f => f.id === state.frame) || brand.frames[0]).draw(c, W, H);
   return out;
 }
+
+/* Solo review: preserve every capture; order is the user's selection order. */
+let reviewShots = [], picked = [], reviewBusy = false;
+function copyCanvas(source, max = 420) {
+  const c = document.createElement('canvas'), k = Math.min(1, max / Math.max(source.width, source.height));
+  c.width = Math.max(1, Math.round(source.width*k)); c.height = Math.max(1, Math.round(source.height*k));
+  c.getContext('2d').drawImage(source,0,0,c.width,c.height); return c;
+}
+function openReview(shots) {
+  reviewShots = shots; picked = state.cuts === 1 ? [0] : []; reviewBusy = false;
+  state.tracker?.stop(); stopLoop();
+  if (state.cuts === 4) { renderPick(); show('pick'); } else openFrameReview();
+}
+function renderPick() {
+  const grid = $('#pick-grid');
+  grid.replaceChildren(...reviewShots.map((shot,i)=>{
+    const b = document.createElement('button'); b.type='button'; b.className='pick-tile';
+    b.setAttribute('aria-label', (i+1)+'번 사진'); b.append(copyCanvas(shot));
+    b.addEventListener('click',()=>{
+      const ix=picked.indexOf(i);
+      if(ix>=0) picked.splice(ix,1); else if(picked.length<4) picked.push(i); else {toast('최대 4장까지 선택할 수 있어요.');return;}
+      updatePick();
+    }); return b;
+  }));
+  updatePick();
+}
+function updatePick() {
+  Array.from($('#pick-grid').children).forEach((b,i)=>{const index=picked.indexOf(i);b.setAttribute('aria-pressed',String(index>=0));b.dataset.order=index+1;});
+  $('#pick-count').textContent = `4장을 선택해 주세요 · ${picked.length}/4`;
+  $('#pick-next').disabled=picked.length!==4;
+}
+function buildReviewed(max = 0) {
+  if (state.cuts === 4) return composeFour(picked.map(i=>reviewShots[i]), max ? .8 : FOUR_SCALE);
+  const out=copyCanvas(reviewShots[0],max||1080);
+  (brand.frames.find(f=>f.id===state.frame)||brand.frames[0]).draw(out.getContext('2d'),out.width,out.height);return out;
+}
+function openFrameReview() {
+  if(picked.length!==state.cuts) return;
+  const list=$('#review-frames');
+  const choices=state.cuts===4 ? four.frames.map((f,i)=>({name:f.name,id:i})).filter(f=>(f.id<3?'strip':'grid')===state.layout) : brand.frames;
+  list.replaceChildren(...choices.map(f=>{
+    const b=document.createElement('button'); b.type='button';
+    const selected=()=>state.cuts===4?state.fourFrame===f.id:state.frame===f.id;
+    b.setAttribute('aria-pressed',String(selected()));
+    const art=state.cuts===4?four.frameCanvas(f.id,.16):thumb((c,w,h)=>{c.fillStyle='#f9dbe5';c.fillRect(0,0,w,h);f.draw(c,w,h);});
+    const label=document.createElement('span');label.textContent=f.name;b.append(art,label);
+    b.addEventListener('click',()=>{if(reviewBusy)return;if(state.cuts===4)state.fourFrame=f.id;else state.frame=f.id;openFrameReview();});
+    return b;
+  }));
+  $('#review-preview').replaceChildren(buildReviewed(420)); show('frame-review');
+}
+$('#pick-next').addEventListener('click',openFrameReview);
+$('#pick-retake').addEventListener('click',()=>{$('#retake').click();reviewShots=[];picked=[];});
+$('#review-back').addEventListener('click',()=>{if(reviewBusy)return;if(state.cuts===4){renderPick();show('pick');}else{$('#retake').click();reviewShots=[];picked=[];}});
+$('#review-print').addEventListener('click',async()=>{
+  if(reviewBusy||picked.length!==state.cuts)return;
+  reviewBusy=true;$('#review-print').disabled=true;
+  try {
+    const blob=await toBlob(buildReviewed(),state.cuts===4?'image/jpeg':'image/png');
+    if(!blob)throw Error('no picture');
+    setPhoto(blob);reviewShots=[];picked=[];await showPrint(shootRun);
+  } catch(error){console.error(error);toast('사진을 만들지 못했어요. 다시 눌러 주세요.');}
+  finally{reviewBusy=false;$('#review-print').disabled=false;}
+});
+
 // A web page cannot open Instagram with a picture in it. The phone's share sheet can, so the picture is made
 // ready in the shape of a story (9:16) beforehand: the sheet only opens straight after a tap.
 let storyFile = null;
