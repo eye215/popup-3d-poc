@@ -6,11 +6,15 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#fff4ea">
   <title>AI 포토부스</title>
-  <link rel="stylesheet" href="booth.css?v=kiosk-3">
+  <link rel="stylesheet" href="booth.css?v=kiosk-4">
 </head>
 <body>
   <main id="app" data-screen="home">
-    <header class="booth-shell-top" aria-hidden="true"><strong>LOOK</strong><span class="lens"></span><strong>HERE</strong></header>
+    <header class="booth-shell-top" aria-label="LANEIGE Sweet Seoul 포토부스">
+      <div class="camera-line" aria-hidden="true"><strong>LOOK</strong><span class="lens"></span><strong>HERE</strong></div>
+      <div class="shell-brand"><span>LANEIGE</span><small>SWEET SEOUL</small></div>
+      <div class="shell-flower" aria-hidden="true"><span>❀</span></div>
+    </header>
     <div class="booth-display">
     <!-- 1. Mode select -->
     <section class="screen home" data-for="home">
@@ -40,13 +44,31 @@
       <button class="mode-card" data-party="solo" type="button"><span class="mode-art as" aria-hidden="true"></span><span class="mode-text"><strong>혼자 찍기</strong></span></button>
       <button class="mode-card" data-party="friends" type="button"><span class="mode-art with" aria-hidden="true"></span><span class="mode-text"><strong>친구와 찍기</strong><small>초대 링크로 함께 촬영해요</small></span></button>
     </section>
+    <section class="screen setup" data-for="invite">
+      <button class="setup-back" id="invite-back" type="button" aria-label="이전">‹</button>
+      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>친구를 초대해요</h1></header>
+      <div class="invite-content" id="invite-content"></div>
+      <button class="primary setup-start" id="invite-next" type="button" disabled>다음</button>
+    </section>
     <section class="screen setup" data-for="layout">
       <button class="setup-back" data-back="party" type="button" aria-label="이전">‹</button>
       <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>사진 형태를 골라 주세요</h1></header>
       <div class="layout-options"><button class="mode-card layout-card" data-layout="single" type="button" aria-pressed="false"><span class="layout-art single"><i></i></span><span class="mode-text"><strong>1×1</strong><small>한 장</small></span></button>
       <button class="mode-card layout-card" data-layout="strip" type="button" aria-pressed="false"><span class="layout-art strip"><i></i><i></i><i></i><i></i></span><span class="mode-text"><strong>1×4</strong><small>세로 네컷</small></span></button>
       <button class="mode-card layout-card" data-layout="grid" type="button" aria-pressed="false"><span class="layout-art grid"><i></i><i></i><i></i><i></i></span><span class="mode-text"><strong>2×2</strong><small>사각 네컷</small></span></button></div>
-      <button class="primary setup-start" id="setup-start" type="button" disabled>촬영 시작</button>
+      <button class="primary setup-start" id="setup-start" type="button" disabled>다음</button>
+    </section>
+    <section class="screen setup" data-for="frame-setup">
+      <button class="setup-back" data-back="layout" type="button" aria-label="이전">‹</button>
+      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>프레임을 골라 주세요</h1></header>
+      <div class="setup-choices frame-choices" id="setup-frames" role="group" aria-label="프레임 디자인"></div>
+      <button class="primary setup-start" id="frame-next" type="button" disabled>다음</button>
+    </section>
+    <section class="screen setup" data-for="bg-setup">
+      <button class="setup-back" data-back="frame-setup" type="button" aria-label="이전">‹</button>
+      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>배경을 골라 주세요</h1></header>
+      <div class="setup-choices bg-choices" id="setup-backgrounds" role="group" aria-label="사진 배경"></div>
+      <button class="primary setup-start" id="bg-next" type="button" disabled>촬영 화면으로</button>
     </section>
     <!-- 2. Booth -->
     <section class="screen booth" data-for="booth">
@@ -60,7 +82,7 @@
         <div class="topbar">
           <button class="icon-btn" id="exit" type="button" aria-label="처음으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
           <span class="mode-chip" id="mode-chip">캐릭터와 함께 찍기</span>
-          <button class="toggle" id="track-toggle" type="button" aria-pressed="false"><span class="dot"></span>AI 따라하기</button>
+          <button class="toggle" id="track-toggle" hidden type="button" aria-pressed="false"><span class="dot"></span>AI 따라하기</button>
         </div>
         <button class="icon-btn flip" id="flip" type="button" aria-label="앞뒤 카메라 바꾸기" hidden><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/></svg></button>
         <div class="status" id="status" aria-live="polite"></div>
@@ -76,7 +98,7 @@
           <button type="button" data-cuts="friends" aria-pressed="false">친구와 네컷</button>
         </div>
         <div class="shots" id="shots" hidden></div>
-        <nav class="tabs" role="tablist">
+        <nav class="tabs" role="tablist" hidden>
           <button role="tab" data-tab="friends" hidden>친구</button>
           <button role="tab" data-tab="bg" aria-selected="true">배경</button>
           <button role="tab" data-tab="frame">프레임</button>
@@ -84,11 +106,13 @@
           <button role="tab" data-tab="pose">포즈</button>
           <button role="tab" data-tab="place">위치</button>
         </nav>
-        <div class="panel" id="panel"></div>
+        <div class="panel" id="panel" hidden></div>
         <div class="shoot-row">
-          <button class="side-btn" id="timer" type="button">타이머 3초</button>
-          <button class="shutter" id="shutter" type="button" aria-label="3초 뒤 촬영"><span></span></button>
-          <button class="side-btn" id="mirror" type="button" aria-pressed="true">거울 모드</button>
+          <p class="capture-help" id="capture-help" aria-live="polite">캐릭터를 끌어서 이동하거나 두 손가락으로 크기를 조정해요.</p>
+          <button class="primary shoot-text" id="shutter" type="button" disabled>촬영 시작</button>
+          <button class="secondary shoot-text" id="camera-retry" type="button" hidden>카메라 다시 연결</button>
+          <button class="side-btn" id="timer" type="button" hidden>타이머 3초</button>
+          <button class="side-btn" id="mirror" type="button" aria-pressed="true" hidden>거울 모드</button>
         </div>
       </div>
     </section>
@@ -96,17 +120,9 @@
     <section class="screen review" data-for="pick">
       <header class="review-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>사진을 골라 주세요</h1><p id="pick-count" class="lead" aria-live="polite">4장을 선택해 주세요</p></header>
       <div class="pick-grid" id="pick-grid"></div>
-      <button class="primary review-next" id="pick-next" disabled type="button">다음</button>
+      <button class="primary review-next" id="pick-next" disabled type="button">사진 출력</button>
       <button class="review-link" id="pick-retake" type="button">다시 찍기</button>
     </section>
-    <section class="screen review" data-for="frame-review">
-      <header class="review-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>프레임을 골라 주세요</h1></header>
-      <div class="review-preview" id="review-preview"></div>
-      <div class="review-frames" id="review-frames" role="group" aria-label="프레임 디자인"></div>
-      <button class="primary review-next" id="review-print" type="button">사진 출력</button>
-      <button class="review-link" id="review-back" type="button">이전</button>
-    </section>
-
     <section class="screen printing" data-for="printing" aria-live="polite">
       <p class="eyebrow">LANEIGE · SWEET SEOUL</p>
       <div class="print-icon" aria-hidden="true">▧</div><h1>사진 출력 중</h1>
@@ -130,6 +146,6 @@
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-19"></script>
+  <script type="module" src="booth.js?v=pb-20"></script>
 </body>
 </html>
