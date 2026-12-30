@@ -34,3 +34,10 @@ cp "$here/../lip-mask/product.js" "$stack/"
 for file in game.js game.css config.js engine.js scene.js effects.js feedback.js sky.js; do
   sed 's#../../public/jjim/#../../jjim/#g;s#\.\./lip-mask/product\.js#./product.js#g' "$here/../stack-game/$file" > "$stack/$file"
 done
+# Versioned reviewed B clothing corrections. Both static JS and lazy binary models
+# use the same validated overlay. Leave all original model files available.
+for f in "$here"/wear/garment_fit_data_[0-9]*.js; do
+  part=${f##*data_}; part=${part%.js}; cp "$f" "$out/garment-fit-data-1-$part.js"
+done
+cp "$here/wear/garment_fit.js" "$out/garment-fit-1.js"
+python3 "$here/patch_garment_fit.py" "$out/index.html"
