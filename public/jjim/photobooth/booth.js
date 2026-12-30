@@ -6,7 +6,7 @@ import { createEffects, createSounds } from './effects.js?v=pb-3';
 import { createRoom, cleanCode } from './room.js?v=3';
 import { createGyro } from './gyro.js?v=pb-3';
 
-import brand from './brands/ddalba.js?v=3';
+import brand from './brands/ddalba.js?v=4';
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const app = $('#app'), stageEl = $('#stage'), video = $('#video'), pip = $('#pip'), bgCanvas = $('#bg'), fxCanvas = $('#fx'), threeCanvas = $('#three');
@@ -67,7 +67,8 @@ async function enterBooth(mode, party = 'solo', layout = 'single') {
   Object.assign(stage.placement, mode === 'with' ? { x: .55, y: 0, scale: .62 } : { x: 0, y: 0, scale: 1 });
   // Selfie tracking starts immediately. The camera switch still offers rear AR.
   state.facing = 'user';
-  state.bg = brand.backgrounds[0].id;
+  state.bg = mode === 'with' ? 'camera' : brand.backgrounds[0].id;
+  state.sharedBg = brand.backgrounds[0].id;
   state.expression = 'auto'; state.pose = 'auto';
   frameGoal = framePending = 0;
   await setCuts(party === 'friends' ? 'friends' : layout === 'single' ? '1' : '4', layout);
@@ -103,7 +104,7 @@ $('#flip').addEventListener('click', async () => {
   const next = state.facing === 'user' ? 'environment' : 'user';
   if (next === 'environment') gyro.request();
   state.tracker?.stop(); closeCamera(video, state.stream); state.stream = null;
-  state.facing = next; loading('카메라 바꾸는 중');
+  state.facing = next; if(next === 'environment') state.bg = 'camera'; loading('카메라 바꾸는 중');
   try { await startCamera(); }
   catch { state.facing = next === 'user' ? 'environment' : 'user'; try { await startCamera(); } catch { /* keep manual */ } toast('다른 카메라를 열 수 없어요.'); }
   loading(''); applyLayers();
@@ -112,7 +113,7 @@ $('#flip').addEventListener('click', async () => {
 });
 
 function leaveBooth() {
-  shootRun++; room.leave(); friendsHere = 0;
+  shootRun++; room.leave(); friendsHere = 0; cutterEpoch++; cutter?.close(); cutter = null;
   // Release the camera and every AI resource (WASM, GPU, models) when leaving.
   state.tracker?.close(); state.tracker = null;
   closeCamera(video, state.stream); pip.srcObject = null; state.stream = null;
@@ -283,7 +284,7 @@ async function setCuts(kind, layout = kind === '1' ? 'single' : 'strip') {
   if (state.busy || room.busy) return;
   if (n === 4 && !four) {
     state.busy = true; loading('네컷 프레임 불러오는 중');
-    try { const m = await import('./fourcut-frames.js?v=2'); await m.loadFrames(); four = m; }
+    try { const m = await import('./fourcut-frames.js?v=3'); await m.loadFrames(); four = m; }
     catch (error) { console.error(error); toast('네컷 프레임을 불러오지 못했어요. 다시 눌러 주세요.'); return; }
     finally { state.busy = false; loading(''); }
   }
@@ -301,7 +302,7 @@ async function setCuts(kind, layout = kind === '1' ? 'single' : 'strip') {
 // Everyone stands in one place: each phone draws only its own person and character, cut out, at that
 // person's spot, and shows the friends' cutouts on the same background. The picture is taken from exactly that.
 const matesCanvas = $('#mates'), mates = new Map(); // id → { image, at }, the friends' newest cutouts
-let cutter = null, cutterLoading = null;
+let cutter = null, cutterLoading = null, cutterEpoch = 0;
 const crowd = () => sharing ? sharing.order : state.friends ? room.members.map(m => m.id) : [];
 const together = () => state.friends && crowd().length > 1;
 const bgId = () => together() ? state.sharedBg : state.bg;
@@ -322,16 +323,31 @@ function drawMe(c, W, H) {
   const { n, at } = place(), me = cutter.canvas, ratio = me.width / me.height, w = Math.min(W / n * (W > H ? 1.35 : 1.6), H * ratio), h = w / ratio;
   c.save(); c.translate(W * at, H - h); if (effectiveMirror()) c.scale(-1, 1); c.drawImage(me, -w / 2, 0, w, h); c.restore();
 }
+const soloCutout = () => !together() && state.mode === 'with' && state.bg !== 'camera' && !!state.stream && !!cutter && state.facing === 'user';
+function drawSoloMe(c,W,H){
+  const me=cutter?.canvas;if(!me?.width||!me.height)return;
+  const scale=Math.max(W/me.width,H/me.height),w=me.width*scale,h=me.height*scale;
+  c.save();if(effectiveMirror()){c.translate(W,0);c.scale(-1,1);}c.drawImage(me,(W-w)/2,(H-h)/2,w,h);c.restore();
+}
+async function ensureCutter(){
+  if(cutter)return true;
+  if(cutterLoading){await cutterLoading;return !!cutter;}
+  const epoch=cutterEpoch;
+  loading('배경 합성 준비 중');
+  cutterLoading=createCutter().then(value=>{if(epoch===cutterEpoch)cutter=value;else value.close();},error=>{console.warn('background segmentation unavailable',error);}).finally(()=>{cutterLoading=null;if(epoch===cutterEpoch&&$('#loading-text').textContent==='배경 합성 준비 중')loading('');});
+  await cutterLoading;
+  return !!cutter;
+}
 let cutAt = 0, liveAt = 0, liveBusy = false;
 function drawMates(t) {
-  if (!together()) return;
+  if (!together() && !soloCutout()) return;
   if (state.mode === 'with' && cutter && state.stream && !state.frozen && t > cutAt) {
     const start = performance.now(); try { cutter.update(video); } catch (error) { console.warn('cutter', error); }
     cutAt = t + Math.max(70, (performance.now() - start) * 3);
   }
   const c = matesCanvas.getContext('2d'), { width: W, height: H } = matesCanvas;
-  c.clearRect(0, 0, W, H); drawFriends(c, W, H); drawMe(c, W, H);
-  if (t > liveAt && !liveBusy && !state.frozen && app.dataset.screen === 'booth') sendLive(t);
+  c.clearRect(0, 0, W, H); if(together()){drawFriends(c,W,H);drawMe(c,W,H);}else drawSoloMe(c,W,H);
+  if (together() && t > liveAt && !liveBusy && !state.frozen && app.dataset.screen === 'booth') sendLive(t);
 }
 function drawFriends(c, W, H) { for (const id of crowd()) { const m = mates.get(id); if (m && id !== room.me && performance.now() - m.at < 4000) c.drawImage(m.image, 0, 0, W, H); } }
 async function sendLive(t) {
@@ -353,10 +369,7 @@ async function showMate(id, data) {
 function gather() {
   for (const id of mates.keys()) if (!crowd().includes(id)) { mates.get(id).image?.close(); mates.delete(id); }
   if (stage) { shapeStage(); applyLayers(); }
-  if (together() && state.mode === 'with' && !cutter && !cutterLoading) {
-    loading('나를 친구 옆에 세울 준비를 하는 중');
-    cutterLoading = createCutter().then(c => { cutter = c; }, error => { console.error(error); toast('내 모습을 오려내지 못해서 캐릭터만 나와요.', 4200); }).finally(() => { cutterLoading = null; loading(''); });
-  }
+  if (together() && state.mode === 'with' && !cutter && !cutterLoading) ensureCutter().then(ok=>{if(!ok && together())toast('내 모습을 오려내지 못해서 캐릭터만 나와요.',4200);});
 }
 let friendsHere = 0, sharing = null; // sharing = { order, photos } while a shared picture is being taken
 const room = createRoom({
@@ -489,16 +502,16 @@ function drawBackground(t) { if (bgId() === 'camera') return; const b = brand.ba
 function drawFrame() { const c = frameLayer.getContext('2d'); c.clearRect(0, 0, frameLayer.width, frameLayer.height); if (state.cuts === 4) return; (brand.frames.find(f => f.id === state.frame) || brand.frames[0]).draw(c, frameLayer.width, frameLayer.height); }
 // The character keeps its place in the room only over the rear camera's view.
 function arAnchored() { return state.facing === 'environment' && useCameraBackground(); }
-function useCameraBackground() { return !together() && (state.mode === 'with' || state.bg === 'camera') && !!state.stream; }
+function useCameraBackground() { return !together() && !!state.stream && (state.bg === 'camera' || (state.mode === 'with' && !soloCutout())); }
 function applyLayers() {
   const cam = useCameraBackground();
-  video.hidden = !cam; bgCanvas.hidden = cam; matesCanvas.hidden = !together();
+  video.hidden = !cam; bgCanvas.hidden = cam; matesCanvas.hidden = !together() && !soloCutout();
   // "As the character": the user sees themselves in a small window that never goes in the photo.
   // A drawn background in "as the character": the user still sees themselves in a small window.
   // Not with friends: it would cover them.
   pip.hidden = together() || !(state.mode === 'as' && !cam && state.stream && state.facing === 'user');
   // With friends there is one background for everyone, chosen by the host.
-  const noBg = together() ? !room.host : state.mode === 'with';
+  const noBg = together() && !room.host;
   $('[data-tab="bg"]').hidden = noBg; if (noBg && state.tab === 'bg') state.tab = 'frame';
   $('#flip').hidden = !state.stream;
   stageEl.classList.toggle('ar', cam);
@@ -515,14 +528,29 @@ function option(label, pressed, onClick, art) {
 function thumb(draw) { const c = document.createElement('canvas'); c.width = 96; c.height = 128; draw(c.getContext('2d'), 96, 128); return c; }
 const FACE_ICON = { auto:'✨', neutral:'🙂', happy:'😊', joy:'😆', surprised:'😮', sad:'😢', angry:'😠', wink:'😜', smug:'😏', bored:'😑' };
 const POSE_ICON = { idle: '🧍', wave: '👋', cheer: '🙌', finger: '🫰', cheek: '🥰', both: '🫶', v: '✌️', open: '🤗', shy: '☺️' };
+let backgroundPick = 0;
+async function selectBackground(id){
+  if(state.busy)return;
+  const pick=++backgroundPick;
+  if(together()){if(!room.host)return;state.sharedBg=id;sendLook();}
+  else {
+    if(state.mode==='with' && state.stream){
+      if(state.facing!=='user'){toast('배경 합성은 앞 카메라에서 사용할 수 있어요.');return;}
+      if(!await ensureCutter()){toast('배경 합성을 시작하지 못했어요. 기존 카메라 배경을 유지합니다.');return;}
+      if(pick!==backgroundPick||app.dataset.screen!=='booth')return;
+    }
+    state.bg=id;
+  }
+  applyLayers();drawBackground(0);
+}
 function renderPanel() {
   for (const tab of document.querySelectorAll('[data-tab]')) tab.setAttribute('aria-selected', String(tab.dataset.tab === state.tab));
   const panel = $('#panel'); panel.replaceChildren();
-  if (state.tab === 'bg' && state.mode === 'as' && !together()) panel.append(option('카메라', state.bg === 'camera', () => {
+  if (state.tab === 'bg' && !together()) panel.append(option('카메라', state.bg === 'camera', () => {
     if (!state.stream) { toast('카메라가 꺼져 있어요. 카메라 권한을 허용하고 다시 들어와 주세요.'); return; }
-    state.bg = 'camera'; applyLayers();
+    backgroundPick++; state.bg = 'camera'; applyLayers();
   }, '📷'));
-  if (state.tab === 'bg') for (const b of brand.backgrounds) panel.append(option(b.name, bgId() === b.id, () => { if (together()) { state.sharedBg = b.id; sendLook(); } else state.bg = b.id; applyLayers(); drawBackground(0); }, thumb((c, w, h) => b.draw(c, w, h, 0))));
+  if (state.tab === 'bg') for (const b of brand.backgrounds) panel.append(option(b.name, bgId() === b.id, () => { selectBackground(b.id); }, thumb((c, w, h) => b.draw(c, w, h, 0))));
   if (state.tab === 'friends') panel.append(friendsPanel());
   if (state.tab === 'frame' && state.cuts === 4 && four) four.frames.forEach((f, i) => {
     if ((i < 3 ? 'strip' : 'grid') !== state.layout) return;
@@ -569,7 +597,7 @@ stageEl.addEventListener('pointerup', endPointer); stageEl.addEventListener('poi
 
 // ---------- Capture ----------
 $('#shutter').addEventListener('click', () => {
-  if (state.busy || !stage) return;
+  if (state.busy || !stage || !loadingEl.hidden) return;
   if (!state.friends) { shoot(); return; }
   if (!room.host || !friendsReady()) return;
   const gap = Math.max(delay, 3) * 1000 + 1000, start = { t: 'start', id: Date.now(), i: state.fourFrame, cuts: state.cuts, order: room.members.map(m => m.id), at: Date.now() + gap, gap };
@@ -674,7 +702,10 @@ function compose(W = brand.output.width, H = brand.output.height) {
     // Same crop as the preview (object-fit: cover), mirrored like the preview.
     const vw = video.videoWidth, vh = video.videoHeight, s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
     c.save(); if (effectiveMirror()) { c.translate(W, 0); c.scale(-1, 1); } c.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh); c.restore();
-  } else (brand.backgrounds.find(b => b.id === state.bg) || brand.backgrounds[0]).draw(c, W, H, performance.now() / 1000);
+  } else {
+    (brand.backgrounds.find(b => b.id === state.bg) || brand.backgrounds[0]).draw(c, W, H, performance.now() / 1000);
+    if(soloCutout()){try{cutter.update(video);}catch(error){console.warn('cutout capture',error);}drawSoloMe(c,W,H);}
+  }
   c.drawImage(stage.snapshot(W, H), 0, 0);
   fx.draw(c, W, H, { withFlash: false });
   if (state.cuts === 1) (brand.frames.find(f => f.id === state.frame) || brand.frames[0]).draw(c, W, H);
