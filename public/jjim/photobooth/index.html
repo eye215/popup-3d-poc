@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#fff4ea">
   <title>AI 포토부스</title>
   <link rel="stylesheet" href="../../village-ddalba/ds-tokens-3.css">
-  <link rel="stylesheet" href="booth.css?v=kiosk-7">
+  <link rel="stylesheet" href="booth.css?v=kiosk-8">
 </head>
 <body>
   <main id="app" data-screen="home">
@@ -73,6 +73,12 @@
     </section>
     <!-- 2. Booth -->
     <section class="screen booth" data-for="booth">
+        <div class="topbar">
+          <button class="icon-btn" id="exit" type="button" aria-label="처음으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <span class="mode-chip" id="mode-chip">캐릭터와 찍기</span>
+          <button class="toggle" id="track-toggle" hidden type="button" aria-pressed="false"><span class="dot"></span>AI 따라하기</button>
+        </div>
+      <div class="camera-well">
       <div class="stage" id="stage">
         <canvas class="layer" id="bg"></canvas>
         <video class="layer" id="video" playsinline muted></video>
@@ -80,17 +86,13 @@
         <canvas class="layer" id="three"></canvas>
         <canvas class="layer" id="fx"></canvas>
         <video class="pip" id="pip" playsinline muted hidden></video>
-        <div class="topbar">
-          <button class="icon-btn" id="exit" type="button" aria-label="처음으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <span class="mode-chip" id="mode-chip">캐릭터와 찍기</span>
-          <button class="toggle" id="track-toggle" hidden type="button" aria-pressed="false"><span class="dot"></span>AI 따라하기</button>
-        </div>
         <button class="icon-btn flip" id="flip" type="button" aria-label="앞뒤 카메라 바꾸기" hidden><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/></svg></button>
         <div class="status" id="status" aria-live="polite"></div>
         <div class="gesture" id="gesture" aria-live="polite"></div>
         <div class="capture-counter" id="capture-counter" hidden></div><div class="countdown" id="countdown" aria-live="assertive"></div>
         <div class="loading" id="loading" hidden><span class="spinner"></span><p id="loading-text">불러오는 중</p></div>
         <pre class="hud" id="hud" hidden></pre>
+      </div>
       </div>
       <div class="controls">
         <div class="tabs cuts" id="cuts" role="group" aria-label="사진 종류" hidden>
@@ -148,7 +150,7 @@
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-24"></script>
+  <script type="module" src="booth.js?v=pb-25"></script>
 </body>
 </html>
 

@@ -3,12 +3,12 @@ import { boards } from './fourcut-assets.js';
 const names = ['Sweet Pink', 'Smoothie Swirl', 'Winter Sweet'];
 const images = boards.map(src => { const im = new Image(); im.src = src; return im; });
 const koreanDesigns = [
-  {id:'hanok-paper',name:'Hanok Paper',w:256,strip:[[32,77,193,158],[32,245,193,156],[32,411,193,157],[32,577,193,159]],grid:[[24,59,211,141],[245,59,211,141],[24,210,211,142],[245,210,211,142]]},
-  {id:'norigae-ribbon',name:'Norigae Ribbon',w:250,strip:[[29,79,191,158],[29,247,191,157],[29,414,191,157],[29,580,191,159]],grid:[[22,60,212,142],[244,60,213,142],[22,212,212,142],[244,212,213,142]]},
-  {id:'moonlit-hanok',name:'Moonlit Hanok',w:251,strip:[[29,81,193,157],[29,248,193,155],[29,414,193,158],[29,581,193,161]],grid:[[22,62,213,142],[245,62,213,142],[22,214,213,142],[245,214,213,142]]}
+  {id:'hanok-paper',name:'Hanok Paper',w:256,strip:[[32,77,193,158],[32,245,193,156],[32,411,193,157],[32,577,193,159]],grid:[[57,108,297,219],[364,108,298,219],[57,337,297,220],[364,337,298,220]]},
+  {id:'norigae-ribbon',name:'Norigae Ribbon',w:250,strip:[[29,79,191,158],[29,247,191,157],[29,414,191,157],[29,580,191,159]],grid:[[54,108,300,219],[364,108,300,219],[54,337,300,220],[364,337,300,220]]},
+  {id:'moonlit-hanok',name:'Moonlit Hanok',w:251,strip:[[29,81,193,157],[29,248,193,155],[29,414,193,158],[29,581,193,161]],grid:[[57,108,297,219],[364,108,297,219],[57,337,297,220],[364,337,297,220]]}
 ];
 const korean = koreanDesigns.flatMap(d=>['strip','grid','single'].map(kind=>{
-  const im=new Image();im.src=new URL(d.id+'-'+kind+'.webp',import.meta.url).href;return im;
+  const im=new Image();im.src=new URL(d.id+'-'+kind+(kind==='strip'?'':'-v2')+'.webp',import.meta.url).href;return im;
 }));
 const stripXs = [[133,501,177,459],[578,953,626,907],[1030,1402,1076,1358]];
 const gridXs = [[15,505,46,252,265,473],[526,1012,558,763,776,983],[1032,1522,1069,1271,1284,1490]];
@@ -22,7 +22,7 @@ for (const f of frames) f.holes = f.holes.map(([x, y, w, h]) => [x - 2, y - 2, w
 // Preserve legacy indices 0–5. The three reference designs appear in all layouts.
 frames.push(
   ...koreanDesigns.map((d,i)=>({name:d.name,kind:'세로형',board:2+3*i,rect:[0,0,d.w,905],holes:d.strip})),
-  ...koreanDesigns.map((d,i)=>({name:d.name,kind:'2×2',board:3+3*i,rect:[0,0,480,480],holes:d.grid}))
+  ...koreanDesigns.map((d,i)=>({name:d.name,kind:'2×2',board:3+3*i,rect:[0,0,720,720],holes:d.grid}))
 );
 export const layoutOf = f => f?.kind === '세로형' ? 'strip' : f?.kind === '2×2' ? 'grid' : null;
 export const loadFrames = () => Promise.all([...images,...korean].map(im => im.decode()));
