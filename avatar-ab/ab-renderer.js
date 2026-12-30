@@ -109,8 +109,8 @@ export async function createAdapter(gl,cfg){
  const scene=new T.Scene(),camera=new T.Camera();
  camera.matrixAutoUpdate=false;camera.matrixWorldAutoUpdate=false;
  // A-only test lighting: a cool, slightly greenish fill that flattens the figure and clashes a little with the warm narrow map.
- scene.add(new T.HemisphereLight(0xe4f7ee,0xc3d4b8,2.3));
- const sun=new T.DirectionalLight(0xe6f0ff,1.7);sun.position.set(-.6,.7,.5);scene.add(sun);
+ scene.add(new T.HemisphereLight(0xf2f6f0,0xd7cdca,2.15));
+ const sun=new T.DirectionalLight(0xf3eff7,1.85);sun.position.set(-.6,.7,.5);scene.add(sun);
  const actors=new Map(),currentProfile=new Map();
  function make(index,profile){
   const look=lookFor(index),root=clone(source[profile+':'+look.hair+':'+look.outfit]);
@@ -142,7 +142,7 @@ export async function createAdapter(gl,cfg){
   }
   camera.projectionMatrix.fromArray(P);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   camera.matrixWorldInverse.fromArray(V);camera.matrixWorld.copy(camera.matrixWorldInverse).invert();
-  if(light){sun.position.set(light[0],light[1],light[2]);sun.intensity=(light[6]||1.4)*.9;}
+  if(light){sun.position.set(light[0],light[1],light[2]);sun.intensity=(light[6]||1.4)*.95;}
   const state=gpuState(gl);
   try{renderer.resetState();renderer.setViewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);renderer.setScissorTest(false);renderer.info.reset();renderer.render(scene,camera);renderer.resetState();}
   finally{restore(gl,state);}
