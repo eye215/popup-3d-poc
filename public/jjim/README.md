@@ -1,16 +1,19 @@
-# 딸바 포토부스
+# 딸바 포토부스 및 독립 체험
 
-> `photobooth/`는 이제 이 저장소가 원본이에요. 딸바 맵의 캐릭터(`village-ddalba/`)를 그대로 빌려 그리고, 배경·프레임·포즈는 `photobooth/brands/ddalba.js`에 있어요. 아래는 처음 만든 찜질중 버전의 기록이에요.
+## 포토부스 (현재 원본)
+- 위치: `photobooth/`. 기존 찜질중에서 출발했지만 현재 라네즈 구현의 원본은 이 저장소입니다. 다른 저장소에서 통째로 다시 복사하지 않습니다.
+- 흐름/화면: index.html, booth.js, booth.css. 프레임: fourcut-frames.js, fourcut-assets.js, 프레임 이미지 및 brands/. 캐릭터 렌더링: village-stage.js, stage.js. 카메라/AI: tracker.js, retarget.js. 친구 연결: room.js.
+- 주소: https://eye215.github.io/popup-3d-poc/jjim/photobooth/
+- 별도 레거시 fourcut.html도 남아 있으므로 현 메인 촬영 흐름과 구분합니다.
+- 검사: 루트에서 `node tests/photobooth-invite-flow.cjs`. 모바일 촬영/합성/친구 간 동시 촬영·저장·공유는 실기기 검증이 필요합니다.
+- 최신 미완료 항목: [TASKS.md](../../TASKS.md). 기존 QA 근거: [photobooth-final-qa](../../docs/photobooth-final-qa-20261230.md).
+- MediaPipe(Apache-2.0)·Three.js(MIT) 라이선스는 vendor/ 안에 있습니다.
 
-
-원본: eye215/jjimjiljung 브랜치 `feature/ai-photo-booth-poc` (`photobooth/`, `character.js`, `vendor/`, 캐릭터 GLB 2개).
-이 폴더는 휴대폰 HTTPS 테스트용 복사본입니다. 직접 고치지 말고 원본에서 고친 뒤 다시 복사하세요.
-주소: https://eye215.github.io/popup-3d-poc/jjim/photobooth/
-MediaPipe(Apache-2.0)·Three.js(MIT) 라이선스는 vendor/ 안에 있습니다.
+아래 독립 미니게임·표정 항목은 기존 제작 기록입니다. 공통 맵의 최신 진입/스무디 정책과 구분하며 외부 원본 재복사로 현재 라네즈 수정사항을 덮어쓰지 않습니다.
 
 ## 딸바 스무디 만들기 (미니게임 3종 순차 연결)
 
-원본: eye215/jjimjiljung 브랜치 `feature/smoothie-experience-poc` (`minigames/`). 위와 같이 원본에서 고친 뒤 다시 복사하세요.
+원본: eye215/jjimjiljung 브랜치 `feature/smoothie-experience-poc` (`minigames/`). 초기 개발 이력이며 현재 라네즈 파일의 최신 변경을 먼저 확인합니다.
 - 체험 시작 주소: https://eye215.github.io/popup-3d-poc/jjim/minigames/smoothie-experience/
 - 스무디는 딸바 하나라 고르는 화면이 없습니다. 시작 주소는 바로 수확으로 넘어갑니다. 재료는 딸기 3, 바나나 2, 우유 1이고, 갈아도 세 가지 색 결이 남습니다(`smoothie-make/liquid.js`의 `uMarble`).
 - 딸바 버전은 이 저장소에서 고친 것이라 원본에는 아직 없습니다. 원본을 다시 복사하면 사라집니다.
