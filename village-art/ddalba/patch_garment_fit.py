@@ -9,7 +9,7 @@ def r(a,b):
  global s
  assert s.count(a)==1,(s.count(a),a)
  s=s.replace(a,b)
-parts=sorted(p.parent.glob('garment-fit-data-1-*.js'),key=lambda x:int(x.stem.rsplit('-',1)[1]))
+parts=sorted(p.parent.glob('garment-fit-data-2-*.js'),key=lambda x:int(x.stem.rsplit('-',1)[1]))
 assert parts
 r('<script src="sitting-2.js"></script>','<script src="sitting-2.js"></script>'+''.join(f'<script src="{part.name}"></script>' for part in parts)+'<script src="garment-fit-1.js"></script>')
 r('};if(k.startsWith(\'BowRed\'))lower(k,DROP[k[6]]);','};MODELS[k]=GARMENT_FIT.apply(k,MODELS[k]);if(k.startsWith(\'BowRed\'))lower(k,DROP[k[6]]);')

@@ -37,7 +37,7 @@ done
 # Versioned reviewed B clothing corrections. Both static JS and lazy binary models
 # use the same validated overlay. Leave all original model files available.
 for f in "$here"/wear/garment_fit_data_[0-9]*.js; do
-  part=${f##*data_}; part=${part%.js}; cp "$f" "$out/garment-fit-data-1-$part.js"
+  part=${f##*data_}; part=${part%.js}; cp "$f" "$out/garment-fit-data-2-$part.js"
 done
 cp "$here/wear/garment_fit.js" "$out/garment-fit-1.js"
 python3 "$here/patch_garment_fit.py" "$out/index.html"
