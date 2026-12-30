@@ -42,7 +42,11 @@ const frames = [
     c.fillStyle = '#f4ead9'; for (let y = h * .02; y < h; y += h * .06) { c.fillRect(band * .3, y, band * .4, h * .03); c.fillRect(w - band * .7, y, band * .4, h * .03); }
     logo(c, w / 2, h * .94, w * .055, '#3a2620');
   } }
+  ,{id:'sweet-seoul-hanok',name:'Sweet Seoul · Hanok',draw(c,w,h){koreanSquare(c,w,h,false);}},
+  {id:'korean-winter-maehwa',name:'Korean Winter · Maehwa',draw(c,w,h){koreanSquare(c,w,h,true);}}
 ];
+
+function koreanSquare(c,w,h,winter=false){const ink=winter?'#9b536b':'#9a6549';c.save();c.strokeStyle=ink;c.lineWidth=Math.max(3,w*.006);c.strokeRect(w*.025,h*.018,w*.95,h*.964);c.strokeStyle=winter?'#d58a9c':'#c58b65';c.lineWidth=Math.max(1,w*.002);c.strokeRect(w*.04,h*.032,w*.92,h*.936);c.globalAlpha=.5;for(let y=h*.1;y<h*.84;y+=h*.045){c.strokeRect(w*.045,y,w*.025,h*.025);c.strokeRect(w*.93,y,w*.025,h*.025);}c.globalAlpha=1;if(winter){c.strokeStyle='#c77d91';c.lineWidth=w*.008;c.beginPath();c.moveTo(w*.67,h*.06);c.bezierCurveTo(w*.95,h*.01,w*.94,h*.16,w*.76,h*.15);c.stroke();heart(c,w*.84,h*.12,w*.025,'#c77d91');}else{c.strokeStyle='#bd805c';c.lineWidth=w*.006;c.strokeRect(w*.06,h*.055,w*.15,h*.055);c.strokeRect(w*.79,h*.055,w*.15,h*.055);c.fillStyle='#fff5e9';for(const [x,y] of [[.11,.12],[.16,.09],[.87,.12]]){c.beginPath();c.arc(w*x,h*y,w*.02,0,Math.PI*2);c.fill();}}logo(c,w*.5,h*.93,w*.04,winter?'#b96b7d':'#9a6549');c.restore();}
 
 const expressions = EXPRESSIONS.map(([id,name]) => ({id,name}));
 
