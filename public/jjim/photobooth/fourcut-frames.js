@@ -15,8 +15,8 @@ function koreanFrame(index) {
   return c;
 }
 const korean = [6,7,8,9].map(index => {
-  const c=koreanFrame(index), ph=(c.height-62-130-30)/4;
-  return {name:index===6?'Sweet Seoul · Hanok':'Korean Winter · Maehwa',kind:index<8?'세로형':'2×2',rect:[0,0,c.width,c.height],holes:index<8?Array.from({length:4},(_,i)=>[42,62+i*(ph+10),c.width-84,ph]):[[42,58,132,166],[194,58,132,166],[42,238,132,166],[194,238,132,166]]};
+  const c=koreanFrame(index);
+  return {name:index===6||index===8?'Sweet Seoul · Hanok':'Korean Winter · Maehwa',kind:index<8?'세로형':'2×2',rect:[0,0,c.width,c.height],holes:index<8?Array.from({length:4},(_,i)=>[42,62+i*207,284,197]):[[42,58,132,166],[194,58,132,166],[42,238,132,166],[194,238,132,166]]};
 });
 
 const stripXs = [[133,501,177,459],[578,953,626,907],[1030,1402,1076,1358]];
