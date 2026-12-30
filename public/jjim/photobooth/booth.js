@@ -133,12 +133,13 @@ async function connectAI() {
   $('#camera-retry').hidden=true; state.cameraError=null; loading('카메라 켜는 중');
   try{
     if(!state.stream)await startCamera();
+    applyLayers(); // Show live camera feedback while AI initializes.
     if(state.mode==='with'&&!await ensureCutter())throw Error('배경 합성 모델을 시작하지 못했어요.');
     await setTracking(true);
     if(!state.tracking||!state.tracker)throw Error('AI 인식을 시작하지 못했어요.');
     loading('');applyLayers();resumeTracking();
   }catch(error){
-    console.warn('camera or AI unavailable',error);state.cameraError=error;state.tracking=false;state.tracker?.stop();loading('');
+    console.warn('camera or AI unavailable',error);state.cameraError=error;state.tracking=false;state.tracker?.stop();loading('');applyLayers();
     $('#camera-retry').hidden=false; toast('카메라와 AI 인식이 필요해요. 권한을 확인하고 다시 연결해 주세요.',4200);
   }
   updateShutter();
@@ -605,8 +606,10 @@ function useCameraBackground() { return !together() && !!state.stream && (state.
 function applyLayers() {
   const cam = useCameraBackground();
   video.hidden = !cam; bgCanvas.hidden = cam; matesCanvas.hidden = !together() && !soloCutout();
-  // Tracking continues without displaying a second camera preview.
-  pip.hidden = true;
+  // The live selfie is an on-screen guide only; it is never captured by the compositor.
+  pip.hidden = !state.stream || cam || state.facing !== 'user';
+  pip.dataset.mirror = String(effectiveMirror());
+  if (!pip.hidden && pip.paused) pip.play().catch(() => {});
   // With friends there is one background for everyone, chosen by the host.
   const noBg = together() && !room.host;
   $('[data-tab="bg"]').hidden = true; if (noBg && state.tab === 'bg') state.tab = 'frame';

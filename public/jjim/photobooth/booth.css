@@ -529,3 +529,7 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 #app .booth .capture-counter {top:var(--ds-gap-min);left:var(--ds-gap-min);}
 #app .booth .gesture {top:var(--ds-gap-min);}
 #app .booth .status {top:calc(var(--ds-touch) + var(--ds-gap-min));}
+
+/* Selfie feedback inside the camera well, away from the cut counter. */
+#app .booth .pip {top:var(--ds-gap-min);left:auto;right:var(--ds-gap-min);width:23%;max-width:92px;pointer-events:none;}
+#app .booth .pip[data-mirror="false"] {transform:none;}
