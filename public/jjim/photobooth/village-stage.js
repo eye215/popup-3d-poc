@@ -28,14 +28,26 @@ export const MAX_ACTORS = 2;
 // isolated document so map controls, CSS and multiplayer stay out of the booth.
 export async function createStage(canvas) {
   const frame = document.createElement('iframe');
-  frame.hidden = true;
+  frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;
+  frame.style.cssText='position:fixed;left:-10000px;top:0;width:320px;height:360px;border:0;pointer-events:none;';
+  const ready=new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Error('Village renderer timed out')),45000);
+    frame.onload=()=>{
+      clearTimeout(timer);
+      const draw=frame.contentWindow?.photoRenderer;
+      if(typeof draw==='function')resolve(draw);
+      else reject(Error(frame.contentDocument?.getElementById('msg')?.textContent?.trim()||'Village renderer unavailable'));
+    };
+    frame.onerror=()=>{clearTimeout(timer);reject(Error('Village renderer failed to load'));};
+  });
   frame.src = '../../village-ddalba/index.html?intro=0#studio';
-  const ready = new Promise(resolve => frame.onload = resolve);
   document.body.append(frame);
-  const [faces] = await Promise.all([loadFaces(), ready]);
-  const draw = frame.contentWindow.photoRenderer;
-  if (!draw) { frame.remove(); throw Error('Village renderer unavailable'); }
-  const source = frame.contentDocument.getElementById('gl');
+  let faces,draw,source;
+  try{
+    [faces,draw]=await Promise.all([loadFaces(),ready]);
+    source=frame.contentDocument.getElementById('gl');
+    if(!source)throw Error('Village renderer canvas unavailable');
+  }catch(error){frame.remove();throw error;}
   const ctx = canvas.getContext('2d');
   // The look comes with the address from the map. Without one (a friend's link) the look saved on this phone is used.
   let code = location.hash.slice(1);
@@ -152,4 +164,3 @@ export async function createStage(canvas) {
     dispose() { frame.remove(); }
   };
 }
-
