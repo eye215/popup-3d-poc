@@ -354,3 +354,17 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 #app[data-screen="printing"] .booth-shell-bottom{background:transparent;}
 #app .booth .stage{border-radius:0;}
 @media(max-height:680px){#app .shell-brand{margin:7px 0 4px;}#app .shell-brand>span{font-size:23px;}#app .shell-brand>small{font-size:11px;}#app .shell-flower span{font-size:19px;}#app .booth-shell-top .lens{width:36px;}#app .booth-shell-bottom{padding-top:7px;padding-bottom:calc(8px + env(safe-area-inset-bottom));}}
+
+
+/* Current wardrobe photos; existing kiosk shell and shared design tokens. */
+.mode-art.has-portrait{background-image:none;background-color:var(--ds-snow-white);}
+.mode-art.has-portrait img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;}
+.mode-art.friends:not(.has-portrait){background-color:var(--ds-snow-white);}
+.outfit-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ds-gap-min);width:100%;margin-block:var(--ds-gap-min);}
+.outfit-options button{display:flex;flex-direction:column;align-items:center;min-width:0;min-height:var(--ds-touch);padding:var(--ds-gap-min);background:var(--ds-glass-white);border:1px solid var(--ds-glass-line);border-radius:var(--ds-radius-tile);color:var(--ds-berry-ink);}
+.outfit-options button[aria-pressed=true],.invite-content button[aria-pressed=true]{border:2px solid var(--ds-action-pink);background:var(--ds-glass-white-strong);}
+.outfit-options img{width:100%;height:100px;object-fit:contain;}
+.bg-preview{width:100%;display:flex;justify-content:center;align-items:center;min-height:100px;}
+.bg-preview canvas{display:block;width:auto;height:auto;max-width:100%;max-height:190px;box-shadow:var(--ds-glass-shadow);}
+.layout-art i{overflow:hidden;}
+.layout-art i img{width:100%;height:100%;display:block;object-fit:cover;}
