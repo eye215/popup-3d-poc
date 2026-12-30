@@ -15,8 +15,9 @@ const shot=el('div',{id:'shot',hidden:true}),card=el('div',{className:'ds-panel'
 let was=null,file=null;
 const P={on:false,hides(o){const a=o.x-S.x,b=o.z-S.z,u=-a*Math.sin(S.yaw)-b*Math.cos(S.yaw),v=a*Math.cos(S.yaw)-b*Math.sin(S.yaw);return u>-.4&&u<S.dist+1.5&&Math.abs(v)<1.6},open(){if(P.on||S.view!=='walk')return;P.on=true;was=[S.yaw,S.dist,S.pitch];S.yaw=S.face+Math.PI;S.dist=4;S.pitch=.06;box.hidden=false;document.body.classList.add('photo')},
 close(){if(!P.on)return;P.on=false;[S.yaw,S.dist,S.pitch]=was;box.hidden=shot.hidden=true;document.body.classList.remove('photo')},
-async take(){render();const d=el('canvas',{width:cv.width,height:cv.height});d.getContext('2d').drawImage(cv,0,0);const b=await new Promise(r=>d.toBlob(r,'image/jpeg',.92));if(im.src)URL.revokeObjectURL(im.src);file=new File([b],'ddalba-photo.jpg',{type:'image/jpeg'});im.src=URL.createObjectURL(file);shot.hidden=false;save.focus({preventScroll:true})}};
+take(){render();const d=el('canvas',{width:cv.width,height:cv.height});d.getContext('2d').drawImage(cv,0,0);const raw=atob(d.toDataURL('image/jpeg',.92).split(',')[1]);const bytes=Uint8Array.from(raw,ch=>ch.charCodeAt(0));if(im.src)URL.revokeObjectURL(im.src);file=new File([bytes],'ddalba-photo-'+Date.now()+'.jpg',{type:'image/jpeg'});im.src=URL.createObjectURL(file);shot.hidden=false;savePhoto()}};
 x.onclick=P.close;take.onclick=P.take;x2.onclick=()=>shot.hidden=true;
-save.onclick=async()=>{if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]}))try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}el('a',{href:im.src,download:file.name}).click()};
+async function savePhoto(){if(!file)return;if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]}))try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}const a=el('a',{href:im.src,download:file.name});document.body.append(a);a.click();a.remove()}
+save.onclick=savePhoto;
 addEventListener('keydown',e=>{if(e.code==='Escape'&&P.on)shot.hidden?P.close():shot.hidden=true});
 return P};
