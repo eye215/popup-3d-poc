@@ -108,8 +108,9 @@ export async function createAdapter(gl,cfg){
  try{renderer=new T.WebGLRenderer({canvas:gl.canvas,context:gl,alpha:false,antialias:true});renderer.autoClear=false;renderer.info.autoReset=false;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NoToneMapping;renderer.resetState();}finally{restore(gl,initial);}
  const scene=new T.Scene(),camera=new T.Camera();
  camera.matrixAutoUpdate=false;camera.matrixWorldAutoUpdate=false;
- scene.add(new T.HemisphereLight(0xfff4f1,0xeac5db,2.0));
- const sun=new T.DirectionalLight(0xffeeee,2.0);sun.position.set(-.6,.7,.5);scene.add(sun);
+ // A-only test lighting: a cool, slightly greenish fill that flattens the figure and clashes a little with the warm narrow map.
+ scene.add(new T.HemisphereLight(0xe4f7ee,0xc3d4b8,2.3));
+ const sun=new T.DirectionalLight(0xe6f0ff,1.7);sun.position.set(-.6,.7,.5);scene.add(sun);
  const actors=new Map(),currentProfile=new Map();
  function make(index,profile){
   const look=lookFor(index),root=clone(source[profile+':'+look.hair+':'+look.outfit]);
@@ -141,7 +142,7 @@ export async function createAdapter(gl,cfg){
   }
   camera.projectionMatrix.fromArray(P);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   camera.matrixWorldInverse.fromArray(V);camera.matrixWorld.copy(camera.matrixWorldInverse).invert();
-  if(light){sun.position.set(light[0],light[1],light[2]);sun.intensity=light[6]||1.4;}
+  if(light){sun.position.set(light[0],light[1],light[2]);sun.intensity=(light[6]||1.4)*.9;}
   const state=gpuState(gl);
   try{renderer.resetState();renderer.setViewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);renderer.setScissorTest(false);renderer.info.reset();renderer.render(scene,camera);renderer.resetState();}
   finally{restore(gl,state);}
