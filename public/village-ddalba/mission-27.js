@@ -337,20 +337,7 @@ function leave(done){G.mi=null;G.down=false;G.out=still?0:1;mk.hidden=true;docum
     makeHeld();const[X,,Z]=world(0,0,1.2);S.x=X;S.z=Z;S.yaw=sy+PI/2*c.side;S.pitch=.12;S.dist=4.2;G.back=[4.2,.12];say(G.judge==='perfect'?'완벽한 딸바 스무디 완성!':'딸바 스무디 완성!',7);c.act(S,2,2.2);G.prized=true;G.wait=2.6}setStep('walk')}
 /* the first smoothie earns the fruit footprints; steps-3.js switches them on for a drink made here */
 // Smoothie reward artwork and existing world camera entry.
-const maskIcon=document.createElement('canvas');maskIcon.width=360;maskIcon.height=320;
-{
- const g=maskIcon.getContext('2d');
- const oval=(x,y,a,b,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,a,b,0,0,TAU);g.fill()};
- const glow=g.createRadialGradient(180,150,10,180,150,150);glow.addColorStop(0,'#fff9df');glow.addColorStop(1,'#fff9df00');g.fillStyle=glow;g.fillRect(0,0,360,320);
- oval(180,290,83,12,'#a9346022');
- g.save();g.translate(215,95);g.rotate(.22);g.fillStyle='#ed7198';g.fillRect(-6,-70,12,100);g.restore();
- g.save();g.beginPath();g.moveTo(103,106);g.lineTo(257,106);g.lineTo(237,265);g.quadraticCurveTo(180,285,123,265);g.closePath();g.clip();
- const mix=g.createLinearGradient(105,110,255,270);mix.addColorStop(0,'#fff0b0');mix.addColorStop(.35,'#ff9fbb');mix.addColorStop(.65,'#fff1b7');mix.addColorStop(1,'#ee719a');g.fillStyle=mix;g.fillRect(100,100,160,180);
- g.strokeStyle='#ffffff55';g.lineWidth=18;g.beginPath();g.moveTo(125,110);g.bezierCurveTo(250,150,100,190,245,235);g.stroke();g.restore();
- oval(180,106,77,16,'#ffd2db');for(let i=0;i<5;i++)oval(180,100-i*10,65-i*12,16,'#fff4df');
- g.fillStyle='#a83c64';g.font='bold 18px sans-serif';g.textAlign='center';g.fillText('LANEIGE',180,191);g.font='12px sans-serif';g.fillText('SWEET SMOOTHIE',180,212);
- for(const [x,y] of [[65,80],[285,55],[290,200],[73,230]]){g.fillStyle='#fff';g.font='30px sans-serif';g.fillText('✦',x,y)}
-}
+const maskIcon=document.createElement('canvas');maskIcon.width=360;maskIcon.height=360;
 const prize=el('div',{id:'prize',hidden:true,innerHTML:'<small>✦ &nbsp; MISSION COMPLETE &nbsp; ✦</small><b>Sweet Smoothie!</b><span>딸바 스무디를 획득했어요!</span><button class="photo">기념사진 찍기</button><button class="yes">마을로 돌아가기</button>'});
 prize.setAttribute('role','dialog');
 prize.style.cssText='position:fixed;inset:0;margin:auto;width:min(340px,calc(100vw - 40px));height:max-content;max-height:86dvh;overflow:auto;padding:24px 20px 16px;gap:8px;border:1px solid #fff;border-radius:30px;background:linear-gradient(145deg,#fff6f8,#ffdce8 55%,#fff3d8);box-shadow:0 0 0 100vmax #43243b55,0 16px 60px #a54a6555;z-index:5;color:#9d315c';
@@ -661,6 +648,7 @@ function villageLife(dt){
  const walk=S.view==='walk'&&!G.mi&&!G.on&&!G.fp&&!G.out&&!S.land&&!G.portrait;
  if(G.wait>0&&(G.wait-=dt)<=0&&!G.mi){
    prize.hidden=false;noteT=0;
+   try{c.rewardPicture?.(maskIcon)}catch(e){console.error('Smoothie reward preview',e)}
    if(!still)maskIcon.animate?.([{transform:'translateY(16px) scale(.55)',opacity:0},{transform:'scale(1.08)',offset:.74},{transform:'none'}],660);
  }
  if(!walk||S.m>.35)prize.hidden=true;
@@ -712,7 +700,7 @@ function drink(beads,n,stars=0){const cr=kit(-124);
   return {cream:toHand(cr,n),liq:toHand(cupLiq(kit(-124)),n),glass:toHand(cupGlass(kit(-124)),n) }}
 function makeHeld(beads=G.beads){
   if(held)Object.values(held).forEach(free);
-  G.held=held=drink(beads,1,G.harvestStars);G.harvestStars=0;
+  G.rewardRecipe={beads:beads.map(q=>({...q})),stars:G.harvestStars};G.held=held=drink(beads,1,G.harvestStars);G.harvestStars=0;
 }
 // A complete brooch, independent of the triangles on the hair beneath it.
 G.berryPin=(x,y,z,s)=>{
@@ -725,8 +713,9 @@ const LOOK=2.87,OTHERS=24;let theirs=null;
 G.give=b=>{theirs=theirs||drink(SWIRL,OTHERS);if(theirs.liq.k>=OTHERS)return false;const row=b.d.subarray((b.k-1)*20,b.k*20);for(const k in theirs){const m=theirs[k],o=m.k++*20;m.d.set(row,o);m.d[o+15]=k==='liq'?4+1/HS:1;m.d[o+16]=m.d[o+17]=m.d[o+18]=1}return true};
 G.room=()=>!theirs||theirs.liq.k<OTHERS;
 let sample;
-G.pictureDrink=one=>{
-  const {liq,cream,glass}=sample||(sample=drink(SWIRL));
+G.pictureDrink=(one,reward=false)=>{
+  const actual=reward&&G.rewardRecipe?drink(G.rewardRecipe.beads,1,G.rewardRecipe.stars):null;
+  const {liq,cream,glass}=actual||(sample||(sample=drink(SWIRL)));
   gl.disable(gl.CULL_FACE);
   gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,LOOK);
   set(6,.22);one(liq,[1,1,1],4+1/HS);
@@ -735,6 +724,7 @@ G.pictureDrink=one=>{
   set(8,0);one(glass,[1,1,1],1);
   gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   set(0,0);
+  if(actual)Object.values(actual).forEach(free);
 };
 /* ---- every frame ---- */
 function step(dt){G.t+=dt;G.dt=dt;villageLife(dt);noteT-=dt;G.time=S.time;
