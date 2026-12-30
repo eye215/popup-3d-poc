@@ -1,38 +1,16 @@
 import { EXPRESSIONS } from '../../expression/expressions.js';
-import { atlas, atlasReady } from './sweet-seoul-atlas.js';
-const atlasLoaded = await atlasReady;
 
 const FONT = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
 
 // Backgrounds are drawn (no image downloads); `draw(ctx, w, h, t)` may animate with t (seconds).
-const koreanBackgrounds = [
-  {id:'hanok-snow',name:'겨울 한옥',column:0,row:0,focus:.5},
-  {id:'seoul-sunset',name:'서울의 노을',column:1,row:0,focus:.7},
-  {id:'silk-screen',name:'달빛 병풍',column:0,row:1,focus:.5},
-  {id:'palace-garden',name:'눈 내린 궁궐',column:1,row:1,focus:.6}
-].map(b=>({...b,draw(c,w,h){
-  if(!atlasLoaded){c.fillStyle='#f4e5ec';c.fillRect(0,0,w,h);return;}
-  const tileW=atlas.naturalWidth/2,tileH=atlas.naturalHeight/2,aw=tileW-2,ah=tileH-2;
-  const scale=Math.max(w/aw,h/ah),sw=w/scale,sh=h/scale;
-  const sx=b.column*tileW+1+(aw-sw)*b.focus,sy=b.row*tileH+1+(ah-sh)*.5;
-  c.drawImage(atlas,sx,sy,sw,sh,0,0,w,h);
-}}));
 const backgrounds = [
-  ...koreanBackgrounds,
-  { id: 'pastel', name: '파스텔', draw(c, w, h) {
-    const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#ffe3ec'); g.addColorStop(.5, '#fff4dc'); g.addColorStop(1, '#dff1ff'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 26; i++) { const x = (i * 197) % w, y = (i * 331) % h; c.beginPath(); c.arc(x, y, w * (.012 + (i % 4) * .006), 0, 7); c.fill(); }
-  } },
-  { id: 'night', name: '별밤', draw(c, w, h, t = 0) {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1c2350'); g.addColorStop(1, '#5a3c7a'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 70; i++) { const x = (i * 263) % w, y = (i * 151) % (h * .8); const a = .4 + .6 * Math.abs(Math.sin(t * 1.5 + i)); c.fillStyle = `rgba(255,250,220,${a})`; c.beginPath(); c.arc(x, y, w * (.002 + (i % 3) * .0015), 0, 7); c.fill(); }
-    c.fillStyle = '#fff6cf'; c.beginPath(); c.arc(w * .8, h * .14, w * .07, 0, 7); c.fill(); c.fillStyle = '#2a2d5e'; c.beginPath(); c.arc(w * .77, h * .125, w * .065, 0, 7); c.fill();
-  }, animated: true },
-  { id: 'hearts', name: '하트', draw(c, w, h) {
-    c.fillStyle = '#ffd1dc'; c.fillRect(0, 0, w, h);
-    for (let y = 0, row = 0; y < h + w * .1; y += w * .1, row++) for (let x = row % 2 ? w * .05 : 0; x < w + w * .1; x += w * .1) heart(c, x, y, w * .028, 'rgba(255,255,255,.6)');
-  } }
-];
+  ['milk-pink','밀크 핑크','#f6ccd9'],
+  ['lavender','라벤더','#e8d8f2'],
+  ['cream','크림','#fff2dc'],
+  ['ice-blue','아이스 블루','#dbeaf7'],
+  ['peach','피치','#f9decf'],
+  ['mint','민트','#dceee7']
+].map(([id,name,color])=>({id,name,draw(c,w,h){c.fillStyle=color;c.fillRect(0,0,w,h);}}));
 
 function heart(c, x, y, s, color) {
   c.fillStyle = color; c.beginPath(); c.moveTo(x, y + s * .9);
