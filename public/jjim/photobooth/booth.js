@@ -16,7 +16,7 @@ $('#brand-name').textContent = brand.name;
 
 const state = {
   mode: 'with', bg: brand.backgrounds[0].id, frame: brand.frames[1]?.id || brand.frames[0].id, expression: 'auto', pose: 'auto',
-  layout: 'single', tracking: false, mirror: true, facing: 'user', autoFrame: true, cuts: 1, friends: false, fourFrame: 0, sharedBg: brand.backgrounds[0].id, people: 1, tab: 'bg', busy: false, frozen: false,
+  layout: 'single', tracking: false, mirror: true, facing: 'user', autoFrame: false, cuts: 1, friends: false, fourFrame: 0, sharedBg: brand.backgrounds[0].id, people: 1, tab: 'bg', busy: false, frozen: false,
   stream: null, tracker: null, cameraError: null
 };
 let stage = null, lastSolve = null, solvedAt = 0;
@@ -58,7 +58,7 @@ function renderInvite() {
   $('#invite-next').hidden=guest; $('#invite-next').disabled=!canConfigureFriends();
 }
 async function loadFour() {
-  if(!four){const m=await import('./fourcut-frames.js?v=6');await m.loadFrames();four=m;}
+  if(!four){const m=await import('./fourcut-frames.js?v=7');await m.loadFrames();four=m;}
   return four;
 }
 function setupSquare(draw){const c=document.createElement('canvas');c.width=c.height=160;draw(c.getContext('2d'),160,160);return c;}
@@ -118,7 +118,7 @@ async function enterBooth(mode, party='solo', layout='single', frameChoice=null,
   show('booth');loading('캐릭터 불러오는 중');
   try{await getStage();}catch(error){console.error(error);loading('3D 화면을 열 수 없어요. 최신 Safari 또는 Chrome에서 열어 주세요.');return;}
   ownLook ||= stage.getLook()||defaultLook;stage.setLook(party==='friends'&&!room.host&&validLook(guestLook)?guestLook:ownLook);
-  Object.assign(stage.placement,mode==='with'?{x:.55,y:0,scale:.62}:{x:0,y:0,scale:1});
+  Object.assign(stage.placement,mode==='with'?{x:.55,y:0,scale:.62}:{x:0,y:0,scale:.85});
   state.facing='user';state.bg=background;state.sharedBg=background;state.expression='auto';state.pose='auto';frameGoal=framePending=0;
   await setCuts(party==='friends'?'friends':layout==='single'?'1':'4',layout);
   if(state.layout!==layout||state.cuts!==(layout==='single'?1:4)||state.friends!==(party==='friends')){leaveBooth();show('layout');return;}
@@ -306,10 +306,8 @@ function frame(t) {
   // Typical phone main camera in portrait (3:4): about 65° top to bottom.
   stage.setFov(arAnchored() ? AR_FOV : 30);
   stage.setView(arAnchored() ? gyro.delta() : null);
-  const fresh = lastSolve && trackingFresh(1.5);
-  // A wide cut is low: the character is taken closer so that it fills it.
-  const near = stageEl.classList.contains('wide') && !arAnchored() ? (state.mode === 'as' ? 1 : .6) : 0;
-  stage.setFraming(together() ? place().near : Math.max(near, state.mode === 'as' && state.facing === 'user' && state.autoFrame && fresh ? frameGoal : 0));
+  // Keep the original framing stable; users position and scale the avatar directly.
+  stage.setFraming(together() ? place().near : 0);
   stage.update(dt); stage.render(); drawMates(t);
   // Hearts keep rising while one of the heart poses is held.
   if (!state.frozen && t > heartsAt && currentTarget().hearts) { heartsAt = t + 900; fx.emit('heart', stage.headScreen(0), 3); }
@@ -337,7 +335,7 @@ async function setCuts(kind, layout = kind === '1' ? 'single' : 'strip') {
   if (state.busy || room.busy) return;
   if (!four) {
     state.busy = true; loading('네컷 프레임 불러오는 중');
-    try { const m = await import('./fourcut-frames.js?v=6'); await m.loadFrames(); four = m; }
+    try { const m = await import('./fourcut-frames.js?v=7'); await m.loadFrames(); four = m; }
     catch (error) { console.error(error); toast('네컷 프레임을 불러오지 못했어요. 다시 눌러 주세요.'); return; }
     finally { state.busy = false; loading(''); }
   }
@@ -491,8 +489,10 @@ const friendsReady = () => room.members.length > 1 && room.members.every(m => m.
 function updateShutter(){
   const wait=state.friends&&(!room.host||!friendsReady());
   $('#shutter').disabled=!canShoot()||wait;
+  $('#shutter').textContent=state.busy?'촬영 중…':'촬영 시작';
   const help=$('#capture-help');
   if(state.cameraError)help.textContent='카메라와 AI 인식을 연결해 주세요.';
+  else if(state.busy)help.textContent='카운트다운이 끝나면 자동으로 촬영해요.';
   else if(!canShoot())help.textContent='카메라와 AI 인식을 준비하고 있어요.';
   else if(wait)help.textContent=room.host?(room.members.length<2?'친구 접속을 기다리고 있어요. 접속 후 준비되면 촬영할 수 있어요.':'친구가 준비되면 촬영할 수 있어요.'):'방장이 촬영을 시작하면 함께 찍혀요.';
   else help.textContent='캐릭터를 끌어서 이동하거나 두 손가락으로 크기를 조정해요.';
@@ -577,7 +577,9 @@ function showShots(shots, count = 4) {
 const frameLayer = document.createElement('canvas');
 function resize() {
   if (!stage) return;
-  const r = stageEl.getBoundingClientRect(); if (!r.width) return; // not on this screen
+  const well = stageEl.parentElement;
+  if (well.clientHeight) stageEl.style.setProperty('--camera-well-height',well.clientHeight+'px');
+  const r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) return; // not on this screen
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
   stage.resize(r.width, r.height);
@@ -586,7 +588,10 @@ function resize() {
 }
 addEventListener('resize', resize);
 // Safari's bars come and go and the panel changes height without a window resize
-if ('ResizeObserver' in window) new ResizeObserver(() => { if (app.dataset.screen === 'booth') resize(); }).observe(document.querySelector('.stage'));
+if ('ResizeObserver' in window) {
+  const observer = new ResizeObserver(() => { if (app.dataset.screen === 'booth') resize(); });
+  observer.observe(stageEl); observer.observe(stageEl.parentElement);
+}
 function drawBackground(t) { if (bgId() === 'camera') return; const b = brand.backgrounds.find(x => x.id === bgId()) || brand.backgrounds[0]; b.draw(bgCanvas.getContext('2d'), bgCanvas.width, bgCanvas.height, t); }
 function paintSingle(c,W,H,id=state.frame){
   if(four?.singleFrames.some(f=>f.id===id))c.drawImage(four.singleFrameCanvas(id),0,0,W,H);
@@ -599,10 +604,8 @@ function useCameraBackground() { return !together() && !!state.stream && (state.
 function applyLayers() {
   const cam = useCameraBackground();
   video.hidden = !cam; bgCanvas.hidden = cam; matesCanvas.hidden = !together() && !soloCutout();
-  // "As the character": the user sees themselves in a small window that never goes in the photo.
-  // A drawn background in "as the character": the user still sees themselves in a small window.
-  // Not with friends: it would cover them.
-  pip.hidden = together() || !(state.mode === 'as' && !cam && state.stream && state.facing === 'user');
+  // Tracking continues without displaying a second camera preview.
+  pip.hidden = true;
   // With friends there is one background for everyone, chosen by the host.
   const noBg = together() && !room.host;
   $('[data-tab="bg"]').hidden = true; if (noBg && state.tab === 'bg') state.tab = 'frame';

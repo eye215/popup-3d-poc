@@ -496,3 +496,36 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
   #app .shell-brand>span {font-size:23px;}
   #app .shell-flower {display:none;}
 }
+
+/* Shooting uses three fixed monitor rows; only the preview flexes. */
+#app[data-screen="booth"] .booth-display {overflow:hidden;}
+#app[data-screen="booth"] .booth {height:100%;min-height:0;flex:1 1 0;overflow:hidden;}
+#app .booth .topbar {
+  position:relative;inset:auto;flex:0 0 auto;width:100%;display:grid;
+  grid-template-columns:var(--ds-touch) minmax(0,1fr) var(--ds-touch);
+  min-height:var(--ds-touch);padding:0 var(--ds-gap-min);gap:0;
+  align-items:center;background:var(--ds-snow-white);
+}
+#app .booth .topbar .icon-btn {width:var(--ds-touch);height:var(--ds-touch);background:transparent;box-shadow:none;}
+#app .booth .topbar .mode-chip {grid-column:2;justify-self:center;margin:0;padding:0;box-shadow:none;background:transparent;font:var(--ds-title);color:var(--ds-berry-ink);}
+#app .camera-well {
+  flex:1 1 0;min-height:0;min-width:0;width:100%;display:flex;
+  align-items:center;justify-content:center;overflow:hidden;
+  container-type:size;background:var(--ds-snow-white);
+}
+#app .booth .stage {
+  flex:0 0 auto;width:min(100%,calc(var(--camera-well-height,40dvh)*var(--cut,1)));
+  width:min(100%,calc(100cqh * var(--cut,1)));height:auto;
+  max-height:100%;aspect-ratio:var(--cut,1);margin:0;
+}
+#app .booth .controls {
+  flex:0 0 auto;width:100%;padding:var(--ds-gap-min);gap:var(--ds-gap-min);
+  background:var(--ds-snow-white);border-top:1px solid var(--line);
+}
+#app .booth .shoot-row {margin:0;gap:var(--ds-gap-min);}
+#app .booth #shutter {width:100%;min-height:var(--ds-cta);margin:0;}
+#app .booth #capture-help {font-size:12px;line-height:1.3;word-break:keep-all;}
+#app .booth #shots {display:none!important;}
+#app .booth .capture-counter {top:var(--ds-gap-min);left:var(--ds-gap-min);}
+#app .booth .gesture {top:var(--ds-gap-min);}
+#app .booth .status {top:calc(var(--ds-touch) + var(--ds-gap-min));}
