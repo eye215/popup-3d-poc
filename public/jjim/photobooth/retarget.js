@@ -27,40 +27,44 @@ export class OneEuro {
 // face is lost. Re-anchor when changing sources to avoid a face/shoulder scale jump.
 export function createCameraPlacement() {
   const filters=[new OneEuro(1.5,1.3,1,.012),new OneEuro(1.5,1.3,1,.012),new OneEuro(1.25,1.8,1,.022)];
-  let source=null, anchor=null, base=[0,0,0], target=[0,0,0], value=[0,0,0];
+  let source=null, target=[0,0,0], value=[0,0,0], tracked=false;
   const bound=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const valid=(p)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.v??1)>=.55;
-  function observe(person, {fresh,mirror=true,now,aspect=1}={}) {
+  const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.v??1)>=.55;
+  function observe(person, {fresh,mirror=true,now,aspect=1,stageAspect=aspect}={}) {
     const b=person?.face?.box,p=person?.pose?.image;
     const faceOK=b&&[b.cx,b.cy,b.w,b.h].every(Number.isFinite)&&b.w>.025&&b.h>.035&&b.w<1.1&&b.h<1.1;
-    let next, raw;
-    if(faceOK) {
-      if(fresh!=='face')return;
-      next='face';raw=[b.cx,b.cy,Math.log(Math.sqrt(b.w*b.h))];
-    }else if(fresh==='pose'&&valid(p?.[0])&&valid(p?.[11])&&valid(p?.[12])){
+    let next, x, y, height;
+    if(faceOK&&fresh==='face') {
+      next='face';x=b.cx;y=b.cy;height=b.h;
+    }else if(!faceOK&&fresh==='pose'&&valid(p?.[0])&&valid(p?.[11])&&valid(p?.[12])){
       const size=Math.hypot((p[11].x-p[12].x)*aspect,p[11].y-p[12].y);
       if(size<.035||size>1.5)return;
-      next='pose';raw=[p[0].x,p[0].y,Math.log(size)];
-    }else return; // Hold last good composition during occlusion.
+      next='pose';x=p[0].x;y=p[0].y;height=size*.70;
+    }else return; // Keep the last good composition through brief occlusion.
     if(!Number.isFinite(now))return;
-    raw[0]=mirror?1-raw[0]:raw[0];
-    if(source!==next){source=next;anchor=raw;base=[...value];target=[...value];filters.forEach((f,i)=>{f.reset();f.filter(value[i],now);});return;}
-    const proposed=[bound(base[0]+(raw[0]-anchor[0])*2,-.9,.9),
-      bound(base[1]-(raw[1]-anchor[1])*.85,-.48,.48),
-      bound(base[2]+raw[2]-anchor[2],Math.log(.6),Math.log(1.65))];
+    // The displayed camera is center-cropped (cover); transform the measured face
+    // into the exact canvas coordinate system before mapping size and position.
+    const cropX=Math.max(1,aspect/stageAspect),cropY=Math.max(1,stageAspect/aspect);
+    x=.5+((mirror?1-x:x)-.5)*cropX;y=.5+(y-.5)*cropY;
+    const scale=bound(height*cropY/.17,.48,3.6);
+    const proposed=[bound((x-.5)*2,-.92,.92),bound(y,.12,.88),Math.log(scale)];
+    if(!tracked){tracked=true;value=[...proposed];target=[...proposed];}
+    if(source!==next){source=next;filters.forEach((f,i)=>{f.reset();f.filter(value[i],now-1/30);});}
     target=proposed.map((v,i)=>filters[i].filter(v,now));
   }
   function advance(dt) {
     const k=1-Math.exp(-16*bound(dt,0,.1));
     value=value.map((v,i)=>v+(target[i]-v)*k);
-    return {x:value[0],y:value[1],scale:Math.exp(value[2])};
+    return {x:value[0],y:tracked?(.5-value[1])*.85:0,scale:Math.exp(value[2]),headY:tracked?value[1]:null};
   }
-  function reset(){source=anchor=null;base=[0,0,0];target=[0,0,0];value=[0,0,0];filters.forEach(f=>f.reset());}
+  function reset(){source=null;tracked=false;target=[0,0,0];value=[0,0,0];filters.forEach(f=>f.reset());}
   return {observe,advance,reset};
 }
-export function followCameraSlot(slot,motion,count=1) {
-  // Keep each friend in their own part of the frame while retaining local drag/pinch.
-  return {...slot,x:slot.x+motion.x/Math.max(1,count),y:slot.y+motion.y,scale:slot.scale*motion.scale};
+export function followCameraSlot(slot,motion,count=1,mode='as') {
+  // Preserve the existing friend slots; the face anchor only applies to a solo photo.
+  if(count>1)return {...slot,x:slot.x+motion.x/count,y:slot.y+motion.y,scale:slot.scale*Math.min(1.65,motion.scale)};
+  const x=mode==='with'?motion.x*.50:motion.x;
+  return {...slot,x:slot.x+x,y:slot.y,scale:slot.scale*motion.scale,headY:motion.headY};
 }
 
 class Euro3 {
@@ -378,3 +382,4 @@ export function shotOf(latest) {
   }
   return latest.face ? 1.05 : null;                    // face only
 }
+

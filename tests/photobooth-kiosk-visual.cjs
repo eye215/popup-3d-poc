@@ -17,12 +17,12 @@ const brand=(await import(new URL('brands/ddalba.js',base))).default;
 const four=await import(new URL('fourcut-frames.js',base));
 const loadFour=async()=>{await four.loadFrames();return four;};
 const toast=()=>{}, invite=()=>{};
-const art=$('[data-mode="as"] .mode-art'), portrait=getComputedStyle(art).backgroundImage.match(/url\\("?(.*?)"?\\)/)?.[1];
+const portrait=new URL('base-outfit.png',base).href; // fixture only; never a live visitor look
 const choicePortraits={own:portrait};const peerPortraits=new Map([['friend',portrait]]);
 ` + slice('function setupSquare','function toInvite') + slice('function friendsPanel()', 'const hole =') + `
 await loadFour();
 const sample = new Image();
-if(portrait){sample.src=portrait;await sample.decode();}
+if(portrait){sample.src=portrait;await sample.decode();choicePortraits.preview=sample;for(const art of document.querySelectorAll('.mode-art:not(#fourcut-entry .mode-art)')){const im=new Image();im.src=portrait;art.replaceChildren(im);art.classList.add('has-portrait');}}
 function shot(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');ctx.fillStyle='#f6ccd9';ctx.fillRect(0,0,w,h);if(sample.naturalWidth){const k=Math.min(w/sample.naturalWidth,h/sample.naturalHeight);ctx.drawImage(sample,(w-sample.naturalWidth*k)/2,(h-sample.naturalHeight*k)/2,sample.naturalWidth*k,sample.naturalHeight*k);}return c;}
 for(let i=0;i<8;i++){let b=document.createElement('button');b.className='pick-tile';b.setAttribute('aria-pressed',String(i<4));b.append(shot(320,240));$('#pick-grid').append(b);}
 $('#pick-next').disabled=false;
@@ -91,3 +91,4 @@ window.setFixture=async name=>{
   console.log(JSON.stringify(failures,null,2));
   assert.equal(failures.length,0,'Clipped or overflowing screens');
 })().catch(err=>{console.error(err);process.exitCode=1});
+

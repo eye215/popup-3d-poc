@@ -16,6 +16,7 @@ ctx.room.members[1].ready=true;vm.runInContext('updateShutter()',ctx);assert.equ
 ctx.room.host=false;render();assert.equal(elements['#invite-next'].hidden,true);elements['#invite-next'].onclick();assert.equal(ctx.app.dataset.screen,'invite');vm.runInContext('updateShutter()',ctx);assert.equal(elements['#shutter'].disabled,true);
 ctx.room.host=true;ctx.room.joining=true;render();assert.equal(elements['#invite-next'].disabled,true);
 ctx.room.joining=false;render();assert.equal(elements['#invite-next'].disabled,false);
+ctx.state.friends=false;vm.runInContext('updateShutter()',ctx);assert.doesNotMatch(elements['#capture-help'].textContent,/친구가 오기 전에도/);ctx.state.friends=true;
 ctx.room.code='';render();assert.equal(elements['#invite-next'].disabled,true);
 assert.match(src,/sendLook\(\); if\(room.host\)room.send/);assert.match(src,/if\(party==='friends'&&room.host\)sendLook\(\);/);
 console.log('PASS: host-only setup advance with 1 member; guests cannot configure; no room/connecting blocked; no host outfit selection required; shutter remains enabled without ready guests; late-join configuration send paths retained.');
@@ -24,9 +25,10 @@ assert.doesNotMatch(src,/guestLook|exampleLooks|inviteStyle/);
 assert.doesNotMatch(src,/searchParams\.set\('look'/);
 assert.match(src,/ownLook \|\|= stage.getLook\(\);stage.setLook\(ownLook\)/);
 const stage=fs.readFileSync('public/jjim/photobooth/village-stage.js','utf8');
-const resolve=stage.slice(stage.indexOf('let code = location.hash'),stage.indexOf('const originalCode=code'))+';code';
+const resolve=stage.slice(stage.indexOf('const validLook='),stage.indexOf('export async function createStage'))+';initialVisitorLook()';
 const oldLook='12345678901234567890',randomLook='11111111111111111111';
-function resolveLook(hash,saved,live){let calls=0;const val=vm.runInNewContext(resolve,{window:{opener:live?{photoOwnLook:()=>live}:null},location:{hash},localStorage:{getItem:()=>saved},frame:{contentWindow:{photoOwnLook:()=>{calls++;return randomLook}},remove(){}}});return {val,calls};}
+function resolveLook(hash,saved,live){let calls=0;let val=vm.runInNewContext(resolve,{window:{opener:live?{photoOwnLook:()=>live}:null},location:{hash},localStorage:{getItem:()=>saved}});if(!val){calls++;val=randomLook;}return {val,calls};}
+assert.match(stage,/if\(!validLook\(code\)\)code=frame.contentWindow.photoOwnLook/);
 assert.deepEqual(resolveLook('#'+oldLook,null),{val:oldLook,calls:0});
 const stored=JSON.stringify([...Array.from(oldLook,x=>parseInt(x,36)-1),'guest']);
 assert.deepEqual(resolveLook('',stored),{val:oldLook,calls:0});
@@ -82,3 +84,4 @@ assert.equal(disconnect('booth',true).redirected,true);
 assert.equal(disconnect('invite',false,false,'error').app.dataset.screen,'invite');
 assert.doesNotMatch(src,/until\([^\n]*Infinity/);
 console.log('PASS: host disconnect recovery, finished print preserved, bounded wait for shared results.');
+

@@ -31,30 +31,31 @@ const load = file => fs.readFileSync(path + file, 'utf8');
   world[14] = point(-.23,-.05); face.yaw = -.4;
   const reacquired = r.solve({pose,face},{now:2.7});
   assert.ok(reacquired.head.yaw > -.2 && reacquired.head.yaw < .4, 'recovery blends, not snap');
-  // Camera-space tracking must use relative size and screen position, not bone angles.
+  // Absolute face occupancy (including a close first detection), not a relative startup anchor.
   const follow=createCameraPlacement();
   const faceAt=(x,y,w,h=w*1.3)=>({face:{box:{cx:x,cy:y,w,h}}});
   let t=0;
-  function drive(person,fresh='face',mirror=true,n=24){
-    let m;for(let i=0;i<n;i++){t+=.05;follow.observe(person,{fresh,mirror,now:t,aspect:1});m=follow.advance(.05);}return m;
+  function drive(person,fresh='face',mirror=true,n=24,aspect=1,stageAspect=1){
+    let m;for(let i=0;i<n;i++){t+=.05;follow.observe(person,{fresh,mirror,now:t,aspect,stageAspect});m=follow.advance(.05);}return m;
   }
-  assert.deepEqual(drive(faceAt(.5,.42,.2)),{x:0,y:0,scale:1});
-  for(let i=0;i<40;i++)drive(faceAt(.5+(i%2?.003:-.003),.42,.2+(i%2?.001:-.001)),'face',true,1);
-  let m=follow.advance(.1);assert.ok(Math.abs(m.x)<.015&&Math.abs(m.scale-1)<.025,'stationary noise suppressed');
-  m=drive(faceAt(.3,.57,.34));assert.ok(m.x>.35&&m.y<-.1&&m.scale>1.5,'mirror movement, lower height, approach');
-  const near=m; m=drive(faceAt(.7,.3,.13));assert.ok(m.x<-.35&&m.y>.08&&m.scale<.75,'recede, move left and up');
+  let m=drive(faceAt(.5,.42,.2));assert.ok(m.scale>1.45&&m.scale<1.6);assert.ok(Math.abs(m.headY-.42)<.01);
+  const stationary=m;for(let i=0;i<40;i++)drive(faceAt(.5+(i%2?.003:-.003),.42,.2+(i%2?.001:-.001)),'face',true,1);
+  m=follow.advance(.1);assert.ok(Math.abs(m.x)<.015&&Math.abs(m.scale-stationary.scale)<.04);
+  m=drive(faceAt(.3,.57,.34));assert.ok(m.x>.35&&m.headY>.55&&m.scale>2.4,'near face must fill frame');
+  const near=m; m=drive(faceAt(.7,.3,.13));assert.ok(m.x<-.35&&m.headY<.32&&m.scale<1.1,'recede, move left and up');
   const far=m; for(let i=0;i<20;i++){t+=.05;follow.observe(null,{fresh:'face',now:t});m=follow.advance(.05);}
-  assert.ok(Math.abs(m.scale-far.scale)<.03,'missing detection holds size');
+  assert.ok(Math.abs(m.scale-far.scale)<.04,'missing detection holds size');
   const poseAt=(x,y,w)=>({pose:{image:Array.from({length:33},(_,i)=>({x:i===11?x-w/2:i===12?x+w/2:x,y,v:1}))}});
-  const before=m; m=drive(poseAt(.5,.5,.3),'pose',true,1);assert.ok(Math.abs(m.scale-before.scale)<.02,'source change does not jump');
-  m=drive(poseAt(.4,.5,.45),'pose');assert.ok(m.scale>before.scale*1.35,'pose fallback tracks distance');
-  follow.reset();drive(faceAt(.5,.5,.2),'face',false);m=drive(faceAt(.7,.5,.3),'face',false);assert.ok(m.x>.35,'nonmirror right');
+  const before=m; m=drive(poseAt(.5,.5,.25),'pose',true,1);assert.ok(Math.abs(m.scale-before.scale)<.25,'source change is eased');
+  m=drive(poseAt(.4,.5,.45),'pose');assert.ok(m.scale>before.scale*1.5,'pose fallback tracks distance');
+  follow.reset();m=drive(faceAt(.5,.5,.40,.65),'face',false,1);assert.ok(m.scale>=3.5,'close on first detection, without calibration');
+  follow.reset();m=drive(faceAt(.7,.5,.3),'face',false);assert.ok(m.x>.35,'nonmirror right');
+  follow.reset();m=drive(faceAt(.5,.5,.2,.25),'face',true,1,.75,1);assert.ok(m.scale>1.8,'match camera cover crop');
   const manual={x:.25,y:.13,scale:.8},slot={x:.1,y:0,scale:.65},combined=followCameraSlot(slot,near,2);
-  assert.equal(combined.x,slot.x+near.x/2);assert.equal(combined.scale,slot.scale*near.scale);
-  assert.equal(combined.x+manual.x,slot.x+near.x/2+manual.x);
-  assert.equal(combined.scale*manual.scale,slot.scale*near.scale*manual.scale);
+  assert.equal(combined.x,slot.x+near.x/2);assert.equal(combined.scale,slot.scale*Math.min(1.65,near.scale));
+  assert.equal(followCameraSlot(slot,near).headY,near.headY);
   assert.deepEqual(manual,{x:.25,y:.13,scale:.8},'manual placement unchanged by AI');
-  console.log('PASS: approach/recede, mirrored XY/height, stationary jitter, occlusion and pose fallback, manual offsets');
+  console.log('PASS: absolute face occupancy, first-frame closeup, cover crop, XY, occlusion, group bounds and manual offsets');
   // Execute the actual scheduler with fake MediaPipe tasks and deterministic time.
   let now=0, pending, calls=[], output=[], taskOptions=[];
   const video={currentTime:0,readyState:2,videoWidth:640,videoHeight:480};
@@ -82,3 +83,4 @@ const load = file => fs.readFileSync(path + file, 'utf8');
   assert.match(booth,/gestureCandidateSince/);
   console.log('PASS: stationary dead zone, motion response, invalid samples, dropout/recovery, staggered inference, duplicate frames, one-person models, FPS accounting and cutout guard');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
