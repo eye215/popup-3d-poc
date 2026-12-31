@@ -30,12 +30,12 @@ const perf = { fps: 0, frameMs: 0, frames: 0 };
 window.__booth = { state, perf, gyro, get tracker() { return state.tracker; }, get stage() { return stage; }, fx, get last() { return lastSolve; }, get solves() { return solves; }, get count() { return stage?.count; } };
 
 // ---------- Screens ----------
-function show(screen) { app.dataset.screen = screen; $('.booth-display').scrollTop = 0; if (screen === 'booth') requestAnimationFrame(resize); }
+function show(screen) { app.dataset.screen = screen; if (screen === 'booth') requestAnimationFrame(resize); }
 function toast(text, ms = 2600) { const t = $('#toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), ms); }
 function loading(text) { loadingEl.hidden = !text; if (text) $('#loading-text').textContent = text; updateShutter(); }
 
 let setupMode = null, setupParty = null, setupLayout = null, setupFrame = null, setupBg = null, entering = false, configured = false, pendingLook = null;
-let guestLook='', inviteStyle=null, stagePromise=null, choicePortraits=null;
+let guestLook='', inviteStyle=null, invitePage='create', stagePromise=null, choicePortraits=null;
 const exampleLooks=[
   [0,0,2,2,1,-1,2,-1,2,-1,1,-1,1,-1,0,-1,-1,-1,0,0],
   [0,0,4,4,2,-1,1,-1,3,-1,2,-1,0,-1,0,-1,-1,-1,0,0],
@@ -68,13 +68,32 @@ function setupChoice(parent, id, label, art, onPick) {
   const name=document.createElement('span');name.textContent=label;b.append(art,name);
   b.onclick=()=>{Array.from(parent.children).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));onPick(id);};parent.append(b);return b;
 }
+// Show one discrete page (never a scroll strip). Keep the selected option
+// and restore its page when returning from the next setup step.
+function pageChoices(list, nav) {
+  const cards = Array.from(list.children);
+  const size = 3;
+  const total = Math.max(1, Math.ceil(cards.length / size));
+  let page = Math.max(0, Math.floor(cards.findIndex(b => b.getAttribute('aria-pressed') === 'true') / size));
+  const prev = nav.querySelector('[data-page="-1"]'), next = nav.querySelector('[data-page="1"]');
+  const render = () => {
+    cards.forEach((b, i) => { b.hidden = Math.floor(i / size) !== page; });
+    nav.hidden = total <= 1;
+    prev.disabled = page === 0; next.disabled = page === total - 1;
+    nav.querySelector('span').textContent = (page + 1) + ' / ' + total;
+  };
+  prev.onclick = () => { if (page > 0) { --page; render(); } };
+  next.onclick = () => { if (page < total - 1) { ++page; render(); } };
+  render();
+}
 async function renderSetupFrames() {
-  const list=$('#setup-frames'),next=$('#frame-next'),layout=setupLayout;next.disabled=true;list.replaceChildren();
+  const list=$('#setup-frames'),next=$('#frame-next'),layout=setupLayout;next.disabled=true;list.replaceChildren();$('#frame-pages').hidden=true;
   try{await loadFour();}catch(e){console.warn(e);toast('프레임을 불러오지 못했어요. 이전 화면에서 다시 시도해 주세요.');return false;}
   if(app.dataset.screen!=='frame-setup'||setupLayout!==layout)return false;
   const add=(id,name,art)=>{const b=setupChoice(list,id,name,art,value=>{setupFrame=value;next.disabled=false;});if(id===setupFrame){b.setAttribute('aria-pressed','true');next.disabled=false;}};
   if(layout==='single') four.singleFrames.forEach(f=>add(f.id,f.name,setupSquare((c,w,h)=>{c.fillStyle='#f6ccd9';c.fillRect(0,0,w,h);c.drawImage(four.singleFrameCanvas(f.id),0,0,w,h);})));
   else four.frames.forEach((f,i)=>{if(four.layoutOf(f)===layout)add(i,f.name,four.frameCanvas(i,.22));});
+  pageChoices(list,$('#frame-pages'));
   return true;
 }
 function selectedFramePreview(bg){
@@ -91,12 +110,14 @@ function renderSetupBackgrounds() {
     const card=setupChoice(list,b.id,b.name,setupSquare((c,w,h)=>b.draw(c,w,h,0)),id=>{setupBg=id;showBg(id);$('#bg-next').disabled=false;});
     card.setAttribute('aria-pressed',String(b.id===setupBg));
   }
+  pageChoices(list,$('#bg-pages'));
 }
 function toInvite(){show('invite');renderInvite();}
-for(const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click',()=>{sounds.unlock();configured=false;pendingLook=null;state.friends=false;setupMode=card.dataset.mode;setupParty=setupMode==='with'?'solo':null;guestLook='';inviteStyle=null;room.leave();chooseLayout(null);show(setupMode==='with'?'layout':'party');});
+for(const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click',()=>{sounds.unlock();configured=false;pendingLook=null;state.friends=false;setupMode=card.dataset.mode;setupParty=setupMode==='with'?'solo':null;guestLook='';inviteStyle=null;invitePage='create';room.leave();chooseLayout(null);show(setupMode==='with'?'layout':'party');});
 for(const card of document.querySelectorAll('[data-party]'))card.addEventListener('click',()=>{setupParty=card.dataset.party;chooseLayout(null);if(setupParty==='friends'){toInvite();}else{room.leave();show('layout');}});
 for(const card of document.querySelectorAll('[data-layout]'))card.addEventListener('click',()=>chooseLayout(card.dataset.layout));
 for(const btn of document.querySelectorAll('[data-back]'))btn.addEventListener('click',()=>{let target=btn.dataset.back;if(target==='party'&&app.dataset.screen==='layout')target=setupMode==='with'?'home':setupParty==='friends'?'invite':'party';show(target);if(target==='invite')renderInvite();if(target==='frame-setup')renderSetupFrames();if(target==='bg-setup')renderSetupBackgrounds();});
+document.querySelectorAll('[data-action-back]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.actionBack).click());
 $('#invite-back').onclick=()=>{room.leave();pendingLook=null;configured=false;show('party');};
 $('#invite-next').onclick=()=>{if(canConfigureFriends())show('layout');};
 $('#setup-start').onclick=async()=>{if(!setupMode||!setupParty||!setupLayout||entering)return;show('frame-setup');await renderSetupFrames();};
@@ -544,8 +565,18 @@ function friendsPanel() {
     Object.assign(code, { placeholder: '초대 코드', autocomplete: 'off', autocapitalize: 'characters', enterKeyHint: 'go' }); code.setAttribute('aria-label', '초대 코드');
     make.disabled=!guestLook; make.onclick = () => room.open(); go.onclick = () => { const c = typedCode(code.value); if (c.length !== 6) toast('초대 코드 6자리를 넣어 주세요. 받은 링크를 붙여 넣어도 돼요.'); else room.join(c); };
     code.onkeydown = e => { if (e.key === 'Enter') go.click(); };
-    box.append(make); const join=add('div','','invite-join'); join.append(add('p','받은 초대 코드로 참여하기')); const joinRow=add('div','','row invite-join-row'); joinRow.append(code,go);join.append(joinRow);box.append(join);
+    box.append(make); const join=add('div','','invite-join'); join.append(add('p','받은 초대 코드로 참여하기')); const joinRow=add('div','','row invite-join-row'); joinRow.append(code,go);join.append(joinRow);
+    if(byLink) box.append(join);
+    else {
+      const create=add('div','','invite-create');create.append(...box.children);
+      const tabs=add('div','','row invite-pages'), createTab=add('button','초대하기'),joinTab=add('button','참여하기');
+      tabs.setAttribute('role','group');tabs.setAttribute('aria-label','친구 초대 방식');
+      tabs.append(createTab,joinTab);box.append(tabs,create,join);
+      const select=page=>{invitePage=page;create.hidden=page!=='create';join.hidden=page!=='join';createTab.setAttribute('aria-pressed',String(page==='create'));joinTab.setAttribute('aria-pressed',String(page==='join'));};
+      createTab.onclick=()=>select('create');joinTab.onclick=()=>select('join');select(invitePage);
+    }
   } else {
+    box.classList.add('invite-connected');
     const send = add('button', '친구에게 보내기', 'primary invite-share');
     const out = add('button', '초대방 나가기', 'invite-leave');
     const code = add('button', '복사', 'invite-secondary'), link = add('button', '링크 복사', 'invite-secondary');
@@ -553,9 +584,9 @@ function friendsPanel() {
     const status=add('div','','invite-status');status.setAttribute('role','status');
     status.append(add('strong',room.host ? (room.members.length<2?'친구 접속 대기 중':'친구가 접속했어요') : '방장 설정 대기 중'),add('span',room.members.length+' / 4명'));
     box.append(status);
-    if(room.host)box.append(send);
+
     const codeRow=add('div','','invite-code');const info=add('div','','invite-code-value');info.append(add('small','초대 코드'),add('strong',room.code));codeRow.append(info,code);box.append(codeRow);
-    box.append(link);
+    if(room.host)row(send,link);else box.append(link);
     if(room.members.length>1){const list=add('div','','row invite-members');room.members.forEach((m,i)=>list.append(add('span',(m.id===room.me?'나':i?'친구 '+i:'방장')+(m.ready?' ✓':''),m.ready?'ready':'')));box.append(list);}
     box.append(add('p',room.host?'친구가 오기 전에 사진을 먼저 설정해도 돼요.':'방장이 사진 설정을 마치면 함께 촬영할 수 있어요.','invite-note'),out);
   }

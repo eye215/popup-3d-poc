@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#fff4ea">
   <title>AI 포토부스</title>
   <link rel="stylesheet" href="../../village-ddalba/ds-tokens-3.css">
-  <link rel="stylesheet" href="booth.css?v=kiosk-9">
+  <link rel="stylesheet" href="booth.css?v=kiosk-10">
 </head>
 <body>
   <main id="app" data-screen="home">
@@ -19,10 +19,12 @@
     <div class="booth-monitor"><div class="booth-display">
     <!-- 1. Mode select -->
     <section class="screen home" data-for="home">
+      <button class="setup-back" data-action-back="to-map" type="button" aria-label="딸바 맵으로 돌아가기">‹</button>
       <header class="home-head">
         <p class="eyebrow" id="brand-name">LANEIGE · SWEET SEOUL</p>
         <h1>어떻게 찍을까요?</h1>
       </header>
+      <div class="mode-options">
       <button class="mode-card" data-mode="as" type="button">
         <span class="mode-art as" aria-hidden="true"></span>
         <span class="mode-text"><strong>캐릭터로 찍기</strong><small>내 얼굴은 안 나오고 캐릭터만 찍혀요</small></span>
@@ -35,15 +37,20 @@
         <span class="mode-art" aria-hidden="true" style="display:grid;place-items:center;background:linear-gradient(140deg,#ffc5d6,#ffe4a6);font-size:28px">▦</span>
         <span class="mode-text"><strong>딸바 네컷</strong><small>캐릭터 없이 내 모습만 · 멀리 있는 친구와도 촬영</small></span>
       </a>
+      </div>
+      <div class="screen-footer">
       <button class="to-map" id="to-map" type="button">딸바 맵으로 돌아가기</button>
       <p class="privacy">카메라 영상은 이 기기 안에서만 처리돼요. 마이크는 쓰지 않아요. 친구와 찍을 때는 캐릭터 이미지와 완성 사진을 방 친구에게 보내요.</p>
+      </div>
     </section>
 
     <section class="screen setup" data-for="party">
       <button class="setup-back" data-back="home" type="button" aria-label="이전">‹</button>
       <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>누구와 찍을까요?</h1></header>
+      <div class="mode-options">
       <button class="mode-card" data-party="solo" type="button"><span class="mode-art as" aria-hidden="true"></span><span class="mode-text"><strong>혼자 찍기</strong></span></button>
       <button class="mode-card" data-party="friends" type="button"><span class="mode-art friends" aria-hidden="true"></span><span class="mode-text"><strong>친구와 찍기</strong><small>초대 링크로 함께 촬영해요</small></span></button>
+      </div>
     </section>
     <section class="screen setup" data-for="invite">
       <button class="setup-back" id="invite-back" type="button" aria-label="이전">‹</button>
@@ -63,12 +70,14 @@
       <button class="setup-back" data-back="layout" type="button" aria-label="이전">‹</button>
       <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>프레임을 골라 주세요</h1></header>
       <div class="setup-choices frame-choices" id="setup-frames" role="group" aria-label="프레임 디자인"></div>
+      <div class="choice-pages" id="frame-pages" role="group" aria-label="페이지 전환" hidden><button type="button" data-page="-1" aria-label="이전 페이지">‹</button><span aria-live="polite"></span><button type="button" data-page="1" aria-label="다음 페이지">›</button></div>
       <button class="primary setup-start" id="frame-next" type="button" disabled>다음</button>
     </section>
     <section class="screen setup" data-for="bg-setup">
       <button class="setup-back" data-back="frame-setup" type="button" aria-label="이전">‹</button>
       <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>배경을 골라 주세요</h1></header>
       <div id="bg-preview" class="bg-preview" aria-label="선택한 배경과 프레임 미리보기"></div><div class="setup-choices bg-choices" id="setup-backgrounds" role="group" aria-label="사진 배경"></div>
+      <div class="choice-pages" id="bg-pages" role="group" aria-label="페이지 전환" hidden><button type="button" data-page="-1" aria-label="이전 페이지">‹</button><span aria-live="polite"></span><button type="button" data-page="1" aria-label="다음 페이지">›</button></div>
       <button class="primary setup-start" id="bg-next" type="button" disabled>촬영 시작</button>
     </section>
     <!-- 2. Booth -->
@@ -121,10 +130,13 @@
     </section>
 
     <section class="screen review" data-for="pick">
+      <button class="setup-back" data-action-back="pick-retake" type="button" aria-label="이전: 다시 찍기">‹</button>
       <header class="review-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>사진을 골라 주세요</h1><p id="pick-count" class="lead" aria-live="polite">4장을 선택해 주세요</p></header>
       <div class="pick-grid" id="pick-grid"></div>
+      <div class="screen-footer pick-actions">
       <button class="primary review-next" id="pick-next" disabled type="button">사진 출력</button>
       <button class="review-link" id="pick-retake" type="button">다시 찍기</button>
+      </div>
     </section>
     <section class="screen printing" data-for="printing" aria-live="polite">
       <p class="eyebrow">LANEIGE · SWEET SEOUL</p>
@@ -134,8 +146,10 @@
     </section>
     <!-- 3. Result -->
     <section class="screen result" data-for="result">
+      <button class="setup-back" data-action-back="retake" type="button" aria-label="이전: 다시 찍기">‹</button>
       <header class="review-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>사진이 완성되었어요!</h1></header>
-      <img id="photo" alt="찍은 사진">
+      <div class="result-preview"><img id="photo" alt="찍은 사진"></div>
+      <div class="screen-footer result-footer">
       <div class="result-actions">
         <button class="primary" id="save" type="button">사진 저장</button>
         <button class="secondary" id="insta" type="button">인스타그램 공유</button>
@@ -143,6 +157,7 @@
         <button class="secondary" id="result-map" type="button">돌아가기</button>
       </div>
       <p class="hint" aria-live="polite"><span id="save-hint"></span> <a id="instagram-fallback" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" hidden>Instagram 열기</a></p>
+      </div>
     </section>
     </div>
     </div><!-- fixed monitor bezel -->
@@ -150,7 +165,7 @@
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-27"></script>
+  <script type="module" src="booth.js?v=pb-28"></script>
 </body>
 </html>
 
