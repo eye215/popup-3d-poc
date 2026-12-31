@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>꿈나라 부티크 호텔 | 립케어 체험</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../../village-ddalba/ds-tokens-3.css">
+  <link rel="stylesheet" href="../../../village-ddalba/ds-components-2.css">
+  <link rel="stylesheet" href="room-4.css">
+</head>
+<body>
+  <main>
+    <canvas id="product" aria-hidden="true"></canvas>
+    <canvas id="gesture" hidden tabindex="0" aria-label="립마스크 조작 영역"></canvas>
+    <button id="gift" type="button" hidden aria-label="라네즈 쇼핑백 열기"></button>
+    <div id="bubbles" hidden aria-label="성분 버블"></div>
+    <div id="free" hidden aria-label="3 FREE"></div>
+    <button id="restart" class="ds-icon-btn" type="button" hidden aria-label="처음부터 다시 체험하기"></button>
+    <div id="meter" hidden role="progressbar" aria-label="현재 단계 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><output>0%</output></div>
+    <p id="step" class="sr-only" role="status"></p>
+    <p id="feedback" class="ds-toast" hidden role="status"></p>
+    <section id="result" class="ds-panel" hidden aria-label="립마스크 체험 완료">
+      <p>8시간 후 입술 각질 <strong>40.4% 감소</strong></p>
+      <p>밤사이 입술 수분 <strong>63.5% 증가</strong></p>
+      <p>2주 사용 시 입술 각질 <strong>63.2% 감소</strong></p>
+      <p>마일드한 포뮬러로 편안한 입술 케어<br>달콤한 꿈 끝에 만난 매끈탱탱 입술</p>
+      <button id="action" class="ds-cta" type="button">완료</button>
+    </section>
+  </main>
+  <script src="../../../village-ddalba/ds-icons-3.js"></script>
+  <script type="module" src="room-10.js"></script>
+</body>
+</html>

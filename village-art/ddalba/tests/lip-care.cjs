@@ -1,0 +1,80 @@
+// Serve public/ on 8125. Start at the smoothie completion boundary, then
+// use the actual room controls and verify that only the first visit pays out.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+
+async function check(browser) {
+  const page = await browser.newPage({viewport: {width: 390, height: 844}, hasTouch: true});
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => {
+    if (/객실 캐릭터|Smoothie reward preview/.test(m.text())) errors.push(m.text());
+  });
+  await page.goto((process.env.MAP_URL || 'http://127.0.0.1:8125/village-ddalba/index.html') + '?intro=0',
+    {waitUntil:'domcontentloaded'});
+  await page.waitForFunction(() => window.village?.S);
+  const room = page.frameLocator('iframe[title="립케어 체험"]');
+  const step = name => room.locator('body[data-step="'+name+'"]').waitFor({state:'attached'});
+  for (const replay of [false, true]) {
+    await page.evaluate(() => {
+      const g = village.SM;
+      g.basket.strawberry = 3;
+      g.basket.banana = 2;
+      g.enter();
+      g.step = 'cream';
+      g.down = true;
+      g.leave(true);
+    });
+    await page.getByText('립마스크 체험 미션 하기').waitFor();
+    const look = await page.evaluate(() => village.DR.codeOf(village.DR.L));
+    await page.getByText('립마스크 체험 미션 하기').click();
+    await step('gift');
+    await room.locator('#gift').tap();
+    if (replay) {
+      // The replay check isolates the parent listener and the persistent award.
+      await room.locator('body').evaluate(() => parent.postMessage('lip-care:complete', location.origin));
+    } else {
+      const rub = async (name, count) => {
+        await step(name);
+        const area = room.locator('#gesture');
+        await area.waitFor();
+        for (let i = 0; i < count; i++) {
+          if (await room.locator('#meter').getAttribute('aria-valuenow') === '100') break;
+          await area.press('Enter');
+        }
+        assert.equal(await room.locator('#meter').getAttribute('aria-valuenow'), '100', name);
+      };
+      await rub('lid', 13);
+      await rub('scoop', 12);
+      await rub('apply', 18);
+      await step('dream');
+      for (const item of await room.locator('#bubbles button').all()) await item.tap();
+      await step('free');
+      for (const item of await room.locator('#free .target').all()) await item.press('Enter');
+      await rub('roll', 18);
+      await step('done');
+      await room.locator('#action').tap();
+    }
+    await page.locator('iframe[title="립케어 체험"]').waitFor({state:'detached'});
+    const reward = page.locator('#dreamReward');
+    if (!replay) await reward.waitFor();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await reward.count(), replay ? 0 : 1);
+    const result = await page.evaluate(() => {
+      const {S,DR,FP,SKY} = village;
+      return [S.x, S.z, SKY.at, FP.dream, FP.on, DR.codeOf(DR.L)];
+    });
+    assert.deepEqual(result, [0,9.5,8,true,true,look]);
+    if (!replay) await reward.locator('button').tap();
+    await page.keyboard.down('w');
+    await page.waitForFunction(() => village.FP.prints.some(p => p.kind >= 2));
+    await page.keyboard.up('w');
+  }
+  assert.deepEqual(errors, []);
+  console.log('PASS lip care, plaza, morning, outfit and one-time footsteps');
+}
+
+(async () => {
+  const browser = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+  try { await check(browser); } finally { await browser.close(); }
+})().catch(err => { console.error(err); process.exitCode = 1; });

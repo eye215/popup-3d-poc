@@ -3,6 +3,11 @@
 # Needs python3 with numpy, scipy, scikit-image and fast-simplification.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd); out=$root/public/village-ddalba; shared=$root/public/village
+# Preserve production-only hotel and mission changes on a lip-care-only build.
+if [[ ${LIP_CARE_ONLY:-0} == 1 ]]; then
+  python3 "$here/patch_lip_care.py" "$out"
+  exit
+fi
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT; mkdir -p "$t"/{w/tree,sm,vil,braid}
 cp "$shared"/{models,props,shop,people-2,hair2,test-2}.js "$t/w/tree/"; cp "$here/base.html" "$t/w/tree/index.html"
 cp "$here"/{patch,patch2,patch3,patch4,patch5,patch6,patch7,patch8,patch9,patch10,patch11,patch12,patch13,patch14,patch15,patch16,patch17,patch18,patch19,patch20,patch21,patch22,patch23,patch24,patch25,patch26,patch27,patch28,patch29,patch_boutique,patch_hanbok,patch_snow,patch30,patch_cape,patch31,patch_red,patch_mint,patch40,patch32,patch_lux,patch_hair,patch_tone,patch_view,patch_icons,patch_shoes,patch_face,patch_body,patch_jarbooth,patch_ear,patch_sit,patch_fit,patch_mood,patch_wearfix,patch_ease,patch_lod,patch_far,patch_entry,patch_smoothie_tone,patch_gesture_face,patch_return,patch_enter}.py "$here"/{smoothie,dress}.js "$t/sm/"; cp "$out/hair3-4.js" "$t/braid/hair3.js"
@@ -41,3 +46,5 @@ for f in "$here"/wear/garment_fit_data_[0-9]*.js; do
 done
 cp "$here/wear/garment_fit.js" "$out/garment-fit-1.js"
 python3 "$here/patch_garment_fit.py" "$out/index.html"
+
+python3 "$here/patch_lip_care.py" "$out"

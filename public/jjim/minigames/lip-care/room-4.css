@@ -1,0 +1,132 @@
+@font-face {
+  font-family: Pretendard;
+  src: url('../smoothie-experience/fonts/pretendard.woff2') format('woff2');
+  font-display: swap;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ds-berry-ink); background: var(--ds-milk-cream); font: var(--ds-body); }
+main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+#gesture { touch-action: none; cursor: grab; }
+#gesture:active { cursor: grabbing; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#restart, #meter { position: absolute; top: max(var(--ds-margin), env(safe-area-inset-top)); }
+#restart { left: max(var(--ds-margin), env(safe-area-inset-left)); }
+#meter {
+  --progress: 0%;
+  right: max(var(--ds-margin), env(safe-area-inset-right));
+  width: calc(var(--ds-touch) + var(--ds-gap));
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--ds-action-pink) var(--progress), var(--ds-glass-line) 0);
+}
+#meter output {
+  display: grid;
+  place-items: center;
+  width: calc(100% - var(--ds-gap-min));
+  aspect-ratio: 1;
+  border-radius: inherit;
+  background: var(--ds-snow-white);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#gift {
+  position: absolute;
+  width: max(var(--ds-touch), 12svh);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+#gift::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--ds-selection-gold);
+  animation: op-ring 1.25s ease-out infinite;
+}
+
+#feedback, #result {
+  position: absolute;
+  bottom: max(var(--ds-margin), env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+#feedback { pointer-events: none; background: var(--ds-milk-cream); width: max-content; max-width: 94%; margin: 0; }
+#result { width: min(92%, 460px); background: var(--ds-milk-cream); padding: var(--ds-gap); }
+#result p { margin: 0 0 var(--ds-gap-min); }
+#result button { width: 100%; }
+#bubbles, #free { position: absolute; inset: 0; pointer-events: none; }
+#bubbles button, #free .target {
+  position: absolute;
+  pointer-events: auto;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: clamp(92px, 22vw, 134px);
+  min-height: 96px;
+  padding: var(--ds-gap-min);
+  border-radius: var(--ds-radius-panel);
+  color: var(--ds-berry-ink);
+  background: var(--ds-milk-cream);
+  text-align: center;
+}
+#bubbles button {
+  border-radius: 50%;
+  animation: appear .32s ease-out both;
+  font: var(--ds-body);
+  font-weight: 700;
+}
+#bubbles button small { font: var(--ds-body); }
+#bubbles button:nth-child(4) { width: clamp(112px, 24vw, 142px); }
+#bubbles button:nth-child(1) { left: 8%; top: 23%; }
+#bubbles button:nth-child(2) { right: 8%; top: 23%; }
+#bubbles button:nth-child(3) { left: 8%; bottom: 18%; }
+#bubbles button:nth-child(4) { right: 8%; bottom: 18%; }
+.ingredient-icon { font-size: var(--ds-icon); }
+#free .target { min-height: 86px; touch-action: none; }
+#free .target:nth-child(1) { left: 11%; top: 19%; }
+#free .target:nth-child(2) { right: 11%; top: 19%; }
+#free .target:nth-child(3) { left: 50%; bottom: 13%; translate: -50%; }
+.target canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.popped { animation: pop .3s ease-in both !important; pointer-events: none !important; }
+@keyframes appear { from { scale: .45; opacity: 0; } }
+@keyframes pop { to { scale: 1.23; opacity: 0; } }
+@keyframes op-ring { from { transform: scale(1); opacity: .95; } 70%, to { transform: scale(1.75); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #gift::after, #bubbles button { animation: none; }
+}
+
+.bubble-light {
+  position: absolute;
+  z-index: 2;
+  width: 12px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  background: var(--ds-banana-yellow);
+  box-shadow: 0 0 14px var(--ds-snow-white), 0 0 26px var(--ds-banana-yellow);
+}
+#result strong { font: var(--ds-title); }
+.scent {
+  position:absolute;
+  top:18%;
+  left:50%;
+  transform:translateX(-50%);
+  pointer-events:none;
+  white-space:nowrap;
+  background:var(--ds-milk-cream);
+  box-shadow:0 0 var(--ds-icon) var(--ds-banana-yellow);
+}
+.scent::first-letter, .ingredient-icon { font-size:calc(var(--ds-icon) + var(--ds-gap-min)); }
+.scent, #feedback.benefit, #bubbles button small, #free .popped { font:var(--ds-title); }
+#bubbles button { width:clamp(calc(var(--ds-touch)*2.6),27vw,calc(var(--ds-touch)*3.4)); aspect-ratio:1; }
+#bubbles button:nth-child(4) { width:clamp(calc(var(--ds-touch)*3),30vw,calc(var(--ds-touch)*3.6)); }
+#free .popped { animation-delay:.3s !important; }
+#result strong { font-size:var(--ds-icon); }
