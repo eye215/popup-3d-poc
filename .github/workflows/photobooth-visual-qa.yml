@@ -1,5 +1,12 @@
 name: Photobooth visual QA
 on:
+  workflow_dispatch:
+  push:
+    branches: [fix/photobooth-session-flow-261231]
+    paths:
+      - 'public/jjim/photobooth/**'
+      - 'tests/photobooth*'
+      - '.github/workflows/photobooth-visual-qa.yml'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
