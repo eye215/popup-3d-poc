@@ -241,9 +241,12 @@
   #app .invite-content .friends {gap:4px;}
 }
 
-/* Never show a different character while the user's avatar render is loading. */
-#app .mode-art:not(.has-portrait) {background-image:none;}
-#app .mode-art:not(.has-portrait)::after {display:block;content:'캐릭터 준비 중';position:absolute;inset:0;display:grid;place-items:center;font:var(--ds-body);color:var(--ds-muted,#a06b80);border-radius:0;}
+/* Reuse the bundled examples as a clearly labelled temporary guide, never
+   as a visitor portrait or invitation image. Live render replaces them. */
+#app .mode-art:not(.has-portrait) {background-size:contain;background-position:center;background-repeat:no-repeat;}
+#app .mode-art:not(.has-portrait)::before {display:none;}
+#app .mode-art:not(.has-portrait)::after {content:'예시';position:absolute;inset:auto 4px 4px auto;display:block;width:auto;height:auto;padding:2px 6px;background:var(--ds-snow-white);box-shadow:none;border:0;border-radius:var(--ds-radius-pill);color:var(--ds-berry-ink);font:500 10px/1.4 var(--ds-font);}
+#app .mode-art.has-portrait::after,#app .mode-art.has-portrait::before {display:none;}
 #app .invite-content .invite-create>.invite-portraits {grid-column:1/-1;}
 @media(max-height:600px) and (orientation:landscape) {
   #app .invite-content .invite-create {grid-template-rows:auto auto;}
@@ -300,3 +303,25 @@
 #app #join-code-form:not([hidden]){display:flex;gap:var(--ds-gap-min);align-items:center;flex:none;}
 #app #join-code-form input{min-width:0;flex:1;min-height:var(--ds-touch);padding:0 var(--ds-gap-min);border:1px solid var(--ds-kiosk-line);border-radius:var(--ds-radius-tile);color:var(--ds-berry-ink);background:var(--ds-snow-white);}
 #app #join-code-form button{padding:0 var(--ds-gap);}
+
+
+/* Refine the existing cabinet's central touch area, not its shell or resources. */
+#app .home .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card {
+  background:var(--ds-snow-white);border:1px solid var(--ds-kiosk-line);
+  padding:var(--ds-gap-min);gap:var(--ds-gap-min);
+}
+#app .mode-options .mode-text {width:100%;min-width:0;text-align:center;}
+#app .mode-options .mode-card .mode-text strong {color:var(--ds-kiosk-ink);font-weight:750;}
+#app .mode-options .mode-card .mode-text small {line-height:1.35;text-wrap:balance;}
+#app .layout-card,#app .frame-choices button {border-color:var(--ds-kiosk-line);background:var(--ds-snow-white);}
+#app .layout-card[aria-pressed="true"],#app .setup-choices button[aria-pressed="true"] {border-color:var(--ds-action-pink);background:var(--ds-snow-white);}
+#app .primary:disabled,#app .setup-start:disabled,#app .review-next:disabled,#app .shoot-text:disabled {color:var(--ds-berry-ink);}
+#app .mode-card:focus-visible,#app .setup-choices button:focus-visible,#app button:focus-visible {outline:2px solid var(--ds-action-pink);outline-offset:-3px;}
+#app .welcome-visual .mode-art {max-width:min(96%,520px);max-height:100%;}
+#app .welcome-visual .mode-art.has-portrait img {border-radius:0;}
+@media(min-width:760px) and (min-height:700px) {
+  #app .mode-options {max-width:820px;}
+  #app .home .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card {max-height:430px;padding:var(--ds-gap);}
+  #app .welcome-visual .mode-art {width:min(90%,520px);}
+  #app .screen:not(.booth) .setup-start,#app .review-next {width:min(100%,660px);align-self:center;justify-self:center;}
+}
