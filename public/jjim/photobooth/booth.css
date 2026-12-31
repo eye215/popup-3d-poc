@@ -139,7 +139,7 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 .friends .row span.ready { background: #fff; color: var(--ink); }
 .place .row button.primary { background: var(--accent); color: var(--accent-ink); }
 
-/* Kiosk shell: only the middle display scrolls; camera and outlet never disappear. */
+/* Kiosk shell: camera and outlet never disappear. */
 #app {
   display:flex; flex-direction:column; width:100%; max-width:none;
   height:100vh; height:100dvh; min-height:0; margin:0; overflow:hidden;
@@ -159,7 +159,7 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 }
 .booth-display {
   flex:1 1 0; display:flex; flex-direction:column; width:100%; min-width:0; min-height:0;
-  overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; background:#fff9fb;
+  overflow:hidden; overscroll-behavior:contain; background:#fff9fb;
 }
 .booth-shell-bottom {
   flex:none; position:relative; width:100%; background:#f8e8ec;
@@ -369,7 +369,7 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 .layout-art i{overflow:hidden;}
 .layout-art i img{width:100%;height:100%;display:block;object-fit:cover;}
 
-/* Keep scrollable setup content reachable in a short kiosk display. */
+/* Keep setup content within the kiosk display. */
 #app .setup {justify-content:flex-start;justify-content:safe center;}
 #app .setup-back {width:var(--ds-touch);height:var(--ds-touch);top:var(--ds-gap-min);}
 #app [data-for="bg-setup"] {padding-top:calc(var(--ds-touch) + var(--ds-gap-min));}
@@ -377,7 +377,7 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 
 
 /* Sweet Seoul cabinet: the screen is an inset, independent touch monitor.
-   The lens, bezel and printer stay mounted while only the inner screen scrolls. */
+   The lens, bezel and printer stay mounted while the inner screen changes steps. */
 #app {
   --kiosk-foot: clamp(calc(var(--ds-touch)*2), 16dvh, calc(var(--ds-touch)*3.2));
   max-width: calc(var(--ds-touch)*14);
@@ -411,7 +411,7 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
   background:var(--ds-snow-white);
   border:1px solid var(--line);
   border-radius:calc(var(--ds-gap-min)/2);
-  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  overflow:hidden;overscroll-behavior:contain;
 }
 #app .home,#app .setup,#app .review,#app .result {
   max-width:none; width:100%;min-height:100%;flex:1 0 auto;
@@ -533,3 +533,116 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 /* Selfie feedback inside the camera well, away from the cut counter. */
 #app .booth .pip {top:var(--ds-gap-min);left:auto;right:var(--ds-gap-min);width:23%;max-width:92px;pointer-events:none;}
 #app .booth .pip[data-mirror="false"] {transform:none;}
+
+/* No-scroll kiosk: every monitor step is a viewport-bounded column.
+   Preserve the cabinet; reserve only the actual printer space until printing. */
+html, body { width:100%; overflow:hidden; }
+#app { width:100%; height:100vh; height:100dvh; min-height:0; overflow:hidden; margin-inline:auto; --kiosk-foot:calc(var(--ds-touch) + env(safe-area-inset-bottom)); }
+#app[data-screen="printing"] { --kiosk-foot:clamp(calc(var(--ds-touch)*2), 27dvh, calc(var(--ds-touch)*5)); }
+#app .booth-display { overflow:hidden; container-type:size; }
+#app .home,#app .setup,#app .review,#app .result,#app .printing {
+  width:100%; height:100%; min-height:0; min-width:0; flex:1 1 0;
+  padding:var(--ds-gap-min); gap:var(--ds-gap-min); overflow:hidden;
+}
+#app .screen .home-head,#app .review-head {
+  flex:0 0 auto; min-height:var(--ds-touch); margin:0; padding:var(--ds-gap-min) var(--ds-touch);
+  display:flex; flex-direction:column; justify-content:center;
+}
+#app .setup-back { top:var(--ds-gap-min); left:var(--ds-gap-min); }
+#app .screen-footer { width:100%; flex:none; display:flex; flex-direction:column; gap:var(--ds-gap-min); align-items:center; margin-top:auto; }
+#app .setup-start,#app .review-next { flex:0 0 auto; min-height:var(--ds-cta); margin-top:auto; }
+#app .mode-options { flex:1 1 0; min-height:0; width:100%; display:grid; grid-template-rows:repeat(2,minmax(0,1fr)); gap:var(--ds-gap-min); }
+#app .mode-options .mode-card { min-height:0; height:100%; max-height:160px; align-self:center; }
+#app .mode-options .mode-art { height:100%; min-height:0; background-size:contain; background-repeat:no-repeat; }
+#app .home .to-map { min-height:var(--ds-touch); margin:0; }
+#app .home .privacy { line-height:1.4; flex:none; }
+#app .layout-options { flex:1 1 0; min-height:0; align-items:center; }
+#app .layout-card { min-height:0; height:min(100%,calc(var(--ds-touch)*4.2)); justify-content:center; }
+#app .layout-art { max-width:100%; max-height:55%; }
+#app .setup-choices { flex:1 1 0; min-height:0; min-width:0; grid-template-rows:minmax(0,1fr); }
+#app .setup-choices button { min-height:0; height:100%; min-width:0; gap:var(--ds-gap-min); }
+#app .setup-choices canvas { width:100%; height:0; min-height:0; flex:1 1 0; max-height:none; object-fit:contain; }
+#app .setup-choices button span { flex:none; max-width:100%; line-height:1.3; overflow-wrap:anywhere; text-align:center; }
+#app .choice-pages { width:100%; display:grid; grid-template-columns:var(--ds-touch) 1fr var(--ds-touch); align-items:center; text-align:center; flex:none; font:var(--ds-body); color:var(--ds-berry-ink); }
+#app .choice-pages button { height:var(--ds-touch); border:1px solid var(--line); border-radius:var(--ds-radius-pill); font-size:24px; background:var(--ds-glass-white); }
+#app .choice-pages button:disabled { opacity:.35; cursor:default; }
+#app .bg-preview { flex:2 1 0; min-height:0; width:100%; container-type:size; }
+#app .bg-preview canvas { max-height:100%; max-width:100%; height:auto; width:auto; object-fit:contain; }
+#app .bg-choices { flex:1 1 0; min-height:0; max-height:calc(var(--ds-touch)*3); }
+#app .invite-content { flex:1 1 0; min-height:0; width:100%; display:flex; align-items:center; padding:var(--ds-gap-min); }
+#app .invite-content .friends { gap:var(--ds-gap-min); min-height:0; max-height:100%; width:100%; }
+#app .invite-content .invite-create,#app .invite-content .invite-join { display:flex; flex-direction:column; gap:var(--ds-gap-min); width:100%; min-height:0; }
+#app .invite-content .invite-join { padding:0; border:0; }
+#app .invite-content .invite-pages { flex-wrap:nowrap; }
+#app .invite-content .invite-pages button { flex:1 1 0; min-width:0; }
+#app .invite-content .outfit-options { margin:0; min-height:0; }
+#app .invite-content .outfit-options img { height:clamp(36px,10cqh,100px); }
+#app .invite-content .invite-share,#app .invite-content .invite-leave { min-height:var(--ds-touch); }
+#app .invite-content .invite-members { flex-wrap:nowrap; }
+#app .invite-content .invite-members span { font-size:11px; min-width:0; }
+#app .booth .controls { height:auto; margin:0; }
+#app .booth .stage { max-width:100%; }
+#app .booth #camera-retry { min-height:var(--ds-touch); margin:0; }
+#app .pick-grid { flex:1 1 0; min-height:0; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); }
+#app .pick-tile { min-height:0; min-width:0; }
+#app .pick-tile canvas { width:100%; height:100%; aspect-ratio:auto; object-fit:contain; }
+#app .pick-actions { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); }
+#app #pick-next { grid-column:2; grid-row:1; margin:0; }
+#app #pick-retake { grid-column:1; grid-row:1; min-height:var(--ds-touch); }
+#app .result-preview { flex:1 1 0; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; }
+#app .result #photo { display:block; max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; }
+#app .result-actions { width:100%; max-width:none; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--ds-gap-min); }
+#app .result-actions #save,#app .result-actions #insta,#app .result-actions #retake,#app .result-actions #result-map {
+  grid-column:auto; width:100%; min-height:var(--ds-touch); height:auto; margin:0; padding:4px; white-space:normal; word-break:keep-all;
+}
+#app .result .hint { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+#app .printing { justify-content:center; }
+#app .booth-shell-bottom { box-sizing:border-box; padding:4px var(--ds-gap) calc(4px + env(safe-area-inset-bottom)); }
+#app .booth-shell-bottom .paper-track { min-height:0; }
+@media (max-height:720px) {
+  #app .booth-shell-top { padding-block:calc(4px + env(safe-area-inset-top)) 4px; }
+  #app .shell-brand { margin:4px 0; }
+  #app .shell-flower { display:none; }
+  #app .booth-shell-top .lens { width:32px; }
+  #app .shell-brand>span { font-size:23px; }
+}
+@media (max-height:650px) {
+  #app .screen .home-head,#app .review-head { padding-block:2px; }
+  #app .invite-content { padding:4px; }
+  #app .invite-content .friends,#app .invite-content .invite-create { gap:4px; }
+  #app .invite-content .outfit-options button { padding:4px; }
+  #app .invite-content .outfit-options img { height:clamp(30px,8cqh,60px); }
+  #app .invite-content .invite-code { padding:4px; }
+}
+@media (orientation:landscape) {
+  #app { max-width:100%; }
+  #app .mode-options { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:minmax(0,1fr); }
+  #app .pick-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #app .shell-brand { margin:0; }
+  #app .booth-shell-top { display:flex; flex-direction:row; gap:var(--ds-gap); }
+  #app .camera-line { width:auto; }
+  #app .shell-flower { display:none; }
+  #app .result { display:none; }
+  #app[data-screen="result"] .result { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
+  #app .result .review-head { grid-column:1/-1; }
+  #app .result-preview,#app .result-footer { height:100%; justify-content:center; }
+  #app [data-for="bg-setup"] { display:none; }
+  #app[data-screen="bg-setup"] [data-for="bg-setup"] { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto auto; }
+  #app [data-for="bg-setup"] .home-head { grid-column:1/-1; }
+  #app .bg-preview { grid-row:2/4; height:100%; }
+  #app .bg-choices { height:100%; max-height:none; }
+  #app #bg-next { grid-column:1/-1; }
+  #app .invite-content .friends { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; }
+  #app .invite-content .invite-pages { grid-column:1/-1; }
+  #app .invite-content .invite-create,#app .invite-content .invite-join { grid-column:1/-1; }
+  #app .invite-content .invite-create { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; }
+  #app .invite-content .invite-create .outfit-options { grid-column:1; }
+}
+#app .home,#app .review,#app .result { position:relative; }
+#app .invite-connected .row button { min-width:0; }
+#app .invite-connected .row .invite-share { font:var(--ds-body); }
+#app .invite-connected .invite-leave { min-height:var(--ds-touch); }
+@media (orientation:landscape) {
+  #app .invite-content .invite-connected .invite-status,#app .invite-content .invite-connected .invite-code { grid-column:1/-1; }
+  #app .invite-content .invite-connected .invite-members { grid-column:auto; }
+}
