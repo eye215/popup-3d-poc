@@ -1,0 +1,60 @@
+// Exercise production retarget math and tracker scheduling with synthetic camera frames.
+const fs = require('node:fs'), assert = require('node:assert/strict'), vm = require('node:vm');
+const path = 'public/jjim/photobooth/';
+const load = file => fs.readFileSync(path + file, 'utf8');
+(async () => {
+  const { OneEuro, createRetargeter } = await import('data:text/javascript;base64,' + Buffer.from(load('retarget.js')).toString('base64'));
+  const f = new OneEuro(1.25, 1.5, 1, .03);
+  assert.equal(f.filter(0, 0), 0);
+  for (let i = 1; i <= 60; i++) assert.equal(f.filter(i % 2 ? .02 : -.02, i / 30), 0);
+  assert.equal(f.filter(NaN, 2.1), 0);
+  assert.equal(f.filter(1, 2), 0, 'duplicate timestamp cannot reset filter');
+  let v;
+  for (let i = 1; i <= 12; i++) v = f.filter(.8, 2 + i / 30);
+  assert.ok(v > .65 && v < .81, 'intentional movement tracks promptly');
+  const limits = { yaw: 1, pitch: 1, roll: 1, spineRoll: .5, spineYaw: .7, minArmZ: -.3, maxBend: 2.5, maxArmUp: .8 };
+  const r = createRetargeter({ bones: { limits } });
+  const point = (x,y,z=0,v=1) => ({x,y,z,v});
+  const world = Array.from({length:33}, () => point(0,0));
+  Object.assign(world, {11:point(.18,-.3),12:point(-.18,-.3),13:point(.23,-.05),14:point(-.23,-.05),15:point(.23,.18),16:point(-.23,.18)});
+  const image = world.map(p => ({x:p.x+.5,y:p.y+.5,v:p.v}));
+  const pose = {world,image};
+  const face = {yaw:.2,pitch:.1,roll:.1,blinkL:0,blinkR:0,pucker:0,pout:0,jaw:0,smile:0,lookX:0,lookY:0};
+  const first = r.solve({pose,face},{now:1});
+  assert.ok(first.arms.every(Boolean) && first.head && first.spine);
+  const missing = r.solve({}, {now:1.3});
+  assert.deepEqual(missing.arms,first.arms); assert.deepEqual(missing.head,first.head);
+  world[14] = point(100,100,100, .1);
+  const occluded = r.solve({pose,face},{now:1.5});
+  assert.deepEqual(occluded.arms[0],first.arms[0], 'low confidence arm holds');
+  assert.equal(r.solve({}, {now:2.6}).arms[0],null, 'long loss releases to rest');
+  world[14] = point(-.23,-.05); face.yaw = -.4;
+  const reacquired = r.solve({pose,face},{now:2.7});
+  assert.ok(reacquired.head.yaw > -.2 && reacquired.head.yaw < .4, 'recovery blends, not snap');
+  // Execute the actual scheduler with fake MediaPipe tasks and deterministic time.
+  let now=0, pending, calls=[], output=[], taskOptions=[];
+  const video={currentTime:0,readyState:2,videoWidth:640,videoHeight:480};
+  const task = kind => ({createFromOptions:async (_,opts) => {
+    taskOptions.push(opts);
+    return {detectForVideo(){calls.push(kind); now+=5; return {};},recognizeForVideo(){calls.push(kind); now+=5;return {};},close(){}};
+  }});
+  const vision={FilesetResolver:{forVisionTasks:async()=>({})}, FaceLandmarker:task('face'), PoseLandmarker:task('pose'), GestureRecognizer:task('hands')};
+  const src=load('tracker.js').replace("new URL('../vendor/mediapipe/', import.meta.url).href","'local/'").replace("await import('../vendor/mediapipe/vision_bundle.mjs')","fakeVision").replace(/export /g,'');
+  const ctx={fakeVision:vision,window:{fetch:()=>{}},navigator:{},performance:{now:()=>now},setTimeout:fn=>{pending=fn;return 1;},clearTimeout:()=>{pending=null;},console};
+  vm.createContext(ctx); vm.runInContext(src+'\nthis.createTracker=createTracker;',ctx);
+  const tracker=await ctx.createTracker({people:1,face:true,pose:true,hands:true});
+  tracker.start(video,x=>output.push(x.fresh));
+  assert.deepEqual(calls,['pose']);
+  now+=33; pending(); assert.equal(calls.length,1,'same decoded frame skipped');
+  for(let i=1;i<=5;i++){ video.currentTime=i/30; now+=33; pending(); }
+  assert.deepEqual(calls,['pose','face','hands','pose','face','hands']);
+  assert.deepEqual(output,calls); assert.equal(taskOptions[0].numFaces,1); assert.equal(taskOptions[1].numPoses,1);
+  tracker.stop(); assert.equal(pending,null); assert.equal(tracker.latest.people.length,0);
+  const booth=load('booth.js');
+  assert.match(booth,/hands: true, people: 1/);
+  assert.match(booth,/state\.pose === 'auto' \? \{ \.\.\.manual, free: true \}/);
+  assert.match(booth,/fpsAcc \+= elapsed/);
+  assert.match(booth,/video\.currentTime !== cutVideoTime/);
+  assert.match(booth,/gestureCandidateSince/);
+  console.log('PASS: stationary dead zone, motion response, invalid samples, dropout/recovery, staggered inference, duplicate frames, one-person models, FPS accounting and cutout guard');
+})().catch(e=>{console.error(e);process.exitCode=1;});

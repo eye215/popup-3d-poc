@@ -50,7 +50,10 @@ export async function createTracker(want = { face: true, pose: true, hands: true
   if (want.hands) { onProgress('손 인식 모델'); tasks.hands = await make(GestureRecognizer, 'gesture_recognizer.task', { numHands: 2 * (want.people || 2) }); }
 
   const stats = { hz: 0, inferMs: 0, latencyMs: 0, delegate: Object.fromEntries(Object.entries(tasks).map(([k, v]) => [k, v.delegate])), ticks: 0 };
-  let timer = 0, running = false, lastTs = -1, tick = 0, interval = 50, lastTick = 0;
+  let timer = 0, running = false, lastTs = -1, tick = 0, interval = 33, lastTick = 0, lastVideoTime = -1;
+  const order = ['pose', 'face', 'hands'].filter(k => tasks[k]);
+  const sampled = { pose: -Infinity, face: -Infinity, hands: -Infinity };
+  stats.taskMs = {}; stats.skippedFrames = 0; stats.lastInferenceAt = -Infinity;
   // `people`: one entry per person ({ face, pose, hands }), left to right in the camera image.
   // `face` / `pose` / `hands` stay as the first person's, for single-person callers.
   const latest = { people: [], faces: [], poses: [], face: null, pose: null, hands: null, at: 0 };
@@ -58,32 +61,51 @@ export async function createTracker(want = { face: true, pose: true, hands: true
   function step(video, onResult) {
     if (!running) return;
     const start = performance.now();
-    if (video.readyState >= 2 && video.videoWidth) {
+    if (video.readyState >= 2 && video.videoWidth && video.currentTime !== lastVideoTime && order.length) {
+      lastVideoTime = video.currentTime;
       let ts = Math.round(start); if (ts <= lastTs) ts = lastTs + 1; lastTs = ts;
+      const kind = order[tick++ % order.length], task = tasks[kind].task;
       try {
-        if (tasks.face) latest.faces = readFaces(tasks.face.task.detectForVideo(video, ts), video.videoHeight / video.videoWidth);
-        // The face goes every time, body and hands take turns: blinks and glances are short.
-        if (tasks.pose && (tick % 2 === 0 || !tasks.hands)) latest.poses = readPoses(tasks.pose.task.detectForVideo(video, ts));
-        if (tasks.hands && tick % 2 === 1) latest.allHands = readHands(tasks.hands.task.recognizeForVideo(video, ts));
-        latest.people = groupPeople(latest.faces, latest.poses, latest.allHands || []);
-        latest.face = latest.people[0]?.face || null; latest.pose = latest.people[0]?.pose || null; latest.hands = latest.people[0]?.hands || null;
-      } catch (error) { console.warn('recognition failed', error); }
-      latest.at = performance.now(); tick++;
+        if (kind === 'face') latest.faces = readFaces(task.detectForVideo(video, ts), video.videoHeight / video.videoWidth);
+        if (kind === 'pose') latest.poses = readPoses(task.detectForVideo(video, ts));
+        if (kind === 'hands') latest.allHands = readHands(task.recognizeForVideo(video, ts));
+      } catch (error) {
+        if (kind === 'face') latest.faces = [];
+        if (kind === 'pose') latest.poses = [];
+        if (kind === 'hands') latest.allHands = [];
+        console.warn('recognition failed', error);
+      }
+      latest.at = performance.now(); sampled[kind] = latest.at; stats.lastInferenceAt = latest.at;
       const ms = latest.at - start;
-      stats.inferMs = stats.inferMs ? stats.inferMs * .9 + ms * .1 : ms;
-      stats.latencyMs = stats.inferMs + interval / 2; // capture → result, on average
-      const gap = start - lastTick; lastTick = start; if (gap > 0 && gap < 2000) stats.hz = stats.hz ? stats.hz * .9 + 1000 / gap * .1 : 1000 / gap;
+      stats.taskMs[kind] = stats.taskMs[kind] == null ? ms : stats.taskMs[kind] * .8 + ms * .2;
+      stats.inferMs = stats.inferMs ? stats.inferMs * .85 + ms * .15 : ms;
+      // Expire stale results, including a stalled modality; never replay old hands indefinitely.
+      const ttl = Math.max(500, Math.min(1000, interval * order.length * 2 + 50));
+      const faces = latest.at - sampled.face <= ttl ? latest.faces : [];
+      const poses = latest.at - sampled.pose <= ttl ? latest.poses : [];
+      const hands = latest.at - sampled.hands <= ttl ? latest.allHands || [] : [];
+      // Single-camera booth has one actor. Staggered face/body frames may not align spatially.
+      latest.people = want.people === 1 && (faces.length || poses.length)
+        ? [{ face: faces[0] || null, pose: poses[0] || null, hands: hands.length ? hands : null,
+             x: faces[0]?.box?.cx ?? (poses[0] ? (poses[0].image[11].x + poses[0].image[12].x) / 2 : .5),
+             size: faces[0]?.box?.w ?? (poses[0] ? Math.abs(poses[0].image[11].x - poses[0].image[12].x) / 2 : 0) }]
+        : groupPeople(faces, poses, hands);
+      latest.face = latest.people[0]?.face || null; latest.pose = latest.people[0]?.pose || null; latest.hands = latest.people[0]?.hands || null;
+      latest.fresh = kind;
+      const gap = start - lastTick; lastTick = start;
+      if (gap > 0 && gap < 2000) stats.hz = stats.hz ? stats.hz * .9 + 1000 / gap * .1 : 1000 / gap;
       stats.ticks++;
       onResult(latest);
-    }
-    // Adaptive rate: leave the main thread ~40% idle for rendering; 15–30 Hz on most phones.
-    interval = Math.min(200, Math.max(33, stats.inferMs * 1.4));
-    timer = setTimeout(() => step(video, onResult), Math.max(4, interval - (performance.now() - start)));
+      // One synchronous model at a time; reserve time for rendering and the cutout model.
+      interval = Math.min(180, Math.max(16, stats.inferMs * 2.2, ms * 1.5));
+      stats.latencyMs = stats.inferMs + interval / 2;
+    } else stats.skippedFrames++;
+    timer = setTimeout(() => step(video, onResult), Math.max(8, interval - (performance.now() - start)));
   }
   return {
     stats, latest,
-    start(video, onResult) { if (running) return; running = true; step(video, onResult); },
-    stop() { running = false; clearTimeout(timer); latest.face = latest.pose = latest.hands = latest.allHands = null; latest.people = []; latest.faces = []; latest.poses = []; },
+    start(video, onResult) { if (running) return; running = true; lastVideoTime = -1; lastTick = 0; step(video, onResult); },
+    stop() { running = false; clearTimeout(timer); latest.face = latest.pose = latest.hands = latest.allHands = null; latest.people = []; latest.faces = []; latest.poses = []; for (const k of order) sampled[k] = -Infinity; },
     close() { this.stop(); for (const t of Object.values(tasks)) try { t.task.close(); } catch { /* already closed */ } }
   };
 }
