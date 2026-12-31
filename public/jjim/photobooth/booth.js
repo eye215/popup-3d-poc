@@ -1053,7 +1053,23 @@ function mountChoiceCards(main, solo){
   }
   for(const hole of document.querySelectorAll('.layout-options .layout-art i'))hole.replaceChildren(image(solo));
   renderLayoutPreview();
+  if(app.dataset.screen==='intro')mountWelcomePrint();
 }
+
+function mountWelcomePrint(){
+  // Reuse an existing strip frame and the actual current-look portrait for the
+  // intro print. Load it off the critical path; the avatar remains the fallback.
+  return loadFour().then(f=>{
+    if(app.dataset.screen!=='intro')return;
+    const index=f.frames.findIndex(item=>f.layoutOf(item)==='strip');
+    const visual=$('.welcome-visual');
+    if(index<0||!visual||visual.querySelector('.welcome-print'))return;
+    const print=framePreview(index,'strip',brand.backgrounds[0].id,.3);
+    print.className='welcome-print';print.setAttribute('aria-hidden','true');
+    visual.append(print);
+  }).catch(()=>{});
+}
+
 
 // Actual wardrobe thumbnails. Reuse the booth's one studio, then cache the captures;
 // no camera permission or additional continuous WebGL loops on selection screens.

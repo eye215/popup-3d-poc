@@ -644,3 +644,144 @@
   #app .invite-content .invite-connected>.invite-note {grid-area:4/1/5/2;}
   #app .invite-content .invite-connected>.invite-leave {grid-area:4/2/5/3;}
 }
+
+/* SNAP CLUB × MILK BAR, approved cabinet and touch-screen concept.
+   One continuous smoothie casing under the separate monitor, no raster asset
+   and no changes to camera/frame aspect ratios or the map's design tokens. */
+#app {
+  --ds-snap-edge:clamp(6px,2vw,10px);
+  --ds-snap-paper:#fffbf6;
+  --ds-snap-milk:#f8ccd9;
+  --ds-snap-banana:#ffe6a4;
+  --ds-snap-action:#dc0034;
+  --ds-snap-ink:#a90c31;
+  --ds-snap-line:#efd7cf;
+  --ds-snap-radius:7px;
+  --ds-snap-marble:
+    radial-gradient(ellipse at 0% 7%,#fff7e5d9 0%,transparent 38%),
+    radial-gradient(ellipse at 90% 91%,#ffe3a9a6 0%,transparent 42%),
+    radial-gradient(ellipse at 14% 75%,#ffc2d8d9 0%,transparent 43%),
+    linear-gradient(137deg,#ffd6e2 0%,#f9bcd3 13%,#ffefdc 26%,#ffdf9f 35%,#fff4e4 43%,#f8b7cf 54%,#ffdae4 65%,#fff0d3 76%,#ffe2a4 84%,#f7c1d5 100%);
+  --ds-atelier-paper:var(--ds-snap-paper);
+  --ds-atelier-stage:var(--ds-snap-paper);
+  --ds-atelier-rose:var(--ds-snap-milk);
+  --ds-atelier-line:var(--ds-snap-line);
+  --ds-atelier-muted:var(--ds-snap-ink);
+  --ds-atelier-selected:var(--ds-snap-milk);
+  --ds-kiosk-rose-dark:var(--ds-snap-action);
+  --ds-kiosk-rose:var(--ds-snap-action);
+  --ds-kiosk-ink:var(--ds-snap-ink);
+  --ds-berry-ink:var(--ds-snap-ink);
+  --ds-action-pink:var(--ds-snap-action);
+  color:var(--ds-snap-ink);
+}
+#app,#app[data-screen="home"],#app[data-screen="printing"] {
+  background:var(--ds-snap-marble);
+  border-radius:clamp(12px,3vw,22px);
+  box-shadow:inset 0 0 0 1px #fff9, inset 0 0 7px 1px #c77a9733;
+}
+#app .booth-shell-top,#app .booth-shell-bottom,#app[data-screen="printing"] .booth-shell-bottom {
+  background:transparent;
+  box-shadow:none;
+}
+#app .booth-shell-top {border-bottom:1px solid #d7859d35;}
+#app .booth-shell-bottom {border-top:1px solid #d7859d35;}
+#app .booth-monitor {
+  width:100%;box-sizing:border-box;margin:0;
+  padding-inline:max(var(--ds-snap-edge),env(safe-area-inset-left)) max(var(--ds-snap-edge),env(safe-area-inset-right));
+  background:transparent;box-shadow:none;
+}
+#app .booth-display,#app[data-screen="intro"] .booth-display {
+  background:var(--ds-snap-paper);border-radius:4px;
+  box-shadow:0 0 0 1px #c77a9740;
+}
+#app[data-screen="intro"] .booth-display {
+  background:linear-gradient(155deg,var(--ds-snap-paper) 0 34%,var(--ds-snap-banana) 34% 52%,var(--ds-snap-milk) 52% 100%);
+}
+#app .screen .home-head,#app .review-head {gap:3px;padding-block:4px;}
+#app .screen h1 {font:650 clamp(18px,5.35vw,22px)/1.24 var(--ds-font);letter-spacing:-.035em;}
+#app .welcome h1 {font-size:clamp(22px,6.5vw,28px);font-weight:700;}
+#app .welcome .atelier-subtitle {display:none;}
+#app .atelier-progress {height:3px;margin-top:3px;max-width:320px;}
+#app .screen .primary,#app .screen .setup-start,#app .review-next,#app .shoot-text.primary,#app .result-actions #save,#app .invite-content .invite-share {
+  background:var(--ds-snap-action);border:0;border-radius:var(--ds-snap-radius);
+  font:650 clamp(15px,4.1vw,18px)/1.2 var(--ds-font);color:white;
+  box-shadow:none;text-shadow:none;
+}
+#app .screen .primary:disabled,#app .screen .setup-start:disabled,#app .review-next:disabled,#app .shoot-text:disabled {background:var(--ds-snap-milk);color:var(--ds-snap-ink);}
+#app .screen .setup-start,#app .booth #shutter {
+  position:relative;width:100%;max-width:none;text-align:left;padding-inline:14px 34px;
+}
+#app .screen .setup-start::after,#app .booth #shutter::after {
+  content:'→';position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  font-size:20px;line-height:1;
+}
+#app .screen .secondary,#app .result-actions #insta,#app .result-actions #retake,#app .result-actions #result-map,#app .review-link,#app .invite-content .invite-secondary {
+  border-color:var(--ds-snap-ink);border-radius:var(--ds-snap-radius);
+  background:transparent;color:var(--ds-snap-ink);box-shadow:none;
+}
+#app .screen:not(.booth) {padding-inline:clamp(8px,3vw,16px);}
+#app .welcome-visual {position:relative;background:none;border-radius:0;padding:0;align-items:end;}
+#app .welcome-visual .mode-art {
+  position:relative;z-index:1;width:min(72%,420px);height:100%;max-height:100%;
+  margin-right:24%;background:transparent;align-items:end;
+}
+#app .welcome-visual .mode-art.has-portrait img {object-position:center bottom;}
+#app .welcome-print {
+  position:absolute;right:5%;bottom:9%;height:74%;max-width:36%;width:auto;
+  transform:rotate(8deg);object-fit:contain;filter:drop-shadow(0 4px 6px #9d405c30);
+}
+#app .welcome-visual:not(:has(.welcome-print)) .mode-art {width:min(96%,420px);margin:0;}
+#app .welcome .screen-footer {padding-block:0;}
+#app .mode-options {
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);
+  gap:var(--ds-gap-min);align-items:stretch;max-width:660px;
+}
+#app .home .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card {
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;
+  height:100%;max-height:none;min-height:0;min-width:0;padding:0;gap:0;
+  border:0;border-radius:var(--ds-snap-radius);overflow:hidden;box-shadow:none;
+  background:var(--ds-snap-milk);
+}
+#app .home .mode-options .mode-card[data-mode="with"],#app [data-for="party"] .mode-options .mode-card[data-party="friends"] {background:var(--ds-snap-banana);}
+#app .mode-options .mode-card:after {content:none;}
+#app .mode-options .mode-art,#app .mode-options .mode-art.with,#app .mode-options .mode-art.friends {
+  flex:1 1 0;height:0;min-height:0;width:100%;min-width:0;padding:4px;
+  background:transparent;border-radius:0;align-items:center;
+}
+#app .mode-options .mode-art img {object-fit:contain;object-position:center bottom;}
+#app .mode-options .mode-text {width:100%;min-height:var(--ds-touch);padding:6px 7px;gap:4px;background:#fff5;align-items:flex-start;}
+#app .mode-options .mode-card .mode-text strong {font:650 clamp(13px,4vw,16px)/1.25 var(--ds-font);white-space:normal;}
+#app .mode-options .mode-card .mode-text small {font:500 clamp(10px,2.8vw,12px)/1.3 var(--ds-font);}
+#app [data-for="party"] .mode-options .mode-text small {display:none;}
+#app .mode-options .choice-person {background:#fff5;border:1px solid #fff8;max-height:105px;min-height:32px;}
+#app #join-code {background:transparent;border:0;box-shadow:none;border-radius:0;}
+#app .invite-content .invite-code {background:var(--ds-snap-banana);border-radius:var(--ds-snap-radius);}
+#app .invite-content .invite-code-value strong {color:var(--ds-snap-action);}
+#app .invite-content .invite-connected .invite-portrait {border-radius:var(--ds-snap-radius);}
+#app .layout-preview,#app .frame-choices,#app .bg-preview,#app .result-preview {
+  background:linear-gradient(158deg,var(--ds-snap-paper) 0 34%,var(--ds-snap-banana) 34% 70%,var(--ds-snap-paper) 70%);
+  border-radius:var(--ds-snap-radius);
+}
+#app .layout-card,#app .frame-choices button,#app .pick-tile {border-radius:var(--ds-snap-radius);}
+#app .frame-choices button[data-featured="true"] {background:transparent;}
+#app .frame-choices button canvas,#app .bg-preview canvas,#app .result #photo {filter:drop-shadow(0 3px 5px #9d405c26);}
+#app .bg-choices button {border-radius:var(--ds-snap-radius);background:transparent;}
+#app .booth .topbar .mode-chip {font:650 18px/1.2 var(--ds-font);}
+#app .booth .controls {padding-inline:var(--ds-gap-min);}
+#app .booth .camera-well {background:var(--ds-snap-milk);}
+#app .result .result-actions #insta {font:650 clamp(12px,3.4vw,16px)/1.2 var(--ds-font);}
+@media (max-height:650px) and (orientation:portrait) {
+  #app .screen h1 {font-size:18px;}
+  #app .welcome h1 {font-size:22px;}
+  #app .mode-options .mode-text small {display:none;}
+}
+@media (max-height:600px) and (orientation:landscape) {
+  #app .screen h1 {font-size:18px;}
+  #app .welcome h1 {font-size:22px;}
+  #app .mode-options .mode-text small {display:none;}
+  #app .mode-options .mode-text {padding:4px 7px;min-height:32px;}
+  #app .mode-options .mode-card .mode-text strong {font-size:14px;}
+  #app .welcome-visual .mode-art {width:min(72%,340px);}
+  #app .welcome-visual:not(:has(.welcome-print)) .mode-art {width:min(96%,340px);}
+}

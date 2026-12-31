@@ -66,7 +66,12 @@ window.setFixture=async name=>{
           const app=document.querySelector('#app'),screen=app.querySelector('[data-for="'+app.dataset.screen+'"]');
           const monitor=app.querySelector('.booth-display'),r=screen.getBoundingClientRect(),m=monitor.getBoundingClientRect(),out=[];
           const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility==='visible'&&!e.closest('[hidden]');
-          if(Math.abs(m.width-innerWidth)>2||Math.abs(m.left)>2)out.push('monitor width/margin');
+          const outer=app.getBoundingClientRect(),left=m.left-outer.left,right=outer.right-m.right;
+          if(left<5||right<5||left>12||right>12||Math.abs(m.width+left+right-outer.width)>2)out.push('thin cabinet bezel: '+left+'/'+right);
+          if(!getComputedStyle(app).backgroundImage.includes('gradient'))out.push('missing casing marbling');
+          if(getComputedStyle(app.querySelector('.booth-shell-top')).backgroundColor!=='rgba(0, 0, 0, 0)'||getComputedStyle(app.querySelector('.booth-shell-bottom')).backgroundColor!=='rgba(0, 0, 0, 0)')out.push('casing marbling obstructed');
+          const heading=screen.querySelector('h1');
+          if(heading&&parseFloat(getComputedStyle(heading).fontSize)>(app.dataset.screen==='intro'?30:24))out.push('oversize title');
           if(document.documentElement.scrollHeight>innerHeight+1||document.documentElement.scrollWidth>innerWidth+1)out.push('page scroll');
           if(screen.scrollHeight>screen.clientHeight+2||screen.scrollWidth>screen.clientWidth+2)out.push('screen overflow');
           for(const e of screen.querySelectorAll('button,input,h1,.pick-tile,.invite-code,.invite-note,.result-preview')){
@@ -144,6 +149,7 @@ window.setFixture=async name=>{
       liveStatus=await live.locator('#app').getAttribute('data-portrait-state');
       if(liveStatus==='ready'){
         await live.locator('.welcome .mode-art img').evaluate(im=>im.decode());
+        await live.locator('.welcome-print').waitFor({state:'visible',timeout:15000});
         await live.screenshot({path:'kiosk-screenshots/390x844-intro-live.png'});
         await live.locator('#start-booth').click();await live.screenshot({path:'kiosk-screenshots/390x844-party-live.png'});
         await live.locator('[data-party="solo"]').click();await live.screenshot({path:'kiosk-screenshots/390x844-home-live.png'});
