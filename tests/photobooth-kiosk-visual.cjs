@@ -90,7 +90,7 @@ window.setFixture=async name=>{
             const preview=screen.querySelector('#layout-preview'),paper=preview?.querySelector('.layout-paper');
             const art=paper?.getBoundingClientRect();
             if(!art||art.width<12||art.height<25)out.push('format preview too small');
-            if(preview.dataset.layout!=='strip'||paper?.querySelectorAll('i').length!==4)out.push('format preview invalid');
+            if(preview.dataset.previewLayout!=='strip'||paper?.querySelectorAll('i').length!==4)out.push('format preview invalid');
           }
           if(app.dataset.screen==='frame-setup'){
             const featured=screen.querySelector('.frame-choices button[data-featured="true"]:not([hidden])');
@@ -111,7 +111,7 @@ window.setFixture=async name=>{
       for(const kind of ['single','grid','strip']){
         await page.locator('[data-layout="'+kind+'"]').click();
         const preview=page.locator('#layout-preview');
-        assert.equal(await preview.getAttribute('data-layout'),kind);
+        assert.equal(await preview.getAttribute('data-preview-layout'),kind);
         assert.equal(await preview.locator('.layout-paper i').count(),kind==='single'?1:4);
         assert.equal(await page.locator('#setup-start').isEnabled(),true);
       }

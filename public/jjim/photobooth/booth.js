@@ -88,7 +88,7 @@ function renderLayoutPreview(){
   const art=document.querySelector('[data-layout="'+layout+'"] .layout-art');
   if(!art)return;
   const paper=art.cloneNode(true);paper.classList.add('layout-paper');paper.setAttribute('aria-hidden','true');
-  preview.replaceChildren(paper);preview.dataset.layout=layout;
+  preview.replaceChildren(paper);preview.dataset.previewLayout=layout;
   preview.setAttribute('aria-label',({single:'한 장',strip:'세로 네컷',grid:'사각 네컷'}[layout])+' 미리보기');
 }
 function setupChoice(parent, id, label, art, onPick) {
