@@ -1,7 +1,7 @@
 // Photo booth app: screens, camera / AI lifecycle, render loop, capture.
 import { createStage, MAX_ACTORS } from './village-stage.js?v=7';
-import { createTracker, createCutter, openCamera, closeCamera } from './tracker.js?v=pb-6';
-import { createRetargeter, limitArm, shotOf } from './retarget.js?v=pb-9';
+import { createTracker, createCutter, openCamera, closeCamera } from './tracker.js?v=pb-7';
+import { createRetargeter, limitArm, shotOf } from './retarget.js?v=pb-10';
 import { createEffects, createSounds } from './effects.js?v=pb-3';
 import { createRoom, cleanCode } from './room.js?v=3';
 import { createGyro } from './gyro.js?v=pb-3';
@@ -22,7 +22,7 @@ const state = {
 };
 let stage = null, lastSolve = null, solvedAt = 0;
 // Friends mode: one retargeter per person (left to right in the camera image).
-const retargeters = Array.from({ length: 2 }, () => createRetargeter(brand));
+let retargeters = Array.from({ length: 2 }, () => createRetargeter(brand));
 let solves = [], peopleX = [], peopleCount = 1, pendingCount = 1, countSince = 0;
 const AR_FOV = +(params.get('fov') || 65);
 const fx = createEffects(brand), sounds = createSounds(), gyro = createGyro();
@@ -179,7 +179,7 @@ $('#flip').addEventListener('click', async () => {
   if (state.busy) return; sounds.unlock();
   const next = state.facing === 'user' ? 'environment' : 'user';
   if (next === 'environment') gyro.request();
-  state.tracker?.stop(); closeCamera(video, state.stream); state.stream = null;
+  state.tracker?.stop(); resetRecognition(); closeCamera(video, state.stream); state.stream = null;
   state.facing = next; if(next === 'environment') state.bg = 'camera'; loading('카메라 바꾸는 중');
   try { await startCamera(); }
   catch { state.facing = next === 'user' ? 'environment' : 'user'; try { await startCamera(); } catch { /* keep manual */ } toast('다른 카메라를 열 수 없어요.'); }
@@ -194,17 +194,17 @@ function leaveBooth() {
   state.tracker?.close(); state.tracker = null;
   closeCamera(video, state.stream); pip.srcObject = null; state.stream = null;
   gyro.stop();
-  state.tracking = false; lastSolve = null; solves = []; peopleCount = pendingCount = 1; statusEl.innerHTML = ''; stage?.setTargets([null, null]);
+  state.tracking = false; resetRecognition(); statusEl.innerHTML = ''; stage?.setTargets([null, null]);
   updateToggle(); fx.clear(); stopLoop();
 }
 
 async function setTracking(on) {
   if (on && !state.stream) { toast('카메라를 다시 연결해 주세요.'); on = false; }
   state.tracking = on; updateToggle();
-  if (!on) { state.tracker?.stop(); lastSolve = null; solves = []; peopleCount = pendingCount = 1; statusEl.innerHTML = ''; renderPanel(); return; }
+  if (!on) { state.tracker?.stop(); resetRecognition(); statusEl.innerHTML = ''; renderPanel(); return; }
   if (!state.tracker) {
     loading('AI 인식 모델 불러오는 중 (처음 한 번, 약 33MB)');
-    try { state.tracker = await createTracker({ face: true, pose: true, hands: true }, text => loading(`AI 모델 불러오는 중 · ${text}`)); }
+    try { state.tracker = await createTracker({ face: true, pose: true, hands: true, people: 1 }, text => loading(`AI 모델 불러오는 중 · ${text}`)); }
     catch (error) { console.error(error); loading(''); state.tracking = false; updateToggle(); toast('AI 인식을 시작하지 못했어요. 카메라 다시 연결을 눌러 주세요.', 4000); return; }
   }
   loading(''); renderPanel();
@@ -214,7 +214,7 @@ async function setTracking(on) {
 function resumeTracking() { if (state.tracking && state.tracker && state.stream) state.tracker.start(video, onRecognition); }
 function updateToggle() { $('#track-toggle').setAttribute('aria-pressed', String(state.tracking)); updateShutter(); }
 // AI tracking remains on in the guided camera flow.
-$('#mirror').addEventListener('click', e => { state.mirror = !state.mirror; e.currentTarget.setAttribute('aria-pressed', String(state.mirror)); video.dataset.mirror = String(effectiveMirror()); toast(state.mirror ? '거울처럼 따라 해요' : '좌우 그대로 따라 해요'); });
+$('#mirror').addEventListener('click', e => { state.mirror = !state.mirror; resetRecognition(); e.currentTarget.setAttribute('aria-pressed', String(state.mirror)); video.dataset.mirror = String(effectiveMirror()); toast(state.mirror ? '거울처럼 따라 해요' : '좌우 그대로 따라 해요'); });
 let delay = 3;
 $('#timer').onclick = () => {
   delay = delay === 3 ? 5 : delay === 5 ? 0 : 3;
@@ -228,13 +228,18 @@ let lastEffectAt = 0, seenAt = 0;
 // Auto framing: the character is shot like the user is (whole body, waist up, or face only),
 // read from which landmarks are inside the camera picture. Changes must hold for ~0.6 s.
 let frameGoal = 0, framePending = 0, frameSince = 0;
-const gestureNow = [], gestureSince = [], lastExpr = [];
+const gestureNow = [], gestureSince = [], lastExpr = [], gestureCandidate = [], gestureCandidateSince = [];
+function resetRecognition() {
+  retargeters = Array.from({ length: 2 }, () => createRetargeter(brand));
+  lastSolve = null; solves = []; solvedAt = 0; peopleX = []; peopleCount = pendingCount = 1;
+  [gestureNow, gestureSince, gestureCandidate, gestureCandidateSince, lastExpr].forEach(a => a.length = 0);
+}
 function onRecognition(latest) {
   if (state.frozen) return;
   const now = performance.now() / 1000, mirror = effectiveMirror();
   const people = (latest.people || []).slice(0, MAX_ACTORS);
-  solves = people.map((p, i) => retargeters[i].solve(p, { mirror, now }));
-  retargeters.slice(people.length).forEach(r => r.solve({}, { mirror, now })); // reset filters
+  // Keep one retargeter alive through missing detections so its per-joint hold can work.
+  solves = retargeters.slice(0, Math.max(1, people.length)).map((r, i) => r.solve({ ...people[i], fresh: latest.fresh }, { mirror, now }));
   // Screen x (0..1) of each person in the preview, which is mirrored for the selfie camera.
   peopleX = people.map(p => mirror ? 1 - p.x : p.x);
   lastSolve = solves[0] || null; solvedAt = now;
@@ -249,8 +254,9 @@ function onRecognition(latest) {
   if (shot !== null && now - frameSince > .6) frameGoal = framePending;
   solves.forEach((solve, i) => {
     const g = solve.gesture;
-    if (g !== gestureNow[i]) { gestureNow[i] = g; gestureSince[i] = now; }
-    else if (g && now - gestureSince[i] > .3 && now - lastEffectAt > 1.4) {
+    if (g !== gestureCandidate[i]) { gestureCandidate[i] = g; gestureCandidateSince[i] = now; }
+    if (g !== gestureNow[i] && now - gestureCandidateSince[i] >= (g ? .3 : .2)) { gestureNow[i] = g; gestureSince[i] = now; }
+    if (g && g === gestureNow[i] && now - lastEffectAt > 1.4) {
       const info = brand.gestures[g];
       if (info) { lastEffectAt = now; fx.emit(info.effect === 'flash' ? 'sparkle' : info.effect, stage.headScreen(i), 12); sounds.chime(); flashLabel(info.label); }
     }
@@ -283,10 +289,10 @@ function presetTarget(id) {
   [0, 1].forEach(i => { if (!arms[i] && (!pose.clip || pose.clip.side === 1 && i === 0)) arms[i] = restArm(i); });
   return { head: pose.head ? { yaw: 0, pitch: 0, roll: 0, ...pose.head } : null, spine: null, arms, hands, clip: pose.clip || null, hearts: !!pose.hearts, free: pose.id !== 'idle' };
 }
-const trackingFresh = (age = .6) => state.tracking && performance.now() / 1000 - solvedAt < age;
+const trackingFresh = (age = 1.2) => state.tracking && performance.now() / 1000 - solvedAt < age;
 function currentTarget(i = 0) {
   const manual = presetTarget(state.pose), solve = solves[i];
-  if (!solve || !trackingFresh()) return manual;
+  if (!solve || !trackingFresh()) return state.tracking && state.pose === 'auto' ? { ...manual, free: true } : manual;
   const info = brand.gestures[gestureNow[i]], preset = info?.pose && presetTarget(info.pose);
   const t = { head: solve.head || manual.head, spine: solve.spine, arms: [...solve.arms], clip: null, hands: [...solve.hands], eyes: solve.eyes, lips: solve.lips, grip: solve.grip.map((g, k) => g && !solve.hands[k]), free: solve.arms.some(Boolean) };
   // A pose chosen by hand stays, only the face and the head follow. On "AI 자동" the arms follow too;
@@ -294,6 +300,7 @@ function currentTarget(i = 0) {
   const chosen = state.pose !== 'auto';
   if (!chosen && !info?.always) t.arms.forEach((a, k) => { if (!a && t.arms[1 - k]) t.arms[k] = restArm(k); });
   if (chosen || info?.always || !t.arms[0] && !t.arms[1]) { const from = chosen ? manual : preset || manual; t.arms = from.arms; t.clip = from.clip; t.hands = from.hands; t.free = from.free; t.grip = null; }
+  if (!chosen && state.tracking) t.free = true; // no idle animation switching on confidence dropout
   return t;
 }
 function currentExpression(i = 0) {
@@ -319,7 +326,7 @@ function startLoop() { if (!raf) { last = performance.now(); raf = requestAnimat
 function stopLoop() { cancelAnimationFrame(raf); raf = 0; }
 function frame(t) {
   raf = requestAnimationFrame(frame);
-  const dt = Math.min(.1, (t - last) / 1000); last = t;
+  const elapsed = Math.max(0, (t - last) / 1000), dt = Math.min(.1, elapsed); last = t;
   const start = performance.now();
   if (!state.frozen) {
     const n = characterCount(), ids = [...Array(n).keys()];
@@ -340,7 +347,7 @@ function frame(t) {
   const bgDef = bgId() === 'camera' ? null : brand.backgrounds.find(b => b.id === bgId());
   if (bgDef?.animated && !bgCanvas.hidden && (bgTimer += dt) > 1 / 15) { bgTimer = 0; drawBackground(t / 1000); }
   perf.frameMs = perf.frameMs * .9 + (performance.now() - start) * .1;
-  fpsAcc += dt; fpsFrames++;
+  fpsAcc += elapsed; fpsFrames++;
   if (fpsAcc >= .5) {
     perf.fps = fpsFrames / fpsAcc; fpsAcc = 0; fpsFrames = 0; perf.frames++;
     if (!hud.hidden) {
@@ -412,12 +419,17 @@ async function ensureCutter(){
   await cutterLoading;
   return !!cutter;
 }
-let cutAt = 0, liveAt = 0, liveBusy = false;
+let cutAt = 0, liveAt = 0, liveBusy = false, cutVideoTime = -1, cutVideoStream = null;
 function drawMates(t) {
   if (!together() && !soloCutout()) return;
-  if (state.mode === 'with' && cutter && state.stream && !state.frozen && t > cutAt) {
+  if (cutVideoStream !== state.stream) { cutVideoStream = state.stream; cutVideoTime = -1; cutAt = 0; }
+  // Do not run segmentation immediately after a synchronous AI model on the main thread.
+  if (state.mode === 'with' && cutter && state.stream && !state.frozen && video.readyState >= 2 &&
+      video.currentTime !== cutVideoTime && t > cutAt &&
+      performance.now() - (state.tracker?.stats.lastInferenceAt ?? -Infinity) > 10) {
+    cutVideoTime = video.currentTime;
     const start = performance.now(); try { cutter.update(video); } catch (error) { console.warn('cutter', error); }
-    cutAt = t + Math.max(70, (performance.now() - start) * 3);
+    cutAt = performance.now() + Math.max(85, (performance.now() - start) * 3);
   }
   const c = matesCanvas.getContext('2d'), { width: W, height: H } = matesCanvas;
   c.clearRect(0, 0, W, H); if(together()){drawFriends(c,W,H);drawMe(c,W,H);}else drawSoloMe(c,W,H);

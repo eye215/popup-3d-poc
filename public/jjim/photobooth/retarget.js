@@ -5,16 +5,22 @@
 
 // One Euro filter: smooth when still, responsive when moving fast (Casiez et al. 2012).
 export class OneEuro {
-  constructor(minCutoff = 1.2, beta = .02, dCutoff = 1) { Object.assign(this, { minCutoff, beta, dCutoff }); this.x = null; this.dx = 0; this.t = 0; }
+  constructor(minCutoff = 1.2, beta = .02, dCutoff = 1, deadZone = 0) { Object.assign(this, { minCutoff, beta, dCutoff, deadZone }); this.x = null; this.raw = null; this.dx = 0; this.t = 0; }
   static alpha(cutoff, dt) { const r = 2 * Math.PI * cutoff * dt; return r / (r + 1); }
   filter(value, t) {
-    if (this.x === null || !(t > this.t)) { this.x = value; this.t = t; return value; }
-    const dt = Math.min(.5, t - this.t); this.t = t;
-    const dx = (value - this.x) / dt; this.dx += OneEuro.alpha(this.dCutoff, dt) * (dx - this.dx);
+    if (!Number.isFinite(value) || !Number.isFinite(t)) return this.x ?? 0;
+    if (this.x === null) { this.x = this.raw = value; this.t = t; return value; }
+    if (!(t > this.t)) return this.x;
+    const dt = Math.min(.25, t - this.t); this.t = t;
+    const dx = (value - this.raw) / dt; this.raw = value;
+    this.dx += OneEuro.alpha(this.dCutoff, dt) * (dx - this.dx);
     const cutoff = this.minCutoff + this.beta * Math.abs(this.dx);
-    this.x += OneEuro.alpha(cutoff, dt) * (value - this.x); return this.x;
+    const delta = value - this.x;
+    // A continuous dead band prevents stationary noise without a threshold jump.
+    const adjusted = Math.sign(delta) * Math.max(0, Math.abs(delta) - this.deadZone);
+    this.x += OneEuro.alpha(cutoff, dt) * adjusted; return this.x;
   }
-  reset() { this.x = null; this.dx = 0; }
+  reset() { this.x = this.raw = null; this.dx = 0; }
 }
 class Euro3 {
   constructor(...a) { this.f = [new OneEuro(...a), new OneEuro(...a), new OneEuro(...a)]; }
@@ -125,13 +131,15 @@ export function touchArm(at, side) {
   return { upper: m(arm.upper), fore: m(arm.fore) };
 }
 // An arm that is lost for a moment (a hand in front of the face, an elbow out of the picture) stays where it was.
-const HOLD = .5;
+const HOLD = 1.0;
+const validPoint = p => p && [p.x, p.y, p.z].every(Number.isFinite);
+const validSegment = (a,b) => len(sub(a,b)) > .025 && len(sub(a,b)) < .9;
 
 export function createRetargeter(brand) {
   const limits = brand.bones.limits;
-  const head = { yaw: new OneEuro(2.2, 1.5), pitch: new OneEuro(2.2, 1.5), roll: new OneEuro(2.2, 1.5) };
-  const spine = { yaw: new OneEuro(1.4, .6), roll: new OneEuro(1.4, .6) };
-  const arms = [0, 1].map(() => ({ upper: new Euro3(2, 1), fore: new Euro3(2, 1) }));
+  const head = { yaw: new OneEuro(1.3, 1.7, 1, .017), pitch: new OneEuro(1.3, 1.7, 1, .017), roll: new OneEuro(1.3, 1.7, 1, .017) };
+  const spine = { yaw: new OneEuro(1.0, .8, 1, .025), roll: new OneEuro(1.0, .8, 1, .025) };
+  const arms = [0, 1].map(() => ({ upper: new Euro3(1.25, 1.5, 1, .03), fore: new Euro3(1.25, 1.5, 1, .03) }));
   const face = { smile: new OneEuro(2, .1), jaw: new OneEuro(2.5, .1), pucker: new OneEuro(2, .1), brow: [new OneEuro(2, .1), new OneEuro(2, .1)], blinkL: new OneEuro(4, .2), blinkR: new OneEuro(4, .2) };
   const makeHand = () => ({ to: new Euro3(1.8, .8), face: new Euro3(1.8, .8), thumb: [0, 1, 2].map(() => new Euro3(1.8, .8)), bends: Object.fromEntries(Object.keys(FINGERS).map(n => [n, [0, 1, 2, 3].map(() => new OneEuro(2.2, .8))])) });
   const fingers = [makeHand(), makeHand()], look = [new OneEuro(3, 1), new OneEuro(3, 1)];
@@ -139,7 +147,7 @@ export function createRetargeter(brand) {
   const wristHistory = [[], []];
   const state = { expression: 'normal', exprSince: 0 };
   const held = [null, null];
-  let lastBox = null, lastFace = null;
+  let lastBox = null, lastFace = null, lastFaceAt = -Infinity, lastSpine = null, lastSpineAt = -Infinity;
   // Everybody's face at rest scores differently: full lips read as a pout, eyes looking down at the
   // phone as half closed. The resting score is learned (down fast, up slowly) and taken off.
   const resting = {};
@@ -162,7 +170,7 @@ export function createRetargeter(brand) {
     const touches = (latest.hands || []).map(h => ({ hand: h, at: onFace(h.points, box) })).filter(t => t.at);
     // A hand in front of the face upsets the reading of it (one eye shuts, the mouth jumps): keep the face as it was.
     if (touches.length && lastFace) Object.assign(out, structuredClone(lastFace));
-    else if (f) {
+    else if (f && [f.yaw, f.pitch, f.roll].every(Number.isFinite)) {
       const shut = [beyond('blinkL', f.blinkL, .45), beyond('blinkR', f.blinkR, .45)], pout = Math.max(beyond('pucker', f.pucker, .8), beyond('pout', f.pout || 0, .3));
       // Each brow by itself: 1 lifted, -1 pulled down in a frown.
       const brow = [0, 1].map(k => soft(beyond('up' + k, f.browUp?.[k] || 0, .25, .001)) - soft(beyond('down' + k, f.browDown?.[k] || 0, .25, .001)));
@@ -190,12 +198,14 @@ export function createRetargeter(brand) {
       if (next.id !== 'sleepy' && now - state.exprSince > .12) state.expression = next.id;
       out.expression = state.expression; out.wink = state.expression === 'wink';
       out.faceValues = v;
+      if (latest.fresh === undefined || latest.fresh === 'face') lastFaceAt = now;
       lastFace = structuredClone({ head: out.head, eyes: out.eyes, lips: out.lips, expression: out.expression, wink: out.wink, blink: out.blink, faceValues: v });
-    } else { Object.values(head).forEach(x => x.reset()); state.pending = null; }
+    } else if (lastFace && now - lastFaceAt < HOLD) Object.assign(out, lastFace, { blink: false, eyes: lastFace.eyes ? { ...lastFace.eyes, lids: [0, 0] } : null });
+    else { state.pending = null; }
 
     const p = latest.pose;
     let found = [null, null];
-    if (p) {
+    if (p && [11,12,13,14,15,16].every(i => validPoint(p.world?.[i]) && p.image?.[i])) {
       // MediaPipe world landmarks: metres, origin between the hips, x → image right, y down,
       // z smaller = closer to the camera. Map into the character frame.
       const pt = i => { const w = p.world[i]; return [s * w.x, -w.y, -w.z]; };
@@ -203,31 +213,33 @@ export function createRetargeter(brand) {
       // Which landmark side drives the character's left (0) / right (1) arm.
       const sides = mirror ? [['r', 12, 14, 16], ['l', 11, 13, 15]] : [['l', 11, 13, 15], ['r', 12, 14, 16]];
       const sh = [pt(sides[0][1]), pt(sides[1][1])];
-      if (vis(11) > .5 && vis(12) > .5) {
+      if (vis(11) > .5 && vis(12) > .5 && validSegment(sh[0], sh[1]) && sh[0][0] - sh[1][0] > .04) {
         const across = sub(sh[0], sh[1]); // character's right shoulder → left shoulder
         out.spine = {
           roll: clamp(spine.roll.filter(Math.atan2(across[1], across[0]), now), -limits.spineRoll, limits.spineRoll),
           yaw: clamp(spine.yaw.filter(Math.atan2(-across[2], across[0]), now), -limits.spineYaw, limits.spineYaw)
         };
       }
+      if (out.spine) { lastSpine = out.spine; if (latest.fresh === undefined || latest.fresh === 'pose') lastSpineAt = now; }
       found = matchHands(p, latest.hands || [], sides);
       sides.forEach(([, si, ei, wi], k) => {
         // In a selfie the elbow is often below the picture. When the hand itself is seen, the estimate is good enough.
-        if (found[k] ? vis(si) < .3 : vis(si) < .5 || vis(ei) < .5 || vis(wi) < .35) { wristHistory[k].length = 0; return; }
+        if (vis(si) < .5 || vis(ei) < .45 || vis(wi) < .35 || !validSegment(pt(ei),pt(si)) || !validSegment(pt(wi),pt(ei))) { wristHistory[k].length = 0; return; }
         const upper = norm(sub(pt(ei), pt(si))), fore = norm(sub(pt(wi), pt(ei)));
         const lim = limitArm(k, upper, fore, limits);
         out.arms[k] = { upper: norm(arms[k].upper.filter(lim.upper, now)), fore: norm(arms[k].fore.filter(lim.fore, now)) };
         const h = found[k];
-        if (h?.world?.length === 21) {
+        if (h?.world?.length === 21 && h.world.every(validPoint)) {
           const r = readHand(h.world.map(q => [s * q.x, -q.y, -q.z]), k), F = fingers[k], bends = {};
           for (const n in r.bends) bends[n] = r.bends[n].map((v, j) => F.bends[n][j].filter(v, now));
           out.hands[k] = { live: true, to: near(norm(F.to.filter(r.to, now)), out.arms[k].fore, 1.2), face: norm(F.face.filter(r.face, now)), bends,
             fingers: { ...Object.fromEntries(Object.entries(bends).map(([n, b]) => [n, fingerDirections(b)])), Thumb: r.thumb.map((v, j) => norm(F.thumb[j].filter(v, now))) } };
         }
-        const hist = wristHistory[k]; hist.push([now, p.image[wi].x, p.image[wi].y]); while (hist.length && now - hist[0][0] > 1.2) hist.shift();
+        const hist = wristHistory[k]; if (latest.fresh === undefined || latest.fresh === 'pose') hist.push([now, p.image[wi].x, p.image[wi].y]); while (hist.length && now - hist[0][0] > 1.2) hist.shift();
       });
       out.gesture = poseGesture(p, latest.face, wristHistory, now);
-    } else { spine.yaw.reset(); spine.roll.reset(); }
+    }
+    if (!out.spine && lastSpine && now - lastSpineAt < HOLD) out.spine = lastSpine;
 
     // A hand on the face goes to the same place on the doll's face, even when the body or the elbow is not found.
     for (const { hand, at } of touches) {
@@ -239,14 +251,14 @@ export function createRetargeter(brand) {
       if (out.hands[k]) out.hands[k].to = near(out.hands[k].to, out.arms[k].fore, 1.2);
     }
     [0, 1].forEach(k => {
-      if (out.arms[k]) held[k] = { arm: out.arms[k], at: now };
+      if (out.arms[k]) { if (latest.fresh === undefined || latest.fresh === 'pose' || out.arms[k].touch || !held[k]) held[k] = { arm: out.arms[k], at: now }; }
       else if (held[k] && now - held[k].at < HOLD) out.arms[k] = held[k].arm;
-      else { held[k] = null; arms[k].upper.reset(); arms[k].fore.reset(); }
+      else { held[k] = null; }
     });
 
     const hands = latest.hands;
     // Which of the character's hands makes a V: the wrist nearest to that hand.
-    if (p) for (const h of hands || []) if (h.gesture === 'Victory') {
+    if (p?.image?.[15] && p.image[16]) for (const h of hands || []) if (h.gesture === 'Victory') {
       const d = i => Math.hypot(p.image[i].x - h.points[0].x, p.image[i].y - h.points[0].y);
       const right = d(16) < d(15); out.grip[right === mirror ? 0 : 1] = true;
     }
