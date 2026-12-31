@@ -25,7 +25,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --prefix "$RUNNER_TEMP/kiosk-qa" playwright
-      - run: "$RUNNER_TEMP/kiosk-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - run: |
+          "$RUNNER_TEMP/kiosk-qa/node_modules/.bin/playwright" install --with-deps chromium
       - run: |
           node tests/photobooth-invite-flow.cjs
           node tests/photobooth-room-session.cjs
