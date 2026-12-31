@@ -95,7 +95,8 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
 }
 #bubbles button {
   border-radius: 50%;
-  --diameter: min(calc(var(--ds-touch) * var(--bubble-width)), 38vw, 31svh);
+  top: calc(50% + var(--bubble-y));
+  --diameter: min(calc(var(--ds-touch) * var(--bubble-width)), 37vw, 31svh);
   width: max(94px, var(--diameter));
   min-height: 0;
   aspect-ratio: 1;
@@ -114,6 +115,10 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
 #bubbles button:nth-child(even) .ingredient-icon { animation-direction: alternate-reverse; }
 @keyframes float { from { transform: translateY(-2px); } to { transform: translateY(1px); } }
 #bubbles button { translate: -50% -50%; }
+@media (max-aspect-ratio: 3/4) {
+  #bubbles button:nth-child(3) { top: calc(50% + 45vmin); }
+  #bubbles button:nth-child(4) { top: calc(50% - 39vmin); }
+}
 .ingredient-icon { font-size: var(--ds-icon); }
 #free .target {
   min-height: clamp(80px, 13svh, 116px);
@@ -158,8 +163,6 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
 .scent, #feedback.benefit, #bubbles button small, #free .popped { font:var(--ds-title); }
 #bubbles button small { line-height: 1.25; }
 @media (max-height: 580px) and (orientation: landscape) {
-  #bubbles button:nth-child(4) { top: 22% !important; left: 72% !important; }
-  #bubbles button:nth-child(3) { left: 23% !important; }
   #free .target:nth-child(-n+2) { top: 28%; }
   #free .target:nth-child(3) { bottom: 4%; }
   #result { padding: var(--ds-gap); bottom: max(4px, env(safe-area-inset-bottom)); }
@@ -167,3 +170,25 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
   #result p:last-of-type { padding-top: 4px; }
 }
 #free .popped { animation-delay:.3s !important; }
+#bubbles .bubble-light:nth-of-type(even) {
+  background: var(--ds-snow-white);
+  clip-path: polygon(50% 0, 63% 38%, 100% 50%, 63% 62%, 50% 100%, 37% 62%, 0 50%, 37% 38%);
+}
+body[data-step="effects"] #feedback {
+  font: var(--ds-title);
+  box-shadow: var(--ds-glass-shadow);
+}
+#meter { border: 1px solid var(--ds-glass-line); }
+@media (prefers-reduced-motion: no-preference) {
+  body[data-step="lift"] #product { animation: sample-out .18s .79s both; }
+  body[data-step="mirror"] #product { animation: sample-out .2s reverse both; }
+  @keyframes sample-out { from { opacity: 1; } to { opacity: 0; } }
+}
+body[data-step="effects"] #bubbles::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 2vmin .7vmin at 49% 53%, var(--ds-glass-white-strong), transparent),
+    radial-gradient(ellipse 13vmin 8vmin at center, color-mix(in srgb, var(--ds-baby-pink) 36%, transparent), transparent);
+}

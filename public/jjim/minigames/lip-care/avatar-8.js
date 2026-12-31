@@ -88,7 +88,7 @@ export async function loadAvatar() {
         vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(body);
         const aim = { head: [0, 0, 0] };
         const mix = [];
-        const walking = { checkin: 1, bag: .72, toVanity: .96, sit: 1.16, exit: 1.18 }[motion] ?? 0;
+        const walking = { checkin: .9, bag: .72, toVanity: .82, exit: 1.18 }[motion] ?? 0;
         const walkingTime = motion === 'exit' ? time - .7 : time;
         if (walkingTime >= 0 && walkingTime < walking) {
           mix.push(['Walk', (walkingTime * 1.3) % .85, 1 - smooth(walkingTime, walking * .75, walking), false]);
@@ -117,20 +117,19 @@ export async function loadAvatar() {
           }
         }
         if (['mirror', 'apply', 'hydrated', 'lower', 'morningMirror', 'free', 'roll', 'done', 'admire'].includes(motion)) {
-          const hold = ['lower','admire'].includes(motion) ? 1 - smooth(time, 1.74, 2.48) : smooth(time, .05, .72);
+          const hold = ['lower','admire'].includes(motion) ? 1 - smooth(time, 1.74, 2.48) : motion === 'mirror' ? 1 : smooth(time, .05, .72);
           aim.head = [.09 * hold, -.1 * hold, motion === 'admire' ? .11 * hold : 0];
-          aim.up = [grip([.14, -.21, .96], hold), grip([-.28, -.53, .81], hold)];
-          aim.fore = [grip([-.46, .82, .39], hold), grip([.15, .69, .71], hold)];
+          aim.up = [grip([.58, -.26, .77], hold), grip([-.28, -.53, .81], hold)];
+          aim.fore = [grip([.38, .59, .71], hold), grip([.15, .69, .71], hold)];
         }
         if (['gift', 'unbag', 'lid', 'open', 'scoop', 'lift'].includes(motion)) {
-          const look = motion === 'lift' ? 1 - smooth(time, .5, 1.65) : 1;
-          aim.head = [.17 * look, -.14 * look, 0];
+          const hold = motion === 'gift' ? smooth(time, 0, .42) : 1;
+          const reach = motion === 'unbag' ? 1 - smooth(time, .28, .87) : Number(motion === 'gift');
+          aim.head = [.17 * hold, -.14 * reach, 0];
+          aim.up = [grip([.42, -.61, .69], hold), grip(standing, 0)];
+          aim.fore = [grip([-.29 + .62 * reach, -.19 + .06 * reach, .83], hold), grip(standing, 0)];
         }
         if (motion === 'sleep') aim.head = [-.12, -.04, reaction * .08 + breath];
-        if (motion === 'sit') {
-          aim.up = [grip(standing, 0), grip([-.25, -.68, .66], 1)];
-          aim.fore = [grip(standing, 0), grip([.42, .43, .78], 1)];
-        }
         const image = studio.photoRenderer(pajamas ? sleepCode : normalCode, [{
           expression: closeEyes || motion === 'admire' ? faces[0] : null,
           closed: closeEyes ? faces[1] : null,

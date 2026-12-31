@@ -35,6 +35,10 @@ async function check(browser) {
       // The replay check isolates the parent listener and the persistent award.
       await room.locator('body').evaluate(() => parent.postMessage('lip-care:complete', location.origin));
     } else {
+      await room.locator('body').evaluate(body => {
+        new MutationObserver(() => performance.mark('lip-' + body.dataset.step))
+          .observe(body, {attributes: true, attributeFilter: ['data-step']});
+      });
       await room.locator('#gift').tap();
       const rub = async (name, count) => {
         await step(name);
@@ -48,16 +52,29 @@ async function check(browser) {
       };
       await rub('lid', 13);
       await rub('scoop', 12);
+      await step('mirror');
+      const sequence = await room.locator('body').evaluate(() =>
+        performance.getEntriesByType('mark').map(entry => entry.name).filter(name => name.startsWith('lip-')));
+      assert.deepEqual(sequence.slice(-2), ['lip-lift', 'lip-mirror']);
       await rub('apply', 18);
       await step('dream');
       const bubbles = room.locator('#bubbles button');
       await bubbles.last().waitFor();
       assert.equal(await bubbles.count(), 4);
+      assert.ok(await bubbles.evaluateAll(items => {
+        const boxes = items.map(item => item.getBoundingClientRect());
+        return boxes.every(({left, right, top, bottom}, i) =>
+          left >= 0 && right <= innerWidth && top >= 0 && bottom <= innerHeight &&
+          (right < innerWidth/2 || left > innerWidth/2 || bottom < innerHeight/2 || top > innerHeight/2) &&
+          boxes.slice(i + 1).every(b => right <= b.left || left >= b.right || bottom <= b.top || top >= b.bottom));
+      }), 'all bubbles stay onscreen and clear of each other and the mouth');
       for (const index of [3, 1, 0, 2]) await bubbles.nth(index).tap();
       await step('effects');
-      const effectsAt = Date.now();
+      assert.equal(await room.locator('#feedback').textContent(), '보습 +2 · 매끈 +2');
       await step('wake');
-      assert.ok(Date.now() - effectsAt >= 1800, 'ingredient result stays for two seconds');
+      const duration = await room.locator('body').evaluate(() =>
+        performance.measure('lip-result', 'lip-effects', 'lip-wake').duration);
+      assert.ok(duration >= 1990, 'ingredient result stays for two seconds');
       await step('free');
       for (const item of await room.locator('#free .target').all()) await item.press('Enter');
       await rub('roll', 18);
