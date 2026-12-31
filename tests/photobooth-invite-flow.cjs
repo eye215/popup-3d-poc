@@ -62,3 +62,23 @@ assert.doesNotMatch(src,/if\(mode==='with'\)party='solo'/);
 assert.match(src,/room.send\(\{t:'avatar-cut'/);
 assert.match(src,/scene\(\[localPeople\[i\],image\]/);
 console.log('PASS: roster captured at session start, unready/late participants excluded until subsequent session, solo host and guest gating, no mid-session admission refusal.');
+
+// Host disconnect recovery: finished photos survive; a code-joined guest
+// can keep shooting alone; the invite-link path returns to the world.
+const closeSrc=src.slice(src.indexOf('function handleRoomClosed('),src.indexOf('let friendsHere ='));
+function disconnect(screen,byLink,configured=true,why='host-left'){
+ const x={friendsHere:'old',sharing:{},sessionOrder:['host','guest'],hostSessionActive:true,hostConfig:'look',pendingLook:{},state:{friends:true},setupParty:'friends',
+  app:{dataset:{screen}},room:{code:'',joining:false},byLink,configured,stopped:false,redirected:false,
+  stopShared(){x.stopped=true;x.sharing=null;},gather(){},updateShutter(){},toast(){},loading(){},
+  show(v){x.app.dataset.screen=v;},setTimeout(fn){fn();},location:{replace(){x.redirected=true;}},mapAddress(){return '/world';}};
+ vm.runInNewContext(closeSrc+'\nhandleRoomClosed("closed",why);',{...x,why,stopShared:x.stopShared,show:x.show});
+ return x;
+}
+assert.equal(disconnect('printing',true).app.dataset.screen,'result');
+assert.equal(disconnect('result',true).redirected,false);
+assert.equal(disconnect('booth',false).state.friends,false);
+assert.equal(disconnect('invite',false,false).app.dataset.screen,'party');
+assert.equal(disconnect('booth',true).redirected,true);
+assert.equal(disconnect('invite',false,false,'error').app.dataset.screen,'invite');
+assert.doesNotMatch(src,/until\([^\n]*Infinity/);
+console.log('PASS: host disconnect recovery, finished print preserved, bounded wait for shared results.');

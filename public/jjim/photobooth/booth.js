@@ -153,15 +153,19 @@ $('#exit').addEventListener('click', () => { if(state.busy||sessionOrder||enteri
 $('#retake').addEventListener('click', async () => { if(state.busy)return;endSession();if(pendingLook&&!room.host){show('invite');await consumeGuestLook();return;} showShots(null); state.frozen = false; stage?.freeze(false); fx.clear(); show('booth'); startLoop(); if (!state.stream || !state.tracking) await connectAI(); else { resumeTracking(); updateShutter(); } });
 
 async function enterBooth(mode, party='solo', layout='single', frameChoice=null, background=brand.backgrounds[0].id) {
+  const entryRoom=room.code,entryMe=room.me;
+  const cancelled=()=>party==='friends'&&(room.code!==entryRoom||room.me!==entryMe);
   state.mode=mode; state.frozen=false; stage?.freeze(false); showShots(null);
   $('#mode-chip').textContent=mode==='with'?'캐릭터와 찍기':'캐릭터로 찍기';
   show('booth');loading('캐릭터 불러오는 중');
   try{await getStage();}catch(error){console.error(error);loading('3D 화면을 열 수 없어요. 최신 Safari 또는 Chrome에서 열어 주세요.');return;}
   if(!choicePortraits)await buildChoicePortraits().catch(e=>console.warn('Avatar thumbnail unavailable',e));
+  if(cancelled())return;
   ownLook ||= stage.getLook();stage.setLook(ownLook);
   Object.assign(stage.placement,mode==='with'?{x:.55,y:0,scale:.62}:{x:0,y:0,scale:.85});
   state.facing='user';state.bg=background;state.sharedBg=background;state.expression='auto';state.pose='auto';frameGoal=framePending=0;
   await setCuts(party==='friends'?'friends':layout==='single'?'1':'4',layout);
+  if(cancelled()){state.friends=false;gather();return;}
   if(state.layout!==layout||state.cuts!==(layout==='single'?1:4)||state.friends!==(party==='friends')){leaveBooth();show('layout');return;}
   if(layout==='single'&&four?.singleFrames.some(f=>f.id===frameChoice))state.frame=frameChoice;
   if(layout!=='single'&&four?.frames[frameChoice]&&four.layoutOf(four.frames[frameChoice])===layout)state.fourFrame=frameChoice;
@@ -475,7 +479,7 @@ async function sendLive(t) {
 }
 async function showMate(id, data) {
   const m = mates.get(id) || { image: null, at: 0, busy: false }; if (m.busy) return; m.busy = true;
-  try { const image = await createImageBitmap(new Blob([data])); m.image?.close(); m.image = image; m.at = performance.now(); mates.set(id, m); }
+  try { const image = await createImageBitmap(new Blob([data])); if(!room.members.some(x=>x.id===id)||!crowd().includes(id)){image.close();return;} m.image?.close(); m.image = image; m.at = performance.now(); mates.set(id, m); }
   catch (error) { console.warn('mate', error); } finally { m.busy = false; }
 }
 // Everything that changes when friends come or go.
@@ -484,21 +488,31 @@ function gather() {
   if (stage) { shapeStage(); applyLayers(); }
   if (together() && state.mode === 'with' && !cutter && !cutterLoading) ensureCutter().then(ok=>{if(!ok && together())toast('내 모습을 오려내지 못해서 캐릭터만 나와요.',4200);});
 }
+// Losing the host must not strand guests or discard an already finished print.
+function handleRoomClosed(text, why) {
+  friendsHere='';if(sharing)stopShared();sessionOrder=null;hostSessionActive=false;
+  if(why!=='host-left'){gather();toast(text,4200);return;}
+  pendingLook=null;hostConfig=null;state.friends=false;setupParty='solo';gather();updateShutter();
+  if(['result','printing'].includes(app.dataset.screen)){
+    if(app.dataset.screen==='printing')show('result');
+    toast('친구가 방을 나갔어요. 사진은 그대로 저장할 수 있어요.',4200);return;
+  }
+  if(byLink){
+    toast('친구가 방을 나갔어요. 이전 화면으로 이동됩니다.',4200);
+    setTimeout(()=>{if(!room.code&&!room.joining)location.replace(mapAddress());},2600);return;
+  }
+  if(configured&&app.dataset.screen==='booth'){
+    toast('친구가 방을 나갔어요. 혼자 계속 찍을 수 있어요.',4200);return;
+  }
+  loading('');show('party');toast('친구가 방을 나갔어요. 다시 인원을 선택해 주세요.',4200);
+}
 let friendsHere = '', sharing = null; // sharing = { order, photos } while a shared picture is being taken
 const room = createRoom({
   onChange() {
     const roster=room.members.map(m=>m.id+':'+m.ready).join('|');if(roster!==friendsHere){friendsHere=roster;gather();}
     sendOwnPortrait();if(app.dataset.screen==='invite')renderInvite(); if(room.code&&!room.host&&pendingLook)consumeGuestLook(); updateShutter();
   },
-  onClosed(text, why) {
-    friendsHere = ''; if (sharing) stopShared(); sessionOrder=null;hostSessionActive=false;gather();
-    if (why !== 'host-left') { toast(text, 4200); return; }
-    // A finished picture stays on the screen to be saved. Whoever came by a link goes back to where they were before it;
-    // whoever typed the code was already here, and sees the start of the friends' screen again.
-    if (['result', 'printing'].includes($('#app').dataset.screen)) { toast('친구가 방을 나갔어요.', 4200); return; }
-    toast('친구가 방을 나갔어요. 이전 화면으로 이동됩니다.', 4200);
-    if (byLink) setTimeout(() => { if (!room.code && !room.joining) location.replace(mapAddress()); }, 2600);
-  },
+  onClosed: handleRoomClosed,
   onMessage(from, m) {
     if (m.t === 'portrait') { receivePortrait(from,m); }
     else if (m.t === 'live') {
@@ -533,12 +547,12 @@ async function syncFriendLook(m) {
 }
 async function consumeGuestLook(){
   if(!pendingLook||!room.code||room.host||entering||hostSessionActive||state.busy||['pick','printing','result'].includes(app.dataset.screen))return;
-  const m=pendingLook;pendingLook=null;entering=true;
+  const m=pendingLook,entryRoom=room.code,entryMe=room.me;pendingLook=null;entering=true;
   try{
     await loadFour();if(m.cuts===4&&!four.frames[m.i])return;
     if(!room.code||room.host)return;
     setupMode=m.mode;setupParty='friends';setupLayout=m.cuts===1?'single':four.layoutOf(four.frames[m.i]);
-    setupFrame=m.cuts===1?m.frame:m.i;setupBg=m.bg; await enterBooth(setupMode,'friends',setupLayout,setupFrame,setupBg);hostConfig=JSON.stringify([m.mode,m.cuts,m.i,m.frame,m.bg]);
+    setupFrame=m.cuts===1?m.frame:m.i;setupBg=m.bg; await enterBooth(setupMode,'friends',setupLayout,setupFrame,setupBg);if(room.code!==entryRoom||room.me!==entryMe)return;hostConfig=JSON.stringify([m.mode,m.cuts,m.i,m.frame,m.bg]);
   }catch(error){console.warn('friend preparation',error);toast('친구 촬영 설정을 불러오지 못했어요.');}finally{entering=false;}
 }
 const small = (data, limit) => (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) && data.byteLength < limit;
@@ -781,12 +795,12 @@ async function shoot(shared = null) {
     if (shared && !room.host) {
       loading('친구들 사진을 한 장으로 모으는 중');
       if(state.mode==='with'){
-        if(!await until(()=>mine.selection&&mine.selection.every(i=>mine.avatarCuts[i]),run,Infinity))return;
+        if(!await until(()=>mine.selection&&mine.selection.every(i=>mine.avatarCuts[i]),run,180000))return;
         const chosen=await Promise.all(mine.selection.map(async i=>{const image=await createImageBitmap(new Blob([mine.avatarCuts[i]]));try{return scene([localPeople[i],image],shots[i].width,shots[i].height);}finally{image.close();}}));
         if(cuts===1)paintSingle(chosen[0].getContext('2d'),chosen[0].width,chosen[0].height);
         blob=await toBlob(cuts===4?composeFour(chosen):chosen[0],cuts===4?'image/jpeg':'image/png');
       }else{
-        if (!await until(() => mine.result, run, Infinity)) return;
+        if (!await until(() => mine.result, run, 180000)) return;
         blob = new Blob([mine.result], { type: cuts === 4 ? 'image/jpeg' : 'image/png' });
       }
     } else {
@@ -827,7 +841,7 @@ async function shoot(shared = null) {
     setPhoto(blob); reviewShots=[];picked=[];loading('');
     await wait(250); if (run === shootRun) await showPrint(run);
   } catch (error) {
-    console.error(error); if (run === shootRun) { if (shared) room.send({ t: 'stop' }); toast('사진을 만들지 못했어요. 다시 찍어 주세요.'); }
+    console.error(error); if (run === shootRun) { if (shared) room.send({ t: 'stop' }); toast(error.message==='friends timed out'?'친구의 사진을 받지 못했어요. 연결을 확인하고 다시 찍어 주세요.':'사진을 만들지 못했어요. 다시 찍어 주세요.'); }
   } finally {
     countdownEl.textContent = ''; $('#capture-counter').hidden = true; state.busy = false;
     if (shared) { if (sharing === mine) sharing = null; room.busy = false; loading(''); endSession(); }
