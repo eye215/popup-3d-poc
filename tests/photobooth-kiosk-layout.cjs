@@ -32,5 +32,5 @@ assert.match(css,/#app \.booth-display \{ overflow:hidden; container-type:size; 
 assert.match(css,/#app \.pick-grid \{ flex:1 1 0; min-height:0;/);
 assert.match(css,/#app \.result-preview \{ flex:1 1 0; min-height:0;/);
 assert.match(js,/pageChoices\(list,\$\('#frame-pages'\)\)/);
-assert.match(js,/pageChoices\(list,\$\('#bg-pages'\)\)/);
+assert.match(js,/\$\('#bg-pages'\)\.hidden=true/);
 console.log('PASS: 6/7 choices, page bounds, last partial page, restore selected page, single-page nav, fixed control structure.');

@@ -39,6 +39,9 @@ export async function createStage(canvas) {
   const ctx = canvas.getContext('2d');
   // The look comes with the address from the map. Without one (a friend's link) the look saved on this phone is used.
   let code = location.hash.slice(1);
+  // Same-origin world may be open beside an older/direct booth link. Prefer its
+  // live outfit before any persisted fallback, without reading another origin.
+  if (!/^[0-9a-z]{20}$/.test(code)) try { code=window.opener?.photoOwnLook?.()||''; } catch { /* no same-origin opener */ }
   // Dress v38 stores the 20 ordered part/color fields plus nickname.
   if (!/^[0-9a-z]{20}$/.test(code)) try {
     const saved=JSON.parse(localStorage.getItem('ddalba:visitor-look:v1'));

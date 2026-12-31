@@ -8,7 +8,7 @@
   <title>AI 포토부스</title>
   <link rel="stylesheet" href="../../village-ddalba/ds-tokens-3.css">
   <link rel="stylesheet" href="booth.css?v=kiosk-11">
-  <link rel="stylesheet" href="kiosk-polish.css?v=3">
+  <link rel="stylesheet" href="kiosk-polish.css?v=4">
 </head>
 <body>
   <main id="app" data-screen="intro">
@@ -47,26 +47,28 @@
       </div>
       <div class="screen-footer">
       <button class="to-map" id="to-map" type="button">딸바 맵으로 돌아가기</button>
-      <p class="privacy">카메라 영상은 이 기기 안에서만 처리돼요. 마이크는 쓰지 않아요. 친구와 찍을 때는 캐릭터 이미지와 완성 사진을 방 친구에게 보내요.</p>
+      <p class="privacy">카메라 영상은 이 기기에서만 처리해요. 친구에게는 캐릭터 이미지만 전송해요. 마이크는 사용하지 않아요.</p>
       </div>
     </section>
 
     <section class="screen setup" data-for="party">
-      <button class="setup-back" data-back="home" type="button" aria-label="이전">‹</button>
+      <button class="setup-back" data-back="intro" type="button" aria-label="이전">‹</button>
       <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>누구와 찍을까요?</h1></header>
       <div class="mode-options">
       <button class="mode-card" data-party="solo" type="button"><span class="mode-art as" aria-hidden="true"></span><span class="mode-text"><strong>혼자 찍기</strong></span></button>
       <button class="mode-card" data-party="friends" type="button"><span class="mode-art friends" aria-hidden="true"></span><span class="mode-text"><strong>친구와 찍기</strong><small>초대 링크로 함께 촬영해요</small></span></button>
       </div>
+      <button class="to-map" id="join-code" type="button" aria-expanded="false" aria-controls="join-code-form">받은 초대 코드로 참여</button>
+      <form id="join-code-form" hidden><input id="join-code-input" aria-label="초대 코드" placeholder="초대 코드 6자리" maxlength="6" autocomplete="off" autocapitalize="characters"><button type="submit" class="secondary">참여</button></form>
     </section>
     <section class="screen setup" data-for="invite">
       <button class="setup-back" id="invite-back" type="button" aria-label="이전">‹</button>
       <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1 id="invite-title">친구를 초대해요</h1></header>
       <div class="invite-content" id="invite-content"></div>
-      <button class="primary setup-start" id="invite-next" type="button" disabled>사진 설정하기</button>
+      <button class="primary setup-start" id="invite-next" type="button" disabled>다음</button>
     </section>
     <section class="screen setup" data-for="layout">
-      <button class="setup-back" data-back="party" type="button" aria-label="이전">‹</button>
+      <button class="setup-back" data-back="home" type="button" aria-label="이전">‹</button>
       <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>사진 형태를 골라 주세요</h1></header>
       <div class="layout-options"><button class="mode-card layout-card" data-layout="single" type="button" aria-pressed="false"><span class="layout-art single"><i></i></span><span class="mode-text"><strong>1×1</strong><small>한 장</small></span></button>
       <button class="mode-card layout-card" data-layout="strip" type="button" aria-pressed="false"><span class="layout-art strip"><i></i><i></i><i></i><i></i></span><span class="mode-text"><strong>1×4</strong><small>세로 네컷</small></span></button>
@@ -85,13 +87,14 @@
       <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>배경을 골라 주세요</h1></header>
       <div id="bg-preview" class="bg-preview" aria-label="선택한 배경과 프레임 미리보기"></div><div class="setup-choices bg-choices" id="setup-backgrounds" role="group" aria-label="사진 배경"></div>
       <div class="choice-pages" id="bg-pages" role="group" aria-label="페이지 전환" hidden><button type="button" data-page="-1" aria-label="이전 페이지">‹</button><span aria-live="polite"></span><button type="button" data-page="1" aria-label="다음 페이지">›</button></div>
-      <button class="primary setup-start" id="bg-next" type="button" disabled>촬영 시작</button>
+      <button class="primary setup-start" id="bg-next" type="button" disabled>다음</button>
     </section>
     <!-- 2. Booth -->
     <section class="screen booth" data-for="booth">
         <div class="topbar">
-          <button class="icon-btn" id="exit" type="button" aria-label="처음으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button class="icon-btn" id="exit" type="button" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
           <span class="mode-chip" id="mode-chip">캐릭터와 찍기</span>
+          <button class="icon-btn capture-invite" id="capture-invite" type="button" aria-label="친구 초대 링크 다시 보내기" hidden>1/4</button>
           <button class="toggle" id="track-toggle" hidden type="button" aria-pressed="false"><span class="dot"></span>AI 따라하기</button>
         </div>
       <div class="camera-well">
@@ -175,7 +178,7 @@
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-31"></script>
+  <script type="module" src="booth.js?v=pb-32"></script>
 </body>
 </html>
 
