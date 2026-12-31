@@ -287,7 +287,14 @@
   #app .bg-choices{grid-template-columns:repeat(3,minmax(0,1fr));align-self:center;height:auto;gap:4px;}
   #app .bg-choices button canvas{width:30px;height:30px;}
   #app .invite-content .friends:not(.invite-connected){grid-template-rows:auto auto;grid-template-columns:1fr 1fr;}
-  #app .invite-content .invite-join{grid-column:1/-1;}
+  /* Room recovery: explanation above, two touch actions on one row.
+     Keep code entry horizontal so it never overlaps the bottom CTA. */
+  #app .invite-content .friends:not(.invite-connected):has(>.invite-join) {grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:auto auto;gap:4px;}
+  #app .invite-content .friends:not(.invite-connected)>.invite-note {grid-column:1/-1;grid-row:1;margin:0;}
+  #app .invite-content .friends:not(.invite-connected)>.invite-share {grid-column:1;grid-row:2;}
+  #app .invite-content .friends:not(.invite-connected)>.invite-join {grid-column:2;grid-row:2;flex-direction:row;align-items:stretch;gap:4px;}
+  #app .invite-content .friends:not(.invite-connected)>.invite-join input {width:0;min-height:var(--ds-touch);}
+  #app .invite-content .friends:not(.invite-connected)>.invite-join button {width:auto;flex:none;min-height:var(--ds-touch);}
 }
 
 #app #join-code-form:not([hidden]){display:flex;gap:var(--ds-gap-min);align-items:center;flex:none;}
