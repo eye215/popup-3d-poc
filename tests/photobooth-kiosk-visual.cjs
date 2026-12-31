@@ -62,6 +62,7 @@ window.setFixture=async name=>{
         await page.evaluate(name=>window.setFixture(name),name);
         await page.evaluate(()=>document.fonts.ready);
         if(name==='printing')await page.waitForTimeout(2100);
+        if(name==='layout')await page.locator('#layout-preview .layout-print').waitFor({state:'visible',timeout:10000});
         const errors=await page.evaluate(()=>{
           const app=document.querySelector('#app'),screen=app.querySelector('[data-for="'+app.dataset.screen+'"]');
           const monitor=app.querySelector('.booth-display'),r=screen.getBoundingClientRect(),m=monitor.getBoundingClientRect(),out=[];
@@ -96,6 +97,8 @@ window.setFixture=async name=>{
             const art=paper?.getBoundingClientRect();
             if(!art||art.width<12||art.height<25)out.push('format preview too small');
             if(preview.dataset.previewLayout!=='strip'||paper?.querySelectorAll('i').length!==4)out.push('format preview invalid');
+            const print=paper?.querySelector('.layout-print');if(!print||print.width===0||!paper.classList.contains('has-frame-preview'))out.push('missing existing frame print');
+            const icon=screen.querySelector('.layout-card .layout-art img');if(icon&&getComputedStyle(icon).visibility!=='hidden')out.push('format icon is not a pictogram');
           }
           if(app.dataset.screen==='frame-setup'){
             const featured=screen.querySelector('.frame-choices button[data-featured="true"]:not([hidden])');
@@ -116,6 +119,7 @@ window.setFixture=async name=>{
       for(const kind of ['single','grid','strip']){
         await page.locator('[data-layout="'+kind+'"]').click();
         const preview=page.locator('#layout-preview');
+        await preview.locator('.layout-print').waitFor({state:'visible',timeout:10000});
         assert.equal(await preview.getAttribute('data-preview-layout'),kind);
         assert.equal(await preview.locator('.layout-paper i').count(),kind==='single'?1:4);
         assert.equal(await page.locator('#setup-start').isEnabled(),true);
@@ -154,6 +158,7 @@ window.setFixture=async name=>{
         await live.locator('#start-booth').click();await live.screenshot({path:'kiosk-screenshots/390x844-party-live.png'});
         await live.locator('[data-party="solo"]').click();await live.screenshot({path:'kiosk-screenshots/390x844-home-live.png'});
         await live.locator('[data-mode="as"]').click();await live.locator('[data-layout="strip"]').click();
+        await live.locator('#layout-preview .layout-print').waitFor({state:'visible',timeout:15000});
         await live.screenshot({path:'kiosk-screenshots/390x844-layout-live.png'});
         await live.locator('#setup-start').click();await live.locator('#setup-frames button').first().click({timeout:15000});
         await live.screenshot({path:'kiosk-screenshots/390x844-frame-setup-live.png'});

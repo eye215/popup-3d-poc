@@ -785,3 +785,136 @@
   #app .welcome-visual .mode-art {width:min(72%,340px);}
   #app .welcome-visual:not(:has(.welcome-print)) .mode-art {width:min(96%,340px);}
 }
+
+/* SNAP STUDIO — approved interior refinement. The marble cabinet stays
+   untouched. Existing image/canvas and room controls form the paper UI. */
+#app {
+  --ds-studio-paper:#fffaf5;
+  --ds-studio-rose:#f8c8d7;
+  --ds-studio-butter:#ffedb9;
+  --ds-studio-rule:#e9c8ca;
+  --ds-studio-shadow:0 3px 8px #81364b18;
+}
+#app .booth-display,#app[data-screen="intro"] .booth-display {
+  background:var(--ds-studio-paper);
+}
+#app .welcome-visual {
+  border-radius:6px;
+  background:radial-gradient(ellipse at 48% 82%,#f6bcd0 0%,#fbe1e7 68%,#fce8eb 100%);
+  box-shadow:inset 0 0 0 1px #d88ea627;
+}
+#app .welcome-visual:before {
+  content:'';position:absolute;right:12%;bottom:16%;width:34%;height:62%;
+  background:var(--ds-studio-butter);transform:rotate(-9deg);border-radius:2px;
+  box-shadow:var(--ds-studio-shadow);pointer-events:none;
+}
+#app .welcome-visual:not(:has(.welcome-print)):before {display:none;}
+#app .welcome-print {z-index:2;}
+#app .atelier-progress {max-width:none;width:100%;height:3px;}
+#app .screen .home-head,#app .review-head {gap:5px;}
+/* Two tactile print cards, with the photo area and label visually separated. */
+#app .home .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card,
+#app .home .mode-options .mode-card[data-mode="with"],#app [data-for="party"] .mode-options .mode-card[data-party="friends"] {
+  background:#fffdf9;border:1px solid var(--ds-studio-rule);border-radius:5px;
+  padding:4px;gap:0;box-shadow:var(--ds-studio-shadow);max-height:460px;
+}
+#app .mode-options .mode-art,#app .mode-options .mode-art.as {background:linear-gradient(170deg,#f9d5e1,var(--ds-studio-rose));border-radius:2px;}
+#app .mode-options .mode-art.with,#app .mode-options .mode-art.friends {background:linear-gradient(170deg,#fff3d6,var(--ds-studio-butter));border-radius:2px;}
+#app .mode-options .mode-card .mode-text {
+  position:relative;min-width:0;padding:9px 18px 7px 5px;min-height:var(--ds-touch);
+  background:transparent;justify-content:center;
+}
+#app .mode-options .mode-card .mode-text:after {
+  content:'→';position:absolute;right:2px;top:50%;transform:translateY(-50%);
+  font-size:17px;font-weight:600;line-height:1;color:var(--ds-snap-ink);
+}
+#app .mode-options .mode-card .mode-text small {font-size:11px;}
+#app .mode-options .choice-person {border:0;background:#fff8;border-radius:45% 45% 4px 4px;}
+/* Ticket with cut-out ends and a real separate copy control. */
+#app .invite-content .invite-connected .invite-portrait {background:transparent;border:0;padding:2px;gap:5px;}
+#app .invite-content .invite-connected .invite-portrait.waiting {background:transparent;}
+#app .invite-content .invite-connected .invite-portrait-circle {
+  width:min(100%,clamp(40px,11cqh,76px));aspect-ratio:1;border-radius:50%;
+  background:var(--ds-studio-rose);border:1px solid #d884a0;
+}
+#app .invite-content .invite-connected .invite-portrait-circle img {object-fit:cover;object-position:center 28%;}
+#app .invite-content .invite-connected .waiting .invite-portrait-circle {background:#fff1f4;border:1px solid var(--ds-studio-rule);}
+#app .invite-content .invite-connected .waiting .portrait-silhouette {width:62%;height:62%;}
+#app .invite-content .invite-connected .waiting .portrait-silhouette:before,
+#app .invite-content .invite-connected .waiting .portrait-silhouette:after {
+  inset:auto;left:50%;transform:translateX(-50%);background:#e8a4b8;
+}
+#app .invite-content .invite-connected .waiting .portrait-silhouette:before {width:38%;height:38%;top:3%;border-radius:50%;}
+#app .invite-content .invite-connected .waiting .portrait-silhouette:after {width:82%;height:45%;bottom:6%;border-radius:55% 55% 30% 30%;}
+#app .invite-content .invite-connected .invite-portrait:first-child small {
+  border-radius:20px;background:#f9dce4;padding:3px 8px;
+}
+#app .invite-content .invite-code {
+  background:radial-gradient(circle at 0 50%,var(--ds-studio-paper) 0 5px,transparent 5.5px),
+             radial-gradient(circle at 100% 50%,var(--ds-studio-paper) 0 5px,transparent 5.5px),
+             var(--ds-studio-butter);
+  padding:8px 12px;gap:10px;border:1px solid #efd7a2;border-radius:8px;
+  box-shadow:var(--ds-studio-shadow);
+}
+#app .invite-content .invite-code-value {border-right:1px dashed #d9b76e;padding-right:8px;}
+#app .invite-content .invite-code button {border:1px solid #efd7a2;border-radius:20px;background:#fffdf7;font-weight:700;}
+#app .invite-content .invite-leave {text-decoration:underline;text-underline-offset:3px;}
+/* Photo-shaped preview, not a made-up photo: real frames + current avatar. */
+#app .layout-preview,#app .frame-choices,#app .bg-preview,#app .result-preview {
+  background:transparent;
+}
+#app .layout-preview {position:relative;isolation:isolate;}
+#app .layout-preview:before,#app .layout-preview:after {
+  content:'';position:absolute;width:min(54cqw,65cqh);height:74%;
+  background:var(--ds-studio-butter);border-radius:3px;transform:translateX(-10%) rotate(-9deg);
+  z-index:-1;box-shadow:var(--ds-studio-shadow);pointer-events:none;
+}
+#app .layout-preview:after {background:#f7d9df;transform:translateX(13%) rotate(8deg);}
+#app .layout-preview .layout-paper {position:relative;z-index:1;box-shadow:0 4px 9px #71384928;}
+#app .layout-preview .layout-paper.has-frame-preview {background:transparent;border:0;box-shadow:none;}
+#app .layout-preview .layout-paper.has-frame-preview i {opacity:0;}
+#app .layout-preview .layout-print {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  filter:drop-shadow(0 3px 5px #71384938);pointer-events:none;
+}
+#app .layout-card {position:relative;background:#fffdf9;border:1px solid var(--ds-studio-rule);box-shadow:var(--ds-studio-shadow);}
+#app .layout-card .layout-art {border:0;background:transparent;padding:1px;gap:2px;}
+#app .layout-card .layout-art i {border:1.5px solid #9b7180;border-radius:0;background:transparent;}
+#app .layout-card .layout-art i img {visibility:hidden;}
+#app .layout-card[aria-pressed="true"] {background:var(--ds-studio-butter);}
+#app .layout-card[aria-pressed="true"] .layout-art i {border-color:var(--ds-snap-action);}
+#app .layout-card[aria-pressed="true"]:after {
+  content:'✓';position:absolute;right:4px;top:4px;
+  display:grid;place-items:center;width:17px;height:17px;border-radius:50%;
+  color:#fff;background:var(--ds-snap-action);font-size:11px;line-height:1;
+}
+#app .layout-card .mode-text strong {font-size:clamp(14px,4vw,17px);}
+#app .layout-card .mode-text small {font-size:10px;}
+/* Featured frame as the print itself rather than a second card container.
+   All visible neighboring prints remain fully actionable and inside the monitor. */
+#app .frame-choices {grid-template-columns:minmax(0,.85fr) minmax(0,1.9fr) minmax(0,.85fr);gap:4px;padding:4px;}
+#app .frame-choices button {height:72%;padding:3px;border:1px solid transparent;background:transparent;box-shadow:none;}
+#app .frame-choices button[data-featured="true"] {
+  height:100%;background:transparent;border:1px solid transparent;
+}
+#app .frame-choices button[data-featured="true"][aria-pressed="true"] {background:#fffdf9;border-color:var(--ds-snap-action);outline:0;}
+#app .frame-choices button[data-featured="true"] span {font-size:clamp(12px,3.8vw,15px);}
+#app .frame-choices button[data-featured="false"] span {font-size:10px;}
+#app .frame-choices button[aria-pressed="true"]:after {width:18px;height:18px;font-size:11px;right:3px;top:3px;}
+#app .frame-choices[data-visible-count="2"]:has(button[data-frame-position="left"][data-featured="true"]:not([hidden])) {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);}
+#app .frame-choices[data-visible-count="2"]:has(button[data-frame-position="right"][data-featured="true"]:not([hidden])) {grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);}
+#app .choice-pages button:not(:disabled) {background:transparent;box-shadow:none;border-color:var(--ds-studio-rule);}
+#app .bg-choices button[aria-pressed="true"] {background:var(--ds-studio-butter);}
+@media (max-height:650px) and (orientation:portrait) {
+  #app .invite-content .invite-code {padding:5px 8px;gap:5px;}
+  #app .invite-content .invite-connected .invite-portrait:first-child small {padding:1px 6px;}
+  #app .mode-options .mode-card .mode-text {padding:4px 16px 4px 3px;}
+}
+@media (max-height:600px) and (orientation:landscape) {
+  #app .screen .home-head,#app .review-head {gap:2px;}
+  #app .mode-options .mode-card .mode-text {min-height:32px;padding:3px 16px 3px 3px;}
+  #app .invite-content .invite-code {padding:4px 8px;gap:5px;}
+  #app .invite-content .invite-connected .invite-portrait {gap:2px;}
+  #app .invite-content .invite-connected .invite-portrait:first-child small {padding:1px 5px;}
+  #app .invite-content .invite-code-value {padding-right:4px;}
+}

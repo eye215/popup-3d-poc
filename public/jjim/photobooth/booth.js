@@ -90,6 +90,17 @@ function renderLayoutPreview(){
   const paper=art.cloneNode(true);paper.classList.add('layout-paper');paper.setAttribute('aria-hidden','true');
   preview.replaceChildren(paper);preview.dataset.previewLayout=layout;
   preview.setAttribute('aria-label',({single:'한 장',strip:'세로 네컷',grid:'사각 네컷'}[layout])+' 미리보기');
+  // The pictogram is immediately available; replace its visual only when the
+  // actual existing frame and current wardrobe portrait are ready. This
+  // preview alone never commits a frame choice or changes the shooting state.
+  if(choicePortraits?.preview)loadFour().then(f=>{
+    if(!paper.isConnected||preview.dataset.previewLayout!==layout)return;
+    const id=layout==='single'?f.singleFrames[0]?.id:f.frames.findIndex(item=>f.layoutOf(item)===layout);
+    if(id==null||id===-1)return;
+    const print=framePreview(id,layout,brand.backgrounds[0].id,.42);
+    print.className='layout-print';print.setAttribute('aria-hidden','true');
+    paper.append(print);paper.classList.add('has-frame-preview');
+  }).catch(()=>{});
 }
 function setupChoice(parent, id, label, art, onPick) {
   const b=document.createElement('button'); b.type='button'; b.dataset.choice=String(id); b.setAttribute('aria-pressed','false');
