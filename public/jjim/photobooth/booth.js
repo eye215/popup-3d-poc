@@ -1,7 +1,7 @@
 // Photo booth app: screens, camera / AI lifecycle, render loop, capture.
 import { createStage, MAX_ACTORS } from './village-stage.js?v=9';
 import { createTracker, createCutter, openCamera, closeCamera } from './tracker.js?v=pb-7';
-import { createRetargeter, limitArm, shotOf } from './retarget.js?v=pb-10';
+import { createRetargeter, limitArm, createCameraPlacement, followCameraSlot } from './retarget.js?v=pb-11';
 import { createEffects, createSounds } from './effects.js?v=pb-3';
 import { createRoom, cleanCode } from './room.js?v=4';
 import { createGyro } from './gyro.js?v=pb-3';
@@ -21,6 +21,8 @@ const state = {
   stream: null, tracker: null, cameraError: null
 };
 let stage = null, lastSolve = null, solvedAt = 0;
+const cameraPlacement=createCameraPlacement();
+let cameraMotion={x:0,y:0,scale:1};
 // Friends mode: one retargeter per person (left to right in the camera image).
 let retargeters = Array.from({ length: 2 }, () => createRetargeter(brand));
 let solves = [], peopleX = [], peopleCount = 1, pendingCount = 1, countSince = 0;
@@ -162,8 +164,9 @@ async function enterBooth(mode, party='solo', layout='single', frameChoice=null,
   if(!choicePortraits)await buildChoicePortraits().catch(e=>console.warn('Avatar thumbnail unavailable',e));
   if(cancelled())return;
   ownLook ||= stage.getLook();stage.setLook(ownLook);
+  cameraPlacement.reset();cameraMotion=cameraPlacement.advance(0);
   Object.assign(stage.placement,mode==='with'?{x:.55,y:0,scale:.62}:{x:0,y:0,scale:.85});
-  state.facing='user';state.bg=background;state.sharedBg=background;state.expression='auto';state.pose='auto';frameGoal=framePending=0;
+  state.facing='user';state.bg=background;state.sharedBg=background;state.expression='auto';state.pose='auto';
   await setCuts(party==='friends'?'friends':layout==='single'?'1':'4',layout);
   if(cancelled()){state.friends=false;gather();return;}
   if(state.layout!==layout||state.cuts!==(layout==='single'?1:4)||state.friends!==(party==='friends')){leaveBooth();show('layout');return;}
@@ -251,11 +254,9 @@ if (params.has('debug')) hud.hidden = false;
 
 // ---------- Recognition → pose ----------
 let lastEffectAt = 0, seenAt = 0;
-// Auto framing: the character is shot like the user is (whole body, waist up, or face only),
-// read from which landmarks are inside the camera picture. Changes must hold for ~0.6 s.
-let frameGoal = 0, framePending = 0, frameSince = 0;
 const gestureNow = [], gestureSince = [], lastExpr = [], gestureCandidate = [], gestureCandidateSince = [];
 function resetRecognition() {
+  cameraPlacement.reset();cameraMotion=cameraPlacement.advance(0);
   retargeters = Array.from({ length: 2 }, () => createRetargeter(brand));
   lastSolve = null; solves = []; solvedAt = 0; peopleX = []; peopleCount = pendingCount = 1;
   [gestureNow, gestureSince, gestureCandidate, gestureCandidateSince, lastExpr].forEach(a => a.length = 0);
@@ -264,6 +265,7 @@ function onRecognition(latest) {
   if (state.frozen) return;
   const now = performance.now() / 1000, mirror = effectiveMirror();
   const people = (latest.people || []).slice(0, MAX_ACTORS);
+  cameraPlacement.observe(people[0],{fresh:latest.fresh,mirror,now,aspect:video.videoWidth/(video.videoHeight||1)||1});
   // Keep one retargeter alive through missing detections so its per-joint hold can work.
   solves = retargeters.slice(0, Math.max(1, people.length)).map((r, i) => r.solve({ ...people[i], fresh: latest.fresh }, { mirror, now }));
   // Screen x (0..1) of each person in the preview, which is mirrored for the selfie camera.
@@ -273,11 +275,6 @@ function onRecognition(latest) {
   const n = Math.max(1, people.length);
   if (n !== pendingCount) { pendingCount = n; countSince = now; }
   if (now - countSince > .6 && peopleCount !== pendingCount) { peopleCount = pendingCount; if (peopleCount > 1) flashLabel('친구도 캐릭터로!'); }
-  // Auto framing follows the person nearest the camera.
-  const main = people.reduce((a, p) => (!a || p.size > a.size ? p : a), null);
-  const shot = main ? shotOf(main) : null;
-  if (shot !== null && shot !== framePending) { framePending = shot; frameSince = now; }
-  if (shot !== null && now - frameSince > .6) frameGoal = framePending;
   solves.forEach((solve, i) => {
     const g = solve.gesture;
     if (g !== gestureCandidate[i]) { gestureCandidate[i] = g; gestureCandidateSince[i] = now; }
@@ -337,8 +334,8 @@ function currentExpression(i = 0) {
 // Characters on stage and where each stands (x in -1..1 of the stage width, plus scale).
 function characterCount() { return 1; }
 function slotsFor(n) {
-  if (together()) return [place().slot];
-  if (n === 1) return [{ x: 0, y: 0, scale: 1 }];
+  if (together()) return [followCameraSlot(place().slot,cameraMotion,crowd().length)];
+  if (n === 1) return [followCameraSlot({ x: 0, y: 0, scale: 1 },cameraMotion)];
   // "With the character": the second character stands on the other side of the picture.
   if (state.mode === 'with') return [{ x: 0, y: 0, scale: 1 }, { x: -1.1, y: 0, scale: 1 }];
   // "As the characters": each character stands where its person is in the preview.
@@ -355,6 +352,7 @@ function frame(t) {
   const elapsed = Math.max(0, (t - last) / 1000), dt = Math.min(.1, elapsed); last = t;
   const start = performance.now();
   if (!state.frozen) {
+    if(state.tracking)cameraMotion=cameraPlacement.advance(dt);
     const n = characterCount(), ids = [...Array(n).keys()];
     stage.setCount(n); stage.setSlots(slotsFor(n));
     stage.setTargets(ids.map(currentTarget)); stage.setExpressions(ids.map(currentExpression));
@@ -362,7 +360,7 @@ function frame(t) {
   // Typical phone main camera in portrait (3:4): about 65° top to bottom.
   stage.setFov(arAnchored() ? AR_FOV : 30);
   stage.setView(arAnchored() ? gyro.delta() : null);
-  // Keep the original framing stable; users position and scale the avatar directly.
+  // Keep camera projection stable; AI motion is in slots, manual adjustments in placement.
   stage.setFraming(together() ? place().near : 0);
   stage.update(dt); stage.render(); drawMates(t);
   // Hearts keep rising while one of the heart poses is held.
