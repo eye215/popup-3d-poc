@@ -1,43 +1,38 @@
-// Share the finished image itself, never a URL or a recomposed story.
-// File creation happens when the result is ready, preserving click activation.
-export function canSharePhoto(file, nav = navigator) {
-  try {
-    return !!file && typeof nav.share === 'function' &&
-      typeof nav.canShare === 'function' && nav.canShare({ files: [file] });
-  } catch { return false; }
-}
-export function isAppleMobile(nav = navigator) {
-  return /iPhone|iPad|iPod/i.test(nav.userAgent || '') ||
-    (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
-}
+// Deliver the finished image itself without opening the OS share sheet.
+// A browser download is a request, not proof that the file reached the Photos app.
 function requestDownload(file, url) {
   const a = document.createElement('a');
   a.href = url; a.download = file.name;
   document.body.append(a);
   try { a.click(); } finally { a.remove(); }
 }
-export async function deliverPhoto(file, url, { share = false, nav = navigator, download = requestDownload } = {}) {
-  if (!file || !url) return 'unavailable';
-  // On Apple mobile, the native sheet exposes Save Image; elsewhere use download.
-  if ((share || isAppleMobile(nav)) && canSharePhoto(file, nav)) {
-    try { await nav.share({ files: [file] }); return 'shared'; }
-    catch (error) { if (error?.name === 'AbortError') return 'cancelled'; }
-  }
-  try { download(file, url); return 'download-requested'; }
-  catch { return 'manual'; }
+function requestInstagram() {
+  // Web pages cannot attach a local image to Instagram's native composer.
+  // Keep the booth in its original tab and leave a manual link if navigation is blocked.
+  window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
 }
-export function photoHint(file, nav = navigator) {
-  const save = isAppleMobile(nav)
-    ? '사진 저장을 눌러 사진 앱에 저장하거나, 사진을 길게 눌러 저장해 주세요.'
-    : '사진 저장을 누르면 완성 사진을 다운로드해요.';
-  return save + (canSharePhoto(file, nav)
-    ? ' 인스타그램 공유에서 Instagram을 선택해 주세요.'
-    : ' 인스타그램 공유 미지원 시 사진 저장 후 앱에서 선택해 주세요.');
+export async function deliverPhoto(file, url, {
+  share = false, download = requestDownload, openInstagram = requestInstagram
+} = {}) {
+  if (!file || !url) return 'unavailable';
+  try { download(file, url); }
+  catch { return 'manual'; }
+  // No await before navigation: preserve the button's transient user activation.
+  if (share) {
+    try { openInstagram(); return 'instagram-requested'; }
+    catch { return 'instagram-manual'; }
+  }
+  return 'download-requested';
+}
+export function photoHint() {
+  return '사진 저장을 누르면 완성 사진을 다운로드해요. Instagram에서는 다운로드한 사진을 직접 선택해 주세요.';
 }
 export function deliveryHint(result, share) {
   if (result === 'download-requested')
-    return share ? '다운로드를 요청했어요. 저장된 사진을 Instagram에서 선택해 주세요. 저장되지 않으면 사진을 길게 눌러 저장해 주세요.'
-      : '다운로드를 요청했어요. 저장되지 않으면 사진을 길게 눌러 저장해 주세요.';
-  if (result === 'manual') return '사진을 길게 눌러 저장해 주세요.' + (share ? ' 저장 후 Instagram에서 사진을 선택해 주세요.' : '');
+    return '사진 다운로드를 요청했습니다. 저장되지 않으면 사진을 길게 눌러 저장해 주세요.';
+  if (result === 'instagram-requested' || result === 'instagram-manual')
+    return '사진 다운로드를 요청했습니다. Instagram에서 다운로드한 사진을 선택해 주세요. 이동하지 않으면 Instagram 열기를 눌러 주세요.';
+  if (result === 'manual')
+    return '자동 다운로드를 요청하지 못했습니다. 사진을 길게 눌러 저장해 주세요.' + (share ? ' 저장 후 Instagram에서 사진을 선택해 주세요.' : '');
   return '';
 }
