@@ -9,8 +9,8 @@ const slice = (a,b) => src.slice(src.indexOf(a),src.indexOf(b));
 const fixture = `
 const $ = s => document.querySelector(s), app = $('#app');
 let setupLayout='strip', setupBg=null, setupFrame=null;
-let inviteStyle='manual', invitePage='create', guestLook='b', byLink=false;
-const exampleLooks=['a','b','c'],room={code:'',joining:false,host:true,me:'me',members:[]};
+let invitePage='create', byLink=false;
+const room={code:'',joining:false,host:true,me:'me',members:[]};
 const renderInvite=()=>$('#invite-content').replaceChildren(friendsPanel());
 const base=new URL('./',location.href);
 const brand=(await import(new URL('brands/ddalba.js',base))).default;
@@ -18,7 +18,7 @@ const four=await import(new URL('fourcut-frames.js',base));
 const loadFour=async()=>{await four.loadFrames();return four;};
 const toast=()=>{}, invite=()=>{};
 const art=$('[data-mode="as"] .mode-art'), portrait=getComputedStyle(art).backgroundImage.match(/url\\("?(.*?)"?\\)/)?.[1];
-const choicePortraits={own:portrait,examples:[portrait,portrait,portrait]};
+const choicePortraits={own:portrait};const peerPortraits=new Map([['friend',portrait]]);
 ` + slice('function setupSquare','function toInvite') + slice('function friendsPanel()', 'const hole =') + `
 await loadFour();
 const sample = new Image();

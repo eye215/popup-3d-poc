@@ -240,3 +240,13 @@
 @media(max-height:650px) and (orientation:portrait) {
   #app .invite-content .friends {gap:4px;}
 }
+
+/* Never show a different character while the user's avatar render is loading. */
+#app .mode-art:not(.has-portrait) {background-image:none;}
+#app .mode-art:not(.has-portrait)::after {display:block;content:'캐릭터 준비 중';position:absolute;inset:0;display:grid;place-items:center;font:var(--ds-body);color:var(--ds-muted,#a06b80);border-radius:0;}
+#app .invite-content .invite-create>.invite-portraits {grid-column:1/-1;}
+@media(max-height:600px) and (orientation:landscape) {
+  #app .invite-content .invite-create {grid-template-rows:auto auto;}
+  #app .invite-content .invite-create>p {grid-column:1/-1;grid-row:1;}
+  #app .invite-content .invite-create>.invite-share {grid-column:1/-1;grid-row:2;}
+}

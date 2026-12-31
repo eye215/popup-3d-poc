@@ -1,5 +1,5 @@
 // Photo booth app: screens, camera / AI lifecycle, render loop, capture.
-import { createStage, MAX_ACTORS } from './village-stage.js?v=7';
+import { createStage, MAX_ACTORS } from './village-stage.js?v=8';
 import { createTracker, createCutter, openCamera, closeCamera } from './tracker.js?v=pb-7';
 import { createRetargeter, limitArm, shotOf } from './retarget.js?v=pb-10';
 import { createEffects, createSounds } from './effects.js?v=pb-3';
@@ -35,14 +35,25 @@ function toast(text, ms = 2600) { const t = $('#toast'); t.textContent = text; t
 function loading(text) { loadingEl.hidden = !text; if (text) $('#loading-text').textContent = text; updateShutter(); }
 
 let setupMode = null, setupParty = null, setupLayout = null, setupFrame = null, setupBg = null, entering = false, configured = false, pendingLook = null;
-let guestLook='', inviteStyle=null, invitePage='create', stagePromise=null, choicePortraits=null;
-const exampleLooks=[
-  [0,0,2,2,1,-1,2,-1,2,-1,1,-1,1,-1,0,-1,-1,-1,0,0],
-  [0,0,4,4,2,-1,1,-1,3,-1,2,-1,0,-1,0,-1,-1,-1,0,0],
-  [0,0,6,1,4,-1,5,-1,1,-1,3,-1,2,-1,0,-1,-1,-1,0,0]
-].map(a=>a.map(n=>(n+1).toString(36)).join(''));
-const defaultLook=[0,0,0,0,11,-1,12,-1,0,-1,0,-1,3,-1,0,-1,-1,-1,0,0].map(n=>(n+1).toString(36)).join('');
-const validLook=v=>typeof v==='string'&&/^[0-9a-z]{20}$/.test(v);
+let invitePage='create', stagePromise=null, choicePortraits=null;
+const peerPortraits=new Map();
+let portraitSent='';
+const validPortrait=v=>typeof v==='string'&&v.length<=160000&&/^data:image\/(?:webp|png);base64,[A-Za-z0-9+/=]+$/.test(v);
+function sendOwnPortrait(){
+  if(!room.code){portraitSent='';peerPortraits.clear();return;}
+  const ids=room.members.map(m=>m.id);
+  for(const id of peerPortraits.keys())if(!ids.includes(id))peerPortraits.delete(id);
+  const portrait=choicePortraits?.own,key=room.code+'|'+ids.join('|');
+  if(!validPortrait(portrait)||portraitSent===key)return;
+  portraitSent=key;room.send({t:'portrait',from:room.me,data:portrait});
+}
+function receivePortrait(from,m){
+  const id=room.host?from:m.from;
+  if(!validPortrait(m.data)||id===room.me||!room.members.some(x=>x.id===id))return;
+  peerPortraits.set(id,m.data);
+  if(room.host)room.send({t:'portrait',from:id,data:m.data});
+  if(app.dataset.screen==='invite')renderInvite();
+}
 function getStage(){return stagePromise ||= createStage(threeCanvas).then(v=>stage=v).catch(e=>{stagePromise=null;throw e;});}
 
 function chooseLayout(layout) {
@@ -51,7 +62,7 @@ function chooseLayout(layout) {
   $('#setup-start').disabled = !setupLayout;
 }
 // A successfully opened room is enough to configure photos; guests may join later.
-const canConfigureFriends = () => !!(room.code && room.host && !room.joining && validLook(guestLook));
+const canConfigureFriends = () => !!(room.code && room.host && !room.joining);
 function renderInvite() {
   if(app.dataset.screen !== 'invite') return;
   $('#invite-content').replaceChildren(friendsPanel());
@@ -114,7 +125,7 @@ function renderSetupBackgrounds() {
 }
 function toInvite(){show('invite');renderInvite();}
 $('#start-booth').addEventListener('click',()=>{sounds.unlock();show('home');});
-for(const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click',()=>{sounds.unlock();configured=false;pendingLook=null;state.friends=false;setupMode=card.dataset.mode;setupParty=setupMode==='with'?'solo':null;guestLook='';inviteStyle=null;invitePage='create';room.leave();chooseLayout(null);show(setupMode==='with'?'layout':'party');});
+for(const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click',()=>{sounds.unlock();configured=false;pendingLook=null;state.friends=false;setupMode=card.dataset.mode;setupParty=setupMode==='with'?'solo':null;invitePage='create';room.leave();chooseLayout(null);show(setupMode==='with'?'layout':'party');});
 for(const card of document.querySelectorAll('[data-party]'))card.addEventListener('click',()=>{setupParty=card.dataset.party;chooseLayout(null);if(setupParty==='friends'){toInvite();}else{room.leave();show('layout');}});
 for(const card of document.querySelectorAll('[data-layout]'))card.addEventListener('click',()=>chooseLayout(card.dataset.layout));
 for(const btn of document.querySelectorAll('[data-back]'))btn.addEventListener('click',()=>{let target=btn.dataset.back;if(target==='party'&&app.dataset.screen==='layout')target=setupMode==='with'?'home':setupParty==='friends'?'invite':'party';show(target);if(target==='invite')renderInvite();if(target==='frame-setup')renderSetupFrames();if(target==='bg-setup')renderSetupBackgrounds();});
@@ -140,7 +151,8 @@ async function enterBooth(mode, party='solo', layout='single', frameChoice=null,
   $('#mode-chip').textContent=mode==='with'?'캐릭터와 찍기':'캐릭터로 찍기';
   show('booth');loading('캐릭터 불러오는 중');
   try{await getStage();}catch(error){console.error(error);loading('3D 화면을 열 수 없어요. 최신 Safari 또는 Chrome에서 열어 주세요.');return;}
-  ownLook ||= stage.getLook()||defaultLook;stage.setLook(party==='friends'&&!room.host&&validLook(guestLook)?guestLook:ownLook);
+  if(!choicePortraits)await buildChoicePortraits().catch(e=>console.warn('Avatar thumbnail unavailable',e));
+  ownLook ||= stage.getLook();stage.setLook(ownLook);
   Object.assign(stage.placement,mode==='with'?{x:.55,y:0,scale:.62}:{x:0,y:0,scale:.85});
   state.facing='user';state.bg=background;state.sharedBg=background;state.expression='auto';state.pose='auto';frameGoal=framePending=0;
   await setCuts(party==='friends'?'friends':layout==='single'?'1':'4',layout);
@@ -462,7 +474,7 @@ let friendsHere = 0, sharing = null; // sharing = { order, photos } while a shar
 const room = createRoom({
   onChange() {
     if (room.members.length !== friendsHere && !room.busy) { friendsHere = room.members.length; gather(); }
-    if(app.dataset.screen==='invite')renderInvite(); if(room.code&&!room.host&&pendingLook)consumeGuestLook(); updateShutter();
+    sendOwnPortrait();if(app.dataset.screen==='invite')renderInvite(); if(room.code&&!room.host&&pendingLook)consumeGuestLook(); updateShutter();
   },
   onClosed(text, why) {
     friendsHere = 0; if (room.busy) stopShared(); gather();
@@ -474,7 +486,8 @@ const room = createRoom({
     if (byLink) setTimeout(() => { if (!room.code && !room.joining) location.replace(mapAddress()); }, 2600);
   },
   onMessage(from, m) {
-    if (m.t === 'live') {
+    if (m.t === 'portrait') { receivePortrait(from,m); }
+    else if (m.t === 'live') {
       const id = room.host ? from : m.from;
       if (!small(m.data, 6e5) || id === room.me || !crowd().includes(id)) return;
       if (room.host) room.live({ t: 'live', from, data: m.data }, from);
@@ -495,7 +508,7 @@ const room = createRoom({
   }
 });
 window.__booth.room = room; window.__booth.mates = mates; window.__booth.cutter = () => cutter;
-const sendLook = () => {if(configured&&room.host)room.send({t:'look',i:state.fourFrame,frame:state.frame,bg:state.sharedBg,cuts:state.cuts,mode:state.mode,guestLook,configured:true});};
+const sendLook = () => {if(configured&&room.host)room.send({t:'look',i:state.fourFrame,frame:state.frame,bg:state.sharedBg,cuts:state.cuts,mode:state.mode,configured:true});};
 async function syncFriendLook(m) {
   if(m.mode!=='as'||!m.configured||state.busy||![1,4].includes(m.cuts)||!brand.backgrounds.some(b=>b.id===m.bg))return;
   if(m.cuts===4&&(!Number.isInteger(m.i)||m.i<0))return;
@@ -508,7 +521,6 @@ async function consumeGuestLook(){
     await loadFour();if(m.cuts===4&&!four.frames[m.i])return;
     if(!room.code||room.host)return;
     setupMode='as';setupParty='friends';setupLayout=m.cuts===1?'single':four.layoutOf(four.frames[m.i]);
-    if(validLook(m.guestLook))guestLook=m.guestLook;
     await enterBooth(setupMode,'friends',setupLayout,m.cuts===1?m.frame:m.i,m.bg);
   }catch(error){console.warn('friend preparation',error);toast('친구 촬영 설정을 불러오지 못했어요.');}finally{entering=false;}
 }
@@ -537,9 +549,9 @@ let invited=cleanCode(params.get('room'));
 const byLink=!!invited;
 if(invited){
   addEventListener('pointerdown',()=>sounds.unlock(),{once:true});
-  setupMode='as';setupParty='friends';guestLook=validLook(params.get('look'))?params.get('look'):'';toInvite();room.join(invited);
+  setupMode='as';setupParty='friends';toInvite();room.join(invited);
 }
-function inviteLink(){const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('room',room.code);url.searchParams.set('mode','as');if(validLook(guestLook))url.searchParams.set('look',guestLook);return url.href;}
+function inviteLink(){const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('room',room.code);url.searchParams.set('mode','as');return url.href;}
 async function invite() {
   if (navigator.share) try { await navigator.share({ title: 'Sweet Seoul 포토부스', text: `Sweet Seoul에서 같이 찍자! 초대 코드 ${room.code}`, url: inviteLink() }); return; } catch (error) { if (error?.name === 'AbortError') return; }
   copy(inviteLink(), '링크를 복사했어요. 친구에게 붙여 넣어 보내 주세요.');
@@ -563,21 +575,15 @@ function friendsPanel() {
   if (room.joining) box.append(add('p', '친구와 연결하는 중이에요…'));
   else if (!room.code) {
     if(!byLink){
-      const title=add('p','친구 착장을 어떻게 정할까요?');box.append(title);
-      const random=add('button','랜덤 착장으로 보내기'),manual=add('button','직접 골라주기');
-      random.setAttribute('aria-pressed',String(inviteStyle==='random'));manual.setAttribute('aria-pressed',String(inviteStyle==='manual'));
-      random.onclick=()=>{inviteStyle='random';guestLook=exampleLooks[Math.floor(Math.random()*exampleLooks.length)];renderInvite();};
-      manual.onclick=()=>{inviteStyle='manual';guestLook='';renderInvite();};row(random,manual);
-      if(inviteStyle==='manual'){
-        const outfits=add('div','','outfit-options');
-        exampleLooks.forEach((look,i)=>{const b=add('button','착장 '+(i+1));b.setAttribute('aria-pressed',String(look===guestLook));
-          const portrait=choicePortraits?.examples[i];if(portrait){const im=new Image();im.src=portrait;im.alt='';b.prepend(im);}
-          b.onclick=()=>{guestLook=look;renderInvite();};outfits.append(b);});box.append(outfits);
-      }
+      const visual=add('div','','invite-portraits');
+      const own=add('div','','invite-portrait'),circle=add('div','','invite-portrait-circle');
+      if(choicePortraits?.own){const im=new Image();im.src=choicePortraits.own;im.alt='';circle.append(im);}else circle.append(add('span','','portrait-silhouette'));
+      own.append(circle,add('small','나'));visual.append(own);box.append(visual);
+      box.append(add('p','친구는 기존 캐릭터로 참여해요. 처음 방문하면 랜덤 착장이 적용돼요.','invite-note'));
     }
     const make = add('button', '친구 초대방 만들기', 'primary invite-share'), code = add('input', ''), go = add('button', '참여하기', 'invite-secondary');
     Object.assign(code, { placeholder: '초대 코드', autocomplete: 'off', autocapitalize: 'characters', enterKeyHint: 'go' }); code.setAttribute('aria-label', '초대 코드');
-    make.disabled=!guestLook; make.onclick = () => room.open(); go.onclick = () => { const c = typedCode(code.value); if (c.length !== 6) toast('초대 코드 6자리를 넣어 주세요. 받은 링크를 붙여 넣어도 돼요.'); else room.join(c); };
+    make.onclick = () => room.open(); go.onclick = () => { const c = typedCode(code.value); if (c.length !== 6) toast('초대 코드 6자리를 넣어 주세요. 받은 링크를 붙여 넣어도 돼요.'); else room.join(c); };
     code.onkeydown = e => { if (e.key === 'Enter') go.click(); };
     box.append(make); const join=add('div','','invite-join'); join.append(add('p','받은 초대 코드로 참여하기')); const joinRow=add('div','','row invite-join-row'); joinRow.append(code,go);join.append(joinRow);
     if(byLink) box.append(join);
@@ -600,8 +606,8 @@ function friendsPanel() {
     const visual=add('div','','invite-portraits');
     visual.setAttribute('aria-hidden','true');
     const portrait=(label,url,waiting=false)=>{const item=add('div','','invite-portrait'+(waiting?' waiting':''));const circle=add('div','','invite-portrait-circle');if(url){const im=new Image();im.src=url;im.alt='';circle.append(im);}else circle.append(add('span','','portrait-silhouette'));item.append(circle,add('small',label));return item;};
-    const guestIndex=exampleLooks.indexOf(guestLook);
-    visual.append(portrait('나',choicePortraits?.own),portrait(room.members.length>1?'친구':'접속 대기',room.members.length>1&&room.host&&guestIndex>=0?choicePortraits?.examples[guestIndex]:null,room.members.length<2));
+    const friend=room.members.find(m=>m.id!==room.me);
+    visual.append(portrait('나',choicePortraits?.own),portrait(friend?'친구':'접속 대기',friend?peerPortraits.get(friend.id):null,!friend));
     box.append(visual,status);
 
     const codeRow=add('div','','invite-code');const info=add('div','','invite-code-value');info.append(add('small','초대 코드'),add('strong',room.code));codeRow.append(info,code);box.append(codeRow);
@@ -941,8 +947,8 @@ addEventListener('pagehide', () => { if (stage) leaveBooth(); else room.leave();
 let ownLook='';
 async function buildChoicePortraits(){
   const st=await getStage();
-  if(!['intro','home','party','invite','layout','frame-setup','bg-setup'].includes(app.dataset.screen))return;
-  ownLook=st.getLook()||defaultLook;
+  if(configured||choicePortraits)return;
+  ownLook=st.getLook();
   const capture=(look,pose)=>{
     st.setLook(look);st.freeze(false);st.resize(320,360);st.setCount(1);
     Object.assign(st.placement,{x:0,y:0,scale:1});
@@ -950,7 +956,7 @@ async function buildChoicePortraits(){
     for(let i=0;i<24;i++)st.update(.05);
     return st.snapshot(320,360);
   };
-  const main=capture(ownLook,'wave'),solo=capture(ownLook,'v'),examples=exampleLooks.map(code=>capture(code,'wave'));
+  const main=capture(ownLook,'wave'),solo=capture(ownLook,'v');
   st.setLook(ownLook);
   const card=(kind)=>{
     const c=document.createElement('canvas');c.width=360;c.height=270;const ctx=c.getContext('2d');
@@ -963,12 +969,15 @@ async function buildChoicePortraits(){
       ctx.beginPath();ctx.moveTo(72,116);ctx.lineTo(40,145);ctx.moveTo(106,113);ctx.lineTo(135,85);ctx.lineTo(135,58);ctx.moveTo(75,173);ctx.lineTo(75,229);ctx.moveTo(100,173);ctx.lineTo(100,229);ctx.stroke();
       ctx.drawImage(main,148,20,220,248);
     }else if(kind==='friends'){
-      ctx.drawImage(main,-6,16,220,248);ctx.drawImage(examples[1],146,16,220,248);
+      // The friend is not known until they join; keep their place neutral.
+      ctx.drawImage(main,-6,16,220,248);ctx.fillStyle=tokens.getPropertyValue('--ds-lavender-sky').trim()||'#c6b7f0';
+      ctx.globalAlpha=.58;ctx.beginPath();ctx.arc(265,87,31,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.roundRect(216,123,98,104,40);ctx.fill();ctx.globalAlpha=1;
     }else ctx.drawImage(kind==='solo'?solo:main,60,-7,240,270);
     return c.toDataURL('image/webp',.85);
   };
-  choicePortraits={own:main.toDataURL('image/webp',.85),examples:examples.map(c=>c.toDataURL('image/webp',.85))};
-  for(const [selector,kind] of [['[data-for="intro"]','friends'],['[data-mode="as"]','as'],['[data-mode="with"]','with'],['[data-party="solo"]','solo'],['[data-party="friends"]','friends']]){
+  const thumb=document.createElement('canvas');thumb.width=160;thumb.height=180;thumb.getContext('2d').drawImage(main,0,0,160,180);
+  choicePortraits={own:thumb.toDataURL('image/webp',.85)};sendOwnPortrait();
+  for(const [selector,kind] of [['[data-for="intro"]','as'],['[data-mode="as"]','as'],['[data-mode="with"]','with'],['[data-party="solo"]','solo'],['[data-party="friends"]','friends']]){
     const art=$(selector+' .mode-art'),im=new Image();im.src=card(kind);im.alt='';art.replaceChildren(im);art.classList.add('has-portrait');
   }
   for(const hole of document.querySelectorAll('.layout-art i')){
@@ -976,4 +985,4 @@ async function buildChoicePortraits(){
   }
   if(app.dataset.screen==='invite')renderInvite();
 }
-buildChoicePortraits().catch(e=>console.warn('Avatar thumbnail unavailable; retaining the existing preview',e));
+buildChoicePortraits().catch(e=>console.warn('Avatar thumbnail unavailable; showing placeholder',e));
