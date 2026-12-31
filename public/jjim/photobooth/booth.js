@@ -7,7 +7,7 @@ import { createRoom, cleanCode } from './room.js?v=3';
 import { createGyro } from './gyro.js?v=pb-3';
 
 import brand from './brands/ddalba.js?v=5';
-import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=2';
+import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=3';
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const app = $('#app'), stageEl = $('#stage'), video = $('#video'), pip = $('#pip'), bgCanvas = $('#bg'), fxCanvas = $('#fx'), threeCanvas = $('#three');

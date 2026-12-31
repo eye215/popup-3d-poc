@@ -3,7 +3,7 @@ import { deliverPhoto, photoHint, deliveryHint } from '../public/jjim/photobooth
 const file=new File([new Uint8Array([1,2,3])],'sweet-seoul.png',{type:'image/png'});
 const url='blob:finished',calls=[];
 const download=(f,u)=>{assert.equal(f,file);assert.equal(u,url);calls.push('download')};
-const openInstagram=()=>calls.push('instagram');
+const openInstagram=()=>{calls.push('instagram');return 'instagram-composer-requested'};
 let shareCalls=0;
 const share=()=>{shareCalls++;throw Error('OS share sheet must never be used')};
 const run=async(nav,share,expected,events)=>{
@@ -20,7 +20,7 @@ for(const nav of [
   {}
 ]){
   await run(nav,false,'download-requested',['download']);
-  await run(nav,true,'instagram-requested',['download','instagram']);
+  await run(nav,true,'instagram-composer-requested',['download','instagram']);
 }
 assert.equal(shareCalls,0);
 calls.length=0;
@@ -33,7 +33,7 @@ assert.equal(await deliverPhoto(file,'',{download,openInstagram}),'unavailable')
 assert.match(photoHint(),/다운로드한 사진을 직접 선택/);
 assert.match(deliveryHint('download-requested',false),/다운로드를 요청/);
 assert.doesNotMatch(deliveryHint('download-requested',false),/저장되었습니다/);
-assert.match(deliveryHint('instagram-requested',true),/다운로드한 사진을 선택/);
+assert.match(deliveryHint('instagram-composer-requested',true),/다운로드한 사진을 선택/);
 assert.match(deliveryHint('instagram-manual',true),/Instagram 열기/);
 assert.match(deliveryHint('manual',false),/길게 눌러 저장/);
 
@@ -43,12 +43,32 @@ globalThis.document={
   createElement(tag){assert.equal(tag,'a');return {click(){assert.equal(this.href,url);assert.equal(this.download,file.name);domCalls.push('click')},remove(){domCalls.push('remove')}}},
   body:{append(){domCalls.push('append')}}
 };
-globalThis.window={open(...args){assert.deepEqual(args,['https://www.instagram.com/','_blank','noopener,noreferrer']);domCalls.push('open')}};
-assert.equal(await deliverPhoto(file,url),'download-requested');
-assert.deepEqual(domCalls,['append','click','remove']);
-domCalls.length=0;
-assert.equal(await deliverPhoto(file,url,{share:true}),'instagram-requested');
-assert.deepEqual(domCalls,['append','click','remove','open']);
+globalThis.window={
+  open(...args){assert.deepEqual(args,['https://www.instagram.com/','_blank','noopener,noreferrer']);domCalls.push('web')},
+  location:{assign(href){domCalls.push(href)}}
+};
+for(const [nav,destination] of [
+  [{userAgent:'iPhone'},'instagram://camera'],
+  [{userAgent:'iPad'},'instagram://camera'],
+  [{platform:'MacIntel',maxTouchPoints:5},'instagram://camera'],
+  [{userAgent:'Android'},'intent://camera#Intent;scheme=instagram;package=com.instagram.android;end'],
+  [{platform:'MacIntel',maxTouchPoints:0},'web'],
+  [{userAgent:'Windows'},'web']
+]){
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:nav});
+  domCalls.length=0;
+  assert.equal(await deliverPhoto(file,url),'download-requested');
+  assert.deepEqual(domCalls,['append','click','remove']);
+  domCalls.length=0;
+  const result=deliverPhoto(file,url,{share:true});
+  assert.deepEqual(domCalls,['append','click','remove',destination],'same-click download and platform destination');
+  assert.equal(await result,destination==='web'?'instagram-web-requested':'instagram-composer-requested');
+}
+Object.defineProperty(globalThis,'navigator',{configurable:true,value:{userAgent:'iPhone'}});
+window.location.assign=()=>{throw Error('unsupported')};
+assert.equal(await deliverPhoto(file,url,{share:true}),'instagram-manual');
+assert.match(deliveryHint('instagram-web-requested',true),/만들기/);
+assert.match(deliveryHint('instagram-composer-requested',true),/작성 화면의 갤러리/);
 
 // Exercise both production result handlers with their real click bindings.
 const { readFileSync }=await import('node:fs');
@@ -66,7 +86,7 @@ for(const legacy of [false,true]){
     $:get, photoFile:file,photoUrl:url,resultFile:file,resultUrl:url,deliveryPending:null,
     app:{dataset:{screen:'result'}},photoHint,deliveryHint,toast:()=>{},
     window:{alert:msg=>alerts.push(msg)},
-    deliverPhoto:async(f,u,{share})=>{assert.equal(f,file);assert.equal(u,url);actions.push(share);return share?'instagram-requested':'download-requested'}
+    deliverPhoto:async(f,u,{share})=>{assert.equal(f,file);assert.equal(u,url);actions.push(share);return share?'instagram-composer-requested':'download-requested'}
   });
   const prefix=legacy?'':'#';
   await get(prefix+'save').onclick();
