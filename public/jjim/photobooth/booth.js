@@ -704,7 +704,7 @@ function applyLayers() {
   const cam = useCameraBackground();
   video.hidden = state.mode!=='with'||!cam; bgCanvas.hidden = cam; matesCanvas.hidden = !together() && !soloCutout();threeCanvas.style.visibility=together()?'hidden':'';
   // The live selfie is an on-screen guide only; it is never captured by the compositor.
-  pip.hidden = !state.stream || cam || state.facing !== 'user' || state.mode === 'with' || state.tracking;
+  pip.hidden = !state.stream || cam || state.facing !== 'user' || state.mode === 'with' || !!state.tracking;
   pip.dataset.mirror = String(effectiveMirror());
   if (!pip.hidden && pip.paused) pip.play().catch(() => {});
   // With friends there is one background for everyone, chosen by the host.
