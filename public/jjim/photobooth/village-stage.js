@@ -45,6 +45,9 @@ export async function createStage(canvas) {
     code=Array.isArray(saved)&&saved.length===21&&saved.slice(0,20).every(n=>Number.isInteger(n)&&n>=-1&&n<35)
       ? saved.slice(0,20).map(n=>(n+1).toString(36)).join('') : '';
   } catch { code=''; }
+  // A guest without a saved outfit gets the map's own randomized visitor outfit.
+  if (!/^[0-9a-z]{20}$/.test(code)) code=frame.contentWindow.photoOwnLook?.()||'';
+  if (!/^[0-9a-z]{20}$/.test(code)) { frame.remove(); throw Error('Visitor outfit unavailable'); }
   const originalCode=code;
   const camera = new PerspectiveCamera(30, .75, .1, 100);
   const placement = { x: 0, y: 0, scale: 1 };

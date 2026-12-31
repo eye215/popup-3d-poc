@@ -7,19 +7,26 @@
   <meta name="theme-color" content="#fff4ea">
   <title>AI 포토부스</title>
   <link rel="stylesheet" href="../../village-ddalba/ds-tokens-3.css">
-  <link rel="stylesheet" href="booth.css?v=kiosk-10">
+  <link rel="stylesheet" href="booth.css?v=kiosk-11">
+  <link rel="stylesheet" href="kiosk-polish.css?v=3">
 </head>
 <body>
-  <main id="app" data-screen="home">
+  <main id="app" data-screen="intro">
     <header class="booth-shell-top" aria-label="LANEIGE Sweet Seoul 포토부스">
-      <div class="camera-line" aria-hidden="true"><strong>LOOK</strong><span class="lens"></span><strong>HERE</strong></div>
+      <div class="camera-line" aria-hidden="true"><strong>LOOK</strong><span class="lens"></span><strong>HERE</strong><span class="camera-led"></span></div>
       <div class="shell-brand"><span>LANEIGE</span><small>SWEET SEOUL</small></div>
-      <div class="shell-flower" aria-hidden="true"><span>❀</span></div>
+      <div class="shell-flower" aria-hidden="true"><span class="blossom"><i></i><i></i><i></i><i></i><i></i></span></div>
     </header>
     <div class="booth-monitor"><div class="booth-display">
+    <section class="screen welcome" data-for="intro">
+      <button class="setup-back" data-action-back="to-map" type="button" aria-label="딸바 맵으로 돌아가기">‹</button>
+      <header class="home-head"><h1>스윗 서울의 순간을 담아요</h1></header>
+      <div class="welcome-visual"><span class="mode-art friends" aria-hidden="true"></span></div>
+      <div class="screen-footer"><button class="primary setup-start" id="start-booth" type="button">화면을 터치해 시작해요 <span aria-hidden="true">›</span></button></div>
+    </section>
     <!-- 1. Mode select -->
     <section class="screen home" data-for="home">
-      <button class="setup-back" data-action-back="to-map" type="button" aria-label="딸바 맵으로 돌아가기">‹</button>
+      <button class="setup-back" data-back="intro" type="button" aria-label="이전">‹</button>
       <header class="home-head">
         <p class="eyebrow" id="brand-name">LANEIGE · SWEET SEOUL</p>
         <h1>어떻게 찍을까요?</h1>
@@ -54,7 +61,7 @@
     </section>
     <section class="screen setup" data-for="invite">
       <button class="setup-back" id="invite-back" type="button" aria-label="이전">‹</button>
-      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>친구를 초대해요</h1></header>
+      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1 id="invite-title">친구를 초대해요</h1></header>
       <div class="invite-content" id="invite-content"></div>
       <button class="primary setup-start" id="invite-next" type="button" disabled>사진 설정하기</button>
     </section>
@@ -140,7 +147,7 @@
     </section>
     <section class="screen printing" data-for="printing" aria-live="polite">
       <p class="eyebrow">LANEIGE · SWEET SEOUL</p>
-      <div class="print-icon" aria-hidden="true">▧</div><h1>사진 출력 중</h1>
+      <div class="print-icon" aria-hidden="true"><span></span></div><h1>사진 출력 중</h1>
       <p class="print-status">잠시만 기다려 주세요!</p><div class="print-dots" aria-hidden="true"><i></i><i></i><i></i></div>
       
     </section>
@@ -160,12 +167,15 @@
       </div>
     </section>
     </div>
-    </div><!-- fixed monitor bezel -->
-    <footer class="booth-shell-bottom" aria-hidden="true"><span class="print-caption">PHOTO OUT</span><div class="print-slot"></div><div class="paper-track"><img id="print-paper" alt=""></div></footer>
+    </div><!-- full-width monitor -->
+    <footer class="booth-shell-bottom" aria-hidden="true">
+      <span class="print-caption">PHOTO OUT</span>
+      <div class="printer-housing"><div class="print-slot"></div><div class="print-tray"><div class="tray-floor"></div><div class="paper-track"><img id="print-paper" alt=""></div><div class="tray-lip"></div></div></div>
+    </footer>
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-29"></script>
+  <script type="module" src="booth.js?v=pb-31"></script>
 </body>
 </html>
 

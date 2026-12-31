@@ -5,7 +5,7 @@ const click=src.match(/^\$\('#invite-next'\)\.onclick=.*$/m)[0];
 const ready=src.match(/^const friendsReady = .*$/m)[0];
 const update=src.slice(src.indexOf('function updateShutter(){'),src.indexOf('let invited='));
 const elements={'#invite-next':{},'#invite-content':{replaceChildren(){}},'#shutter':{},'#capture-help':{}};
-const ctx={room:{code:'ABC123',host:true,joining:false,members:[{id:'me',ready:true}],me:'me'},guestLook:'12345678901234567890',validLook:v=>/^[0-9a-z]{20}$/.test(v),app:{dataset:{screen:'invite'}},$:key=>elements[key],friendsPanel(){return{}},show(x){ctx.app.dataset.screen=x},state:{friends:true,cameraError:false},canShoot:()=>true};
+const ctx={room:{code:'ABC123',host:true,joining:false,members:[{id:'me',ready:true}],me:'me'},app:{dataset:{screen:'invite'}},$:key=>elements[key],friendsPanel(){return{}},show(x){ctx.app.dataset.screen=x},state:{friends:true,cameraError:false},canShoot:()=>true};
 vm.createContext(ctx);vm.runInContext(fn+click+'\n'+ready+'\n'+update,ctx);
 const render=()=>{ctx.app.dataset.screen='invite';vm.runInContext('renderInvite()',ctx);};
 render();assert.equal(elements['#invite-next'].disabled,false);elements['#invite-next'].onclick();assert.equal(ctx.app.dataset.screen,'layout');
@@ -14,7 +14,26 @@ ctx.room.members.push({id:'friend',ready:false});vm.runInContext('updateShutter(
 ctx.room.members[1].ready=true;vm.runInContext('updateShutter()',ctx);assert.equal(elements['#shutter'].disabled,false);
 ctx.room.host=false;render();assert.equal(elements['#invite-next'].hidden,true);elements['#invite-next'].onclick();assert.equal(ctx.app.dataset.screen,'invite');vm.runInContext('updateShutter()',ctx);assert.equal(elements['#shutter'].disabled,true);
 ctx.room.host=true;ctx.room.joining=true;render();assert.equal(elements['#invite-next'].disabled,true);
-ctx.room.joining=false;ctx.guestLook='';render();assert.equal(elements['#invite-next'].disabled,true);
-ctx.guestLook='12345678901234567890';ctx.room.code='';render();assert.equal(elements['#invite-next'].disabled,true);
+ctx.room.joining=false;render();assert.equal(elements['#invite-next'].disabled,false);
+ctx.room.code='';render();assert.equal(elements['#invite-next'].disabled,true);
 assert.match(src,/sendLook\(\); gather\(\);/);assert.match(src,/if\(party==='friends'&&room.host\)sendLook\(\);/);
-console.log('PASS: host-only setup advance with 1 member; guests cannot configure; no room/invalid look/connecting blocked; shutter waits until guest ready; late-join configuration send paths retained.');
+console.log('PASS: host-only setup advance with 1 member; guests cannot configure; no room/connecting blocked; no host outfit selection required; shutter waits until guest ready; late-join configuration send paths retained.');
+
+assert.doesNotMatch(src,/guestLook|exampleLooks|inviteStyle/);
+assert.doesNotMatch(src,/searchParams\.set\('look'/);
+assert.match(src,/ownLook \|\|= stage.getLook\(\);stage.setLook\(ownLook\)/);
+const stage=fs.readFileSync('public/jjim/photobooth/village-stage.js','utf8');
+const resolve=stage.slice(stage.indexOf('let code = location.hash'),stage.indexOf('const originalCode=code'))+';code';
+const oldLook='12345678901234567890',randomLook='11111111111111111111';
+function resolveLook(hash,saved){let calls=0;const val=vm.runInNewContext(resolve,{location:{hash},localStorage:{getItem:()=>saved},frame:{contentWindow:{photoOwnLook:()=>{calls++;return randomLook}},remove(){}}});return {val,calls};}
+assert.deepEqual(resolveLook('#'+oldLook,null),{val:oldLook,calls:0});
+const stored=JSON.stringify([...Array.from(oldLook,x=>parseInt(x,36)-1),'guest']);
+assert.deepEqual(resolveLook('',stored),{val:oldLook,calls:0});
+assert.deepEqual(resolveLook('',null),{val:randomLook,calls:1});
+const portraits=src.slice(src.indexOf('const peerPortraits='),src.indexOf('function getStage()'));
+const messages=[],portrait='data:image/webp;base64,AAAA';
+const pc={room:{code:'ABC123',host:true,me:'me',members:[{id:'me'},{id:'friend'}],send:m=>messages.push(m)},choicePortraits:{own:portrait},app:{dataset:{screen:'invite'}},renderInvite(){}};
+vm.createContext(pc);vm.runInContext(portraits,pc);vm.runInContext('sendOwnPortrait();sendOwnPortrait();',pc);assert.equal(messages.length,1);
+vm.runInContext('receivePortrait("friend",{from:"spoof",data:"data:image/webp;base64,AAAA"});',pc);assert.equal(messages.length,2);assert.equal(messages[1].from,'friend');
+vm.runInContext('receivePortrait("outside",{data:"data:image/webp;base64,AAAA"});receivePortrait("friend",{data:"https://bad.example/a"});',pc);assert.equal(messages.length,2);
+console.log('PASS: saved/current look retained; new guest uses map initializer; no outfit in link; verified peer portrait relay and validation.');
