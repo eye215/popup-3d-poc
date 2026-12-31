@@ -22,10 +22,10 @@ view.select({ ink: token('berry-ink'), body: token('action-pink'), lid: token('b
 const scene = createScene(view.roomJar(), token);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const cuts = {
-  checkin: ['bag', 1700], bag: ['toVanity', 1450], toVanity: ['pajamas', 1120],
-  pajamas: ['gift', 1000], gift: ['unbag', 3000], unbag: ['lid', 2740],
-  open: ['scoop', 900], lift: ['sit', 2210], sit: ['mirror', 2050], mirror: ['apply', 2540],
-  lower: ['sleep', 2540], admire: ['exit', 2540], sleep: ['dream', 2450],
+  checkin: ['bag', 940], bag: ['toVanity', 720], toVanity: ['pajamas', 820],
+  pajamas: ['gift', 580], gift: ['unbag', 3000], unbag: ['lid', 2150],
+  open: ['scoop', 900], lift: ['mirror', 970], mirror: ['apply', 2540],
+  lower: ['sleep', 2540], admire: ['exit', 2540], sleep: ['dream', 3480],
   effects: ['wake', 2000], wake: ['morningMirror', 3150], morningMirror: ['free', 2540],
   exit: ['return', 1900],
 };
@@ -42,7 +42,8 @@ const ingredients = [
   ['🥥', '코코넛 오일', '보습 +1'], ['🧈', '시어버터', '보습 +1'],
   ['🍊', '비타민 C', '매끈 +1'], ['🫐', 'Berry Fruit Complex', '매끈 +1'],
 ];
-const bubbleSlots = [[21, 25], [81, 63], [34, 76], [63, 17]];
+// Offsets from the mouth in units of the shorter viewport dimension.
+const bubbleSlots = [[-31, 6], [29, 15], [-8, 29], [10, -32]];
 const flakes = Array.from({ length: 23 }, (_, i) => {
   const x = ((i * 7) % 23 - 11) * .066;
   const { top, bottom, seam } = contour(x);
@@ -101,6 +102,7 @@ function finish(next, ms = 240) {
 function enter(next) {
   clearTimeout(advance);
   release();
+  if (next === 'lift') point = lastSample;
   step = next;
   started = performance.now();
   inputLocked = false;
@@ -109,7 +111,7 @@ function enter(next) {
   gesture.hidden = true; // Enable picking after the first render in the new camera space.
   meter.hidden = !withMeter.has(step);
   gift.hidden = step !== 'gift';
-  bubbles.hidden = step !== 'dream';
+  bubbles.hidden = step !== 'dream' && step !== 'effects';
   free.hidden = step !== 'free';
   result.hidden = step !== 'done';
   $('restart').hidden = !completed || !cuts[step] || ['gift', 'effects', 'exit', 'admire'].includes(step);
@@ -146,6 +148,22 @@ function enter(next) {
   }
   if (cuts[step]) after(...cuts[step]);
 }
+function burst({ x, y }) {
+  if (reduced.matches) return;
+  for (let i = 0; i < 10; i++) {
+    const ray = document.createElement('i');
+    ray.className = 'bubble-light';
+    ray.style.left = x + '%';
+    ray.style.top = y + '%';
+    bubbles.append(ray);
+    const angle = i * Math.PI / 5 + .21;
+    const radius = i % 2 ? 10 : 16;
+    ray.animate([
+      { opacity: 0, scale: '.25' }, { opacity: 1, scale: '1', offset: .25 },
+      { opacity: 0, scale: '.2', translate: Math.cos(angle)*radius + 'vmin ' + Math.sin(angle)*radius*.62 + 'vmin' }
+    ], { duration: 610, delay: 290, fill: 'both', easing: 'ease-out' }).finished.then(() => ray.remove());
+  }
+}
 function makeBubbles() {
   bubblesDone = 0;
   bubbles.replaceChildren(...ingredients.map(([icon, name, effect], i) => {
@@ -153,8 +171,8 @@ function makeBubbles() {
     button.type = 'button';
     button.className = 'ds-cta is-secondary';
     const [x, y] = bubbleSlots[i];
-    button.style.left = x + '%';
-    button.style.top = y + '%';
+    button.style.left = 'calc(50% + ' + x + 'vmin)';
+    button.style.setProperty('--bubble-y', y + 'vmin');
     button.style.setProperty('--bubble-width', [2.72, 2.35, 2.5, 3.1][i]);
     const illustration = document.createElement('span');
     illustration.className = 'ingredient-icon';
@@ -170,6 +188,7 @@ function makeBubbles() {
       button.classList.add('popped');
       const from = button.getBoundingClientRect();
       const face = scene.faceScreen();
+      burst(face);
       const light = document.createElement('i');
       light.className = 'bubble-light';
       light.style.left = from.left + from.width / 2 + 'px';
@@ -274,12 +293,13 @@ function turn(delta) {
   report(rotation / Math.PI);
   if (rotation >= Math.PI) finish('open');
 }
+let lastSample;
 function stroke(p) {
   if (inputLocked || !surface.stroke(p)) return;
   if (point && Math.hypot(p.x - point.x, p.y - point.y) > .012)
     heading = Math.atan2(p.y - point.y, p.x - point.x);
   point = p;
-  if (step === 'scoop') view.sampleCream(p);
+  if (step === 'scoop') { lastSample = p; view.sampleCream(p); }
   view.update(surface);
   sounds.play(surface.phase);
   report(surface.progress / (step === 'apply' ? .8 : step === 'roll' ? .9 : 1));
@@ -314,7 +334,7 @@ $('restart').innerHTML = dsIcon('next');
 $('restart').setAttribute('aria-label', '컷신 건너뛰기');
 $('restart').addEventListener('click', () => {
   const next = { checkin: 'gift', bag: 'gift', toVanity: 'gift', pajamas: 'gift', unbag: 'lid',
-    open: 'scoop', lift: 'apply', sit: 'apply', mirror: 'apply', lower: 'dream',
+    open: 'scoop', lift: 'apply', mirror: 'apply', lower: 'dream',
     sleep: 'dream', wake: 'free', morningMirror: 'free' }[step];
   if (completed && next) enter(next);
 });

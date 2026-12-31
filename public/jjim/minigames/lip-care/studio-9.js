@@ -337,6 +337,7 @@ export function studio() {
     const opening = phase === 'open';
     const digging = phase === 'scoop' || phase === 'lift';
     const opened = opening ? T.MathUtils.smootherstep(time, 0, .86) : Number(digging || phase === 'used');
+    body.jar.visible = balm.visible = phase !== 'used';
     cap.jar.visible = opened < 1;
     cap.jar.rotation.y = rotation + .3 * opened;
     cap.jar.position.set(2.8 * opened, 1.13 + rotation * .057 + 1.5 * opened, -.68 * opened);
@@ -350,7 +351,8 @@ export function studio() {
     productTool.position.set(contact.x * balm.scale.x, balm.position.y + lift, -contact.y * balm.scale.y);
     productTool.rotation.set(-Math.PI / 2, 0, point && Number.isFinite(heading) ? heading + Math.PI : .76);
     productTool.scale.setScalar(.72 * (opening ? T.MathUtils.smootherstep(time, .54, .86) : 1));
-    productScoop.scale.setScalar(Math.sqrt(progress));
+    const amount = Math.sqrt(progress);
+    productScoop.scale.set(1.17 * amount, 1.27 * amount, 1.65 * amount);
     return productApplicator;
   }
 

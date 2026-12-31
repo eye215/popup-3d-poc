@@ -316,11 +316,11 @@ export function createScene(jar, token) {
   const actorGoal = new T.Vector3(), previousActor = new T.Vector3(0, 1, 3.74);
   const hand = new T.Vector3(), head = new T.Vector3(), projected = new T.Vector3();
   const jarRest = jar.position.clone();
-  const displayRest = new T.Vector3(1.07, 1.39, .34);
+  const palm = new T.Vector3();
   const mirrorRest = new T.Vector3(-.34, 1.13, -1.23);
   const spatulaRest = new T.Vector3(-.05, 1.13, -1.21);
   const focus = new T.Vector3();
-  let distance = 12, previous = 0, pitch = .36;
+  let lastStep, distance = 12, previous = 0, pitch = .36;
   const bagCenter = new T.Vector3();
   let giftPosition = { x: 50, y: 50 };
   const roomPhases = new Set(['lid', 'open', 'scoop', 'lift']);
@@ -332,13 +332,13 @@ export function createScene(jar, token) {
   box(handMirror, pink, 0, -.26, 0, .13, .38, .09);
   puff(handMirror, pink, 0, .05, 0, .31, .34, .075);
   const reflection = document.createElement('canvas');
-  reflection.width = reflection.height = 256;
+  reflection.width = reflection.height = 512;
   const reflected = reflection.getContext('2d');
   const reflectionMap = new T.CanvasTexture(reflection);
   reflectionMap.colorSpace = T.SRGBColorSpace;
   const glassMaterial = new T.MeshBasicMaterial({ color: token('blue-horizon') });
-  mesh(handMirror, new T.CircleGeometry(.273, 48), glassMaterial, 0, .05, .09);
-  const gripPose = new T.Quaternion(), gripAngles = new T.Euler();
+  const glass = mesh(handMirror, new T.CircleGeometry(.273, 48), glassMaterial, 0, .05, .09);
+  const gripAngles = new T.Euler();
   const tip = new T.Vector3();
   // Use the furniture's own axes and dimensions, including the bed's yaw.
   const toRoom = (x, y, z) => bed.localToWorld(new T.Vector3(x, y, z));
@@ -348,7 +348,6 @@ export function createScene(jar, token) {
   const edge = toRoom(0, top + .79, front + .08);
   const pillow = toRoom(0, top + .63, pillowZ + .56);
   const approach = toRoom(0, .14, front + .84);
-  const corner = toRoom(duvet.geometry.parameters.width / 2 + .71, .14, front + .84);
   const vanityStart = new T.Vector3(1.36, .14, 1.17);
   const door = new T.Vector3(0, .14, approach.z + 1);
   const floorPoint = new T.Vector3();
@@ -371,7 +370,9 @@ export function createScene(jar, token) {
     const now = performance.now();
     const stable = ['lid', 'scoop', 'apply', 'hydrated', 'free', 'roll', 'done'].includes(step);
     const resized = camera.aspect !== renderer.domElement.clientWidth / renderer.domElement.clientHeight;
-    const ease = reducedMotion || resized ? 1 : stable && elapsed >= .4 ? 0
+    const seatedCut = step === 'mirror' && lastStep !== step;
+    lastStep = step;
+    const ease = reducedMotion || resized || seatedCut ? 1 : stable && elapsed >= .4 ? 0
       : 1 - Math.exp(-Math.min(100, now - previous) / 150);
     previous = now;
     const time = elapsed;
@@ -392,8 +393,9 @@ export function createScene(jar, token) {
     const faceZoom = mirrorShot ? smooth(mirrorTime, .9, 1.8) : 0;
     const lipZoom = mirrorShot ? smooth(mirrorTime, 1.53, 2.05) : 0;
     const detail = mirrorShot ? smooth(mirrorTime, 2.05, 2.5) : 0;
-    const productZoom = unbox ? smooth(travel, 1.2, 2.62)
-      : step === 'lift' ? 1 - smooth(travel, .4, 1.73) : Number(close);
+    const productZoom = unbox ? smooth(travel, 1.08, 2.03) : Number(close);
+    const dreamZoom = step === 'sleep' ? smooth(time, 2.04, 3.23)
+      : step === 'wake' ? 1 - smooth(time, 0, .94) : Number(sleep);
     const heldJar = unbox || close;
     const dim = step === 'sleep' ? smooth(time, 1.27, 2.4) : sleep ? 1 - day : 0;
     ambient.intensity = mix(1.59, 2, day) - dim * .45;
@@ -413,13 +415,7 @@ export function createScene(jar, token) {
     jar.position.copy(jarRest);
     jar.scale.setScalar(.214);
     jar.rotation.set(0, .25, 0);
-    if (unbox) {
-      jar.position.lerp(displayRest, smooth(travel, .42, 1.24));
-      jar.position.y += .74 * smooth(travel, .12, .48) * (1 - smooth(travel, .78, 1.24));
-    } else if (close || productPhase === 'used') jar.position.copy(displayRest);
-    jar.localToWorld(productFocus.set(0, step === 'lid' || unbox ? 1.02 : 1.15, 0));
-    const handsUp = mirrorShot ? smooth(mirrorTime, .05, .72) : 0;
-    const mirrorDetail = smooth(mirrorTime, .48, 1.04) * (1 - faceZoom);
+    const handsUp = step === 'mirror' ? 1 : mirrorShot ? smooth(mirrorTime, .05, .72) : 0;
     handMirror.position.copy(mirrorRest);
     handMirror.rotation.set(PI / 2, 0, 0);
 
@@ -430,51 +426,50 @@ export function createScene(jar, token) {
     });
     const entry = step === 'checkin' ? 1 - smooth(time, 0, 1) : 0;
     const stride = smooth(travel, 0, .72);
-    const boarding = step === 'sit', leaving = step === 'exit';
-    const onBed = boarding || leaving || mirrorShot || sleep;
-    const sit = boarding ? smooth(travel, 1.16, 1.93)
-      : leaving ? 1 - smooth(travel, 0, .7) : Number(mirrorShot || sleep);
-    if (boarding) {
-      floorPoint.copy(vanityStart).lerp(corner, smooth(travel, 0, .61))
-        .lerp(approach, smooth(travel, .61, 1.16));
-    } else if (leaving) {
+    const leaving = step === 'exit';
+    const onBed = leaving || mirrorShot || sleep;
+    const sit = leaving ? 1 - smooth(travel, 0, .7) : Number(mirrorShot || sleep);
+    if (leaving) {
       floorPoint.copy(approach).lerp(door, smooth(travel, .7, 1.88));
     } else if (step === 'bag' || approaching) {
       floorPoint.set(0, .14, approach.z).lerp(wardrobe,
-        approaching ? .38 + .62 * smooth(travel, 0, .96) : .38 * stride);
+        approaching ? .38 + .62 * smooth(travel, 0, .82) : .38 * stride);
     } else if (step === 'pajamas') floorPoint.copy(wardrobe);
-    else if (step === 'gift' || heldJar) floorPoint.copy(vanityStart).lerp(wardrobe, step === 'gift' ? 1 - stride : 0);
+    else if (step === 'gift' || heldJar) floorPoint.copy(vanityStart).lerp(wardrobe, step === 'gift' ? 1 - smooth(time, 0, .43) : 0);
     else floorPoint.set(0, .14, approach.z + entry * 1.26);
     const {x, z} = floorPoint;
     bedView.copy(edge).lerp(pillow, sleeping);
     const aspect = renderer.domElement.clientWidth / renderer.domElement.clientHeight;
     const scoopPitch = step === 'open' ? smooth(time, 0, .86) : Number(step === 'scoop' || step === 'lift');
-    const shotPitch = sleep ? mix(.35, 1.11, sleeping) : mirrorShot ? mix(.27, .02, faceZoom)
+    const shotPitch = sleep ? mix(.35, 1.11, sleeping) : mirrorShot ? mix(.22, .07, faceZoom)
       : mix(.38, mix(.23, .91, scoopPitch), productZoom);
     pitch += (shotPitch - pitch) * ease;
-    let width = 3.28;
+    let width = 2.86;
     aim.set(x, 1.32, z - .23);
     if (step === 'gift') { aim.set(1.77, 1.39, .25); width = 3.23; }
-    if (boarding || leaving) {
+    if (leaving) {
       aim.set(x, 1.52, z).lerp(edge, sit);
-      width = leaving ? mix(3.36, 3.28, sit) : 3.36;
+      width = mix(2.86, 2.48, sit);
     }
     if (heldJar) {
-      aim.set(1.77, 1.39, .25).lerp(productFocus, productZoom);
-      width = mix(3.23, .82, productZoom);
+      const show = unbox ? smooth(time, .24, .92) : 1;
+      aim.set(1.77, 1.39, .25).lerp(target.set(x + .15, 1.41, z), show).lerp(productFocus, productZoom);
+      width = mix(mix(3.23, 2.18, show), .94, productZoom);
     }
     if (mirrorShot) {
       aim.copy(edge);
-      aim.y += .31;
-      aim.lerp(head, faceZoom).lerp(mirrorFocus, .33 * mirrorDetail).lerp(mouth, lipZoom);
-      width = mix(3.36, 2.34, upperBody);
-      width = mix(width, 1.12, faceZoom);
-      width = mix(width, .32, lipZoom);
+      aim.x += .19;
+      aim.y += .22;
+      aim.lerp(mirrorFocus, faceZoom).lerp(mouth, lipZoom);
+      width = mix(2.56, 1.91, upperBody);
+      width = mix(width, .78, faceZoom);
+      width = mix(width, .18, lipZoom);
     }
     if (sleep) {
       aim.copy(bedView);
       aim.lerp(head, sleeping * .82);
-      width = mix(3.36, 1.96, sleeping);
+      aim.lerp(mouth, dreamZoom);
+      width = mix(mix(2.56, 1.96, sleeping), .64, dreamZoom);
     }
     if (step === 'pajamas') aim.lerp(target.set(1.77, 1.39, .25), smooth(time, 0, 1));
     if (step === 'loading') focus.copy(aim);
@@ -538,11 +533,8 @@ export function createScene(jar, token) {
     quilt.localToWorld(seamPoint);
     seamPoint.addScaledVector(seamNormal, -3 * (1 - smooth(sleeping, .29, .55)));
     seam.setFromNormalAndCoplanarPoint(seamNormal, seamPoint);
-    const bodyYaw = approaching || step === 'pajamas' ? -2.54
-      : step === 'checkin' ? -PI : step === 'bag' ? mix(-PI, -2.54, stride)
-      : step === 'gift' ? mix(-2.54, -2.12, stride)
-      : heldJar ? -2.12 + (step === 'lift' ? 2.12 * smooth(time, .62, 2) : 0)
-      : boarding ? 1.12 * sin(PI * smooth(travel,0,1.26))
+    const bodyYaw = step === 'gift' ? -.58 * smooth(time, 0, .43)
+      : unbox ? -.58 * (1 - smooth(time, .18, .82))
       : leaving ? -.67 * (1 - sit)
       : sleep ? mix(.14, -.1, sleeping) : mirrorShot ? .12 : 0;
     const legs = sit * (1 - smooth(sleeping,.19,.84));
@@ -558,38 +550,49 @@ export function createScene(jar, token) {
         yaw: bodyYaw,
         seated: sit * (1 - sleeping),
         recline: sleeping, reaction };
-      const pose = avatar.draw(mirrorShot ? 768 : 512, poseOptions);
-      actorMap.image = pose.image;
+      const pose = avatar.draw(mirrorShot || sleep ? 1024 : 512, poseOptions);
+      // Snapshot once so a resized WebGL canvas cannot leave the previous
+      // outfit or pose in the room while the glass shows the new frame.
+      if (actorMap.image.width !== pose.image.width) {
+        actorMap.dispose();
+        actorMap.image.width = actorMap.image.height = pose.image.width;
+      }
+      const frame = actorMap.image.getContext('2d');
+      frame.globalCompositeOperation = 'copy';
+      frame.drawImage(pose.image, 0, 0);
       actorMap.needsUpdate = true;
       actor.material.color.setScalar(1 - dim * .28);
       actor.updateMatrixWorld();
-      if (pose.joints['Head']) {
-        jointInRoom(pose.joints['Head'], head);
-        mouth.copy(head).add(target.set(-.025, -.075, .12));
-        projected.copy(head).addScaledVector(camera.up, -.065).project(camera);
+      if (sleep && pose.joints['Head']) {
+        jointInRoom(pose.joints.Head, head);
+        mouth.set(pose.joints.Head[0] * 1.25 - .038, pose.joints.Head[1] * 1.25 + .17, 0).applyMatrix4(actor.matrixWorld);
+        projected.copy(mouth).project(camera);
         facePosition = { x: (projected.x + 1) * 50, y: (1 - projected.y) * 50 };
       }
       if (pose.joints['Hand.L']) {
         jointInRoom(pose.joints['Hand.L'], hand);
+        if (heldJar) {
+          // Move in the vanity's coordinates, anchored to the original rig.
+          palm.copy(hand).add(target.set(.17, .04 + .2 * sin(pitch), .19).applyQuaternion(camera.quaternion));
+          jar.position.lerp(vanity.worldToLocal(palm), unbox ? smooth(time, .28, .89) : 1);
+          if (unbox) jar.position.y += .73 * smooth(time, .05, .32) * (1 - smooth(time, .34, .89));
+          jar.localToWorld(productFocus.set(0, step === 'lid' || unbox ? .91 : 1.12, 0));
+        }
         if (mirrorShot) {
-          // The same rendered rig appears in the glass beside the face.
-          mirrorFocus.copy(hand).add(target.set(.19, .16, .045));
-          // Clear the cheek as the lens moves from the reflection to the mouth.
-          mirrorFocus.x = Math.max(mirrorFocus.x, head.x + .5);
-          mirrorFocus.y = Math.min(mirrorFocus.y, head.y - .07);
-          handMirror.position.lerp(mirrorFocus, handsUp);
-          handMirror.position.x += .15 * lipZoom;
-          handMirror.position.y -= .27 * lipZoom;
-          handMirror.rotation.set(mix(PI / 2, -.12, handsUp), -.24 * handsUp, -.58 * handsUp);
+          handMirror.position.lerp(hand.add(target.set(.27, .24, .09)), handsUp);
+          handMirror.rotation.set(mix(PI / 2, -.08, handsUp), -.1 * handsUp, -.82 * handsUp);
+          glass.rotation.z = -handMirror.rotation.z;
+          glass.localToWorld(mirrorFocus.set(0, .05, 0));
+          glass.localToWorld(mouth.set(-.004, .036, 0));
           const [hx, hy] = pose.joints.Head;
           reflected.fillStyle = cream;
-          reflected.fillRect(0, 0, 256, 256);
+          reflected.fillRect(0, 0, 512, 512);
           reflected.save();
-          reflected.translate(256, 0);
+          reflected.translate(512, 0);
           reflected.scale(-1, 1);
           const size = pose.image.width;
-          reflected.drawImage(pose.image, (hx + 1) * size / 2 - 120, (1 - hy) * size / 2 - 152,
-            240, 240, 0, 0, 256, 256);
+          reflected.drawImage(actorMap.image, (hx + 1) * size / 2 - 188, (1 - hy) * size / 2 - 188,
+            376, 376, 0, 0, 512, 512);
           reflected.restore();
           reflectionMap.needsUpdate = true;
           if (!glassMaterial.map) {
@@ -599,19 +602,22 @@ export function createScene(jar, token) {
           }
         }
         // Keep the jar's applicator through pickup, use and set-down.
-        if (applicator && (step === 'lift' || productPhase === 'used') && pose.joints['Hand.R']) {
+        if (applicator && productPhase === 'used' && pose.joints['Hand.R']) {
           const { tool: spatula, scoop: dab } = applicator;
-          const pickup = step === 'lift' ? smooth(time, .35, 1.35) : 1;
           const grip = morning || sleep ? 0 : reverse ? handsUp : 1;
           jointInRoom(pose.joints['Hand.R'], hand);
-          tip.copy(spatulaRest).lerp(hand.add(target.set(-.075, -.05, .01)), grip);
-          spatula.position.lerp(jar.worldToLocal(tip), pickup);
-          gripAngles.set(mix(-PI / 2, 0, grip), -.25, -.43 * grip);
-          spatula.quaternion.slerp(gripPose.setFromEuler(gripAngles), pickup);
+          tip.copy(spatulaRest).lerp(hand.add(target.set(-.17, .08, .01)), grip);
+          spatula.position.copy(jar.worldToLocal(tip));
+          gripAngles.set(mix(-PI / 2, 0, grip), -.25, -.51 * grip);
+          spatula.rotation.copy(gripAngles);
           dab.visible = grip > 0 && !reverse;
           if (sampledCream) dab.material.color.copy(sampledCream);
         }
       }
+    }
+    if (!actor.visible && heldJar) {
+      jar.position.set(.1, 1.5, .85);
+      jar.localToWorld(productFocus.set(0, 1, 0));
     }
     if (detail < 1) renderer.render(room, camera);
     else renderer.clear();
