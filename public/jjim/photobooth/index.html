@@ -8,7 +8,7 @@
   <title>AI 포토부스</title>
   <link rel="stylesheet" href="../../village-ddalba/ds-tokens-3.css">
   <link rel="stylesheet" href="booth.css?v=kiosk-11">
-  <link rel="stylesheet" href="kiosk-polish.css?v=3">
+  <link rel="stylesheet" href="kiosk-polish.css?v=4">
 </head>
 <body>
   <main id="app" data-screen="intro">
@@ -34,11 +34,11 @@
       <div class="mode-options">
       <button class="mode-card" data-mode="as" type="button">
         <span class="mode-art as" aria-hidden="true"></span>
-        <span class="mode-text"><strong>캐릭터로 찍기</strong><small>내 얼굴은 안 나오고 캐릭터만 찍혀요</small></span>
+        <span class="mode-text"><strong>캐릭터로 찍기</strong><small>캐릭터만 촬영해요</small></span>
       </button>
       <button class="mode-card" data-mode="with" type="button">
         <span class="mode-art with" aria-hidden="true"></span>
-        <span class="mode-text"><strong>캐릭터와 찍기</strong><small>내 모습 옆에 캐릭터가 함께 나와요</small></span>
+        <span class="mode-text"><strong>캐릭터와 찍기</strong><small>나와 캐릭터를 함께 촬영해요</small></span>
       </button>
       <a class="mode-card" href="./fourcut.html" id="fourcut-entry" hidden style="text-decoration:none;color:inherit">
         <span class="mode-art" aria-hidden="true" style="display:grid;place-items:center;background:linear-gradient(140deg,#ffc5d6,#ffe4a6);font-size:28px">▦</span>
@@ -55,7 +55,7 @@
       <button class="setup-back" data-back="home" type="button" aria-label="이전">‹</button>
       <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>누구와 찍을까요?</h1></header>
       <div class="mode-options">
-      <button class="mode-card" data-party="solo" type="button"><span class="mode-art as" aria-hidden="true"></span><span class="mode-text"><strong>혼자 찍기</strong></span></button>
+      <button class="mode-card" data-party="solo" type="button"><span class="mode-art as" aria-hidden="true"></span><span class="mode-text"><strong>혼자 찍기</strong><small>나만의 사진을 남겨요</small></span></button>
       <button class="mode-card" data-party="friends" type="button"><span class="mode-art friends" aria-hidden="true"></span><span class="mode-text"><strong>친구와 찍기</strong><small>초대 링크로 함께 촬영해요</small></span></button>
       </div>
     </section>
@@ -63,7 +63,7 @@
       <button class="setup-back" id="invite-back" type="button" aria-label="이전">‹</button>
       <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1 id="invite-title">친구를 초대해요</h1></header>
       <div class="invite-content" id="invite-content"></div>
-      <button class="primary setup-start" id="invite-next" type="button" disabled>사진 설정하기</button>
+      <button class="primary setup-start" id="invite-next" type="button" hidden disabled>사진 설정하기</button>
     </section>
     <section class="screen setup" data-for="layout">
       <button class="setup-back" data-back="party" type="button" aria-label="이전">‹</button>
@@ -175,7 +175,8 @@
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-31"></script>
+  <script type="module" src="booth.js?v=pb-32"></script>
 </body>
 </html>
+
 
