@@ -84,11 +84,7 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
   font-weight: 700;
 }
 #bubbles button small { font: var(--ds-body); }
-#bubbles button:nth-child(4) { width: clamp(112px, 24vw, 142px); }
-#bubbles button:nth-child(1) { left: 8%; top: 23%; }
-#bubbles button:nth-child(2) { right: 8%; top: 23%; }
-#bubbles button:nth-child(3) { left: 8%; bottom: 18%; }
-#bubbles button:nth-child(4) { right: 8%; bottom: 18%; }
+#bubbles button { translate: -50% -50%; }
 .ingredient-icon { font-size: var(--ds-icon); }
 #free .target { min-height: 86px; touch-action: none; }
 #free .target:nth-child(1) { left: 11%; top: 19%; }
@@ -126,7 +122,9 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
 }
 .scent::first-letter, .ingredient-icon { font-size:calc(var(--ds-icon) + var(--ds-gap-min)); }
 .scent, #feedback.benefit, #bubbles button small, #free .popped { font:var(--ds-title); }
-#bubbles button { width:clamp(calc(var(--ds-touch)*2.6),27vw,calc(var(--ds-touch)*3.4)); aspect-ratio:1; }
-#bubbles button:nth-child(4) { width:clamp(calc(var(--ds-touch)*3),30vw,calc(var(--ds-touch)*3.6)); }
+#bubbles button { width: calc(var(--ds-touch) * var(--bubble-width)); aspect-ratio: 1; }
+@media (max-height: 580px) and (orientation: landscape) {
+  #bubbles button:nth-child(2) { margin-top: calc(var(--ds-touch) * .8); }
+}
 #free .popped { animation-delay:.3s !important; }
 #result strong { font-size:var(--ds-icon); }

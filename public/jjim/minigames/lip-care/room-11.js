@@ -21,14 +21,14 @@ view.select({ ink: token('berry-ink'), body: token('action-pink'), lid: token('b
 const scene = createScene(view.roomJar(), token);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const cuts = {
-  checkin: ['bag', 1700], bag: ['toVanity', 1450], toVanity: ['wash', 1120], wash: ['pajamas', 1480],
-  pajamas: ['gift', 1400], gift: ['unbag', 3000], unbag: ['lid', 2740],
+  checkin: ['bag', 1700], bag: ['toVanity', 1450], toVanity: ['pajamas', 1120],
+  pajamas: ['gift', 1000], gift: ['unbag', 3000], unbag: ['lid', 2740],
   open: ['scoop', 900], lift: ['sit', 2210], sit: ['mirror', 2050], mirror: ['apply', 2540],
   lower: ['sleep', 2540], admire: ['exit', 2540], sleep: ['dream', 2450],
   effects: ['wake', 2000], wake: ['morningMirror', 3150], morningMirror: ['free', 2540],
   exit: ['return', 1900],
 };
-const phases = { lid: 'choose', open: 'open', scoop: 'scoop', lift: 'scoop', apply: 'apply',
+const phases = { apply: 'apply',
   hydrated: 'coated', free: 'morning', roll: 'morning', done: 'result' };
 const interactive = new Set(['lid', 'scoop', 'apply', 'roll']);
 const withMeter = new Set([...interactive, 'dream', 'free']);
@@ -41,6 +41,7 @@ const ingredients = [
   ['🥥', '코코넛 오일', '보습 +1'], ['🧈', '시어버터', '보습 +1'],
   ['🍊', '비타민 C', '매끈 +1'], ['🫐', 'Berry Fruit Complex', '매끈 +1'],
 ];
+const bubbleSlots = [[23, 23], [76, 37], [23, 69], [73, 16]];
 const flakes = Array.from({ length: 23 }, (_, i) => {
   const x = ((i * 7) % 23 - 11) * .066;
   const { top, bottom, seam } = contour(x);
@@ -149,6 +150,10 @@ function makeBubbles() {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'ds-cta is-secondary';
+    const [x, y] = bubbleSlots[i];
+    button.style.left = x + '%';
+    button.style.top = y + '%';
+    button.style.setProperty('--bubble-width', [2.55, 2.35, 2.45, 2.95][i]);
     const illustration = document.createElement('span');
     illustration.className = 'ingredient-icon';
     illustration.setAttribute('aria-hidden', 'true');
@@ -286,13 +291,16 @@ function trace(event) {
   const rect = gesture.getBoundingClientRect();
   const x = event.clientX - rect.left, y = event.clientY - rect.top;
   if (step === 'lid') {
-    const cap = view.lidScreen();
+    const cap = view.lidScreen(scene.camera, rect.width, rect.height);
     const distance = Math.hypot(x - cap.x, y - cap.y);
     if (distance < cap.radius * .18 || distance > cap.radius * 1.25) { angle = undefined; return; }
     const next = Math.atan2(y - cap.y, x - cap.x);
     if (angle !== undefined) turn(Math.atan2(Math.sin(next - angle), Math.cos(next - angle)));
     angle = next;
-  } else stroke(view.point(x, y));
+  } else {
+    const contact = step === 'scoop' ? view.productPoint(x, y, scene.camera, rect.width, rect.height) : view.point(x, y);
+    if (contact) stroke(contact);
+  }
 }
 gift.addEventListener('click', () => { if (step === 'gift') enter('unbag'); });
 $('action').addEventListener('click', () => {
@@ -303,7 +311,7 @@ $('action').addEventListener('click', () => {
 $('restart').innerHTML = dsIcon('next');
 $('restart').setAttribute('aria-label', '컷신 건너뛰기');
 $('restart').addEventListener('click', () => {
-  const next = { checkin: 'gift', bag: 'gift', toVanity: 'gift', wash: 'gift', pajamas: 'gift', unbag: 'lid',
+  const next = { checkin: 'gift', bag: 'gift', toVanity: 'gift', pajamas: 'gift', unbag: 'lid',
     open: 'scoop', lift: 'apply', sit: 'apply', mirror: 'apply', lower: 'dream',
     sleep: 'dream', wake: 'free', morningMirror: 'free' }[step];
   if (completed && next) enter(next);
@@ -336,27 +344,23 @@ function render(now) {
     renderer.setSize(width, height, false);
   }
   const elapsed = reduced.matches && cuts[step] ? cuts[step][1] / 1000 : Math.max(0,(now - started) / 1000);
-  const phase = step === 'unbag' && elapsed > 1.42 ? 'choose'
-    : step === 'lift' && elapsed >= 1.52 ? undefined : phases[step];
+  const phase = phases[step];
   renderer.autoClear = true;
-  const lipStage = ['apply', 'hydrated', 'free', 'roll', 'done'].includes(step);
-  const enteringMirror = step === 'mirror' || step === 'morningMirror';
-  const leavingMirror = step === 'lower' || step === 'admire';
-  const reflectionBlend = lipStage ? 1 : enteringMirror
-    ? Math.max(0, Math.min(1, (elapsed - 2.02) / .42))
-    : leavingMirror ? Math.min(1, Math.max(0, (2.5 - elapsed - 2.02) / .42)) : 0;
-  const anchor = scene.draw(renderer, { step, elapsed, avatar, reducedMotion: reduced.matches,
-    reactions: bubblesDone, reflectionBlend, sampledCream: view.creamColor() });
-  if (phase || reflectionBlend > 0) {
+  const { mouth, lipZoom } = scene.draw(renderer, { step, elapsed, avatar, reducedMotion: reduced.matches,
+    reactions: bubblesDone, sampledCream: view.creamColor(), rotation, point, progress: surface?.progress ?? 0,
+    heading, poseProduct: view.poseProduct });
+  const entering = step === 'mirror' || step === 'morningMirror';
+  const leaving = step === 'lower' || step === 'admire';
+  const opacity = phase ? 1 : entering || leaving ? Math.max(0, (lipZoom - .65) / .35) : 0;
+  if (opacity > 0) {
     renderer.autoClear = false;
     renderer.clearDepth();
-    const mirrorPhase = step === 'admire' ? 'result' : step === 'morningMirror' ? 'morning' : step === 'mirror' ? 'preview' : 'coated';
+    const mirrorPhase = step === 'admire' ? 'result' : step === 'mirror' ? 'preview' : 'coated';
     view.draw(renderer, { width, height }, phase ?? mirrorPhase, elapsed, surface?.progress ?? 0, point, {
-      anchor, rotation, heading, result: step === 'done', opacity: phase ? 1 : Math.max(0, (reflectionBlend - .14) / .86),
-      lifting: step === 'lift',
+      center: mouth, scale: .65 + .35 * lipZoom, heading, opacity,
     });
   }
-  if (interactive.has(step) && gesture.hidden) {
+  if (interactive.has(step) && gesture.hidden && (reduced.matches || elapsed >= .4)) {
     gesture.hidden = false;
     gesture.focus({ preventScroll:true });
   }
@@ -397,6 +401,6 @@ function render(now) {
 }
 enter('loading');
 requestAnimationFrame(render);
-try { avatar = await loadAvatar(); view.fitHands(avatar.hands); }
+try { avatar = await loadAvatar(); }
 catch (error) { console.warn('객실 캐릭터를 불러오지 못했습니다.', error); }
 enter('checkin');
