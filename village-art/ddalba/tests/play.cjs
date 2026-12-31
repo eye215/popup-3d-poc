@@ -22,7 +22,8 @@ const race=fast=>p.evaluate(fast=>{
  ui.querySelector('.quit')?.click();T(2);
  return{n,far,boost,slip,home,said,shown,save:JSON.parse(localStorage.getItem('ddalba-snow-v4'))};
 },fast);
-await p.tap('#winterUI .primary');await T(p,115);ok(await fits(p,'#winterUI .exit,#winterUI .hud')&&!await p.isVisible('#joy'),N+'progress and pause, no joystick');await shot(p,w+'-ride');
+await p.tap('#winterUI .primary');await T(p,115);ok(await fits(p,'#winterUI .exit,#winterUI .hud')&&!await p.isVisible('#joy'),N+'progress and pause, no joystick');ok(await fits(p,'#winterUI .sled-steer button'),N+'two touch direction controls fit');await shot(p,w+'-ride');
+const leftButton=await p.locator('[data-sled-dir="-1"]').boundingBox();await p.mouse.move(leftButton.x+leftButton.width/2,leftButton.y+leftButton.height/2);await p.mouse.down();await T(p,8);ok(await p.getAttribute('[data-sled-dir="-1"]','aria-pressed')==='true',N+'direction button held');await p.mouse.up();ok(await p.getAttribute('[data-sled-dir="-1"]','aria-pressed')==='false',N+'direction button released');
 await p.mouse.move(w*.25,h*.6);await p.mouse.down();await p.mouse.move(w*.75,h*.6,{steps:5});await T(p,12);await p.mouse.up();
 await p.tap('#winterUI .exit');ok(await p.isVisible('#winterUI .quit'),N+'pause menu');await p.tap('#winterUI .primary');
 await p.keyboard.press('Escape');await T(p,3);
