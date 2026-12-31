@@ -9,6 +9,7 @@
 | PHOTO-01 | 포토부스 촬영 UI | 리뷰 중 | [PR #128](https://github.com/eye215/popup-3d-poc/pull/128) 촬영 버튼 가시성/정사각 프레임 수정. 병합·운영 확인 전 완료 아님 |
 | PHOTO-02 | 포토부스 원격 촬영·저장 | QA 필요 | [기존 QA](docs/photobooth-final-qa-20261230.md)의 미검증/부분 항목 대조: 두 기기 준비/촬영·표정·사진 선택·저장·공유·폭죽. 현 main에 재검증; 기존 기록을 새 테스트 결과로 간주하지 않음 |
 | PHOTO-04 | 포토부스 전 단계 무스크롤 키오스크 | QA 필요 (GitHub Pages 배포 완료) | [PR #133](https://github.com/eye215/popup-3d-poc/pull/133) main 병합 `7978f7e`, [배포 #160](https://github.com/eye215/popup-3d-poc/actions/runs/52876018342) 성공. 공개 페이지 CSS kiosk-10/JS pb-28 확인. 데스크톱 1363×936에서 프레임 7종 3페이지·배경 6종 2페이지, 촬영 화면 진입 및 모니터 scrollWidth/Height=clientWidth/Height 검증. 구문·초대·페이지 회귀 PASS. 클라우드 브라우저의 Village renderer unavailable로 실제 카메라·사진 선택/출력·저장/공유 E2E와 모바일 실기기 화면·Cloudflare 배포 검증은 미완료. 저장·공유 로직 불변 |
+| PHOTO-05 | AI 포즈 추적 안정화 | 진행 | fix/photobooth-ai-tracking-stability-261231 — 정지 떨림·추론/렌더 주기·Idle 충돌·추적 복구·회귀 QA 점검, 운영 미배포 |
 | PHOTO-03 | 한국 프레임 | 중복 검토 | [PR #124](https://github.com/eye215/popup-3d-poc/pull/124) draft. main에도 한국 프레임 자산 존재. 병합 전 중복/차이 확인 |
 | WORLD-01 | 호텔 체험 | 구현 범위 확인 필요 | 공개 맵에 호텔 지오메트리 표시 코드 확인. 상세 미션·진입·애니메이션·보상은 확정 정책 대비 별도 QA 필요 |
 | WORLD-02 | 입장/스무디/눈썰매/리워드 | 회귀 QA 필요 | 현재 공개 index와 mission/dress/playing 경로 기준으로 최신 확정 정책 및 모바일 흐름 확인. 과거 README/디자인 문서와 충돌 시 최신 사용자 승인 기준 적용 |
