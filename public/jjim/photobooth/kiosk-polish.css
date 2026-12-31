@@ -12,7 +12,7 @@
   --ds-kiosk-glass: #fff9fbe0;
   --ds-kiosk-shadow: 0 3px 9px #8a365526;
   --ds-kiosk-inset: inset 0 1px 0 #ffffffd9;
-  --ds-kiosk-title: 700 clamp(18px,5.1vw,23px)/1.25 var(--ds-font);
+  --ds-kiosk-title: 700 clamp(19px,6.2vw,27px)/1.25 var(--ds-font);
   --ds-kiosk-cta: linear-gradient(180deg,#df7da0 0%,#c9517b 46%,#b33b65 100%);
   --ds-kiosk-card-grad: linear-gradient(160deg,#fff9fce8,#fce1ece6);
   --kiosk-foot: clamp(84px,13dvh,118px);
@@ -29,7 +29,7 @@
 #app .camera-line {
   width:auto;position:relative;gap:clamp(18px,6vw,32px);justify-content:center;
 }
-#app .booth-shell-top strong {font-size:clamp(12px,3.35vw,17px);font-weight:700;letter-spacing:.18em;color:var(--ds-kiosk-ink);}
+#app .booth-shell-top strong {font-size:clamp(13px,3.75vw,18px);font-weight:700;letter-spacing:.18em;color:var(--ds-kiosk-ink);}
 #app .lens {
   width:clamp(34px,10vw,48px);height:auto;aspect-ratio:1;border:1px solid #4a3943;
   background:radial-gradient(circle at 42% 38%,#c5a9d4 0 3%,#4c3c58 5% 11%,#19171d 13% 22%,#332c38 24% 32%,#17171b 35% 48%,#414045 50% 55%,#232127 57% 68%,#4c4649 70% 74%,#222125 76%);
@@ -38,7 +38,7 @@
 .camera-led {position:absolute;left:calc(50% + clamp(20px,6vw,29px));top:50%;width:5px;height:5px;border-radius:50%;background:#c4a9b3;box-shadow:0 0 0 1px #b38b9b;transform:translateY(-50%);}
 #app[data-screen="booth"]:has(#loading[hidden]):not(:has(#camera-retry:not([hidden]))) .camera-led {background:#67d8a4;box-shadow:0 0 5px 2px #6bd9a38c;}
 #app .shell-brand {margin:7px 0 5px;color:var(--ds-kiosk-ink);line-height:1.05;}
-#app .shell-brand>span {font:500 clamp(26px,7.7vw,36px)/1.1 var(--ds-font);letter-spacing:.14em;padding-left:.14em;}
+#app .shell-brand>span {font:500 clamp(26px,8.7vw,38px)/1.1 var(--ds-font);letter-spacing:.14em;padding-left:.14em;}
 #app .shell-brand>small {font:650 clamp(12px,3.55vw,16px)/1.2 var(--ds-font);letter-spacing:.16em;margin-top:4px;padding-left:.16em;}
 #app .shell-flower {display:flex;align-items:center;justify-content:center;width:min(66%,410px);color:var(--ds-kiosk-ink);opacity:.65;}
 #app .shell-flower:before,#app .shell-flower:after {height:1px;background:currentColor;flex:1;}
@@ -218,10 +218,25 @@
 @media(max-height:600px) and (orientation:landscape) {
   #app .booth-shell-top {flex-direction:row;gap:var(--ds-gap);padding-inline:var(--ds-gap);}
   #app .shell-flower {width:min(22%,160px);}
-  #app .invite-content .invite-create {gap:4px;}
+  #app {--ds-kiosk-title:700 18px/1.2 var(--ds-font);}
+  #app .invite-content .friends:not(.invite-connected) {grid-template-rows:var(--ds-touch) minmax(0,1fr);gap:4px;}
+  #app .invite-content .invite-create {grid-template-rows:auto minmax(0,1fr);gap:4px;align-items:center;}
+  #app .invite-content .invite-create>p {grid-column:1;grid-row:1;margin:0;}
+  #app .invite-content .invite-create>.row {grid-column:2;grid-row:1;}
+  #app .invite-content .invite-create .outfit-options {grid-column:1;grid-row:2;}
+  #app .invite-content .invite-create>.invite-share {grid-column:2;grid-row:2;min-height:var(--ds-touch);}
+  #app .invite-content .invite-create:not(:has(.outfit-options))>.invite-share {grid-column:1/-1;}
   #app .invite-content .invite-connected {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;}
   #app .invite-content .invite-connected .invite-status,#app .invite-content .invite-connected .invite-code,
   #app .invite-content .invite-connected .row {grid-column:auto;}
+  #app .invite-content .invite-connected .invite-code {padding:3px 8px;}
+  #app .invite-content .invite-connected .invite-code-value {gap:1px;}
+  #app .invite-content .invite-connected .invite-code-value strong {font-size:22px;line-height:1.05;}
+  #app .invite-content .invite-connected .invite-code-value small {font-size:11px;line-height:1.1;}
+  #app .invite-content .invite-connected .invite-share {height:var(--ds-touch);min-height:var(--ds-touch);}
   #app .invite-content .invite-connected .invite-note {grid-column:1;margin:0;font-size:11px;}
   #app .invite-content .invite-connected .invite-leave {grid-column:2;}
+}
+@media(max-height:650px) and (orientation:portrait) {
+  #app .invite-content .friends {gap:4px;}
 }
