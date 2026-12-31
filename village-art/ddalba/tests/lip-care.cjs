@@ -50,12 +50,22 @@ async function check(browser) {
       await rub('scoop', 12);
       await rub('apply', 18);
       await step('dream');
-      for (const item of await room.locator('#bubbles button').all()) await item.tap();
+      const bubbles = room.locator('#bubbles button');
+      await bubbles.last().waitFor();
+      assert.equal(await bubbles.count(), 4);
+      for (const index of [3, 1, 0, 2]) await bubbles.nth(index).tap();
+      await step('effects');
+      const effectsAt = Date.now();
+      await step('wake');
+      assert.ok(Date.now() - effectsAt >= 1800, 'ingredient result stays for two seconds');
       await step('free');
       for (const item of await room.locator('#free .target').all()) await item.press('Enter');
       await rub('roll', 18);
       await step('done');
+      assert.equal(await page.locator('#dreamReward').count(), 0);
       await room.locator('#action').tap();
+      await step('admire');
+      await step('exit');
     }
     await page.locator('iframe[title="립케어 체험"]').waitFor({state:'detached'});
     const reward = page.locator('#dreamReward');
@@ -77,6 +87,6 @@ async function check(browser) {
 }
 
 (async () => {
-  const browser = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+  const browser = await chromium.launch({channel:'chrome',args:['--enable-gpu','--enable-unsafe-swiftshader']});
   try { await check(browser); } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

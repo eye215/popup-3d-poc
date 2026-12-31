@@ -9,6 +9,7 @@ const REWARD = 'ddalba:lip-care-preview:v1';
 const VILLAGE = '../../../village-ddalba/index.html?intro=0';
 const $ = id => document.getElementById(id);
 const product = $('product'), gesture = $('gesture'), meter = $('meter');
+const result = $('result');
 const feedback = $('feedback'), gift = $('gift'), bubbles = $('bubbles'), free = $('free');
 const renderer = new WebGLRenderer({ canvas: product, alpha: true, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -41,7 +42,7 @@ const ingredients = [
   ['🥥', '코코넛 오일', '보습 +1'], ['🧈', '시어버터', '보습 +1'],
   ['🍊', '비타민 C', '매끈 +1'], ['🫐', 'Berry Fruit Complex', '매끈 +1'],
 ];
-const bubbleSlots = [[23, 23], [76, 37], [23, 69], [73, 16]];
+const bubbleSlots = [[21, 25], [81, 63], [34, 76], [63, 17]];
 const flakes = Array.from({ length: 23 }, (_, i) => {
   const x = ((i * 7) % 23 - 11) * .066;
   const { top, bottom, seam } = contour(x);
@@ -50,6 +51,7 @@ const flakes = Array.from({ length: 23 }, (_, i) => {
 });
 let avatar, audio, step, started, advance, pointer, point, angle, heading, surface;
 let rotation = 0, scentsSeen = 0, notices = [], noticeUntil = 0, freeDone = 0, bubblesDone = 0;
+let resultInset = 0;
 let inputLocked = false, keyboardIndex = 0, completed = false;
 try { completed = localStorage.getItem(REWARD) === '1'; } catch { /* private mode */ }
 
@@ -78,7 +80,7 @@ function message(text) {
     badge.animate([{opacity:0,scale:'.7'},{opacity:1,scale:'1',offset:.22},{opacity:1,offset:.74},
       {opacity:0,translate:'0 -60%'}],{duration:reduced.matches ? 1 : 570}).finished.then(()=>badge.remove());
   }
-  feedback.hidden = !text;
+  feedback.hidden = !text || text.includes('향기');
 }
 function after(next, ms) {
   clearTimeout(advance);
@@ -109,8 +111,8 @@ function enter(next) {
   gift.hidden = step !== 'gift';
   bubbles.hidden = step !== 'dream';
   free.hidden = step !== 'free';
-  $('result').hidden = step !== 'done';
-  $('restart').hidden = !completed || !cuts[step] || ['gift', 'effects', 'exit'].includes(step);
+  result.hidden = step !== 'done';
+  $('restart').hidden = !completed || !cuts[step] || ['gift', 'effects', 'exit', 'admire'].includes(step);
   report(0);
   if (!['hydrated', 'apply'].includes(step)) message('');
   if (step === 'checkin') {
@@ -153,7 +155,7 @@ function makeBubbles() {
     const [x, y] = bubbleSlots[i];
     button.style.left = x + '%';
     button.style.top = y + '%';
-    button.style.setProperty('--bubble-width', [2.55, 2.35, 2.45, 2.95][i]);
+    button.style.setProperty('--bubble-width', [2.72, 2.35, 2.5, 3.1][i]);
     const illustration = document.createElement('span');
     illustration.className = 'ingredient-icon';
     illustration.setAttribute('aria-hidden', 'true');
@@ -197,7 +199,7 @@ function makeFree() {
   freeDone = 0;
   free.replaceChildren(...['파라벤', '글루텐', '설페이트'].map(name => {
     const target = document.createElement('div');
-    target.className = 'target';
+    target.className = 'target ds-panel';
     target.tabIndex = 0;
     target.setAttribute('role', 'button');
     target.setAttribute('aria-label', name + ' 미함유 확인');
@@ -346,18 +348,18 @@ function render(now) {
   const elapsed = reduced.matches && cuts[step] ? cuts[step][1] / 1000 : Math.max(0,(now - started) / 1000);
   const phase = phases[step];
   renderer.autoClear = true;
-  const { mouth, lipZoom } = scene.draw(renderer, { step, elapsed, avatar, reducedMotion: reduced.matches,
+  const { detail } = scene.draw(renderer, { step, elapsed, avatar, reducedMotion: reduced.matches,
     reactions: bubblesDone, sampledCream: view.creamColor(), rotation, point, progress: surface?.progress ?? 0,
     heading, poseProduct: view.poseProduct });
-  const entering = step === 'mirror' || step === 'morningMirror';
-  const leaving = step === 'lower' || step === 'admire';
-  const opacity = phase ? 1 : entering || leaving ? Math.max(0, (lipZoom - .65) / .35) : 0;
-  if (opacity > 0) {
+  if (detail > 0) {
     renderer.autoClear = false;
     renderer.clearDepth();
+    if (step === 'done') resultInset = height - result.getBoundingClientRect().top;
+    const resultView = step === 'done' || step === 'admire';
     const mirrorPhase = step === 'admire' ? 'result' : step === 'mirror' ? 'preview' : 'coated';
     view.draw(renderer, { width, height }, phase ?? mirrorPhase, elapsed, surface?.progress ?? 0, point, {
-      center: mouth, scale: .65 + .35 * lipZoom, heading, opacity,
+      detail, heading, inset: resultView ? resultInset : 0,
+      settle: step === 'done' && !reduced.matches ? Math.min(1, elapsed / .32) : 1,
     });
   }
   if (interactive.has(step) && gesture.hidden && (reduced.matches || elapsed >= .4)) {

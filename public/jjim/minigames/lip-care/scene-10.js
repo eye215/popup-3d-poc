@@ -147,12 +147,14 @@ export function createScene(jar, token) {
   cord(win, white, trim, .13);
   box(win, white, 0, 0, .16, 3.52, .17, .52);
   const night = group(win, 0, 0, .045);
-  ornament(night, moon, glow, -.57, 2.46, 0, .47).rotation.z = -.22;
+  const moonlight = glow.clone();
+  moonlight.transparent = true;
+  ornament(night, moon, moonlight, -.57, 2.46, 0, .47).rotation.z = -.22;
   const sun = puff(win, glow, .63, 2.47, .04, .35, .35, .035);
   for (let i = 0; i < 19; i++) {
     const x = sin(i * 41) * 1.24, y = .7 + (i * .761 % 2.35);
     if (Math.hypot(x + .57, y - 2.46) > .56)
-      ornament(night, star, glow, x, y, 0, .026 + .02 * (i % 3));
+      ornament(night, star, moonlight, x, y, 0, .026 + .02 * (i % 3));
   }
   for (const x of [-1.16, -.79, .39, .88, 1.2]) {
     const h = .54 + .28 * cos(x * 8);
@@ -335,17 +337,15 @@ export function createScene(jar, token) {
   const reflectionMap = new T.CanvasTexture(reflection);
   reflectionMap.colorSpace = T.SRGBColorSpace;
   const glassMaterial = new T.MeshBasicMaterial({ color: token('blue-horizon') });
-  mesh(handMirror, new T.CircleGeometry(.273, 48), glassMaterial, 0, .05, .073);
-  const spatula = group(room, -2.25, 1.48, 1.24);
-  box(spatula, white, 0, -.13, 0, .07, .29, .05);
-  const dab = puff(spatula, pink, 0, .06, 0, .075, .092, .044);
-  dab.material = dab.material.clone();
+  mesh(handMirror, new T.CircleGeometry(.273, 48), glassMaterial, 0, .05, .09);
+  const gripPose = new T.Quaternion(), gripAngles = new T.Euler();
+  const tip = new T.Vector3();
   // Use the furniture's own axes and dimensions, including the bed's yaw.
   const toRoom = (x, y, z) => bed.localToWorld(new T.Vector3(x, y, z));
   const front = Math.max(footboard.position.z + footboard.geometry.parameters.depth / 2,
     .71 + duvet.geometry.parameters.depth / 2);
   const top = mattress.position.y + mattress.geometry.parameters.height / 2;
-  const edge = toRoom(0, top + .79, front - .09);
+  const edge = toRoom(0, top + .79, front + .08);
   const pillow = toRoom(0, top + .63, pillowZ + .56);
   const approach = toRoom(0, .14, front + .84);
   const corner = toRoom(duvet.geometry.parameters.width / 2 + .71, .14, front + .84);
@@ -390,23 +390,26 @@ export function createScene(jar, token) {
       ['mirror','morningMirror'].includes(step) ? travel : 2.5;
     const upperBody = mirrorShot ? smooth(mirrorTime, .25, 1.08) : 0;
     const faceZoom = mirrorShot ? smooth(mirrorTime, .9, 1.8) : 0;
-    const lipZoom = mirrorShot ? smooth(mirrorTime, 1.68, 2.44) : 0;
+    const lipZoom = mirrorShot ? smooth(mirrorTime, 1.53, 2.05) : 0;
+    const detail = mirrorShot ? smooth(mirrorTime, 2.05, 2.5) : 0;
     const productZoom = unbox ? smooth(travel, 1.2, 2.62)
       : step === 'lift' ? 1 - smooth(travel, .4, 1.73) : Number(close);
     const heldJar = unbox || close;
     const dim = step === 'sleep' ? smooth(time, 1.27, 2.4) : sleep ? 1 - day : 0;
-    ambient.intensity = mix(1.59, 2, day) - dim * .74;
-    key.intensity = mix(1.72, 2.05, day) * (1 - dim * .8);
-    lamp.intensity = 1.65 * (1 - day) * (1 - dim * .66);
+    ambient.intensity = mix(1.59, 2, day) - dim * .45;
+    key.intensity = mix(1.72, 2.05, day) * (1 - dim * .55);
+    lamp.intensity = 1.65 * (1 - day) * (1 - dim * .38);
     glow.color.copy(blend(cream, gold, .45)).multiplyScalar(1 - dim * .64);
-    night.visible = !day;
+    night.visible = day < 1;
+    moonlight.opacity = 1 - day;
+    moonlight.color.copy(glow.color);
     sun.visible = day > .06;
     sun.scale.set(.35, .35, .035).multiplyScalar(Math.max(.01, day));
     sky.color.copy(blend(blend(lilac, ink, .24), blend(blue, white, .36), day));
 
     const productPhase = step === 'lid' ? 'choose' : close ? step : unbox || step === 'gift' || step === 'pajamas'
       || step === 'checkin' || step === 'bag' || approaching || step === 'loading' ? 'choose' : 'used';
-    poseProduct(productPhase, time, rotation, point, progress, heading);
+    const applicator = poseProduct(productPhase, time, rotation, point, progress, heading);
     jar.position.copy(jarRest);
     jar.scale.setScalar(.214);
     jar.rotation.set(0, .25, 0);
@@ -416,14 +419,10 @@ export function createScene(jar, token) {
     } else if (close || productPhase === 'used') jar.position.copy(displayRest);
     jar.localToWorld(productFocus.set(0, step === 'lid' || unbox ? 1.02 : 1.15, 0));
     const handsUp = mirrorShot ? smooth(mirrorTime, .05, .72) : 0;
-    const mirrorDetail = smooth(mirrorTime, 1.32, 1.77) * (1 - lipZoom);
+    const mirrorDetail = smooth(mirrorTime, .48, 1.04) * (1 - faceZoom);
     handMirror.position.copy(mirrorRest);
-    handMirror.rotation.set(-PI / 2, 0, 0);
-    spatula.position.copy(spatulaRest);
-    spatula.visible = !close;
-    spatula.rotation.x = -PI / 2;
-    if (sampledCream) dab.material.color.copy(sampledCream);
-    dab.visible = !morning && (step === 'sit' || step === 'mirror' || step === 'lift');
+    handMirror.rotation.set(PI / 2, 0, 0);
+
     sparkles.forEach((obj, i) => {
       obj.visible = step === 'gift';
       obj.scale.setScalar(.076 + .033 * sin(time * 4 + i * 2));
@@ -441,8 +440,8 @@ export function createScene(jar, token) {
     } else if (leaving) {
       floorPoint.copy(approach).lerp(door, smooth(travel, .7, 1.88));
     } else if (step === 'bag' || approaching) {
-      floorPoint.copy(approach).lerp(corner, approaching ? smooth(travel, 0, .48) : 1 - stride);
-      if (approaching) floorPoint.lerp(wardrobe, smooth(travel, .48, .96));
+      floorPoint.set(0, .14, approach.z).lerp(wardrobe,
+        approaching ? .38 + .62 * smooth(travel, 0, .96) : .38 * stride);
     } else if (step === 'pajamas') floorPoint.copy(wardrobe);
     else if (step === 'gift' || heldJar) floorPoint.copy(vanityStart).lerp(wardrobe, step === 'gift' ? 1 - stride : 0);
     else floorPoint.set(0, .14, approach.z + entry * 1.26);
@@ -453,34 +452,36 @@ export function createScene(jar, token) {
     const shotPitch = sleep ? mix(.35, 1.11, sleeping) : mirrorShot ? mix(.27, .02, faceZoom)
       : mix(.38, mix(.23, .91, scoopPitch), productZoom);
     pitch += (shotPitch - pitch) * ease;
-    let width = 6.67;
-    aim.set(0, 2.07, .1);
-    if (step === 'gift') { aim.set(1.44, 1.68, .16); width = mix(5.35, 4.15, smooth(time, .15, 1.24)); }
+    let width = 3.28;
+    aim.set(x, 1.32, z - .23);
+    if (step === 'gift') { aim.set(1.77, 1.39, .25); width = 3.23; }
     if (boarding || leaving) {
       aim.set(x, 1.52, z).lerp(edge, sit);
-      width = leaving ? mix(3.8, 6.67, smooth(travel, .2, 1.8)) : 4.45;
+      width = leaving ? mix(3.36, 3.28, sit) : 3.36;
     }
     if (heldJar) {
-      aim.set(1.44, 1.68, .16).lerp(productFocus, productZoom);
-      width = mix(4.4, .82, productZoom);
+      aim.set(1.77, 1.39, .25).lerp(productFocus, productZoom);
+      width = mix(3.23, .82, productZoom);
     }
     if (mirrorShot) {
       aim.copy(edge);
       aim.y += .31;
       aim.lerp(head, faceZoom).lerp(mirrorFocus, .33 * mirrorDetail).lerp(mouth, lipZoom);
-      width = mix(4.45, 2.35, upperBody);
-      width = mix(width, .87, faceZoom);
-      width = mix(width, .55, lipZoom);
+      width = mix(3.36, 2.34, upperBody);
+      width = mix(width, 1.12, faceZoom);
+      width = mix(width, .32, lipZoom);
     }
     if (sleep) {
       aim.copy(bedView);
       aim.lerp(head, sleeping * .82);
-      width = mix(3.72, 1.78, sleeping);
+      width = mix(3.36, 1.96, sleeping);
     }
-    if (step === 'bag') { aim.set(-.67, 1.63, 1); width = 5.53; }
+    if (step === 'pajamas') aim.lerp(target.set(1.77, 1.39, .25), smooth(time, 0, 1));
     if (step === 'loading') focus.copy(aim);
     focus.lerp(aim, ease);
-    const range = width * Math.max(1, 1 / aspect) / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
+    const framing = Math.max(1, 1 / aspect);
+    const portraitCrop = Math.min(framing, 1.56);
+    const range = width * mix(portraitCrop, framing, Math.max(productZoom, faceZoom, sleeping)) / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
     distance += (range - distance) * ease;
     camera.aspect = aspect;
     camera.position.setFromSphericalCoords(distance, PI / 2 - pitch, 0).add(focus);
@@ -509,7 +510,7 @@ export function createScene(jar, token) {
     seatShadow.material.opacity = sit * (1 - smooth(sleeping, 0, .5));
     quilt.position.y = mix(.97, 1.24, cover);
     quilt.position.z = front - quilt.scale.z * duvet.geometry.parameters.depth / 2;
-    actorGoal.set(x, 1.19, z - .23);
+    actorGoal.set(x, 1.09, z - .23);
     // Lift at the footboard before moving backwards. Reverse on checkout.
     // Keep the contact point and the pose on the same clock even at low FPS.
     if (onBed) {
@@ -518,13 +519,15 @@ export function createScene(jar, token) {
       actorGoal.z = mix(actorGoal.z, edge.z, back);
       actorGoal.y = mix(actorGoal.y, edge.y, smooth(sit, 0, .72));
       actorGoal.lerp(pillow, sleeping);
+      // Settle the hips as the legs clear the folded duvet.
+      actorGoal.y -= .09 * sin(PI * sleeping);
     }
-    if (onBed || approaching) previousActor.copy(actorGoal);
+    if (onBed || approaching || step === 'checkin') previousActor.copy(actorGoal);
     else previousActor.lerp(actorGoal, ease);
     actor.position.copy(previousActor);
     actor.quaternion.copy(camera.quaternion);
     contact.visible = actor.visible && sit < .5;
-    contact.position.set(previousActor.x, .14, previousActor.z + .23);
+    contact.position.set(previousActor.x, .14, previousActor.z);
     viewAxis.set(0, 0, 1).applyQuaternion(camera.quaternion);
     seamAxis.set(1, 0, 0).applyQuaternion(bed.quaternion);
     const seamNormal = viewAxis.cross(seamAxis).normalize();
@@ -535,16 +538,15 @@ export function createScene(jar, token) {
     quilt.localToWorld(seamPoint);
     seamPoint.addScaledVector(seamNormal, -3 * (1 - smooth(sleeping, .29, .55)));
     seam.setFromNormalAndCoplanarPoint(seamNormal, seamPoint);
-    const bodyYaw = approaching ? mix(-1.5, -2.6, smooth(travel, .32, .71))
-      : step === 'pajamas' ? -2.6
-      : step === 'checkin' ? PI : step === 'bag' ? mix(PI, 1.54, stride)
-      : step === 'gift' ? mix(-2.6,-2.36,stride)
-      : heldJar ? -2.36
-      : boarding ? 1.27 * sin(PI * smooth(travel,0,1.26))
+    const bodyYaw = approaching || step === 'pajamas' ? -2.54
+      : step === 'checkin' ? -PI : step === 'bag' ? mix(-PI, -2.54, stride)
+      : step === 'gift' ? mix(-2.54, -2.12, stride)
+      : heldJar ? -2.12 + (step === 'lift' ? 2.12 * smooth(time, .62, 2) : 0)
+      : boarding ? 1.12 * sin(PI * smooth(travel,0,1.26))
       : leaving ? -.67 * (1 - sit)
       : sleep ? mix(.14, -.1, sleeping) : mirrorShot ? .12 : 0;
     const legs = sit * (1 - smooth(sleeping,.19,.84));
-    const turn = -.95 * sin(PI * smooth(sleeping,0,.89));
+    const turn = -.62 * sin(PI * smooth(sleeping,0,.89));
     if (actor.visible) {
       const pajamas = !['loading', 'checkin', 'bag', 'toVanity', 'return'].includes(step) &&
         !(step === 'exit' && time > 1.52);
@@ -559,11 +561,11 @@ export function createScene(jar, token) {
       const pose = avatar.draw(mirrorShot ? 768 : 512, poseOptions);
       actorMap.image = pose.image;
       actorMap.needsUpdate = true;
-      actor.material.color.setScalar(1 - dim * .48);
+      actor.material.color.setScalar(1 - dim * .28);
       actor.updateMatrixWorld();
       if (pose.joints['Head']) {
         jointInRoom(pose.joints['Head'], head);
-        mouth.copy(head).add(target.set(-.025, .025, .12));
+        mouth.copy(head).add(target.set(-.025, -.075, .12));
         projected.copy(head).addScaledVector(camera.up, -.065).project(camera);
         facePosition = { x: (projected.x + 1) * 50, y: (1 - projected.y) * 50 };
       }
@@ -571,11 +573,14 @@ export function createScene(jar, token) {
         jointInRoom(pose.joints['Hand.L'], hand);
         if (mirrorShot) {
           // The same rendered rig appears in the glass beside the face.
-          mirrorFocus.copy(head).add(target.set(-.53, -.11, .2));
+          mirrorFocus.copy(hand).add(target.set(.19, .16, .045));
+          // Clear the cheek as the lens moves from the reflection to the mouth.
+          mirrorFocus.x = Math.max(mirrorFocus.x, head.x + .5);
+          mirrorFocus.y = Math.min(mirrorFocus.y, head.y - .07);
           handMirror.position.lerp(mirrorFocus, handsUp);
-          handMirror.position.x -= .18 * lipZoom;
+          handMirror.position.x += .15 * lipZoom;
           handMirror.position.y -= .27 * lipZoom;
-          handMirror.rotation.set(mix(-PI / 2, -.12, handsUp), .28 * handsUp, -.12 * handsUp);
+          handMirror.rotation.set(mix(PI / 2, -.12, handsUp), -.24 * handsUp, -.58 * handsUp);
           const [hx, hy] = pose.joints.Head;
           reflected.fillStyle = cream;
           reflected.fillRect(0, 0, 256, 256);
@@ -593,20 +598,24 @@ export function createScene(jar, token) {
             glassMaterial.needsUpdate = true;
           }
         }
-        if ((mirrorShot && !morning || boarding || step === 'lift') && pose.joints['Hand.R']) {
+        // Keep the jar's applicator through pickup, use and set-down.
+        if (applicator && (step === 'lift' || productPhase === 'used') && pose.joints['Hand.R']) {
+          const { tool: spatula, scoop: dab } = applicator;
+          const pickup = step === 'lift' ? smooth(time, .35, 1.35) : 1;
+          const grip = morning || sleep ? 0 : reverse ? handsUp : 1;
           jointInRoom(pose.joints['Hand.R'], hand);
-          const grip = boarding || step === 'lift' ? 1 : reverse ? handsUp : 1;
-          spatula.position.lerp(hand, grip);
-          spatula.position.y += .14 * grip;
-          spatula.rotation.x *= 1 - grip;
+          tip.copy(spatulaRest).lerp(hand.add(target.set(-.075, -.05, .01)), grip);
+          spatula.position.lerp(jar.worldToLocal(tip), pickup);
+          gripAngles.set(mix(-PI / 2, 0, grip), -.25, -.43 * grip);
+          spatula.quaternion.slerp(gripPose.setFromEuler(gripAngles), pickup);
+          dab.visible = grip > 0 && !reverse;
+          if (sampledCream) dab.material.color.copy(sampledCream);
         }
       }
     }
-    renderer.render(room, camera);
-    projected.copy(mouth).project(camera);
-    const { clientWidth: widthPx, clientHeight: heightPx } = renderer.domElement;
-    return { mouth: { x: (projected.x + 1) * widthPx / 2, y: (1 - projected.y) * heightPx / 2 },
-      lipZoom };
+    if (detail < 1) renderer.render(room, camera);
+    else renderer.clear();
+    return { detail };
   }
   return { camera, draw, giftScreen: () => giftPosition, faceScreen: () => facePosition };
 }
