@@ -918,3 +918,18 @@
   #app .invite-content .invite-connected .invite-portrait:first-child small {padding:1px 5px;}
   #app .invite-content .invite-code-value {padding-right:4px;}
 }
+/* Keep the two photo caption baselines aligned; actual photos stay unaltered. */
+#app .mode-options .choice-person {align-self:flex-end;margin-bottom:4px;}
+@media (orientation:portrait) and (min-height:651px) {
+  #app .home .mode-options .mode-card .mode-text {flex:0 0 64px;}
+}
+/* At 320×568 the readiness chips are informational, not touch controls.
+   Compress their vertical footprint (not the share/leave touch targets). */
+@media (orientation:portrait) and (max-height:600px) {
+  #app [data-for="invite"] .home-head {gap:2px;padding-block:3px;}
+  #app .invite-content .invite-connected {gap:3px;}
+  #app .invite-content .invite-connected .invite-code {padding:3px 8px;}
+  #app .invite-content .invite-connected .invite-code-value {padding-block:0;}
+  #app .invite-content .invite-connected .invite-members span {min-height:28px;padding-block:3px;}
+  #app .invite-content .invite-connected .invite-note {font-size:11px;line-height:1.25;margin:0;}
+}
