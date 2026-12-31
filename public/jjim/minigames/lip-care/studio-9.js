@@ -253,13 +253,15 @@ export function studio() {
   const mouth = group(root);
   for (const upper of [true, false]) mouth.add(new T.Mesh(lipGeometry(upper), skin));
   const { tool, scoop } = applicator(root);
-  let scale = 1, tilt = 0, origin = 0;
-  let lastTime = 0, viewportHeight = 1;
+  const { tool: productTool, scoop: productScoop } = applicator(jar);
+  let scale = 1, viewportHeight = 1;
+  let lastTime = 0;
   function select(item) {
     body.paint(item);
     cap.paint(item);
     for (const m of [skin, cream]) m.uniforms.tint.value.set(item.tint).convertLinearToSRGB();
     scoop.material.color.set(item.tint);
+    productScoop.material.color.set(item.tint);
     scoop.material.roughness = .48;
     scoop.material.clearcoat = .3;
   }
@@ -283,6 +285,7 @@ export function studio() {
     sample.copy(coral).lerp(bananaColor, banana*.95).lerp(creamColor, milk*.95);
     trackColor.lerp(sample, 1 / ++samples);
     scoop.material.color.copy(trackColor);
+    productScoop.material.color.copy(trackColor);
   }
   function update(surface) {
     const target = surface.phase === 'scoop' ? field : coating;
@@ -290,114 +293,89 @@ export function studio() {
     target.needsUpdate = true;
     if (target === coating && samples) skin.uniforms.tint.value.copy(trackColor).convertLinearToSRGB();
   }
-  function point(px, py) {
-    const x = (px - root.position.x) / scale;
-    const y = (viewportHeight - py - root.position.y) / scale;
-    return !mouth.visible ? { x: x / 0.841, y: (y - origin) / (0.841 * Math.sin(tilt)) } : { x, y };
+  const ray = new T.Raycaster();
+  const cursor = new T.Vector2();
+  const inverseJar = new T.Matrix4();
+  const localRay = new T.Ray();
+  const intersect = new T.Vector3();
+  const surfacePlane = new T.Plane(new T.Vector3(0, 1, 0), -balm.position.y);
+  const lidCenter = new T.Vector3(), lidEdge = new T.Vector3();
+  const shot = (x, y) => ({ x: root.position.x + x * scale,
+    y: viewportHeight - root.position.y - y * scale, scale });
+
+  function productPoint(px, py, camera, width, height) {
+    cursor.set(px / width * 2 - 1, 1 - py / height * 2);
+    ray.setFromCamera(cursor, camera);
+    inverseJar.copy(jar.matrixWorld).invert();
+    localRay.copy(ray.ray).applyMatrix4(inverseJar);
+    if (!localRay.intersectPlane(surfacePlane, intersect)) return null;
+    return { x: intersect.x / balm.scale.x, y: -intersect.z / balm.scale.y };
   }
-  let viewportWidth = 1;
-  const held = group(root);
-  const capGrip = group(root);
-  const yAxis = new T.Vector3(0, 1, 0);
-  function fitHands({ left, right, skin }) {
-    const material = new T.MeshStandardMaterial({ color: skin, roughness: .85, side: T.DoubleSide });
-    const palm = new T.Mesh(left, material);
-    palm.scale.setScalar(10.5);
-    palm.rotation.set(3.46, .06, .66);
-    held.add(palm);
-    const grip = new T.Mesh(right, material);
-    grip.scale.setScalar(10);
-    grip.rotation.set(-.12, -.18, -.77);
-    capGrip.add(grip);
+
+  function lidScreen(camera, width, height) {
+    jar.localToWorld(lidCenter.set(0, 1.53, 0)).project(camera);
+    jar.localToWorld(lidEdge.set(.978, 1.53, 0)).project(camera);
+    return { x: (1 + lidCenter.x) * width / 2, y: (1 - lidCenter.y) * height / 2,
+      radius: lidCenter.distanceTo(lidEdge.setZ(lidCenter.z)) * width / 2 };
   }
-  const shot = (x, y) => ({ x: viewportWidth / 2 + x * scale, y: viewportHeight - root.position.y - y * scale, scale });
+
+  function poseProduct(phase, time, rotation, point, progress, heading) {
+    const opening = phase === 'open';
+    const digging = phase === 'scoop' || phase === 'lift';
+    const opened = opening ? T.MathUtils.smootherstep(time, 0, .86) : Number(digging || phase === 'used');
+    cap.jar.visible = opened < 1;
+    cap.jar.rotation.y = rotation + .3 * opened;
+    cap.jar.position.set(2.8 * opened, 1.13 + rotation * .057 + 1.5 * opened, -.68 * opened);
+    productTool.visible = digging;
+    if (!digging) return;
+    cream.uniforms.time.value = time;
+    const contact = point ?? { x: .34, y: .26 };
+    const lift = phase === 'lift' ? .18 + .65 * T.MathUtils.smootherstep(time, 0, .55) : point ? 0 : .14;
+    productTool.position.set(contact.x * balm.scale.x, balm.position.y + lift, -contact.y * balm.scale.y);
+    productTool.rotation.set(-Math.PI / 2, 0, point && Number.isFinite(heading) ? heading + Math.PI : .76);
+    productTool.scale.setScalar(.83);
+    productScoop.scale.setScalar(Math.sqrt(progress));
+  }
+
   function draw(renderer, rect, phase, time, progress, pen, options = {}) {
     viewportHeight = rect.height;
-    viewportWidth = rect.width;
-    const choosing = phase === "choose", opening = phase === "open", digging = phase === "scoop";
-    const t = digging ? 1 : opening ? T.MathUtils.smootherstep(time, 0, .86) : 0;
-    const turn = options.rotation ?? 0;
-    const span = Math.min(rect.width, rect.height);
     camera.left = 0;
     camera.bottom = 0;
     camera.right = rect.width;
-    camera.top = viewportHeight;
+    camera.top = rect.height;
     camera.updateProjectionMatrix();
-    root.position.set(rect.width / 2, viewportHeight * (options.result ? .58 : .5), 0);
-    const product = choosing || opening || digging;
-    if (product && jar.parent !== root) root.add(jar);
-    held.visible = product;
-    capGrip.visible = product && (choosing || (opening && t < 1));
-    held.position.set(-.98, -.985 - .09 * t, .2);
-    mouth.visible = !product;
-    scale = product ? span * .37 : Math.min(rect.width * .43, rect.height * .57);
+    root.position.set(options.center.x, rect.height - options.center.y, 0);
+    scale = Math.min(rect.width * .43, rect.height * .57) * (options.scale ?? 1);
     root.scale.setScalar(scale);
-    tilt = 0.23 + t * 0.89;
-    origin = (1 - t) * 0.32 + 0.14 * t;
-    if (product) {
-      jar.scale.setScalar(1);
-      jar.rotation.set(tilt, 0, 0);
-      jar.position.set(0,origin - 1.2 * Math.cos(tilt),0);
-      cap.jar.visible = choosing || (opening && t < 1);
-      cap.jar.rotation.y = turn + .3 * t;
-      cap.jar.position.set(2.8 * t, 1.13 + turn * .057 + 1.5 * t, -.68 * t);
-      cap.jar.scale.setScalar(1);
-      // Keep thumb outside the rim, with the other fingers across the lid.
-      const twist = .14 * Math.sin(turn);
-      capGrip.position.set(1.06, .79, .34).applyAxisAngle(yAxis, twist).add(cap.jar.position);
-      capGrip.position.applyQuaternion(jar.quaternion).add(jar.position);
-      capGrip.rotation.set(tilt, twist, 0);
-      // The room supplies the projected wrist midpoint and jar radius during the dolly.
-      const anchor = options.anchor;
-      held.scale.setScalar(1);
-      capGrip.scale.setScalar(1);
-      if (anchor) {
-        const {x,y,r,blend} = anchor;
-        scale = T.MathUtils.lerp(r, scale, blend);
-        root.scale.setScalar(scale);
-        root.position.x = T.MathUtils.lerp(x, root.position.x, blend);
-        root.position.y = T.MathUtils.lerp(y, root.position.y, blend);
-        jar.position.y *= blend;
-        jar.rotation.x = T.MathUtils.lerp(.38,tilt,blend);
-        held.scale.setScalar(T.MathUtils.smootherstep(blend, .18, .69));
-        capGrip.scale.copy(held.scale);
-      }
-    }
     cream.uniforms.time.value = skin.uniforms.time.value = time;
     skin.uniforms.complete.value = Number(phase === "coated" || phase === "morning" || phase === "result");
     skin.uniforms.alpha.value = options.opacity ?? 1;
     skin.transparent = skin.uniforms.alpha.value < 1;
     skin.uniforms.polished.value = phase === "result" ? 1 : 0;
-    tool.visible = digging || phase === "apply";
-    const contact = pen ?? { x: digging ? 0.34 : 0.53, y: digging ? 0.26 : 0.5 };
-    const lift = options.lifting ? .13 + .47 * T.MathUtils.smootherstep(time, 0, .55) : pen ? 0 : .08;
+    tool.visible = phase === 'apply';
+    const contact = pen ?? { x: .53, y: .5 };
     const glide = pen || time <= lastTime ? 1 : 1 - Math.exp(-15 * (time - lastTime));
     lastTime = time;
-    const tx = digging ? contact.x * .841 : contact.x;
-    const ty = digging ? origin + contact.y * 0.841 * Math.sin(tilt) + lift : contact.y + lift;
-    tool.position.x += (tx - tool.position.x) * glide;
-    tool.position.y += (ty - tool.position.y) * glide;
-    // The surface and its rim rotate around the base of the jar.
-    const surfaceZ = balm.position.y * Math.sin(tilt) - contact.y * balm.scale.y * Math.cos(tilt);
-    tool.position.z = digging && pen ? surfaceZ - .045 : 1.85;
-    tool.rotation.order = 'ZYX';
-    tool.rotation.y = digging ? -.48 : 0;
-    tool.scale.setScalar(digging ? (options.anchor?.blend ?? 1) : 0.79);
+    tool.position.x += (contact.x - tool.position.x) * glide;
+    tool.position.y += (contact.y + (pen ? 0 : .08) - tool.position.y) * glide;
+    tool.position.z = 1.85;
+    tool.scale.setScalar(.79);
     const targetAngle = pen && Number.isFinite(options.heading) ? options.heading + Math.PI : .76;
     tool.rotation.z += Math.atan2(Math.sin(targetAngle - tool.rotation.z), Math.cos(targetAngle - tool.rotation.z)) * .2;
-    scoop.scale.setScalar(digging ? progress ** 0.5 : Math.max(0, 1 - progress));
-    scoop.rotation.y = -0.19 + lift * 1.6;
+    scoop.scale.setScalar(Math.max(0, 1 - progress));
+    scoop.rotation.y = -.19;
     scoop.rotation.x = 0.12 * Math.sin(time * 2);
     renderer.render(scene, camera);
   }
   return {
-    lidScreen: () => ({ ...shot(0, origin + .24), radius: scale * .98 }),
+    lidScreen,
+    productPoint,
+    poseProduct,
     lipScreen: shot,
     select,
-    fitHands,
     roomJar: () => jar,
     draw,
-    point,
+    point: (x, y) => ({ x: (x - root.position.x) / scale, y: (viewportHeight - y - root.position.y) / scale }),
     update,
     sampleCream,
     resetSample() { samples = 0; },

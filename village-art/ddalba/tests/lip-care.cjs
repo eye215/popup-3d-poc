@@ -29,11 +29,13 @@ async function check(browser) {
     const look = await page.evaluate(() => village.DR.codeOf(village.DR.L));
     await page.getByText('립마스크 체험 미션 하기').click();
     await step('gift');
-    await room.locator('#gift').tap();
     if (replay) {
+      // A second visit can reach the product without touching the bag.
+      await step('lid');
       // The replay check isolates the parent listener and the persistent award.
       await room.locator('body').evaluate(() => parent.postMessage('lip-care:complete', location.origin));
     } else {
+      await room.locator('#gift').tap();
       const rub = async (name, count) => {
         await step(name);
         const area = room.locator('#gesture');
