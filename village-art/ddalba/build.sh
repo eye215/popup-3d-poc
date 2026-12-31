@@ -41,3 +41,6 @@ for f in "$here"/wear/garment_fit_data_[0-9]*.js; do
 done
 cp "$here/wear/garment_fit.js" "$out/garment-fit-1.js"
 python3 "$here/patch_garment_fit.py" "$out/index.html"
+
+# Match the checked-in sled HUD script cache keys without rebuilding unrelated runtime changes.
+sed -i -E 's#mission-27\.js(\?[^"]*)?"#mission-27.js?v=sled-drag-4"#g; s#ds-icons-3\.js(\?[^"]*)?"#ds-icons-3.js?v=sled-drag-4"#g' "$out/index.html"
