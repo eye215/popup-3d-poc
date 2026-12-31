@@ -13,6 +13,7 @@
 | PHOTO-05 | AI 포즈 추적 안정화 | QA 필요 (main 병합) | [PR #134](https://github.com/eye215/popup-3d-poc/pull/134) `fix/photobooth-ai-tracking-stability-261231` — 1인 모델, 프레임별 추론 분산/중복 제외, 적응형 필터·신뢰도/1초 유지, 제스처 디바운스, auto idle 전환 방지, FPS/배경 합성 부하 개선. Node 구문·합성 추적(정지/움직임/가림/복구/스케줄)·초대 회귀 PASS. main 병합 `ca5a74b`, GitHub Pages 배포 확인 중; iOS/Android 실제 카메라 FPS·추적 지연·프레임 합성 및 위치/크기 조절 실기기 QA 필요 |
 | PHOTO-03 | 한국 프레임 | 중복 검토 | [PR #124](https://github.com/eye215/popup-3d-poc/pull/124) draft. main에도 한국 프레임 자산 존재. 병합 전 중복/차이 확인 |
 | PHOTO-04 | 사진 저장·인스타그램 공유 | 리뷰 중 / QA 필요 | `fix/photobooth-no-share-sheet-261231`: 메인·레거시 결과 공유창 제거, 원본 다운로드 요청+브라우저 알림, iOS/iPadOS `instagram://camera`·Android Instagram 전용 intent로 작성/카메라 화면 이동 시도, 실패/앱 미설치·PC는 웹 링크 및 만들기(+) 안내. 공유창·이미지 자동 첨부 없음. Node 문법·delivery(플랫폼별 딥링크 및 두 버튼)·초대 흐름 테스트 통과; 실제 앱 진입/사진첩 저장/다운로드 완료는 모바일 실기기 QA 필요. [PR #132](https://github.com/eye215/popup-3d-poc/pull/132) 갱신; 운영 미배포 |
+| WORLD-03 | 원형 광장 | 진행 | `feature/circular-plaza-261231` — 외곽 직선 길 제거, 이동·지도 및 기존 미션 보존 검증 예정 | 
 | WORLD-01 | 호텔 체험 | 구현 범위 확인 필요 | 공개 맵에 호텔 지오메트리 표시 코드 확인. 상세 미션·진입·애니메이션·보상은 확정 정책 대비 별도 QA 필요 |
 | WORLD-02 | 입장/스무디/눈썰매/리워드 | 회귀 QA 필요 | 현재 공개 index와 mission/dress/playing 경로 기준으로 최신 확정 정책 및 모바일 흐름 확인. 과거 README/디자인 문서와 충돌 시 최신 사용자 승인 기준 적용 |
 | AV-01 | A/B 캐릭터 | 실험/QA | [A/B README](avatar-ab/README.md)에서 조건·미완성 파츠 확인. 실기기 FPS·Draw Calls 및 피팅 회귀 검증 |
