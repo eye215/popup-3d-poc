@@ -1,6 +1,7 @@
 name: Photobooth visual QA
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'public/jjim/photobooth/**'
       - 'tests/photobooth*'
@@ -24,6 +25,7 @@ jobs:
           node tests/photobooth-ai-tracking.cjs
           node tests/photobooth-photo-delivery.test.mjs
           node tests/photobooth-kiosk-layout.cjs
+          node tests/photobooth-preview.test.cjs
           python3 -m http.server 8765 --directory public &
           curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8765/jjim/photobooth/ -o /dev/null
           NODE_PATH="$RUNNER_TEMP/kiosk-qa/node_modules" node tests/photobooth-kiosk-visual.cjs
