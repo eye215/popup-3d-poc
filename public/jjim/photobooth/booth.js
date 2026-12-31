@@ -7,7 +7,7 @@ import { createRoom, cleanCode } from './room.js?v=3';
 import { createGyro } from './gyro.js?v=pb-3';
 
 import brand from './brands/ddalba.js?v=5';
-import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=1';
+import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=3';
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const app = $('#app'), stageEl = $('#stage'), video = $('#video'), pip = $('#pip'), bgCanvas = $('#bg'), fxCanvas = $('#fx'), threeCanvas = $('#three');
@@ -911,10 +911,8 @@ async function deliverResult(share) {
   if (hint) {
     $('#save-hint').textContent = hint;
     $('#instagram-fallback').hidden = !share;
-    toast(hint, 5000);
-  } else if (result === 'shared') {
-    $('#save-hint').textContent = photoHint(file);
-    $('#instagram-fallback').hidden = true;
+    if (share) toast(hint, 5000);
+    else window.alert(hint); // Browser system dialog; do not claim unverified save completion.
   }
 }
 $('#save').addEventListener('click', () => deliverResult(false));

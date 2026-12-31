@@ -1,4 +1,4 @@
-import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=1';
+import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=3';
 import { frames, frameCanvas, loadFrames as loadFrameArt } from './fourcut-frames.js?v=7';
 const $=id=>document.getElementById(id), video=$('video'), status=t=>$('status').textContent=t, rs=t=>$('room-status').textContent=t;
 const N=4, maxMembers=4, MAX_PHOTO=350000, MAX_RESULT=1800000, CHUNK=14000;
@@ -24,7 +24,7 @@ async function showResult(url){stopCamera();resultUrl=url;const res=await fetch(
 async function localShoot(){try{const a=await capture({at:Date.now()+3500});if(a)await showResult(await compose([a],frame))}catch(e){abort(e.message)}}
 $('cancel').onclick=()=>abort('촬영을 취소했어요.');
 $('start').onclick=()=>{if(busy||!framesReady)return;if(mode==='remote')beginRemote();else localShoot()};
-async function deliverResult(share){const file=resultFile,url=resultUrl;if(!file||!url||deliveryPending===file)return;deliveryPending=file;const result=await deliverPhoto(file,url,{share});if(deliveryPending===file)deliveryPending=null;if(file!==resultFile)return;const hint=deliveryHint(result,share);if(hint){$('save-hint').textContent=hint;$('instagram-fallback').hidden=!share}else if(result==='shared'){$('save-hint').textContent=photoHint(file);$('instagram-fallback').hidden=true}}
+async function deliverResult(share){const file=resultFile,url=resultUrl;if(!file||!url||deliveryPending===file)return;deliveryPending=file;const result=await deliverPhoto(file,url,{share});if(deliveryPending===file)deliveryPending=null;if(file!==resultFile)return;const hint=deliveryHint(result,share);if(hint){$('save-hint').textContent=hint;$('instagram-fallback').hidden=!share;if(!share)window.alert(hint)}}
 $('save').onclick=()=>deliverResult(false);
 $('share').onclick=()=>deliverResult(true);
 $('again').onclick=()=>{$('result').hidden=true;$('work').hidden=false;$('intro').hidden=false;resultUrl='';resultFile=null;clearShots();if(mode==='remote'){setReady(false);if(host)syncMembers()}status('카메라를 켜고 다시 촬영해 주세요.');update()};
