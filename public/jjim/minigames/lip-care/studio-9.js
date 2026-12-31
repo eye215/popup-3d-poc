@@ -298,29 +298,18 @@ export function studio() {
   let viewportWidth = 1;
   const held = group(root);
   const capGrip = group(root);
-  const handMaterial = new T.MeshStandardMaterial({ color: '#f7c6b8', roughness: .85 });
-  const fingers = new T.SphereGeometry(1, 22, 14);
-  function palmPart(parent, x, y, z, w, h, depth, angle) {
-    const part = new T.Mesh(fingers, handMaterial);
-    part.position.set(x, y, z);
-    part.scale.set(w, h, depth);
-    part.rotation.z = angle;
-    parent.add(part);
+  const yAxis = new T.Vector3(0, 1, 0);
+  function fitHands({ left, right, skin }) {
+    const material = new T.MeshStandardMaterial({ color: skin, roughness: .85, side: T.DoubleSide });
+    const palm = new T.Mesh(left, material);
+    palm.scale.setScalar(10.5);
+    palm.rotation.set(3.46, .06, .66);
+    held.add(palm);
+    const grip = new T.Mesh(right, material);
+    grip.scale.setScalar(10);
+    grip.rotation.set(-.12, -.18, -.77);
+    capGrip.add(grip);
   }
-  // Support the base from below with one hand, leaving the label visible.
-  palmPart(held, -.8, -1.71, 0, .32, 1, .34, -.29);
-  palmPart(held, -.22, -.92, .1, .84, .26, .56, .02);
-  for (let i = 0; i < 3; i++) {
-    palmPart(held, .5, -.88 + .038 * i, .36 - .25 * i, .44, .105, .13, .22 + .06 * i);
-  }
-  palmPart(held, -.88, -.6, .37, .17, .42, .18, -.4);
-  // The other palm wraps around the back of the lid, thumb in front.
-  palmPart(capGrip, 1.63, 1.63, -.65, .29, 1.56, .3, -.56);
-  palmPart(capGrip, .96, .56, -.68, .305, .41, .4, -.52);
-  for (let i = 0; i < 3; i++) {
-    palmPart(capGrip, .67 + i * .06, .705 - i * .01, -.88 + i * .19, .345, .096, .104, .04);
-  }
-  palmPart(capGrip, .91, .38, -.3, .345, .14, .205, .62);
   const shot = (x, y) => ({ x: viewportWidth / 2 + x * scale, y: viewportHeight - root.position.y - y * scale, scale });
   function draw(renderer, rect, phase, time, progress, pen, options = {}) {
     viewportHeight = rect.height;
@@ -339,7 +328,7 @@ export function studio() {
     if (product && jar.parent !== root) root.add(jar);
     held.visible = product;
     capGrip.visible = product && (choosing || (opening && t < 1));
-    held.position.y = -.16 * t;
+    held.position.set(-.98, -.985 - .09 * t, .2);
     mouth.visible = !product;
     scale = product ? span * .37 : Math.min(rect.width * .43, rect.height * .57);
     root.scale.setScalar(scale);
@@ -353,10 +342,11 @@ export function studio() {
       cap.jar.rotation.y = turn + .3 * t;
       cap.jar.position.set(2.8 * t, 1.13 + turn * .057 + 1.5 * t, -.68 * t);
       cap.jar.scale.setScalar(1);
-      capGrip.position.copy(cap.jar.position);
-      capGrip.position.z += 1;
+      // Keep thumb outside the rim, with the other fingers across the lid.
+      const twist = .14 * Math.sin(turn);
+      capGrip.position.set(1.06, .79, .34).applyAxisAngle(yAxis, twist).add(cap.jar.position);
       capGrip.position.applyQuaternion(jar.quaternion).add(jar.position);
-      capGrip.rotation.set(tilt, .16 * Math.sin(turn), 0);
+      capGrip.rotation.set(tilt, twist, 0);
       // The room supplies the projected wrist midpoint and jar radius during the dolly.
       const anchor = options.anchor;
       held.scale.setScalar(1);
@@ -404,6 +394,7 @@ export function studio() {
     lidScreen: () => ({ ...shot(0, origin + .24), radius: scale * .98 }),
     lipScreen: shot,
     select,
+    fitHands,
     roomJar: () => jar,
     draw,
     point,

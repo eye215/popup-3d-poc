@@ -1,10 +1,52 @@
-import { MathUtils, Matrix4, OrthographicCamera, Vector3 } from '../../vendor/three.module.min.js';
+import { BufferGeometry, BufferAttribute, MathUtils, Matrix4, OrthographicCamera, Vector3 } from '../../vendor/three.module.min.js';
 
 const LOOK_KEY = 'ddalba:visitor-look:v1';
 const PAJAMA_DESIGNS = 12;
 const MAP_URL = new URL('../../../village-ddalba/index.html?intro=0', location.href);
 const standing = [0, -1, 0];
 const grip = (to, w) => ({ to: new Vector3(...to).normalize().toArray(), w });
+
+// Keep the village hand and forearm connected. Use the rest-pose wrist
+// as the grip pivot and keep the elbow outside the product close-up.
+function forearm(studio, side) {
+  const bytes = data => typeof data === 'string'
+    ? Uint8Array.from(atob(data), c => c.charCodeAt(0)).buffer : data;
+  const model = studio.MODELS['RigArm' + side];
+  const positions = new Float32Array(bytes(model.p)).slice();
+  const indices = new Uint16Array(bytes(model.i));
+  const inverseBind = new Float32Array(bytes(studio.RIG.ib));
+  function joint(name) {
+    const k = studio.RIG.names.indexOf(name + '.' + side) * 12;
+    const m = new Matrix4().set(...inverseBind.subarray(k, k + 12), 0, 0, 0, 1);
+    return new Vector3().setFromMatrixPosition(m.invert());
+  }
+  const wrist = joint('Hand');
+  const elbow = joint('Forearm').sub(wrist);
+  const length = elbow.length();
+  const axis = elbow.clone().normalize();
+  const pos = new Vector3(), keep = [], faces = [];
+  for (let i = 0; i < positions.length; i += 3) {
+    pos.fromArray(positions, i).sub(wrist);
+    const along = pos.dot(axis);
+    keep.push(along < length * .95);
+    // Extend only the far end beyond the edge of wide landscape views.
+    pos.addScaledVector(axis, Math.max(0, along - length * .38) * 2.5);
+    pos.toArray(positions, i);
+  }
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i], b = indices[i + 1], c = indices[i + 2];
+    if (keep[a] && keep[b] && keep[c]) faces.push(a, b, c);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  geometry.setIndex(faces);
+  // Village normals include a fourth component for animation metadata.
+  const normal = new Int8Array(bytes(model.n));
+  const normals = new Int8Array(positions.length);
+  for (let i = 0; i < normal.length; i += 4) normals.set(normal.subarray(i, i + 3), i * 3 / 4);
+  geometry.setAttribute('normal', new BufferAttribute(normals, 3, true));
+  return geometry;
+}
 
 async function prepareStudio(frame) {
   const response = await fetch(MAP_URL);
@@ -13,6 +55,11 @@ async function prepareStudio(frame) {
   // Extend only the isolated studio document. The public map and its pose API
   // are unchanged. Refuse a partial adapter if the generated renderer changes.
   const patches = [
+    // The standing garment overlay pins both pajama legs to Pelvis. Keep the
+    // original thigh, knee and ankle weights in the isolated room renderer.
+    ['<script src="garment-fit-1.js"></script>', `<script>const pajamaWeights = RIG.w.SetPj;</script>
+      <script src="garment-fit-1.js"></script>
+      <script>RIG.w.SetPj = pajamaWeights;</script>`],
     ["studio=parent!==window&&location.hash==='#studio'", 'studio=true'],
     ['return{MASK,BEND,clip,begin()', 'return{joint(name,y){const j=id(name)*12;return [G[j+3],G[j+7]+y,G[j+11]]},MASK,BEND,clip,begin()'],
     ["S.aim[RG.BEND[k]]={ypr:e[k]};", "S.aim[RG.BEND[k]]={ypr:e[k]};for(const k in e.legs)S.aim[RG.names.indexOf(k)]=e.legs[k];"],
@@ -68,6 +115,7 @@ export async function loadAvatar() {
     });
 
     return {
+      hands: { left: forearm(studio, 'L'), right: forearm(studio, 'R'), skin: dress.SKIN[original.skin][1] },
       draw(size, { pajamas, motion, time, pitch, yaw, seated = 0, recline = 0, reaction = 0, turn = 0, legs = seated }) {
         if (canvas.width !== size || canvas.height !== size) canvas.width = canvas.height = size;
         camera.position.setFromSphericalCoords(5, Math.PI / 2 - pitch, yaw);

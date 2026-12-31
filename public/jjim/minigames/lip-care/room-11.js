@@ -1,7 +1,7 @@
 import { WebGLRenderer } from '../../vendor/three.module.min.js';
-import { loadAvatar } from './avatar-7.js';
+import { loadAvatar } from './avatar-8.js';
 import { createScene } from './scene-10.js';
-import { studio } from './studio-8.js';
+import { studio } from './studio-9.js';
 import { contour, Surface, size } from './surface-2.js';
 import { effects } from './sound-1.js';
 
@@ -397,6 +397,6 @@ function render(now) {
 }
 enter('loading');
 requestAnimationFrame(render);
-try { avatar = await loadAvatar(); }
+try { avatar = await loadAvatar(); view.fitHands(avatar.hands); }
 catch (error) { console.warn('객실 캐릭터를 불러오지 못했습니다.', error); }
 enter('checkin');
