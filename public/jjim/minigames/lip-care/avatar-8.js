@@ -122,6 +122,10 @@ export async function loadAvatar() {
           aim.up = [grip([.14, -.21, .96], hold), grip([-.28, -.53, .81], hold)];
           aim.fore = [grip([-.46, .82, .39], hold), grip([.15, .69, .71], hold)];
         }
+        if (['gift', 'unbag', 'lid', 'open', 'scoop', 'lift'].includes(motion)) {
+          const look = motion === 'lift' ? 1 - smooth(time, .5, 1.65) : 1;
+          aim.head = [.17 * look, -.14 * look, 0];
+        }
         if (motion === 'sleep') aim.head = [-.12, -.04, reaction * .08 + breath];
         if (motion === 'sit') {
           aim.up = [grip(standing, 0), grip([-.25, -.68, .66], 1)];
@@ -131,7 +135,7 @@ export async function loadAvatar() {
           expression: closeEyes || motion === 'admire' ? faces[0] : null,
           closed: closeEyes ? faces[1] : null,
           eyes: closeEyes ? [blink, blink, 0, 0] : null,
-          lips: motion === 'sleep' ? [.12 + .55 * reaction, 0, 0] : null,
+          lips: motion === 'sleep' ? [.12 + .55 * reaction, 0, 0] : motion === 'admire' ? [.64, 0, 0] : null,
           vp: vp.elements, eye: camera.position.toArray(), aim, mix, free: true,
           joints(joint) {
             for (const name of jointNames) {

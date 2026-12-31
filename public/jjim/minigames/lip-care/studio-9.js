@@ -250,13 +250,27 @@ export function studio() {
   balm.rotation.x = -Math.PI / 2;
   balm.position.y = 1.2;
   jar.add(balm);
+  // The room stays in place beneath the opaque macro view.
+  const backdrop = new T.Mesh(new T.PlaneGeometry(1, 1),
+    new T.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+  backdrop.renderOrder = -1;
+  scene.add(backdrop);
   const mouth = group(root);
   for (const upper of [true, false]) mouth.add(new T.Mesh(lipGeometry(upper), skin));
   const { tool, scoop } = applicator(root);
-  const { tool: productTool, scoop: productScoop } = applicator(jar);
+  const productApplicator = applicator(jar);
+  const { tool: productTool, scoop: productScoop } = productApplicator;
   let scale = 1, viewportHeight = 1;
   let lastTime = 0;
   function select(item) {
+    backdrop.material.map?.dispose();
+    backdrop.material.map = texture(256, 256, ctx => {
+      const wash = ctx.createRadialGradient(128, 112, 12, 128, 112, 185);
+      wash.addColorStop(0, item.milk);
+      wash.addColorStop(1, item.lid);
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, 256, 256);
+    });
     body.paint(item);
     cap.paint(item);
     for (const m of [skin, cream]) m.uniforms.tint.value.set(item.tint).convertLinearToSRGB();
@@ -326,15 +340,18 @@ export function studio() {
     cap.jar.visible = opened < 1;
     cap.jar.rotation.y = rotation + .3 * opened;
     cap.jar.position.set(2.8 * opened, 1.13 + rotation * .057 + 1.5 * opened, -.68 * opened);
-    productTool.visible = digging;
-    if (!digging) return;
+    productTool.visible = digging || phase === 'used' || opening;
+    if (!productTool.visible) return;
+    productScoop.visible = digging;
+    if (phase === 'used') return productApplicator;
     cream.uniforms.time.value = time;
     const contact = point ?? { x: .34, y: .26 };
     const lift = phase === 'lift' ? .18 + .65 * T.MathUtils.smootherstep(time, 0, .55) : point ? 0 : .14;
     productTool.position.set(contact.x * balm.scale.x, balm.position.y + lift, -contact.y * balm.scale.y);
     productTool.rotation.set(-Math.PI / 2, 0, point && Number.isFinite(heading) ? heading + Math.PI : .76);
-    productTool.scale.setScalar(.83);
+    productTool.scale.setScalar(.72 * (opening ? T.MathUtils.smootherstep(time, .54, .86) : 1));
     productScoop.scale.setScalar(Math.sqrt(progress));
+    return productApplicator;
   }
 
   function draw(renderer, rect, phase, time, progress, pen, options = {}) {
@@ -344,23 +361,34 @@ export function studio() {
     camera.right = rect.width;
     camera.top = rect.height;
     camera.updateProjectionMatrix();
-    root.position.set(options.center.x, rect.height - options.center.y, 0);
-    scale = Math.min(rect.width * .43, rect.height * .57) * (options.scale ?? 1);
+    const { detail, heading } = options;
+    const reveal = T.MathUtils.smootherstep(detail, .45, 1);
+    backdrop.position.set(rect.width / 2, rect.height / 2, -1);
+    backdrop.scale.set(rect.width, rect.height, 1);
+    backdrop.material.opacity = T.MathUtils.smootherstep(detail, 0, .45);
+    root.visible = reveal > 0;
+    // Reserve only the measured result panel, including the bottom safe area.
+    const remaining = Math.max(0, rect.height - options.inset);
+    const available = T.MathUtils.lerp(rect.height, remaining,
+      T.MathUtils.smootherstep(options.settle, 0, 1));
+    root.position.set(rect.width / 2, rect.height - available / 2, 0);
+    scale = Math.min(rect.width * .41, available * .52) * (.78 + .22 * reveal);
     root.scale.setScalar(scale);
     cream.uniforms.time.value = skin.uniforms.time.value = time;
     skin.uniforms.complete.value = Number(phase === "coated" || phase === "morning" || phase === "result");
-    skin.uniforms.alpha.value = options.opacity ?? 1;
+    skin.uniforms.alpha.value = reveal;
     skin.transparent = skin.uniforms.alpha.value < 1;
     skin.uniforms.polished.value = phase === "result" ? 1 : 0;
     tool.visible = phase === 'apply';
-    const contact = pen ?? { x: .53, y: .5 };
+    const contact = pen ?? { x: .46, y: .1 };
+    if (!tool.visible) tool.position.set(contact.x, contact.y, 1.85);
     const glide = pen || time <= lastTime ? 1 : 1 - Math.exp(-15 * (time - lastTime));
     lastTime = time;
     tool.position.x += (contact.x - tool.position.x) * glide;
-    tool.position.y += (contact.y + (pen ? 0 : .08) - tool.position.y) * glide;
+    tool.position.y += (contact.y - tool.position.y) * glide;
     tool.position.z = 1.85;
-    tool.scale.setScalar(.79);
-    const targetAngle = pen && Number.isFinite(options.heading) ? options.heading + Math.PI : .76;
+    tool.scale.setScalar(.6);
+    const targetAngle = pen && Number.isFinite(heading) ? heading + Math.PI : .76;
     tool.rotation.z += Math.atan2(Math.sin(targetAngle - tool.rotation.z), Math.cos(targetAngle - tool.rotation.z)) * .2;
     scoop.scale.setScalar(Math.max(0, 1 - progress));
     scoop.rotation.y = -.19;

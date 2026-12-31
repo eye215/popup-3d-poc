@@ -35,11 +35,16 @@ window.setupLipCare = ({S, DR, SKY, FP, release}) => {
     panel.id = 'dreamReward';
     panel.setAttribute('role','dialog');
     panel.setAttribute('aria-labelledby','dreamTitle');
-    panel.style.cssText = 'position:fixed;z-index:90;bottom:var(--ds-margin);left:50%;transform:translateX(-50%);width:min(90%,calc(8 * var(--ds-touch)));text-align:center;background:var(--ds-milk-cream)';
+    panel.style.cssText = 'position:fixed;z-index:90;bottom:max(var(--ds-margin),env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(90%,calc(8 * var(--ds-touch)));text-align:center;max-height:90svh;overflow:auto;background:linear-gradient(155deg,var(--ds-glass-line),var(--ds-milk-cream))';
     panel.innerHTML = '<small>립마스크 체험 완료</small><h2 id="dreamTitle">Sweet Dream Footsteps</h2><canvas width="300" height="130" aria-hidden="true"></canvas><p>별빛 발자국을 받았어요.</p><button type="button" class="ds-cta">확인</button>';
     document.body.append(panel);
     const canvas = panel.querySelector('canvas');
-    canvas.style.cssText = 'display:block;width:55%;margin:auto;position:static;height:auto';
+    canvas.style.cssText = 'display:block;width:88%;margin:var(--ds-gap) auto;position:static;height:auto;background:radial-gradient(ellipse,var(--ds-glass-line),transparent 72%)';
+    panel.querySelector('button').style.width = '100%';
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      canvas.animate([{opacity:0,scale:'.84'}, {opacity:1,scale:'1'}],
+        {duration:520,easing:'ease-out'});
+    }
     const ctx = canvas.getContext('2d');
     const color = name => getComputedStyle(panel).getPropertyValue('--ds-'+name);
     for (const side of [-1,1]) {
