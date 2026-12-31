@@ -35,7 +35,7 @@ function toast(text, ms = 2600) { const t = $('#toast'); t.textContent = text; t
 function loading(text) { loadingEl.hidden = !text; if (text) $('#loading-text').textContent = text; updateShutter(); }
 
 let setupMode = null, setupParty = null, setupLayout = null, setupFrame = null, setupBg = null, entering = false, configured = false, pendingLook = null;
-let invitePage='create', stagePromise=null, choicePortraits=null;
+let stagePromise=null, choicePortraits=null;
 const peerPortraits=new Map();
 let portraitSent='';
 const validPortrait=v=>typeof v==='string'&&v.length<=160000&&/^data:image\/(?:webp|png);base64,[A-Za-z0-9+/=]+$/.test(v);
@@ -67,7 +67,7 @@ function renderInvite() {
   if(app.dataset.screen !== 'invite') return;
   $('#invite-content').replaceChildren(friendsPanel());
   const guest=!!room.code&&!room.host;
-  $('#invite-next').hidden=guest; $('#invite-next').disabled=!canConfigureFriends();
+  $('#invite-next').hidden=guest||!room.code; $('#invite-next').disabled=!canConfigureFriends();
 }
 async function loadFour() {
   if(!four){const m=await import('./fourcut-frames.js?v=7');await m.loadFrames();four=m;}
@@ -111,10 +111,19 @@ function selectedFramePreview(bg){
   const frame=setupLayout==='single'?four.singleFrameCanvas(setupFrame,300):four.frameCanvas(setupFrame,.42);
   const out=document.createElement('canvas');out.width=frame.width;out.height=frame.height;
   const c=out.getContext('2d'), b=brand.backgrounds.find(x=>x.id===bg)||brand.backgrounds[0];
-  b.draw(c,out.width,out.height,0);c.drawImage(frame,0,0);return out;
+  b.draw(c,out.width,out.height,0);
+  const avatar=choicePortraits?.preview;
+  if(avatar){
+    const holes=setupLayout==='single'?[[0,0,out.width,out.height]]:four.frames[setupFrame].holes.map(h=>h.map(v=>v*.42));
+    for(const [x,y,w,h] of holes){
+      const k=Math.min(w*.88/avatar.width,h*.92/avatar.height);
+      c.drawImage(avatar,x+(w-avatar.width*k)/2,y+h-avatar.height*k,avatar.width*k,avatar.height*k);
+    }
+  }
+  c.drawImage(frame,0,0);return out;
 }
 function renderSetupBackgrounds() {
-  const list=$('#setup-backgrounds'),preview=$('#bg-preview');list.replaceChildren();$('#bg-next').disabled=!setupBg;
+  const list=$('#setup-backgrounds'),preview=$('#bg-preview');list.replaceChildren();setupBg ||= brand.backgrounds[0].id;$('#bg-next').disabled=false;
   const showBg=id=>preview.replaceChildren(selectedFramePreview(id));
   showBg(setupBg||brand.backgrounds[0].id);
   for(const b of brand.backgrounds){
@@ -125,8 +134,8 @@ function renderSetupBackgrounds() {
 }
 function toInvite(){show('invite');renderInvite();}
 $('#start-booth').addEventListener('click',()=>{sounds.unlock();show('home');});
-for(const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click',()=>{sounds.unlock();configured=false;pendingLook=null;state.friends=false;setupMode=card.dataset.mode;setupParty=setupMode==='with'?'solo':null;invitePage='create';room.leave();chooseLayout(null);show(setupMode==='with'?'layout':'party');});
-for(const card of document.querySelectorAll('[data-party]'))card.addEventListener('click',()=>{setupParty=card.dataset.party;chooseLayout(null);if(setupParty==='friends'){toInvite();}else{room.leave();show('layout');}});
+for(const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click',()=>{sounds.unlock();configured=false;pendingLook=null;state.friends=false;setupMode=card.dataset.mode;setupParty=setupMode==='with'?'solo':null;room.leave();chooseLayout(null);show(setupMode==='with'?'layout':'party');});
+for(const card of document.querySelectorAll('[data-party]'))card.addEventListener('click',()=>{setupParty=card.dataset.party;chooseLayout(null);if(setupParty==='friends'){toInvite();room.open();}else{room.leave();show('layout');}});
 for(const card of document.querySelectorAll('[data-layout]'))card.addEventListener('click',()=>chooseLayout(card.dataset.layout));
 for(const btn of document.querySelectorAll('[data-back]'))btn.addEventListener('click',()=>{let target=btn.dataset.back;if(target==='party'&&app.dataset.screen==='layout')target=setupMode==='with'?'home':setupParty==='friends'?'invite':'party';show(target);if(target==='invite')renderInvite();if(target==='frame-setup')renderSetupFrames();if(target==='bg-setup')renderSetupBackgrounds();});
 document.querySelectorAll('[data-action-back]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.actionBack).click());
@@ -589,11 +598,7 @@ function friendsPanel() {
     if(byLink) box.append(join);
     else {
       const create=add('div','','invite-create');create.append(...box.children);
-      const tabs=add('div','','row invite-pages'), createTab=add('button','초대하기'),joinTab=add('button','참여하기');
-      tabs.setAttribute('role','group');tabs.setAttribute('aria-label','친구 초대 방식');
-      tabs.append(createTab,joinTab);box.append(tabs,create,join);
-      const select=page=>{invitePage=page;create.hidden=page!=='create';join.hidden=page!=='join';createTab.setAttribute('aria-pressed',String(page==='create'));joinTab.setAttribute('aria-pressed',String(page==='join'));};
-      createTab.onclick=()=>select('create');joinTab.onclick=()=>select('join');select(invitePage);
+      box.append(create,join);
     }
   } else {
     box.classList.add('invite-connected');
@@ -602,16 +607,18 @@ function friendsPanel() {
     const code = add('button', '복사', 'invite-secondary'), link = add('button', '링크 복사', 'invite-secondary');
     code.onclick = () => copy(room.code, '초대 코드를 복사했어요.'); link.onclick = () => copy(inviteLink(), '초대 링크를 복사했어요.'); send.onclick = invite; out.onclick = () => { if (!state.busy) { room.leave(); friendsHere = 0; gather(); } };
     const status=add('div','','invite-status');status.setAttribute('role','status');
-    status.append(add('strong',room.host ? (room.members.length<2?'친구 접속 대기 중':'친구가 접속했어요') : '방장 설정 대기 중'),add('span',room.members.length+' / 4명'));
+    status.append(add('strong',room.host ? (room.members.length<2?'친구 접속 대기 중':'친구가 접속했어요') : '방장 설정 대기 중'),add('span',room.members.length+' / 4명 · 준비 '+room.members.filter(m=>m.ready).length));
     const visual=add('div','','invite-portraits');
     visual.setAttribute('aria-hidden','true');
     const portrait=(label,url,waiting=false)=>{const item=add('div','','invite-portrait'+(waiting?' waiting':''));const circle=add('div','','invite-portrait-circle');if(url){const im=new Image();im.src=url;im.alt='';circle.append(im);}else circle.append(add('span','','portrait-silhouette'));item.append(circle,add('small',label));return item;};
-    const friend=room.members.find(m=>m.id!==room.me);
-    visual.append(portrait('나',choicePortraits?.own),portrait(friend?'친구':'접속 대기',friend?peerPortraits.get(friend.id):null,!friend));
+    const friends=room.members.filter(m=>m.id!==room.me);
+    visual.append(portrait('나'+(room.members.find(m=>m.id===room.me)?.ready?' ✓':''),choicePortraits?.own));
+    for(let i=0;i<3;i++){const friend=friends[i];visual.append(portrait(friend?'친구 '+(i+1)+(friend.ready?' ✓':''):'대기',friend?peerPortraits.get(friend.id):null,!friend));}
     box.append(visual,status);
 
     const codeRow=add('div','','invite-code');const info=add('div','','invite-code-value');info.append(add('small','초대 코드'),add('strong',room.code));codeRow.append(info,code);box.append(codeRow);
-    if(room.host)row(send,link);else box.append(link);
+    if(room.host)box.append(send);
+    box.append(link);
     if(room.members.length>1){const list=add('div','','row invite-members');room.members.forEach((m,i)=>list.append(add('span',(m.id===room.me?'나':i?'친구 '+i:'방장')+(m.ready?' ✓':''),m.ready?'ready':'')));box.append(list);}
     box.append(add('p',room.host?'친구가 오기 전에 사진을 먼저 설정해도 돼요.':'방장이 사진 설정을 마치면 함께 촬영할 수 있어요.','invite-note'),out);
   }
@@ -637,6 +644,9 @@ function resize() {
   if (!stage) return;
   const well = stageEl.parentElement;
   if (well.clientHeight) stageEl.style.setProperty('--camera-well-height',well.clientHeight+'px');
+  if(well.dataset.background!==bgId()){well.dataset.background=bgId();const color=brand.backgrounds.find(x=>x.id===bgId());
+    if(color){const sample=setupSquare((c,w,h)=>color.draw(c,w,h,0));const [r,g,b]=sample.getContext('2d').getImageData(0,0,1,1).data;well.style.backgroundColor='rgb('+r+','+g+','+b+')';}else well.style.removeProperty('background-color');
+  }
   const r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) return; // not on this screen
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
@@ -956,27 +966,36 @@ async function buildChoicePortraits(){
     for(let i=0;i<24;i++)st.update(.05);
     return st.snapshot(320,360);
   };
-  const main=capture(ownLook,'wave'),solo=capture(ownLook,'v');
+  const crop=canvas=>{
+    const {width:w,height:h}=canvas, pixels=canvas.getContext('2d').getImageData(0,0,w,h).data;
+    let l=w,r=0,t=h,b=0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(pixels[(y*w+x)*4+3]>32){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+    if(r<=l||b<=t)return canvas;
+    const out=document.createElement('canvas');out.width=r-l+1;out.height=b-t+1;
+    out.getContext('2d').drawImage(canvas,l,t,out.width,out.height,0,0,out.width,out.height);return out;
+  };
+  const main=crop(capture(ownLook,'wave')),solo=crop(capture(ownLook,'v'));
+  const drawFit=(ctx,im,x,y,w,h)=>{const k=Math.min(w/im.width,h/im.height);ctx.drawImage(im,x+(w-im.width*k)/2,y+h-im.height*k,im.width*k,im.height*k);};
   st.setLook(ownLook);
   const card=(kind)=>{
     const c=document.createElement('canvas');c.width=360;c.height=270;const ctx=c.getContext('2d');
-    const tokens=getComputedStyle(document.documentElement);ctx.fillStyle=tokens.getPropertyValue('--ds-snow-white').trim()||'#fff9fc';ctx.fillRect(0,0,360,270);
+    const tokens=getComputedStyle(document.documentElement);
     if(kind==='with'){
       // Rounded person silhouette raising one arm, matching the avatar's wave.
       ctx.fillStyle=tokens.getPropertyValue('--ds-lavender-sky').trim()||'#c6b7f0';ctx.strokeStyle=ctx.fillStyle;ctx.lineCap='round';ctx.lineWidth=16;
       ctx.beginPath();ctx.arc(87,67,25,0,Math.PI*2);ctx.fill();
       ctx.beginPath();ctx.roundRect(62,98,50,84,23);ctx.fill();
       ctx.beginPath();ctx.moveTo(72,116);ctx.lineTo(40,145);ctx.moveTo(106,113);ctx.lineTo(135,85);ctx.lineTo(135,58);ctx.moveTo(75,173);ctx.lineTo(75,229);ctx.moveTo(100,173);ctx.lineTo(100,229);ctx.stroke();
-      ctx.drawImage(main,148,20,220,248);
+      drawFit(ctx,main,155,6,200,258);
     }else if(kind==='friends'){
       // The friend is not known until they join; keep their place neutral.
-      ctx.drawImage(main,-6,16,220,248);ctx.fillStyle=tokens.getPropertyValue('--ds-lavender-sky').trim()||'#c6b7f0';
+      drawFit(ctx,main,0,6,210,258);ctx.fillStyle=tokens.getPropertyValue('--ds-lavender-sky').trim()||'#c6b7f0';
       ctx.globalAlpha=.58;ctx.beginPath();ctx.arc(265,87,31,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.roundRect(216,123,98,104,40);ctx.fill();ctx.globalAlpha=1;
-    }else ctx.drawImage(kind==='solo'?solo:main,60,-7,240,270);
+    }else drawFit(ctx,kind==='solo'?solo:main,24,4,312,262);
     return c.toDataURL('image/webp',.85);
   };
-  const thumb=document.createElement('canvas');thumb.width=160;thumb.height=180;thumb.getContext('2d').drawImage(main,0,0,160,180);
-  choicePortraits={own:thumb.toDataURL('image/webp',.85)};sendOwnPortrait();
+  const thumb=document.createElement('canvas');thumb.width=160;thumb.height=180;drawFit(thumb.getContext('2d'),main,0,0,160,180);
+  choicePortraits={own:thumb.toDataURL('image/webp',.85),preview:solo};sendOwnPortrait();
   for(const [selector,kind] of [['[data-for="intro"]','as'],['[data-mode="as"]','as'],['[data-mode="with"]','with'],['[data-party="solo"]','solo'],['[data-party="friends"]','friends']]){
     const art=$(selector+' .mode-art'),im=new Image();im.src=card(kind);im.alt='';art.replaceChildren(im);art.classList.add('has-portrait');
   }
@@ -984,5 +1003,7 @@ async function buildChoicePortraits(){
     const im=new Image();im.src=card('solo');im.alt='';hole.replaceChildren(im);
   }
   if(app.dataset.screen==='invite')renderInvite();
+  if(app.dataset.screen==='bg-setup'&&four)renderSetupBackgrounds();
 }
 buildChoicePortraits().catch(e=>console.warn('Avatar thumbnail unavailable; showing placeholder',e));
+

@@ -4,6 +4,7 @@
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
+const legacyArt = fs.readFileSync('public/jjim/photobooth/booth.css','utf8').match(/\.mode-art\.as \{background-image:url\("([^"]+)"\)/)?.[1];
 const src = fs.readFileSync('public/jjim/photobooth/booth.js', 'utf8');
 const slice = (a,b) => src.slice(src.indexOf(a),src.indexOf(b));
 const fixture = `
@@ -17,12 +18,12 @@ const brand=(await import(new URL('brands/ddalba.js',base))).default;
 const four=await import(new URL('fourcut-frames.js',base));
 const loadFour=async()=>{await four.loadFrames();return four;};
 const toast=()=>{}, invite=()=>{};
-const art=$('[data-mode="as"] .mode-art'), portrait=getComputedStyle(art).backgroundImage.match(/url\\("?(.*?)"?\\)/)?.[1];
+const portrait=${JSON.stringify(legacyArt)};
 const choicePortraits={own:portrait};const peerPortraits=new Map([['friend',portrait]]);
 ` + slice('function setupSquare','function toInvite') + slice('function friendsPanel()', 'const hole =') + `
 await loadFour();
 const sample = new Image();
-if(portrait){sample.src=portrait;await sample.decode();}
+if(portrait){sample.src=portrait;await sample.decode();choicePortraits.preview=sample;for(const art of document.querySelectorAll('.mode-art:not(#fourcut-entry .mode-art)')){const im=new Image();im.src=portrait;art.replaceChildren(im);art.classList.add('has-portrait');}}
 function shot(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');ctx.fillStyle='#f6ccd9';ctx.fillRect(0,0,w,h);if(sample.naturalWidth){const k=Math.min(w/sample.naturalWidth,h/sample.naturalHeight);ctx.drawImage(sample,(w-sample.naturalWidth*k)/2,(h-sample.naturalHeight*k)/2,sample.naturalWidth*k,sample.naturalHeight*k);}return c;}
 for(let i=0;i<8;i++){let b=document.createElement('button');b.className='pick-tile';b.setAttribute('aria-pressed',String(i<4));b.append(shot(320,240));$('#pick-grid').append(b);}
 $('#pick-next').disabled=false;
@@ -38,7 +39,7 @@ $('#capture-counter').hidden=false;$('#capture-counter').textContent='1 / 8';
 window.setFixture=async name=>{
   const screen=name.startsWith('invite-')?'invite':name;
   app.dataset.screen=screen;
-  if(screen==='invite'){room.code=name==='invite-create'?'':'ABC123';room.members=name==='invite-connected'?[{id:'me',ready:true},{id:'friend',ready:true},{id:'friend2'},{id:'friend3'}]:[{id:'me',ready:true}];renderInvite();$('#invite-next').disabled=!room.code;}
+  if(screen==='invite'){room.code=name==='invite-create'?'':'ABC123';room.members=name==='invite-connected'?[{id:'me',ready:true},{id:'friend',ready:true},{id:'friend2'},{id:'friend3'}]:[{id:'me',ready:true}];renderInvite();$('#invite-next').disabled=!room.code;$('#invite-next').hidden=!room.code;}
   if(screen==='frame-setup'){await renderSetupFrames();const b=$('#setup-frames button');b.click();}
   if(screen==='bg-setup'){setupFrame??=four.frames.findIndex(f=>four.layoutOf(f)===setupLayout);renderSetupBackgrounds();$('#setup-backgrounds button').click();}
   if(screen==='printing')app.dataset.printLayout='strip';
@@ -79,6 +80,9 @@ window.setFixture=async name=>{
             if(a.contains(b)||b.contains(a))continue;
             if(Math.min(ar.right,br.right)-Math.max(ar.left,br.left)>2&&Math.min(ar.bottom,br.bottom)-Math.max(ar.top,br.top)>2)out.push('control overlap: '+(a.id||a.textContent).trim().slice(0,25)+' / '+(b.id||b.textContent).trim().slice(0,25));
           }
+          if(app.dataset.screen==='invite'&&screen.querySelector('.invite-connected')&&screen.querySelectorAll('.invite-portrait').length!==4)out.push('four member slots');
+          if(app.dataset.screen==='bg-setup'&&screen.querySelectorAll('#setup-backgrounds [aria-pressed="true"]').length!==1)out.push('background selection not visible');
+          if(app.dataset.screen==='booth'&&Math.abs(screen.querySelector('.camera-well').getBoundingClientRect().width-m.width)>2)out.push('camera well not full width');
           const middle=screen.querySelector('.invite-content');if(middle){const mr=middle.getBoundingClientRect();for(const e of middle.querySelectorAll('button,input')){if(!visible(e))continue;const b=e.getBoundingClientRect();if(b.bottom>mr.bottom+2||b.top<mr.top-2)out.push('invite middle clipped: '+e.textContent.trim().slice(0,25));}}
           return out;
         });
@@ -91,3 +95,4 @@ window.setFixture=async name=>{
   console.log(JSON.stringify(failures,null,2));
   assert.equal(failures.length,0,'Clipped or overflowing screens');
 })().catch(err=>{console.error(err);process.exitCode=1});
+
