@@ -4,6 +4,7 @@
 
 | ID | 영역 | 상태 | 다음 작업 / 근거 |
 | --- | --- | --- | --- |
+| LIP-03 | 립케어 3차 | 리뷰 대기 / 미배포 | [PR #136](https://github.com/eye215/popup-3d-poc/pull/136) 객실 파자마 다리 관절 복원 및 제품 확대 시 실제 캐릭터 손·팔 모델 적용. 정면·측면 착석과 개봉·떠내기 영상 확인. PC 1280×800·모바일 390×844 터치 에뮬레이션 전체 진행, 착장·아침·최초 지급·재방문, lip-care.cjs·footprints.cjs 및 Vite 빌드 통과. LIP_CARE_ONLY=1 빌드 사용. 실기기·의상별 관통 QA 남음. 보상은 브라우저 로컬 기준 |
 | DEV-01 | 개발 문서·경로 | 정리 완료(문서 PR) | AGENTS/README/디자인/public 참조 구조 유지 |
 | DEV-02 | 맵 원본-생성본 일치 | 확인 필요 | main의 공개 index에 호텔·소원/동전 비활성화 등 직접 반영된 로직이 있음. build.sh 경로와 대조·원본 이관 검증 후 재생성. 기존 변경 보존이 우선 |
 | PHOTO-07 | 포토부스 인원 우선 플로우·친구 대기 중 촬영·키오스크 개선 | 로컬 회귀 6/6 PASS / 시각 CI 78/78 PASS / 실기기 QA 필요 / 미배포 | [PR #137](https://github.com/eye215/popup-3d-poc/pull/137), main `e50a9c4` 기준. 기존 정책·자산 유지. 미리보기 테스트 복구 및 CI 등록, 방장 연결 종료 시 결과 유지·코드 참여자는 단독 촬영 복귀, 늦은 프레임 폐기 및 공유 결과 대기 180초 후 오류 안내. 초대·모의 연결·AI 추적·레이아웃·미리보기·저장/공유 회귀 및 JS 구문 PASS. Chromium 미설치/다운로드 차단으로 로컬 시각 QA 불가; CI push [#12](https://github.com/eye215/popup-3d-poc/actions/runs/52922211429) 실패(실행 job 0), PR 브랜치 직접 push 및 수동 실행 트리거 추가; 재실행 [#13](https://github.com/eye215/popup-3d-poc/actions/runs/52922641113) YAML 문법 오류(Playwright 실행행) 확인·수정, YAML 파싱 PASS; [CI #14](https://github.com/eye215/popup-3d-poc/actions/runs/52922814276) Chromium/회귀 통과; 78 화면 조합 중 844×390 초대방 재연결 버튼 겹침 1건 발견, 가로 화면 전용 행 정렬 수정. [CI #16](https://github.com/eye215/popup-3d-poc/actions/runs/52923269685) 코드 커밋 `cc080c7`: 회귀 6/6 및 시각 78/78 통과. 두 실기기 실제 카메라/포즈/저장/Instagram·Cloudflare 확인 전 병합/배포 보류 |
