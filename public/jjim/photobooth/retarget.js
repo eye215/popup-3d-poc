@@ -22,6 +22,47 @@ export class OneEuro {
   }
   reset() { this.x = this.raw = null; this.dx = 0; }
 }
+// Relative camera-space motion, separate from manual placement and skeletal angles.
+// Face apparent size is the primary distance proxy; use a confident pose when the
+// face is lost. Re-anchor when changing sources to avoid a face/shoulder scale jump.
+export function createCameraPlacement() {
+  const filters=[new OneEuro(1.5,1.3,1,.012),new OneEuro(1.5,1.3,1,.012),new OneEuro(1.25,1.8,1,.022)];
+  let source=null, anchor=null, base=[0,0,0], target=[0,0,0], value=[0,0,0];
+  const bound=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const valid=(p)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.v??1)>=.55;
+  function observe(person, {fresh,mirror=true,now,aspect=1}={}) {
+    const b=person?.face?.box,p=person?.pose?.image;
+    const faceOK=b&&[b.cx,b.cy,b.w,b.h].every(Number.isFinite)&&b.w>.025&&b.h>.035&&b.w<1.1&&b.h<1.1;
+    let next, raw;
+    if(faceOK) {
+      if(fresh!=='face')return;
+      next='face';raw=[b.cx,b.cy,Math.log(Math.sqrt(b.w*b.h))];
+    }else if(fresh==='pose'&&valid(p?.[0])&&valid(p?.[11])&&valid(p?.[12])){
+      const size=Math.hypot((p[11].x-p[12].x)*aspect,p[11].y-p[12].y);
+      if(size<.035||size>1.5)return;
+      next='pose';raw=[p[0].x,p[0].y,Math.log(size)];
+    }else return; // Hold last good composition during occlusion.
+    if(!Number.isFinite(now))return;
+    raw[0]=mirror?1-raw[0]:raw[0];
+    if(source!==next){source=next;anchor=raw;base=[...value];target=[...value];filters.forEach((f,i)=>{f.reset();f.filter(value[i],now);});return;}
+    const proposed=[bound(base[0]+(raw[0]-anchor[0])*2,-.9,.9),
+      bound(base[1]-(raw[1]-anchor[1])*.85,-.48,.48),
+      bound(base[2]+raw[2]-anchor[2],Math.log(.6),Math.log(1.65))];
+    target=proposed.map((v,i)=>filters[i].filter(v,now));
+  }
+  function advance(dt) {
+    const k=1-Math.exp(-16*bound(dt,0,.1));
+    value=value.map((v,i)=>v+(target[i]-v)*k);
+    return {x:value[0],y:value[1],scale:Math.exp(value[2])};
+  }
+  function reset(){source=anchor=null;base=[0,0,0];target=[0,0,0];value=[0,0,0];filters.forEach(f=>f.reset());}
+  return {observe,advance,reset};
+}
+export function followCameraSlot(slot,motion,count=1) {
+  // Keep each friend in their own part of the frame while retaining local drag/pinch.
+  return {...slot,x:slot.x+motion.x/Math.max(1,count),y:slot.y+motion.y,scale:slot.scale*motion.scale};
+}
+
 class Euro3 {
   constructor(...a) { this.f = [new OneEuro(...a), new OneEuro(...a), new OneEuro(...a)]; }
   filter(v, t) { return [this.f[0].filter(v[0], t), this.f[1].filter(v[1], t), this.f[2].filter(v[2], t)]; }
