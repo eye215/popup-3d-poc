@@ -93,6 +93,29 @@ window.setFixture=async name=>{
       }
       await page.close();
     }
+    // Supplemental actual renderer smoke test. No mocked booth.js, camera,
+    // room or generated assets. On unavailable WebGL/model load, record
+    // the real failure rather than mistaking the fixture for live rendering.
+    const live=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+    const messages=[];live.on('console',m=>{if(m.type()==='error'||m.type()==='warning')messages.push(m.text().slice(0,240));});
+    live.on('pageerror',e=>messages.push(e.message.slice(0,240)));
+    let liveStatus='unavailable';
+    try {
+      await live.goto('http://127.0.0.1:8765/jjim/photobooth/',{waitUntil:'domcontentloaded',timeout:60000});
+      await live.waitForFunction(()=>['ready','error'].includes(document.querySelector('#app')?.dataset.portraitState),{},{timeout:55000});
+      liveStatus=await live.locator('#app').getAttribute('data-portrait-state');
+      if(liveStatus==='ready'){
+        await live.locator('.welcome .mode-art img').evaluate(im=>im.decode());
+        await live.screenshot({path:'kiosk-screenshots/390x844-intro-live.png'});
+        await live.locator('#start-booth').click();await live.screenshot({path:'kiosk-screenshots/390x844-party-live.png'});
+        await live.locator('[data-party="solo"]').click();await live.screenshot({path:'kiosk-screenshots/390x844-home-live.png'});
+      }
+    }catch(e){messages.push(e.message.slice(0,240));}
+    finally {
+      if(liveStatus!=='ready')await live.screenshot({path:'kiosk-screenshots/390x844-intro-live-unavailable.png'}).catch(()=>{});
+      console.log('LIVE_RENDERER',JSON.stringify({status:liveStatus,messages:messages.slice(-12)}));
+      await live.close();
+    }
   }finally{await browser.close();}
   console.log(JSON.stringify(failures,null,2));
   assert.equal(failures.length,0,'Clipped or overflowing screens');
