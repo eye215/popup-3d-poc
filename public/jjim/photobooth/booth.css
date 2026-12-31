@@ -646,3 +646,17 @@ html, body { width:100%; overflow:hidden; }
   #app .invite-content .invite-connected .invite-status,#app .invite-content .invite-connected .invite-code { grid-column:1/-1; }
   #app .invite-content .invite-connected .invite-members { grid-column:auto; }
 }
+/* Carried from #131 (rules not present in #138). */
+#app [data-for="frame-setup"],#app [data-for="bg-setup"] {
+  height:100%;min-height:0;flex:1 1 0;overflow:hidden;
+}
+#app [data-for="frame-setup"] .setup-choices,#app [data-for="bg-setup"] .setup-choices {
+  flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  align-content:start;padding:2px;
+}
+#app .frame-choices button {min-height:var(--ds-touch);}
+#app [data-for="frame-setup"] .setup-start,#app [data-for="bg-setup"] .setup-start {flex:none;margin-top:0;}
+#app .booth .camera-well {background:var(--ds-snow-white);}
+#app .booth .loading {background:color-mix(in srgb,var(--ds-snow-white) 56%,transparent);}
+#app .booth .controls #camera-retry {width:100%;margin:0;min-height:var(--ds-touch);}
+#app .result-actions button {min-height:var(--ds-touch);}

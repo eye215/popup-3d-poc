@@ -21,6 +21,7 @@ const state = {
   stream: null, tracker: null, cameraError: null
 };
 let stage = null, lastSolve = null, solvedAt = 0;
+let cameraEpoch = 0, connecting = false;
 // Friends mode: one retargeter per person (left to right in the camera image).
 let retargeters = Array.from({ length: 2 }, () => createRetargeter(brand));
 let solves = [], peopleX = [], peopleCount = 1, pendingCount = 1, countSince = 0;
@@ -153,47 +154,74 @@ function returnToMap() { leaveBooth(); if (window.opener) window.close(); setTim
 $('#to-map').addEventListener('click', returnToMap);
 $('#result-map').addEventListener('click', returnToMap);
 $('#exit').addEventListener('click', () => { leaveBooth(); show('home'); });
-$('#retake').addEventListener('click', async () => { showShots(null); state.frozen = false; stage?.freeze(false); fx.clear(); show('booth'); startLoop(); if (!state.stream || !state.tracking) await connectAI(); else { resumeTracking(); updateShutter(); } });
+$('#retake').addEventListener('click', async () => { showShots(null); state.frozen = false; stage?.freeze(false); fx.clear(); show('booth'); if(stage)startLoop(); if (!state.stream || !state.tracking) await connectAI(); else { resumeTracking(); updateShutter(); } });
 
 async function enterBooth(mode, party='solo', layout='single', frameChoice=null, background=brand.backgrounds[0].id) {
-  if(mode==='with')party='solo'; state.mode=mode; state.frozen=false; stage?.freeze(false); showShots(null);
+  if(mode==='with')party='solo'; if(stage)stage.placementReady=false; state.mode=mode; state.frozen=false; stage?.freeze(false); showShots(null);
   $('#mode-chip').textContent=mode==='with'?'캐릭터와 찍기':'캐릭터로 찍기';
-  show('booth');loading('캐릭터 불러오는 중');
-  try{await getStage();}catch(error){console.error(error);loading('3D 화면을 열 수 없어요. 최신 Safari 또는 Chrome에서 열어 주세요.');return;}
-  if(!choicePortraits)await buildChoicePortraits().catch(e=>console.warn('Avatar thumbnail unavailable',e));
-  ownLook ||= stage.getLook();stage.setLook(ownLook);
-  Object.assign(stage.placement,mode==='with'?{x:.55,y:0,scale:.62}:{x:0,y:0,scale:.85});
+  show('booth');loading('촬영 준비 중');
+  const epoch = cameraEpoch;
   state.facing='user';state.bg=background;state.sharedBg=background;state.expression='auto';state.pose='auto';frameGoal=framePending=0;
   await setCuts(party==='friends'?'friends':layout==='single'?'1':'4',layout);
+  if(epoch!==cameraEpoch||app.dataset.screen!=='booth')return;
   if(state.layout!==layout||state.cuts!==(layout==='single'?1:4)||state.friends!==(party==='friends')){leaveBooth();show('layout');return;}
   if(layout==='single'&&four?.singleFrames.some(f=>f.id===frameChoice))state.frame=frameChoice;
   if(layout!=='single'&&four?.frames[frameChoice]&&four.layoutOf(four.frames[frameChoice])===layout)state.fourFrame=frameChoice;
-  configured=true;shapeStage();applyLayers();startLoop();
+  configured=true;shapeStage();applyLayers();
   if(party==='friends'&&room.host)sendLook();
   await connectAI();
 }
 async function connectAI() {
-  $('#camera-retry').hidden=true; state.cameraError=null; loading('카메라 켜는 중');
+  if(connecting||app.dataset.screen!=='booth')return;
+  const epoch=++cameraEpoch, active=()=>epoch===cameraEpoch&&app.dataset.screen==='booth'&&!document.hidden;
+  connecting=true; $('#camera-retry').hidden=true; state.cameraError=null; loading('카메라 켜는 중');
   try{
-    if(!state.stream)await startCamera();
-    applyLayers(); // Show live camera feedback while AI initializes.
+    // Do not make camera permission depend on the studio iframe or AI downloads.
+    if(!state.stream)await startCamera(epoch);
+    if(!active())return;
+    applyLayers();
+    loading('캐릭터 불러오는 중');
+    if(!stage){
+      await getStage();
+      if(!active())return;
+    }
+    if(!stage.placementReady){
+      ownLook ||= stage.getLook()||defaultLook;
+      stage.setLook(state.friends&&!room.host&&validLook(guestLook)?guestLook:ownLook);
+      Object.assign(stage.placement,state.mode==='with'?{x:.55,y:0,scale:.62}:{x:0,y:0,scale:.85});
+      stage.placementReady=true;
+    }
+    shapeStage();startLoop();
     if(state.mode==='with'&&!await ensureCutter())throw Error('배경 합성 모델을 시작하지 못했어요.');
-    await setTracking(true);
+    if(!active())return;
+    applyLayers();
+    await setTracking(true,epoch);
+    if(!active())return;
     if(!state.tracking||!state.tracker)throw Error('AI 인식을 시작하지 못했어요.');
     loading('');applyLayers();resumeTracking();
   }catch(error){
-    console.warn('camera or AI unavailable',error);state.cameraError=error;state.tracking=false;state.tracker?.stop();loading('');applyLayers();
-    $('#camera-retry').hidden=false; toast('카메라와 AI 인식이 필요해요. 권한을 확인하고 다시 연결해 주세요.',4200);
+    if(!active())return;
+    console.warn('camera, studio or AI unavailable',error);state.cameraError=error;state.tracking=false;state.tracker?.stop();loading('');
+    applyLayers();
+    $('#camera-retry').hidden=false;
+    toast(!stage&&state.stream?'캐릭터 화면을 열지 못했어요. 다시 연결해 주세요.':'카메라와 AI 인식이 필요해요. 권한을 확인하고 다시 연결해 주세요.',4200);
+  }finally{
+    if(epoch===cameraEpoch){connecting=false;updateShutter();}
   }
-  updateShutter();
 }
 $('#camera-retry').onclick=connectAI;
-async function startCamera() {
-  state.stream = await openCamera(video, state.facing);
-  const actual = state.stream.getVideoTracks()[0]?.getSettings?.().facingMode;
+async function startCamera(epoch=cameraEpoch) {
+  const stream=await openCamera(video,state.facing,()=>epoch===cameraEpoch&&app.dataset.screen==='booth'&&!document.hidden);
+  if(epoch!==cameraEpoch||app.dataset.screen!=='booth'||document.hidden){stream.getTracks().forEach(t=>t.stop());return;}
+  state.stream=stream;
+  const actual = stream.getVideoTracks()[0]?.getSettings?.().facingMode;
   if (actual === 'user' || actual === 'environment') state.facing = actual;
-  pip.srcObject = state.stream; pip.play().catch(() => {});
   video.dataset.mirror = String(effectiveMirror());
+  stream.getVideoTracks().forEach(track=>track.addEventListener('ended',()=>{
+    if(state.stream!==stream)return;
+    state.stream=null;state.tracking=false;state.tracker?.stop();state.cameraError=Error('카메라 연결이 종료되었어요.');
+    if(app.dataset.screen==='booth'){shootRun++;loading('');applyLayers();$('#camera-retry').hidden=false;updateShutter();}
+  }));
 }
 // The preview and the photo are mirrored only for the selfie camera.
 function effectiveMirror() { return state.mirror && state.facing === 'user'; }
@@ -211,6 +239,7 @@ $('#flip').addEventListener('click', async () => {
 });
 
 function leaveBooth() {
+  cameraEpoch++; connecting=false; if(stage)stage.placementReady=false;
   shootRun++; if(sharedReviewResolve)finishSharedReview(null); configured=false; pendingLook=null; room.leave(); friendsHere = 0; cutterEpoch++; cutter?.close(); cutter = null;
   // Release the camera and every AI resource (WASM, GPU, models) when leaving.
   state.tracker?.close(); state.tracker = null;
@@ -220,15 +249,17 @@ function leaveBooth() {
   updateToggle(); fx.clear(); stopLoop();
 }
 
-async function setTracking(on) {
+async function setTracking(on,epoch=cameraEpoch) {
   if (on && !state.stream) { toast('카메라를 다시 연결해 주세요.'); on = false; }
   state.tracking = on; updateToggle();
   if (!on) { state.tracker?.stop(); resetRecognition(); statusEl.innerHTML = ''; renderPanel(); return; }
   if (!state.tracker) {
     loading('AI 인식 모델 불러오는 중 (처음 한 번, 약 33MB)');
-    try { state.tracker = await createTracker({ face: true, pose: true, hands: true, people: 1 }, text => loading(`AI 모델 불러오는 중 · ${text}`)); }
-    catch (error) { console.error(error); loading(''); state.tracking = false; updateToggle(); toast('AI 인식을 시작하지 못했어요. 카메라 다시 연결을 눌러 주세요.', 4000); return; }
+    try { const tracker = await createTracker({ face: true, pose: true, hands: true }, text => {if(epoch===cameraEpoch)loading(`AI 모델 불러오는 중 · ${text}`);});
+      if(epoch!==cameraEpoch){tracker.close();return;} state.tracker=tracker; }
+    catch (error) { if(epoch!==cameraEpoch)return;console.error(error); loading(''); state.tracking = false; updateToggle(); toast('AI 인식을 시작하지 못했어요. 카메라 다시 연결을 눌러 주세요.', 4000); return; }
   }
+  if(epoch!==cameraEpoch)return;
   loading(''); renderPanel();
   seenAt = performance.now() / 1000;
   if (state.tracking && !state.frozen) state.tracker.start(video, onRecognition);
@@ -344,9 +375,17 @@ function slotsFor(n) {
 
 // ---------- Render loop (independent of recognition) ----------
 let raf = 0, last = 0, heartsAt = 0, fpsAcc = 0, fpsFrames = 0, bgTimer = 0;
-function startLoop() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+function startLoop() { if (stage && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 function stopLoop() { cancelAnimationFrame(raf); raf = 0; }
 function frame(t) {
+  try{renderFrame(t);}catch(error){
+    stopLoop();cameraEpoch++;connecting=false;console.error('booth renderer',error);
+    stage?.dispose();stage=null;stagePromise=null;
+    state.cameraError=error;state.tracking=false;state.tracker?.stop();
+    if(app.dataset.screen==='booth'){shootRun++;loading('');applyLayers();$('#camera-retry').hidden=false;updateShutter();}
+  }
+}
+function renderFrame(t) {
   raf = requestAnimationFrame(frame);
   const elapsed = Math.max(0, (t - last) / 1000), dt = Math.min(.1, elapsed); last = t;
   const start = performance.now();
@@ -426,7 +465,7 @@ function drawMe(c, W, H) {
   const { n, at } = place(), me = cutter.canvas, ratio = me.width / me.height, w = Math.min(W / n * (W > H ? 1.35 : 1.6), H * ratio), h = w / ratio;
   c.save(); c.translate(W * at, H - h); if (effectiveMirror()) c.scale(-1, 1); c.drawImage(me, -w / 2, 0, w, h); c.restore();
 }
-const soloCutout = () => !together() && state.mode === 'with' && state.bg !== 'camera' && !!state.stream && !!cutter && state.facing === 'user';
+const soloCutout = () => !!stage && !together() && state.mode === 'with' && state.bg !== 'camera' && !!state.stream && !!cutter && state.facing === 'user';
 function drawSoloMe(c,W,H){
   const me=cutter?.canvas;if(!me?.width||!me.height)return;
   const scale=Math.max(W/me.width,H/me.height),w=me.width*scale,h=me.height*scale;
@@ -535,7 +574,7 @@ async function consumeGuestLook(){
 }
 const small = (data, limit) => (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) && data.byteLength < limit;
 const captureTotal = cuts => cuts===4?6:1; // Existing solo count; shared shooting uses the same provisional baseline.
-const canShoot = () => !!stage && !!state.stream && state.tracking && !!state.tracker && !state.cameraError && !state.busy && app.dataset.screen === 'booth' && loadingEl.hidden && !document.hidden;
+const canShoot = () => !connecting && !!stage && !!state.stream && state.tracking && !!state.tracker && !state.cameraError && !state.busy && app.dataset.screen === 'booth' && loadingEl.hidden && !document.hidden;
 function stopShared(text) { if (!sharing) return; shootRun++; sharing = null; loading('');
   if(sharedReviewResolve){finishSharedReview(null);reviewShots=[];picked=[];show('booth');startLoop();}
   if (text) toast(text, 4200);
@@ -548,7 +587,7 @@ function updateShutter(){
   $('#shutter').disabled=!canShoot()||wait;
   $('#shutter').textContent=state.busy?'촬영 중…':'촬영 시작';
   const help=$('#capture-help');
-  if(state.cameraError)help.textContent='카메라와 AI 인식을 연결해 주세요.';
+  if(state.cameraError)help.textContent=!stage&&state.stream?'캐릭터 화면을 준비하지 못했어요. 다시 연결해 주세요.':'카메라와 AI 인식을 연결해 주세요.';
   else if(state.busy)help.textContent='카운트다운이 끝나면 자동으로 촬영해요.';
   else if(!canShoot())help.textContent='카메라와 AI 인식을 준비하고 있어요.';
   else if(wait)help.textContent=room.host?(room.members.length<2?'친구 접속을 기다리고 있어요. 접속 후 준비되면 촬영할 수 있어요.':'친구가 준비되면 촬영할 수 있어요.'):'방장이 촬영을 시작하면 함께 찍혀요.';
@@ -641,13 +680,13 @@ function showShots(shots, count = 4) {
 // ---------- Layers ----------
 const frameLayer = document.createElement('canvas');
 function resize() {
-  if (!stage) return;
   const well = stageEl.parentElement;
   if (well.clientHeight) stageEl.style.setProperty('--camera-well-height',well.clientHeight+'px');
   if(well.dataset.background!==bgId()){well.dataset.background=bgId();const color=brand.backgrounds.find(x=>x.id===bgId());
     if(color){const sample=setupSquare((c,w,h)=>color.draw(c,w,h,0));const [r,g,b]=sample.getContext('2d').getImageData(0,0,1,1).data;well.style.backgroundColor='rgb('+r+','+g+','+b+')';}else well.style.removeProperty('background-color');
   }
   const r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) return; // not on this screen
+  if(!stage)return;
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
   stage.resize(r.width, r.height);
@@ -670,7 +709,7 @@ function drawFrame() { const c = frameLayer.getContext('2d'); c.clearRect(0, 0, 
 function arAnchored() { return state.facing === 'environment' && useCameraBackground(); }
 function useCameraBackground() { return !together() && !!state.stream && (state.bg === 'camera' || (state.mode === 'with' && !soloCutout())); }
 function applyLayers() {
-  const cam = useCameraBackground();
+  const cam = state.mode==='with' && useCameraBackground();
   video.hidden = !cam; bgCanvas.hidden = cam; matesCanvas.hidden = !together() && !soloCutout();
   // The live selfie is an on-screen guide only; it is never captured by the compositor.
   pip.hidden = !state.stream || cam || state.facing !== 'user';
@@ -804,7 +843,7 @@ async function shoot(shared = null) {
     countdownEl.textContent = ''; $('#capture-counter').hidden = true; state.busy = false;
     if (shared) { if (sharing === mine) sharing = null; room.busy = false; loading(''); friendsHere = room.members.length; gather(); }
     updateShutter();
-    if (app.dataset.screen !== 'result') { state.frozen = false; stage.freeze(false); showShots(null); renderPanel(); if (app.dataset.screen === 'booth') resumeTracking(); }
+    if (app.dataset.screen !== 'result') { state.frozen = false; stage?.freeze(false); showShots(null); renderPanel(); if (app.dataset.screen === 'booth') resumeTracking(); }
   }
 }
 const toBlob = (canvas, type, quality = .9) => new Promise(r => canvas.toBlob(r, type, quality));
@@ -911,7 +950,7 @@ let photoUrl = null, photoFile = null, deliveryPending = null;
 async function showPrint(run) {
   const paper = $('#print-paper');
   paper.src = photoUrl;
-  app.dataset.printLayout = state.layout; stopLoop(); show('printing');
+  app.dataset.printLayout = state.layout; stopLoop(); state.tracker?.stop();closeCamera(video,state.stream);state.stream=null;show('printing');
   await wait(2300);
   if (run === shootRun && app.dataset.screen === 'printing') show('result');
 }
@@ -946,8 +985,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 document.addEventListener('visibilitychange', async () => {
   if (['intro','home','party','layout','invite','frame-setup','bg-setup'].includes(app.dataset.screen)) return;
   if (app.dataset.screen === 'printing' && document.hidden) { show('result'); }
-  if (document.hidden) { if (sharing) { room.send({ t: 'stop' }); stopShared('화면을 벗어나서 촬영을 멈췄어요. 다시 찍어 주세요.'); } shootRun++; state.tracker?.stop(); closeCamera(video, state.stream); pip.srcObject = null; state.stream = null; stopLoop(); }
-  else if (app.dataset.screen === 'booth') {startLoop();await connectAI();}
+  if (document.hidden) { cameraEpoch++;connecting=false; if (sharing) { room.send({ t: 'stop' }); stopShared('화면을 벗어나서 촬영을 멈췄어요. 다시 찍어 주세요.'); } shootRun++; state.tracker?.stop(); closeCamera(video, state.stream); pip.srcObject = null; state.stream = null; stopLoop(); }
+  else if (app.dataset.screen === 'booth') {if(stage)startLoop();await connectAI();}
 });
 addEventListener('pagehide', () => { if (stage) leaveBooth(); else room.leave(); sounds.close(); });
 
