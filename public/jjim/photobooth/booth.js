@@ -65,6 +65,7 @@ function chooseLayout(layout) {
   if(setupLayout!==layout){setupFrame=null;setupBg=null;} setupLayout = ['single','strip','grid'].includes(layout) ? layout : null;
   document.querySelectorAll('[data-layout]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layout === setupLayout)));
   $('#setup-start').disabled = !setupLayout;
+  renderLayoutPreview();
 }
 // A successfully opened room is enough to configure photos; guests may join later.
 const canConfigureFriends = () => !!(room.code && room.host && !room.joining);
@@ -79,6 +80,17 @@ async function loadFour() {
   return four;
 }
 function setupSquare(draw){const c=document.createElement('canvas');c.width=c.height=160;draw(c.getContext('2d'),160,160);return c;}
+// A live print-format preview, cloned from the existing avatar choice tiles.
+// An unselected format is illustrated, never automatically accepted.
+function renderLayoutPreview(){
+  const preview=$('#layout-preview');if(!preview)return;
+  const layout=setupLayout||'strip';
+  const art=document.querySelector('[data-layout="'+layout+'"] .layout-art');
+  if(!art)return;
+  const paper=art.cloneNode(true);paper.classList.add('layout-paper');paper.setAttribute('aria-hidden','true');
+  preview.replaceChildren(paper);preview.dataset.layout=layout;
+  preview.setAttribute('aria-label',({single:'한 장',strip:'세로 네컷',grid:'사각 네컷'}[layout])+' 미리보기');
+}
 function setupChoice(parent, id, label, art, onPick) {
   const b=document.createElement('button'); b.type='button'; b.dataset.choice=String(id); b.setAttribute('aria-pressed','false');
   const name=document.createElement('span');name.textContent=label;b.append(art,name);
@@ -97,18 +109,32 @@ function pageChoices(list, nav) {
     nav.hidden = total <= 1;
     prev.disabled = page === 0; next.disabled = page === total - 1;
     nav.querySelector('span').textContent = (page + 1) + ' / ' + total;
+    syncFramePage(list);
   };
   prev.onclick = () => { if (page > 0) { --page; render(); } };
   next.onclick = () => { if (page < total - 1) { ++page; render(); } };
   render();
 }
+// Keep the existing discrete page and selection policy; only center the
+// highlighted photo on the current page. The other cards remain actionable.
+function syncFramePage(list){
+  if(!list.classList?.contains('frame-choices'))return;
+  const visible=Array.from(list.children).filter(b=>!b.hidden);
+  const featured=visible.find(b=>b.getAttribute('aria-pressed')==='true')||visible[0];
+  list.dataset.visibleCount=String(visible.length);
+  const sides=visible.filter(b=>b!==featured);
+  for(const [i,b] of visible.entries()){
+    b.dataset.featured=String(b===featured);
+    b.dataset.framePosition=visible.length===1?'center':visible.length===2?(i===0?'left':'right'):b===featured?'center':b===sides[0]?'left':'right';
+  }
+}
 async function renderSetupFrames() {
   const list=$('#setup-frames'),next=$('#frame-next'),layout=setupLayout;next.disabled=true;list.replaceChildren();$('#frame-pages').hidden=true;
   try{await loadFour();}catch(e){console.warn(e);toast('프레임을 불러오지 못했어요. 이전 화면에서 다시 시도해 주세요.');return false;}
   if(app.dataset.screen!=='frame-setup'||setupLayout!==layout)return false;
-  const add=(id,name,art)=>{const b=setupChoice(list,id,name,art,value=>{setupFrame=value;next.disabled=false;});if(id===setupFrame){b.setAttribute('aria-pressed','true');next.disabled=false;}};
-  if(layout==='single') four.singleFrames.forEach(f=>add(f.id,f.name,framePreview(f.id,layout,brand.backgrounds[0].id,.22)));
-  else four.frames.forEach((f,i)=>{if(four.layoutOf(f)===layout)add(i,f.name,framePreview(i,layout,brand.backgrounds[0].id,.22));});
+  const add=(id,name,art)=>{const b=setupChoice(list,id,name,art,value=>{setupFrame=value;next.disabled=false;syncFramePage(list);});if(id===setupFrame){b.setAttribute('aria-pressed','true');next.disabled=false;}};
+  if(layout==='single') four.singleFrames.forEach(f=>add(f.id,f.name,framePreview(f.id,layout,brand.backgrounds[0].id,.42)));
+  else four.frames.forEach((f,i)=>{if(four.layoutOf(f)===layout)add(i,f.name,framePreview(i,layout,brand.backgrounds[0].id,.42));});
   pageChoices(list,$('#frame-pages'));
   return true;
 }
@@ -621,7 +647,7 @@ function friendsPanel() {
   const box = document.createElement('div'); box.className = 'place friends';
   const add = (tag, text, cls = '') => { const e = document.createElement(tag); if (tag === 'button') e.type = 'button'; e.textContent = text; e.className = cls; return e; };
   const row = (...items) => { const r = add('div', '', 'row'); r.append(...items); box.append(r); };
-  $('#invite-title').textContent=room.joining?'친구와 연결하는 중이에요':room.code?(room.members.length>1?'친구가 접속했어요!':'친구를 기다리고 있어요'):'친구를 초대해요';
+  $('#invite-title').textContent=room.joining?'친구와 연결하는 중이에요':room.code&&!room.host?(room.members.length>1?'친구와 연결됐어요':'방장을 기다리고 있어요'):'친구를 초대해요';
   if (room.joining) box.append(add('p', '친구와 연결하는 중이에요…'));
   else if (!room.code) {
     if(!byLink){
@@ -648,8 +674,8 @@ function friendsPanel() {
     const visual=add('div','','invite-portraits');
     visual.setAttribute('aria-hidden','true');
     const portrait=(label,url,waiting=false)=>{const item=add('div','','invite-portrait'+(waiting?' waiting':''));const circle=add('div','','invite-portrait-circle');if(url){const im=new Image();im.src=url;im.alt='';circle.append(im);}else circle.append(add('span','','portrait-silhouette'));item.append(circle,add('small',label));return item;};
-    visual.append(portrait('나',choicePortraits?.own));const others=room.members.filter(m=>m.id!==room.me);for(let i=0;i<3;i++){const friend=others[i];visual.append(portrait(friend?'친구 '+(i+1):'대기',friend?peerPortraits.get(friend.id):null,!friend));}
-    box.append(visual,status);
+    visual.append(portrait('나',choicePortraits?.own));const others=room.members.filter(m=>m.id!==room.me);for(let i=0;i<3;i++){const friend=others[i];visual.append(portrait(friend?'친구 '+(i+1):'대기 중',friend?peerPortraits.get(friend.id):null,!friend));}
+    box.append(status,visual);
 
     const codeRow=add('div','','invite-code');const info=add('div','','invite-code-value');info.append(add('small','초대 코드'),add('strong',room.code));codeRow.append(info,code);box.append(codeRow);
     if(room.host)row(send,link);else box.append(link);
@@ -941,7 +967,7 @@ function renderPick() {
 }
 function updatePick() {
   Array.from($('#pick-grid').children).forEach((b,i)=>{const index=picked.indexOf(i);b.setAttribute('aria-pressed',String(index>=0));b.dataset.order=index+1;});
-  $('#pick-count').textContent = `4장을 선택해 주세요 · ${picked.length}/4`;
+  $('#pick-count').textContent = `${picked.length}장 선택됨 · ${reviewShots.length}장 중 (4장 선택)`;
   $('#pick-next').disabled=picked.length!==4;
 }
 function buildReviewed(max = 0) {
@@ -1025,7 +1051,8 @@ function mountChoiceCards(main, solo){
     if(kind==='friends')art.append(guide('친구'));
     art.classList.add('has-portrait');
   }
-  for(const hole of document.querySelectorAll('.layout-art i'))hole.replaceChildren(image(solo));
+  for(const hole of document.querySelectorAll('.layout-options .layout-art i'))hole.replaceChildren(image(solo));
+  renderLayoutPreview();
 }
 
 // Actual wardrobe thumbnails. Reuse the booth's one studio, then cache the captures;
