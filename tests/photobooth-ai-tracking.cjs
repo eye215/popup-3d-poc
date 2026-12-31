@@ -3,7 +3,7 @@ const fs = require('node:fs'), assert = require('node:assert/strict'), vm = requ
 const path = 'public/jjim/photobooth/';
 const load = file => fs.readFileSync(path + file, 'utf8');
 (async () => {
-  const { OneEuro, createRetargeter } = await import('data:text/javascript;base64,' + Buffer.from(load('retarget.js')).toString('base64'));
+  const { OneEuro, createRetargeter, createCameraPlacement, followCameraSlot } = await import('data:text/javascript;base64,' + Buffer.from(load('retarget.js')).toString('base64'));
   const f = new OneEuro(1.25, 1.5, 1, .03);
   assert.equal(f.filter(0, 0), 0);
   for (let i = 1; i <= 60; i++) assert.equal(f.filter(i % 2 ? .02 : -.02, i / 30), 0);
@@ -31,6 +31,30 @@ const load = file => fs.readFileSync(path + file, 'utf8');
   world[14] = point(-.23,-.05); face.yaw = -.4;
   const reacquired = r.solve({pose,face},{now:2.7});
   assert.ok(reacquired.head.yaw > -.2 && reacquired.head.yaw < .4, 'recovery blends, not snap');
+  // Camera-space tracking must use relative size and screen position, not bone angles.
+  const follow=createCameraPlacement();
+  const faceAt=(x,y,w,h=w*1.3)=>({face:{box:{cx:x,cy:y,w,h}}});
+  let t=0;
+  function drive(person,fresh='face',mirror=true,n=24){
+    let m;for(let i=0;i<n;i++){t+=.05;follow.observe(person,{fresh,mirror,now:t,aspect:1});m=follow.advance(.05);}return m;
+  }
+  assert.deepEqual(drive(faceAt(.5,.42,.2)),{x:0,y:0,scale:1});
+  for(let i=0;i<40;i++)drive(faceAt(.5+(i%2?.003:-.003),.42,.2+(i%2?.001:-.001)),'face',true,1);
+  let m=follow.advance(.1);assert.ok(Math.abs(m.x)<.015&&Math.abs(m.scale-1)<.025,'stationary noise suppressed');
+  m=drive(faceAt(.3,.57,.34));assert.ok(m.x>.35&&m.y<-.1&&m.scale>1.5,'mirror movement, lower height, approach');
+  const near=m; m=drive(faceAt(.7,.3,.13));assert.ok(m.x<-.35&&m.y>.08&&m.scale<.75,'recede, move left and up');
+  const far=m; for(let i=0;i<20;i++){t+=.05;follow.observe(null,{fresh:'face',now:t});m=follow.advance(.05);}
+  assert.ok(Math.abs(m.scale-far.scale)<.03,'missing detection holds size');
+  const poseAt=(x,y,w)=>({pose:{image:Array.from({length:33},(_,i)=>({x:i===11?x-w/2:i===12?x+w/2:x,y,v:1}))}});
+  const before=m; m=drive(poseAt(.5,.5,.3),'pose',true,1);assert.ok(Math.abs(m.scale-before.scale)<.02,'source change does not jump');
+  m=drive(poseAt(.4,.5,.45),'pose');assert.ok(m.scale>before.scale*1.35,'pose fallback tracks distance');
+  follow.reset();drive(faceAt(.5,.5,.2),'face',false);m=drive(faceAt(.7,.5,.3),'face',false);assert.ok(m.x>.35,'nonmirror right');
+  const manual={x:.25,y:.13,scale:.8},slot={x:.1,y:0,scale:.65},combined=followCameraSlot(slot,near,2);
+  assert.equal(combined.x,slot.x+near.x/2);assert.equal(combined.scale,slot.scale*near.scale);
+  assert.equal(combined.x+manual.x,slot.x+near.x/2+manual.x);
+  assert.equal(combined.scale*manual.scale,slot.scale*near.scale*manual.scale);
+  assert.deepEqual(manual,{x:.25,y:.13,scale:.8},'manual placement unchanged by AI');
+  console.log('PASS: approach/recede, mirrored XY/height, stationary jitter, occlusion and pose fallback, manual offsets');
   // Execute the actual scheduler with fake MediaPipe tasks and deterministic time.
   let now=0, pending, calls=[], output=[], taskOptions=[];
   const video={currentTime:0,readyState:2,videoWidth:640,videoHeight:480};

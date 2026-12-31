@@ -9,7 +9,7 @@ const slice = (a,b) => src.slice(src.indexOf(a),src.indexOf(b));
 const fixture = `
 const $ = s => document.querySelector(s), app = $('#app');
 let setupLayout='strip', setupBg=null, setupFrame=null;
-let invitePage='create', byLink=false;
+let byLink=false, hostSessionActive=false;
 const room={code:'',joining:false,host:true,me:'me',members:[]};
 const renderInvite=()=>$('#invite-content').replaceChildren(friendsPanel());
 const base=new URL('./',location.href);
@@ -45,7 +45,7 @@ window.setFixture=async name=>{
 };
 `;
 (async()=>{
-  const browser=await chromium.launch({headless:true});
+  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
   const screens=['intro','home','party','invite-create','invite-waiting','invite-connected','layout','frame-setup','bg-setup','booth','pick','printing','result'];
   const failures=[];
   fs.mkdirSync('kiosk-screenshots',{recursive:true});
