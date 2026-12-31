@@ -492,7 +492,12 @@ body.winter> :not(#gl):not(#winterUI){display:none!important}
 #winterUI progress::-webkit-progress-bar{background:var(--ds-glass-white-strong)}
 #winterUI progress::-webkit-progress-value{background:var(--ds-strawberry-pink);border-radius:var(--ds-radius-pill)}
 #winterUI progress::-moz-progress-bar{background:var(--ds-strawberry-pink);border-radius:var(--ds-radius-pill)}
-#winterUI .guide{position:absolute;bottom:calc(var(--ds-margin) + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90%;pointer-events:none}
+#winterUI .guide{position:absolute;bottom:calc(var(--ds-margin) + env(safe-area-inset-bottom) + 72px + var(--ds-gap));left:50%;transform:translateX(-50%);width:max-content;max-width:90%;pointer-events:none}
+#winterUI .sled-steer{position:absolute;left:calc(var(--ds-margin) + env(safe-area-inset-left));right:calc(var(--ds-margin) + env(safe-area-inset-right));bottom:calc(var(--ds-margin) + env(safe-area-inset-bottom));display:flex;justify-content:space-between;pointer-events:none}
+#winterUI .sled-steer button{width:72px;height:72px;pointer-events:auto;touch-action:none;background:var(--ds-glass-white-strong)}
+#winterUI .sled-steer button svg{width:32px;height:32px}
+#winterUI .sled-steer [data-sled-dir="1"] svg{transform:rotate(180deg)}
+#winterUI .sled-steer button[aria-pressed="true"]{background:var(--ds-baby-pink)}
 #winterUI .count{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font:var(--ds-title);font-size:clamp(40px,12vw,76px);font-weight:700;text-shadow:0 2px 12px var(--ds-snow-white);pointer-events:none}
 #winterUI .speedfx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(113deg,transparent 0 5%,var(--ds-glass-line) 5.2%,transparent 5.6% 100%),linear-gradient(67deg,transparent 0 94%,var(--ds-glass-line) 94.2%,transparent 94.6% 100%)}
 #winterUI .speedfx.active{opacity:.85}
@@ -505,7 +510,7 @@ const sledDone=el('div',{id:'sledDone',className:'ds-toast is-busy-background',h
 const winter=G.winter={mode:'',height:0,landed:0};
 let original,bestTime=0;
 let travel=0,courseDistance=0,lane=0,drift=0,speed=0,boost=0,boosts=0,rollSled=0,trail=[],slip=0,slips=0,doneT=0;
-let countdown=0,paused=false,drag=null,dragTarget=null,sledGuide=true;
+let countdown=0,paused=false,drag=null,dragTarget=null,sledGuide=true,steerPress=null;
 const SPIN=.8,spinOf=()=>slip?TAU*ease(1-slip/SPIN):0; // a banana peel: once round
 const REPLAY_VERSION=4,REPLAY_INTERVAL=.15;
 // Records of the older, shorter courses stay in their own places: the times are not comparable.
@@ -545,10 +550,11 @@ function recordSledFrame(){
    .map(value=>Math.round(value*1000)/1000));
  nextReplaySample=travel+REPLAY_INTERVAL;
 }
-function stopDrag(){drag=null;dragTarget=null;drift=0}
+function stopDrag(){drag=null;dragTarget=null;steerPress?.button.setAttribute('aria-pressed','false');steerPress=null;drift=0}
 function togglePause(){
  if(winter.mode!=='ride')return;
  paused=!paused;stopDrag();
+ winterUI.querySelector('.sled-steer').hidden=paused||countdown>0;
  const panel=winterUI.querySelector('article'),button=winterUI.querySelector('.exit');
  button.setAttribute('aria-label',paused?'계속하기':'일시정지');
  button.innerHTML=dsIcon(paused?'resume':'pause');
@@ -556,7 +562,13 @@ function togglePause(){
  if(paused){panel.firstChild.onclick=togglePause;panel.querySelector('.quit').onclick=()=>activity('')}
 }
 winterUI.addEventListener('pointerdown',e=>{
- if(winter.mode!=='ride'||paused||countdown>0||drag||e.button!==0||e.target.closest('button,article'))return;
+ if(winter.mode!=='ride'||paused||countdown>0||e.button!==0)return;
+ const button=e.target.closest('[data-sled-dir]');
+ if(button){
+   e.preventDefault?.();stopDrag();steerPress={id:e.pointerId,dir:Number(button.dataset.sledDir),button};
+   button.setAttribute('aria-pressed','true');sledGuide=false;winterUI.setPointerCapture?.(e.pointerId);return;
+ }
+ if(drag||steerPress||e.target.closest('button,article'))return;
  drag={id:e.pointerId,x:e.clientX,lane};dragTarget=lane;winterUI.setPointerCapture?.(e.pointerId);
 });
 winterUI.addEventListener('pointermove',e=>{
@@ -565,7 +577,7 @@ winterUI.addEventListener('pointermove',e=>{
  dragTarget=clamp(drag.lane+(e.clientX-drag.x)*2*limit/max(160,innerWidth*.72),-limit,limit);
  sledGuide=false;
 });
-for(const name of ['pointerup','pointercancel','lostpointercapture'])winterUI.addEventListener(name,e=>{if(drag?.id===e.pointerId)stopDrag()});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])winterUI.addEventListener(name,e=>{if(drag?.id===e.pointerId||steerPress?.id===e.pointerId)stopDrag()});
 addEventListener('blur',stopDrag);
 function activity(mode){
  if(!original)original={x:S.x,z:S.z,yaw:S.yaw,face:S.face,m:S.m,g:S.g,gk:S.gk,aim:S.aim};
@@ -575,7 +587,7 @@ function activity(mode){
  document.body.classList.remove('sledding');
  document.body.classList.toggle('winter',!!mode);winterUI.hidden=!mode;
  if(!mode){original=null;winterUI.replaceChildren();return}
- winterUI.innerHTML='<div class="speedfx"></div><button type="button" class="ds-icon-btn is-busy-background exit" aria-label="마을로">'+dsIcon('close')+'</button><output class="ds-toast is-busy-background" aria-live="off"></output><div class="hud" hidden><label for="sledProgress"><span>START</span><span>FINISH</span></label><progress id="sledProgress" max="100" value="0" aria-label="완주 진행률"></progress></div><div class="count" hidden></div><div class="feedback ds-toast is-busy-background" role="status" hidden></div><div class="guide ds-toast is-busy-background" hidden>좌우로 드래그하여 썰매 조종</div><article></article>';
+ winterUI.innerHTML='<div class="speedfx"></div><button type="button" class="ds-icon-btn is-busy-background exit" aria-label="마을로">'+dsIcon('close')+'</button><output class="ds-toast is-busy-background" aria-live="off"></output><div class="hud" hidden><label for="sledProgress"><span>START</span><span>FINISH</span></label><progress id="sledProgress" max="100" value="0" aria-label="완주 진행률"></progress></div><div class="count" hidden></div><div class="feedback ds-toast is-busy-background" role="status" hidden></div><div class="guide ds-toast is-busy-background" hidden>방향 버튼을 누르거나 화면을 드래그하세요</div><div class="sled-steer" role="group" aria-label="썰매 방향 조작" hidden><button type="button" class="ds-icon-btn is-busy-background" data-sled-dir="-1" aria-label="왼쪽으로 이동" aria-pressed="false">'+dsIcon('back')+'</button><button type="button" class="ds-icon-btn is-busy-background" data-sled-dir="1" aria-label="오른쪽으로 이동" aria-pressed="false">'+dsIcon('back')+'</button></div><article></article>';
  const panel=winterUI.querySelector('article'),out=winterUI.querySelector('output');
  winterUI.querySelector('.exit').onclick=()=>activity('');
  courseDistance=START;travel=lane=drift=boost=boosts=rollSled=slip=slips=0;
@@ -624,13 +636,13 @@ winter.tick=(dt,dir)=>{
  const count=winterUI.querySelector('.count');
  if(countdown>0){
    countdown=max(0,countdown-dt);setText(count,countdown>.6?String(Math.ceil(countdown-.6)):'GO!');
-   count.hidden=countdown===0;return;
+   count.hidden=countdown===0;if(countdown===0)winterUI.querySelector('.sled-steer').hidden=false;return;
  }
  winterUI.querySelector('.guide').hidden=!sledGuide||travel>5;
  const prevLane=lane;
  slip=max(0,slip-dt);
- // A relative drag sets a lateral target; arrows remain available on desktop.
- const steer=dragTarget!==null?clamp((dragTarget-lane)*3,-1,1):clamp(dir,-1,1);
+ // Held buttons steer continuously; drag and desktop arrows remain available.
+ const steer=steerPress?steerPress.dir:dragTarget!==null?clamp((dragTarget-lane)*3,-1,1):clamp(dir,-1,1);
  if(dir)sledGuide=false;
  drift+=((slip?0:steer*9.2)-drift)*(1-Math.exp(-dt*(steer?18:28)));
  const limit=laneLimit(courseDistance);

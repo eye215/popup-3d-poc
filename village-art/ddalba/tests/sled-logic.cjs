@@ -8,7 +8,7 @@ function element(){
  const e={hidden:false,textContent:'',attrs:{},classList:{toggle(){}},addEventListener(k,f){listeners['ui:'+k]=f},setPointerCapture(){},setAttribute(k,v){this.attrs[k]=String(v)},
  replaceChildren(){this.firstChild=null},querySelector(k){return this.selectors?.[k]}};
  Object.defineProperty(e,'innerHTML',{set(html){
-  if(html.includes('<article>'))this.selectors={'.exit':element(),output:element(),'.feedback':element(),article:element(),'.hud':element(),'.count':element(),'.guide':element(),progress:element(),'.speedfx':element()};
+  if(html.includes('<article>'))this.selectors={'.exit':element(),output:element(),'.feedback':element(),article:element(),'.hud':element(),'.count':element(),'.guide':element(),progress:element(),'.speedfx':element(),'.sled-steer':element()};
   else if(html.includes('finish-title'))this.selectors={'.finish-result':element(),'.primary':element(),'.quit':element()};
   else if(html.includes('primary')){this.firstChild=element();this.selectors={'.quit':element()}}
  }});return e;
@@ -35,6 +35,14 @@ assert(status().lane>1);listeners['ui:pointerup'](event(210));const released=sta
 ui.querySelector('.exit').onclick();const pausedAt=status().courseDistance;step(30);assert.equal(status().courseDistance,pausedAt);assert(status().paused);
 ui.querySelector('article').firstChild.onclick();step(15);assert(status().courseDistance>pausedAt);
 assert(ui.querySelector('progress').value>0);
+/* Hold either touch direction, switch fingers and release/cancel without drift. */
+start();assert.equal(ui.querySelector('.sled-steer').hidden,false);
+const arrow=(dir,id)=>{const button=element();button.dataset={sledDir:String(dir)};return {button,ev:{pointerId:id,button:0,target:{closest:q=>q==='[data-sled-dir]'?button:null}}}};
+const left=arrow(-1,2),right=arrow(1,3);
+listeners['ui:pointerdown'](left.ev);step(9);assert(status().lane< -1);assert.equal(left.button.attrs['aria-pressed'],'true');
+listeners['ui:pointerdown'](right.ev);const beforeRight=status().lane;listeners['ui:pointerup'](left.ev);step(12);assert(status().lane>beforeRight+1);assert.equal(left.button.attrs['aria-pressed'],'false');
+listeners['ui:pointercancel'](right.ev);const atRelease=status().lane;step(9);assert.equal(status().lane,atRelease);assert.equal(right.button.attrs['aria-pressed'],'false');
+listeners['ui:pointerdown'](left.ev);ui.querySelector('.exit').onclick();assert(ui.querySelector('.sled-steer').hidden);assert.equal(left.button.attrs['aria-pressed'],'false');ui.querySelector('article').firstChild.onclick();assert.equal(ui.querySelector('.sled-steer').hidden,false);
 /* steers to where the wanted things are */
 const ride=(want,until=()=>false)=>{start();let n=0;while(winter.mode==='ride'&&n++<4000&&!until()){
  const d=status().courseDistance,next=items.find(i=>i.d>d&&(want==='all'||i.kind===want)),near=items.find(i=>i.d>d);let u=next?next.u:0;
