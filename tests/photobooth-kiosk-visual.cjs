@@ -19,10 +19,10 @@ const loadFour=async()=>{await four.loadFrames();return four;};
 const toast=()=>{}, invite=()=>{};
 const portrait=new URL('base-outfit.png',base).href; // fixture only; never a live visitor look
 const choicePortraits={own:portrait};const peerPortraits=new Map([['friend',portrait]]);
-` + slice('function setupSquare','function toInvite') + slice('function friendsPanel()', 'const hole =') + `
+` + slice('function setupSquare','function toInvite') + slice('function friendsPanel()', 'const hole =') + slice('function mountChoiceCards(', '// Actual wardrobe thumbnails.') + `
 await loadFour();
 const sample = new Image();
-if(portrait){sample.src=portrait;await sample.decode();choicePortraits.preview=sample;for(const art of document.querySelectorAll('.mode-art:not(#fourcut-entry .mode-art)')){const im=new Image();im.src=portrait;art.replaceChildren(im);art.classList.add('has-portrait');}}
+if(portrait){sample.src=portrait;await sample.decode();choicePortraits.preview=sample;mountChoiceCards(portrait,portrait);}
 function shot(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');ctx.fillStyle='#f6ccd9';ctx.fillRect(0,0,w,h);if(sample.naturalWidth){const k=Math.min(w/sample.naturalWidth,h/sample.naturalHeight);ctx.drawImage(sample,(w-sample.naturalWidth*k)/2,(h-sample.naturalHeight*k)/2,sample.naturalWidth*k,sample.naturalHeight*k);}return c;}
 for(let i=0;i<8;i++){let b=document.createElement('button');b.className='pick-tile';b.setAttribute('aria-pressed',String(i<4));b.append(shot(320,240));$('#pick-grid').append(b);}
 $('#pick-next').disabled=false;
@@ -79,11 +79,17 @@ window.setFixture=async name=>{
             if(a.contains(b)||b.contains(a))continue;
             if(Math.min(ar.right,br.right)-Math.max(ar.left,br.left)>2&&Math.min(ar.bottom,br.bottom)-Math.max(ar.top,br.top)>2)out.push('control overlap: '+(a.id||a.textContent).trim().slice(0,25)+' / '+(b.id||b.textContent).trim().slice(0,25));
           }
+          if(['intro','home','party'].includes(app.dataset.screen)){
+            for(const art of screen.querySelectorAll('.mode-art.has-portrait')){if(!visible(art))continue;const b=art.getBoundingClientRect();if(b.height<24||b.width<24)out.push('portrait too small');}
+            if(app.dataset.screen==='home'&&!screen.querySelector('[data-mode="with"] .choice-person'))out.push('missing person guide');
+            if(app.dataset.screen==='party'&&!screen.querySelector('[data-party="friends"] .choice-person'))out.push('missing friend guide');
+          }
+          if(app.dataset.screen==='bg-setup'){const bgs=[...screen.querySelectorAll('.bg-choices button')].filter(visible);if(bgs.length!==6)out.push('missing background chip');for(const b of bgs){if(b.scrollWidth>b.clientWidth+2)out.push('color chip overflow '+b.textContent);}}
           const middle=screen.querySelector('.invite-content');if(middle){const mr=middle.getBoundingClientRect();for(const e of middle.querySelectorAll('button,input')){if(!visible(e))continue;const b=e.getBoundingClientRect();if(b.bottom>mr.bottom+2||b.top<mr.top-2)out.push('invite middle clipped: '+e.textContent.trim().slice(0,25));}}
           return out;
         });
         if(errors.length)failures.push({width,height,name,errors});
-        if(width===390||errors.length)await page.screenshot({path:`kiosk-screenshots/${width}x${height}-${name}-fixture.png`});
+        if(width===390||width===320||width===844||errors.length)await page.screenshot({path:`kiosk-screenshots/${width}x${height}-${name}-fixture.png`});
       }
       await page.close();
     }

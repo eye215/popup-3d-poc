@@ -8,7 +8,7 @@
   <title>AI 포토부스</title>
   <link rel="stylesheet" href="../../village-ddalba/ds-tokens-3.css">
   <link rel="stylesheet" href="booth.css?v=kiosk-11">
-  <link rel="stylesheet" href="kiosk-polish.css?v=8">
+  <link rel="stylesheet" href="kiosk-polish.css?v=9">
 </head>
 <body>
   <main id="app" data-screen="intro">
@@ -20,9 +20,9 @@
     <div class="booth-monitor"><div class="booth-display">
     <section class="screen welcome" data-for="intro">
       <button class="setup-back" data-action-back="to-map" type="button" aria-label="딸바 맵으로 돌아가기">‹</button>
-      <header class="home-head"><h1>오늘의 달콤한 순간</h1></header>
+      <header class="home-head"><h1>찰칵, 달콤한 순간!</h1></header>
       <div class="welcome-visual"><span class="mode-art as" aria-hidden="true"></span></div>
-      <div class="screen-footer"><button class="primary setup-start" id="start-booth" type="button">촬영 시작하기 <span aria-hidden="true">›</span></button></div>
+      <div class="screen-footer"><button class="primary setup-start" id="start-booth" type="button">촬영 시작하기</button></div>
     </section>
     <!-- 1. Mode select -->
     <section class="screen home" data-for="home">
@@ -34,11 +34,11 @@
       <div class="mode-options">
       <button class="mode-card" data-mode="as" type="button">
         <span class="mode-art as" aria-hidden="true"></span>
-        <span class="mode-text"><strong>캐릭터로 찍기</strong><small>내 얼굴은 안 나오고 캐릭터만 찍혀요</small></span>
+        <span class="mode-text"><strong>캐릭터로 찍기</strong><small>캐릭터만 사진에 담겨요</small></span>
       </button>
       <button class="mode-card" data-mode="with" type="button">
         <span class="mode-art with" aria-hidden="true"></span>
-        <span class="mode-text"><strong>캐릭터와 찍기</strong><small>내 모습 옆에 캐릭터가 함께 나와요</small></span>
+        <span class="mode-text"><strong>캐릭터와 찍기</strong><small>내 모습과 캐릭터가 함께 나와요</small></span>
       </button>
       <a class="mode-card" href="./fourcut.html" id="fourcut-entry" hidden style="text-decoration:none;color:inherit">
         <span class="mode-art" aria-hidden="true" style="display:grid;place-items:center;background:linear-gradient(140deg,#ffc5d6,#ffe4a6);font-size:28px">▦</span>
@@ -55,7 +55,7 @@
       <button class="setup-back" data-back="intro" type="button" aria-label="이전">‹</button>
       <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>누구와 찍을까요?</h1></header>
       <div class="mode-options">
-      <button class="mode-card" data-party="solo" type="button"><span class="mode-art as" aria-hidden="true"></span><span class="mode-text"><strong>혼자 찍기</strong></span></button>
+      <button class="mode-card" data-party="solo" type="button"><span class="mode-art as" aria-hidden="true"></span><span class="mode-text"><strong>혼자 찍기</strong><small>나만의 기념사진을 남겨요</small></span></button>
       <button class="mode-card" data-party="friends" type="button"><span class="mode-art friends" aria-hidden="true"></span><span class="mode-text"><strong>친구와 찍기</strong><small>초대 링크로 함께 촬영해요</small></span></button>
       </div>
       <button class="to-map" id="join-code" type="button" aria-expanded="false" aria-controls="join-code-form">받은 초대 코드로 참여</button>
@@ -87,7 +87,7 @@
       <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>배경을 골라 주세요</h1></header>
       <div id="bg-preview" class="bg-preview" aria-label="선택한 배경과 프레임 미리보기"></div><div class="setup-choices bg-choices" id="setup-backgrounds" role="group" aria-label="사진 배경"></div>
       <div class="choice-pages" id="bg-pages" role="group" aria-label="페이지 전환" hidden><button type="button" data-page="-1" aria-label="이전 페이지">‹</button><span aria-live="polite"></span><button type="button" data-page="1" aria-label="다음 페이지">›</button></div>
-      <button class="primary setup-start" id="bg-next" type="button" disabled>다음</button>
+      <button class="primary setup-start" id="bg-next" type="button" disabled>촬영 준비</button>
     </section>
     <!-- 2. Booth -->
     <section class="screen booth" data-for="booth">
@@ -178,7 +178,7 @@
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-35"></script>
+  <script type="module" src="booth.js?v=pb-36"></script>
 </body>
 </html>
 

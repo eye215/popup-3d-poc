@@ -1008,6 +1008,26 @@ document.addEventListener('visibilitychange', async () => {
 addEventListener('pagehide', () => { if (stage) leaveBooth(); else room.leave(); sounds.close(); });
 
 
+// Display the exact same trimmed avatar in each card. Guides distinguish the
+// user's camera image and unconnected friends without inventing their portrait.
+function mountChoiceCards(main, solo){
+  const image=src=>{const im=new Image();im.src=src;im.alt='';return im;};
+  const guide=label=>{
+    const el=document.createElement('span');el.className='choice-person';
+    const silhouette=document.createElement('span');silhouette.className='portrait-silhouette';
+    const text=document.createElement('small');text.textContent=label;
+    el.append(silhouette,text);return el;
+  };
+  for(const [selector,kind] of [['[data-for="intro"]','as'],['[data-mode="as"]','as'],['[data-mode="with"]','with'],['[data-party="solo"]','solo'],['[data-party="friends"]','friends']]){
+    const art=document.querySelector(selector+' .mode-art'), avatar=image(kind==='solo'?solo:main);
+    art.replaceChildren(avatar);
+    if(kind==='with')art.prepend(guide('내 모습'));
+    if(kind==='friends')art.append(guide('친구'));
+    art.classList.add('has-portrait');
+  }
+  for(const hole of document.querySelectorAll('.layout-art i'))hole.replaceChildren(image(solo));
+}
+
 // Actual wardrobe thumbnails. Reuse the booth's one studio, then cache the captures;
 // no camera permission or additional continuous WebGL loops on selection screens.
 let ownLook='';
@@ -1032,26 +1052,9 @@ async function buildChoicePortraits(){
   const main=trim(capture(ownLook,'wave')),solo=trim(capture(ownLook,'v'));
   st.setLook(ownLook);
   const fit=(ctx,im,x,y,w,h)=>{const k=Math.min(w/im.width,h/im.height),dw=im.width*k,dh=im.height*k;ctx.drawImage(im,x+(w-dw)/2,y+h-dh,dw,dh);};
-  const card=kind=>{
-    const c=document.createElement('canvas');c.width=320;c.height=400;const ctx=c.getContext('2d');
-    if(kind==='with'){
-      // A camera preview guide without a fictitious or real visitor photo.
-      ctx.strokeStyle='#87234d';ctx.lineWidth=4;ctx.setLineDash([10,7]);ctx.strokeRect(14,42,144,280);ctx.setLineDash([]);ctx.font='600 20px sans-serif';ctx.fillStyle='#87234d';ctx.textAlign='center';ctx.fillText('내 모습',86,186);
-      fit(ctx,main,145,150,175,230);
-    }else if(kind==='friends'){
-      fit(ctx,main,0,42,164,330);ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--ds-kiosk-line');ctx.lineWidth=3;ctx.setLineDash([7,6]);ctx.strokeRect(169,80,134,250);ctx.setLineDash([]);ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--ds-berry-ink');ctx.font='600 17px sans-serif';ctx.textAlign='center';ctx.fillText('친구',236,209);
-    }else fit(ctx,kind==='solo'?solo:main,18,10,284,370);
-    return c.toDataURL('image/webp',.85);
-  };
   const thumb=document.createElement('canvas');thumb.width=160;thumb.height=180;fit(thumb.getContext('2d'),main,4,4,152,172);
   choicePortraits={own:thumb.toDataURL('image/webp',.85),preview:main};thumb.toBlob(blob=>{if(blob&&choicePortraits)choicePortraits.shareFile=new File([blob],'sweet-seoul-avatar.'+(blob.type==='image/png'?'png':'webp'),{type:blob.type});},'image/webp',.85);sendOwnPortrait();
-  for(const [selector,kind] of [['[data-for="intro"]','as'],['[data-mode="as"]','as'],['[data-mode="with"]','with'],['[data-party="solo"]','solo'],['[data-party="friends"]','friends']]){
-    const art=$(selector+' .mode-art'),im=new Image();im.src=selector==='[data-for="intro"]'?main.toDataURL('image/webp',.9):card(kind);im.alt='';art.replaceChildren(im);art.classList.add('has-portrait');
-  }
-
-  for(const hole of document.querySelectorAll('.layout-art i')){
-    const im=new Image();im.src=card('solo');im.alt='';hole.replaceChildren(im);
-  }
+  mountChoiceCards(main.toDataURL('image/webp',.9),solo.toDataURL('image/webp',.9));
   app.dataset.portraitState='ready';if(app.dataset.screen==='invite')renderInvite();if(app.dataset.screen==='frame-setup')renderSetupFrames();if(app.dataset.screen==='bg-setup')renderSetupBackgrounds();
 }
 buildChoicePortraits().catch(e=>{app.dataset.portraitState='error';console.warn('Avatar thumbnail unavailable',e);});
