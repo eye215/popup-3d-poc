@@ -7,7 +7,7 @@ import { createRoom, cleanCode } from './room.js?v=4';
 import { createGyro } from './gyro.js?v=pb-3';
 
 import brand from './brands/ddalba.js?v=5';
-import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=5';
+import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=6';
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const app = $('#app'), stageEl = $('#stage'), video = $('#video'), pip = $('#pip'), bgCanvas = $('#bg'), fxCanvas = $('#fx'), threeCanvas = $('#three');
@@ -97,7 +97,7 @@ function renderLayoutPreview(){
   // preview alone never commits a frame choice or changes the shooting state.
   if(choicePortraits?.preview)loadFour().then(f=>{
     if(!paper.isConnected||preview.dataset.previewLayout!==layout)return;
-    const id=layout==='single'?f.singleFrames[0]?.id:f.frames.findIndex(item=>f.layoutOf(item)===layout);
+    const id=defaultFrameChoice(f,layout,null);
     if(id==null||id===-1)return;
     const print=framePreview(id,layout,brand.backgrounds[0].id,.42);
     print.className='layout-print';print.setAttribute('aria-hidden','true');
@@ -109,42 +109,58 @@ function setupChoice(parent, id, label, art, onPick) {
   const name=document.createElement('span');name.textContent=label;b.append(art,name);
   b.onclick=()=>{Array.from(parent.children).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));onPick(id);};parent.append(b);return b;
 }
-// Show one discrete page (never a scroll strip). Keep the selected option
-// and restore its page when returning from the next setup step.
+// A continuous carousel: the selected frame is always the featured one.
+// Only adjacent previews are shown; navigation commits exactly one selection.
 function pageChoices(list, nav) {
-  const cards = Array.from(list.children);
-  const size = 3;
-  const total = Math.max(1, Math.ceil(cards.length / size));
-  let page = Math.max(0, Math.floor(cards.findIndex(b => b.getAttribute('aria-pressed') === 'true') / size));
-  const prev = nav.querySelector('[data-page="-1"]'), next = nav.querySelector('[data-page="1"]');
-  const render = () => {
-    cards.forEach((b, i) => { b.hidden = Math.floor(i / size) !== page; });
-    nav.hidden = total <= 1;
-    prev.disabled = page === 0; next.disabled = page === total - 1;
-    nav.querySelector('span').textContent = (page + 1) + ' / ' + total;
-    syncFramePage(list);
+  const cards=Array.from(list.children), count=cards.length;
+  const prev=nav.querySelector('[data-page="-1"]'),next=nav.querySelector('[data-page="1"]');
+  const selected=()=>Math.max(0,cards.findIndex(b=>b.getAttribute('aria-pressed')==='true'));
+  const index=(i)=>(i+count)%count;
+  const render=()=>{
+    const center=selected(),left=index(center-1),right=index(center+1);
+    cards.forEach((b,i)=>{
+      b.hidden=count>3&&i!==center&&i!==left&&i!==right;
+      b.dataset.featured=String(i===center);
+      b.dataset.framePosition=count===1?'center':count===2?(i===0?'left':'right'):i===center?'center':i===left?'left':'right';
+    });
+    list.dataset.visibleCount=String(Math.min(3,count));
+    nav.hidden=count<=1;prev.disabled=next.disabled=count<=1;
+    nav.querySelector('span').textContent=count?(center+1)+' / '+count:'0 / 0';
   };
-  prev.onclick = () => { if (page > 0) { --page; render(); } };
-  next.onclick = () => { if (page < total - 1) { ++page; render(); } };
+  const step=delta=>{if(count>1)cards[index(selected()+delta)].click();};
+  list._renderFrameCarousel=render;
+  prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+  let gesture=null,suppressUntil=0;
+  list.onpointerdown=e=>{if(e.isPrimary!==false&&e.button===0){suppressUntil=0;gesture={id:e.pointerId,x:e.clientX,y:e.clientY};}};
+  list.onpointercancel=()=>{gesture=null;};
+  list.onpointerup=e=>{
+    if(!gesture||e.pointerId!==gesture.id)return;
+    const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;gesture=null;
+    if(Math.abs(dx)<36||Math.abs(dx)<Math.abs(dy)*1.25)return;
+    step(dx<0?1:-1);suppressUntil=Date.now()+400;
+  };
+  // Some touch browsers synthesize a click after pointerup, which must not
+  // reselect the card underneath the finger after a successful swipe.
+  list._frameSwipeController?.abort();
+  list._frameSwipeController=new AbortController();
+  list.addEventListener('click',e=>{if(e.isTrusted&&Date.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();suppressUntil=0;}},{capture:true,signal:list._frameSwipeController.signal});
   render();
 }
-// Keep the existing discrete page and selection policy; only center the
-// highlighted photo on the current page. The other cards remain actionable.
-function syncFramePage(list){
-  if(!list.classList?.contains('frame-choices'))return;
-  const visible=Array.from(list.children).filter(b=>!b.hidden);
-  const featured=visible.find(b=>b.getAttribute('aria-pressed')==='true')||visible[0];
-  list.dataset.visibleCount=String(visible.length);
-  const sides=visible.filter(b=>b!==featured);
-  for(const [i,b] of visible.entries()){
-    b.dataset.featured=String(b===featured);
-    b.dataset.framePosition=visible.length===1?'center':visible.length===2?(i===0?'left':'right'):b===featured?'center':b===sides[0]?'left':'right';
-  }
+function syncFramePage(list){list._renderFrameCarousel?.();}
+// Prefer the same referenced design in all print formats, retaining user choices.
+function defaultFrameChoice(f,layout,current){
+  const available=layout==='single'?f.singleFrames.map(item=>({id:item.id,name:item.name})):f.frames.flatMap((item,i)=>f.layoutOf(item)===layout?[{id:i,name:item.name}]:[]);
+  return available.find(item=>item.id===current)?.id??available.find(item=>item.name==='Hanok Paper')?.id??available[0]?.id??null;
+}
+function defaultBackgroundChoice(backgrounds,liveChoice,current){
+  if((liveChoice&&current==='camera')||backgrounds.some(b=>b.id===current))return current;
+  return liveChoice?'camera':backgrounds.find(b=>b.id==='milk-pink')?.id??backgrounds[0]?.id??null;
 }
 async function renderSetupFrames() {
   const list=$('#setup-frames'),next=$('#frame-next'),layout=setupLayout;next.disabled=true;list.replaceChildren();$('#frame-pages').hidden=true;
   try{await loadFour();}catch(e){console.warn(e);toast('프레임을 불러오지 못했어요. 이전 화면에서 다시 시도해 주세요.');return false;}
   if(app.dataset.screen!=='frame-setup'||setupLayout!==layout)return false;
+  setupFrame=defaultFrameChoice(four,layout,setupFrame);
   const add=(id,name,art)=>{const b=setupChoice(list,id,name,art,value=>{setupFrame=value;next.disabled=false;syncFramePage(list);});if(id===setupFrame){b.setAttribute('aria-pressed','true');next.disabled=false;}};
   if(layout==='single') four.singleFrames.forEach(f=>add(f.id,f.name,framePreview(f.id,layout,brand.backgrounds[0].id,.42)));
   else four.frames.forEach((f,i)=>{if(four.layoutOf(f)===layout)add(i,f.name,framePreview(i,layout,brand.backgrounds[0].id,.42));});
@@ -160,11 +176,11 @@ function selectedFramePreview(bg){
   return framePreview(setupFrame,setupLayout,bg);
 }
 function renderSetupBackgrounds() {
-  const list=$('#setup-backgrounds'),preview=$('#bg-preview');list.replaceChildren();$('#bg-next').disabled=!setupBg;
+  const list=$('#setup-backgrounds'),preview=$('#bg-preview');list.replaceChildren();
   const liveChoice=setupMode==='with'&&setupParty!=='friends';
   const showBg=id=>preview.replaceChildren(selectedFramePreview(id));
-  if(!liveChoice&&setupBg==='camera')setupBg=null;
-  if(liveChoice&&!setupBg){setupBg='camera';$('#bg-next').disabled=false;}
+  setupBg=defaultBackgroundChoice(brand.backgrounds,liveChoice,setupBg);
+  $('#bg-next').disabled=!setupBg;
   showBg(setupBg||brand.backgrounds[0].id);
   const choices=liveChoice?[{id:'camera',name:'실시간 카메라',draw:(c,w,h)=>{c.fillStyle='#f8f0eb';c.fillRect(0,0,w,h);c.fillStyle='#87234d';c.font='600 '+Math.round(w*.12)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('LIVE',w/2,h/2);}},...brand.backgrounds]:brand.backgrounds;
   for(const b of choices){

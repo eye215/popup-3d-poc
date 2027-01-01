@@ -41,8 +41,8 @@ window.setFixture=async name=>{
   app.dataset.screen=screen;
   if(screen==='invite'){room.code=name==='invite-create'?'':'ABC123';room.members=name==='invite-connected'?[{id:'me',ready:true},{id:'friend',ready:true},{id:'friend2'},{id:'friend3'}]:[{id:'me',ready:true}];renderInvite();$('#invite-next').disabled=!room.code;}
   if(screen==='layout')chooseLayout('strip');
-  if(screen==='frame-setup'){await renderSetupFrames();const b=$('#setup-frames button');b.click();}
-  if(screen==='bg-setup'){setupFrame??=four.frames.findIndex(f=>four.layoutOf(f)===setupLayout);renderSetupBackgrounds();$('#setup-backgrounds button').click();}
+  if(screen==='frame-setup'){await renderSetupFrames();}
+  if(screen==='bg-setup'){setupFrame=defaultFrameChoice(four,setupLayout,setupFrame);renderSetupBackgrounds();}
   if(screen==='printing')app.dataset.printLayout='strip';
 };
 `;
@@ -127,21 +127,34 @@ window.setFixture=async name=>{
         assert.equal(await preview.getAttribute('data-preview-layout'),kind);
         assert.equal(await preview.locator('.layout-paper i').count(),kind==='single'?1:4);
         assert.equal(await page.locator('#setup-start').isEnabled(),true);
+        await page.evaluate(()=>window.setFixture('frame-setup'));
+        assert.equal(await page.locator('#setup-frames button[aria-pressed="true"]').innerText(),'Hanok Paper');
+        assert.equal(await page.locator('#frame-next').isEnabled(),true);
+        await page.evaluate(()=>window.setFixture('bg-setup'));
+        assert.match(await page.locator('#setup-backgrounds button[aria-pressed="true"]').innerText(),/밀크 핑크/);
+        assert.equal(await page.locator('#bg-next').isEnabled(),true);
+        await page.evaluate(()=>window.setFixture('layout'));
       }
       await page.evaluate(()=>window.setFixture('frame-setup'));
-      const frameCards=page.locator('#setup-frames button:not([hidden])');
-      if(await frameCards.count()>1){
-        await frameCards.nth(1).click();
-        assert.equal(await frameCards.nth(1).getAttribute('data-featured'),'true');
-        assert.equal(await frameCards.nth(1).getAttribute('aria-pressed'),'true');
-      }
-      const nextPage=page.locator('#frame-pages [data-page="1"]');
-      if(await nextPage.isVisible()&&await nextPage.isEnabled()){
-        await nextPage.click();
-        assert.equal(await page.locator('#setup-frames button[data-featured="true"]:not([hidden])').count(),1);
-        await page.locator('#frame-pages [data-page="-1"]').click();
-        assert.equal(await page.locator('#setup-frames button[data-featured="true"]:not([hidden])').getAttribute('aria-pressed'),'true');
-      }
+      const current=()=>page.locator('#setup-frames button[aria-pressed=true]').getAttribute('data-choice');
+      const before=await current();
+      await page.locator('#frame-pages [data-page="1"]').click();
+      assert.notEqual(await current(),before);
+      assert.equal(await page.locator('#setup-frames button[aria-pressed=true]').getAttribute('data-frame-position'),'center');
+      await page.locator('#frame-pages [data-page="-1"]').click();
+      assert.equal(await current(),before);
+      const list=page.locator('#setup-frames');
+      await list.dispatchEvent('pointerdown',{pointerId:1,pointerType:'touch',isPrimary:true,button:0,clientX:150,clientY:100});
+      await list.dispatchEvent('pointerup',{pointerId:1,pointerType:'touch',isPrimary:true,clientX:60,clientY:100});
+      assert.notEqual(await current(),before);
+      await list.dispatchEvent('pointerdown',{pointerId:1,pointerType:'touch',isPrimary:true,button:0,clientX:60,clientY:100});
+      await list.dispatchEvent('pointerup',{pointerId:1,pointerType:'touch',isPrimary:true,clientX:150,clientY:100});
+      assert.equal(await current(),before);
+      const neighbour=page.locator('#setup-frames button[data-frame-position="right"]:not([hidden])');
+      const other=await neighbour.getAttribute('data-choice');
+      await neighbour.click();
+      assert.equal(await current(),other);
+      assert.equal(await page.locator('#setup-frames button[aria-pressed=true]').getAttribute('data-frame-position'),'center');
       await page.close();
     }
     // Supplemental actual renderer smoke test. No mocked booth.js, camera,
@@ -164,9 +177,9 @@ window.setFixture=async name=>{
         await live.locator('[data-mode="with"]').click();await live.locator('[data-layout="strip"]').click();
         await live.locator('#layout-preview .layout-print').waitFor({state:'visible',timeout:15000});
         await live.screenshot({path:'kiosk-screenshots/390x844-layout-live.png'});
-        await live.locator('#setup-start').click();await live.locator('#setup-frames button').first().click({timeout:15000});
+        await live.locator('#setup-start').click();await live.locator('#setup-frames button[aria-pressed=true]').waitFor({state:'visible',timeout:15000});assert.equal(await live.locator('#setup-frames button[aria-pressed=true]').innerText(),'Hanok Paper');
         await live.screenshot({path:'kiosk-screenshots/390x844-frame-setup-live.png'});
-        await live.locator('#frame-next').click();await live.locator('#setup-backgrounds button').first().click();
+        await live.locator('#frame-next').click();assert.equal(await live.locator('#setup-backgrounds button[aria-pressed=true]').getAttribute('data-choice'),'camera');
         await live.screenshot({path:'kiosk-screenshots/390x844-bg-setup-live.png'});
         await live.locator('#bg-next').click();
         await live.waitForFunction(()=>window.__booth?.stage&&document.querySelector('#three').width>100&&window.__booth.state.cuts===4,{},{timeout:30000});

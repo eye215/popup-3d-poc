@@ -15,24 +15,35 @@ export function canSharePhoto(file, nav = navigator) {
   try { return !!(file && nav.share && nav.canShare?.({files:[file]})); }
   catch { return false; }
 }
+// Instagram's library route is historical and undocumented; app/version support
+// must be verified on device. Never fake an asset ID or claim the picker opened.
+export const INSTAGRAM_WEB = 'https://www.instagram.com/';
+export function instagramDestination(nav = navigator) {
+  const ua=nav.userAgent||'';
+  if (/Android/i.test(ua)) return 'intent://library?AssetPath=assets-library#Intent;scheme=instagram;package=com.instagram.android;S.browser_fallback_url='+encodeURIComponent(INSTAGRAM_WEB)+';end';
+  if (/iPhone|iPad|iPod/i.test(ua)||(nav.platform==='MacIntel'&&nav.maxTouchPoints>1)) return 'instagram://library?AssetPath=assets-library';
+  return INSTAGRAM_WEB;
+}
+export function requestInstagram(destination) {
+  if(destination===INSTAGRAM_WEB) window.open(destination,'_blank','noopener,noreferrer');
+  else window.location.assign(destination); // Must be synchronous within the tap.
+}
 export async function deliverPhoto(file, url, {
-  share = false, nav = navigator, download = requestDownload, preview = showDelivery
+  share = false, nav = navigator, download = requestDownload, preview = showDelivery, launch = requestInstagram
 } = {}) {
+  if (share) {
+    try { launch(instagramDestination(nav)); return 'instagram-requested'; }
+    catch { return 'instagram-unavailable'; } // Always leave an explicit web fallback.
+  }
   if (!file || !url) return 'unavailable';
   const platform = deliveryPlatform(nav);
-  // Trigger download immediately on every platform. The browser cannot confirm
-  // that this reaches Photos; the result image remains available for long press.
-  if (!share) {
-    try { download(file, url); return 'download-requested'; }
-    catch { preview(file,url,{share,platform,nav,download}); return 'preview'; }
+  // Image context-menu save can reach Photos on mobile; a download may only
+  // reach Files. Do not open the general OS share sheet automatically.
+  if (platform !== 'desktop') {
+    preview(file,url,{share:false,platform,nav,download}); return 'preview';
   }
-  // There is no standard web API to target Instagram's photo picker. Native
-  // file sharing is the shortest available fallback and preserves the original.
-  if (canSharePhoto(file,nav)) {
-    try { await nav.share({files:[file]}); return 'file-shared'; }
-    catch (error) { if(error?.name==='AbortError')return 'cancelled'; }
-  }
-  preview(file,url,{share,platform,nav,download}); return 'preview';
+  try { download(file,url); return 'download-requested'; }
+  catch { preview(file,url,{share:false,platform,nav,download}); return 'preview'; }
 }
 
 export function photoHint() {
@@ -40,11 +51,12 @@ export function photoHint() {
 }
 export function deliveryHint(result) {
   if (result === 'download-requested') return '사진 다운로드를 요청했어요. 사진첩 또는 다운로드 폴더를 확인해 주세요. 사진첩에 없으면 완성 사진을 길게 눌러 이미지 저장을 선택해 주세요.';
-  if (result === 'file-shared') return '사진 파일을 전달했어요. Instagram에서 사진 선택 및 게시를 완료해 주세요.';
-  if (result === 'preview') return '원본 사진 저장 안내를 열었어요. 사진첩 저장 여부는 기기에서 확인해 주세요.';
+  if (result === 'instagram-requested') return 'Instagram 사진 선택 화면 열기를 요청했어요. 이동하지 않으면 Instagram을 열고 만들기(+)를 눌러 주세요.';
+  if (result === 'instagram-unavailable') return 'Instagram 앱 이동이 제한되어 있어요. 아래 링크로 열어 만들기(+)를 눌러 주세요.';
+  if (result === 'preview') return '완성 사진을 길게 눌러 이미지 저장을 선택해 주세요. 사진첩 저장 여부는 기기에서 확인해 주세요.';
   return '';
 }
-export function showDelivery(file, url, {share, platform, nav, download}) {
+export function showDelivery(file, url, {platform, nav, download}) {
   document.querySelector('#photo-delivery-dialog')?.remove();
   const dialog = document.createElement('dialog');
   dialog.id = 'photo-delivery-dialog';
@@ -52,10 +64,10 @@ export function showDelivery(file, url, {share, platform, nav, download}) {
   const el = (tag, text, parent = dialog) => {
     const node = document.createElement(tag); if (text) node.textContent = text; parent.append(node); return node;
   };
-  const title = el('h2', share ? 'Instagram에 사진 올리기' : '사진첩에 저장하기');
+  const title = el('h2', '사진첩에 저장하기');
   title.id = 'delivery-title';
   const img = el('img'); img.src = url; img.alt = '프레임이 합성된 완성 사진';
-  const status = el('p', platform === 'ios' || platform === 'in-app'
+  const status = el('p', platform !== 'desktop'
     ? '사진을 길게 누른 뒤 이미지 저장을 선택해 주세요. 저장 메뉴가 없으면 원본 다운로드 또는 사진 파일 전달을 이용해 주세요.'
     : '원본 사진을 다운로드하고 사진첩 또는 다운로드 폴더에서 확인해 주세요.');
   status.setAttribute('role','status');
@@ -65,18 +77,11 @@ export function showDelivery(file, url, {share, platform, nav, download}) {
     try { download(file,url); status.textContent = '다운로드를 요청했어요. 저장 위치를 확인해 주세요.'; }
     catch { status.textContent = '다운로드가 제한되어 있어요. 사진을 길게 눌러 저장하거나 기본 브라우저에서 열어 주세요.'; }
   });
-  if (share) {
-    const link = el('a','Instagram 열기',actions);
-    // A public web URL is a safe fallback if the app is absent. No fake
-    // composer URI, no promise of an automatic photo attachment.
-    link.href = 'https://www.instagram.com/'; link.target = '_blank'; link.rel = 'noopener noreferrer';
-    el('p','저장한 사진을 Instagram의 만들기(+)에서 선택해 주세요. 앱으로 이동하지 않으면 Instagram 앱을 직접 열어 주세요.');
-  }
   if (canSharePhoto(file,nav)) {
-    button(share ? '사진 파일 전달 (Instagram 선택)' : '사진 파일 전달 (이미지 저장 선택)', async () => {
+    button('시스템 저장 메뉴 (이미지 저장 선택)', async () => {
       try {
         await nav.share({files:[file]});
-        status.textContent = '사진 파일을 전달했어요. 사진첩 저장 또는 게시 여부는 해당 앱에서 확인해 주세요.';
+        status.textContent = '시스템 메뉴를 닫았어요. 사진첩에 저장됐는지 확인해 주세요.';
       } catch (e) {
         if (e?.name !== 'AbortError') status.textContent = '파일 전달이 제한되어 있어요. 원본 다운로드 또는 길게 눌러 저장을 이용해 주세요.';
       }
