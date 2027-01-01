@@ -1,53 +1,84 @@
-// Deliver the finished image itself without opening the OS share sheet.
-// A browser download is a request, not proof that the file reached the Photos app.
-function requestDownload(file, url) {
+// A download/share request cannot confirm that a photo reached the native gallery.
+export function requestDownload(file, url) {
   const a = document.createElement('a');
   a.href = url; a.download = file.name;
   document.body.append(a);
   try { a.click(); } finally { a.remove(); }
 }
-function requestInstagram() {
-  // Best-effort, unofficial composer deep link; app versions may handle it differently.
-  // Do not redirect to the website on a timer (the user might be returning from the app).
-  const nav = navigator;
+export function deliveryPlatform(nav = navigator) {
   const ua = nav.userAgent || '';
-  const ios = /iPhone|iPad|iPod/i.test(ua) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
-  if (/Android/i.test(ua)) {
-    window.location.assign('intent://camera#Intent;scheme=instagram;package=com.instagram.android;end');
-    return 'instagram-composer-requested';
-  }
-  if (ios) {
-    window.location.assign('instagram://camera');
-    return 'instagram-composer-requested';
-  }
-  // There is no reliable public web composer URL. Keep the booth's result in its tab.
-  window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
-  return 'instagram-web-requested';
+  if (/KAKAOTALK|Instagram|FBAN|FBAV|Line\//i.test(ua)) return 'in-app';
+  if (/iPhone|iPad|iPod/i.test(ua) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1)) return 'ios';
+  return /Android/i.test(ua) ? 'android' : 'desktop';
+}
+export function canSharePhoto(file, nav = navigator) {
+  try { return !!(file && nav.share && nav.canShare?.({files:[file]})); }
+  catch { return false; }
 }
 export async function deliverPhoto(file, url, {
-  share = false, download = requestDownload, openInstagram = requestInstagram
+  share = false, nav = navigator, download = requestDownload, preview = showDelivery
 } = {}) {
   if (!file || !url) return 'unavailable';
-  try { download(file, url); }
-  catch { return 'manual'; }
-  // No await before navigation: preserve the button's transient user activation.
-  if (share) {
-    try { return openInstagram(); }
-    catch { return 'instagram-manual'; }
+  const platform = deliveryPlatform(nav);
+  // iOS/in-app downloads may land in Files or fail altogether. Give the user
+  // a native long-press image action first. Instagram always gets an explicit
+  // second step, so external navigation cannot interrupt a download.
+  if (share || platform === 'ios' || platform === 'in-app') {
+    preview(file, url, {share, platform, nav, download});
+    return 'preview';
   }
-  return 'download-requested';
+  try { download(file, url); return 'download-requested'; }
+  catch { preview(file, url, {share, platform, nav, download}); return 'preview'; }
 }
 export function photoHint() {
-  return '사진 저장을 누르면 완성 사진을 다운로드해요. Instagram에서는 다운로드한 사진을 직접 선택해 주세요.';
+  return '완성 사진을 그대로 저장하거나 Instagram에서 사용할 수 있어요.';
 }
-export function deliveryHint(result, share) {
-  if (result === 'download-requested')
-    return '사진 다운로드를 요청했습니다. 저장되지 않으면 사진을 길게 눌러 저장해 주세요.';
-  if (result === 'instagram-composer-requested')
-    return '사진 다운로드를 요청했습니다. Instagram 작성 화면의 갤러리에서 다운로드한 사진을 선택해 주세요. 이동하지 않으면 Instagram 열기에서 만들기(+)를 선택해 주세요.';
-  if (result === 'instagram-web-requested' || result === 'instagram-manual')
-    return '사진 다운로드를 요청했습니다. Instagram에서 만들기(+)를 눌러 다운로드한 사진을 선택해 주세요. 이동하지 않으면 Instagram 열기를 눌러 주세요.';
-  if (result === 'manual')
-    return '자동 다운로드를 요청하지 못했습니다. 사진을 길게 눌러 저장해 주세요.' + (share ? ' 저장 후 Instagram에서 사진을 선택해 주세요.' : '');
+export function deliveryHint(result) {
+  if (result === 'download-requested') return '사진 다운로드를 요청했어요. 다운로드 폴더를 확인해 주세요. 저장되지 않으면 사진을 길게 눌러 저장해 주세요.';
+  if (result === 'preview') return '원본 사진 저장 안내를 열었어요. 사진첩 저장 여부는 기기에서 확인해 주세요.';
   return '';
+}
+export function showDelivery(file, url, {share, platform, nav, download}) {
+  document.querySelector('#photo-delivery-dialog')?.remove();
+  const dialog = document.createElement('dialog');
+  dialog.id = 'photo-delivery-dialog';
+  dialog.setAttribute('aria-labelledby','delivery-title');
+  const el = (tag, text, parent = dialog) => {
+    const node = document.createElement(tag); if (text) node.textContent = text; parent.append(node); return node;
+  };
+  const title = el('h2', share ? 'Instagram에 사진 올리기' : '사진첩에 저장하기');
+  title.id = 'delivery-title';
+  const img = el('img'); img.src = url; img.alt = '프레임이 합성된 완성 사진';
+  const status = el('p', platform === 'ios' || platform === 'in-app'
+    ? '사진을 길게 누른 뒤 이미지 저장을 선택해 주세요. 저장 메뉴가 없으면 원본 다운로드 또는 사진 파일 전달을 이용해 주세요.'
+    : '원본 사진을 다운로드하고 사진첩 또는 다운로드 폴더에서 확인해 주세요.');
+  status.setAttribute('role','status');
+  const actions = el('div'); actions.className = 'delivery-actions';
+  const button = (label, fn) => {const b = el('button',label,actions);b.type='button';b.onclick=fn;return b;};
+  button('원본 다운로드', () => {
+    try { download(file,url); status.textContent = '다운로드를 요청했어요. 저장 위치를 확인해 주세요.'; }
+    catch { status.textContent = '다운로드가 제한되어 있어요. 사진을 길게 눌러 저장하거나 기본 브라우저에서 열어 주세요.'; }
+  });
+  if (share) {
+    const link = el('a','Instagram 열기',actions);
+    // A public web URL is a safe fallback if the app is absent. No fake
+    // composer URI, no promise of an automatic photo attachment.
+    link.href = 'https://www.instagram.com/'; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    el('p','저장한 사진을 Instagram의 만들기(+)에서 선택해 주세요. 앱으로 이동하지 않으면 Instagram 앱을 직접 열어 주세요.');
+  }
+  if (canSharePhoto(file,nav)) {
+    button(share ? '사진 파일 전달 (Instagram 선택)' : '사진 파일 전달 (이미지 저장 선택)', async () => {
+      try {
+        await nav.share({files:[file]});
+        status.textContent = '사진 파일을 전달했어요. 사진첩 저장 또는 게시 여부는 해당 앱에서 확인해 주세요.';
+      } catch (e) {
+        if (e?.name !== 'AbortError') status.textContent = '파일 전달이 제한되어 있어요. 원본 다운로드 또는 길게 눌러 저장을 이용해 주세요.';
+      }
+    });
+  }
+  button('닫기', () => dialog.close());
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  if (typeof dialog.showModal === 'function') dialog.showModal();
+  else { dialog.setAttribute('open',''); dialog.querySelector('button:last-child').onclick=()=>dialog.remove(); }
 }

@@ -22,7 +22,23 @@ async function loadFaces() {
 const OPEN = new Set(['neutral','happy','surprised','sad','angry']);
 const tracked = {normal:'neutral', smile:'happy', laugh:'happy', surprise:'surprised', sleepy:'blink', kiss:'neutral'};
 
-export const MAX_ACTORS = 2;
+export const MAX_ACTORS = 4;
+
+// Fit the automatic head anchor to the visible photo aperture, not the
+// surrounding kiosk. Manual offsets remain independent (intentional cropping).
+export function safeActorFraming(slot, placement, aspect, half, eyeY) {
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const tracked=Number.isFinite(slot.headY);
+  const width=half*aspect;
+  // Conservative chibi hair/head envelope, with room for hats and perspective.
+  const scale=Math.min(slot.scale, half*.76/.62, width*.76/.62);
+  const mx=Math.min(.82,.62*scale/width+.08);
+  const my=Math.min(.42,.62*scale/(2*half)+.07);
+  const x=clamp(slot.x,-1+mx,1-mx);
+  const headY=clamp(tracked?slot.headY:(1-(1.35*scale+slot.y*1.9-eyeY)/half)/2,my,1-my);
+  const finalScale=scale*placement.scale;
+  return {x:(x+placement.x)*width,y:eyeY+(1-2*headY)*half-1.35*finalScale+placement.y*1.9,scale:finalScale};
+}
 
 // The map owns its shaders, clothes and textures. Run only its renderer in an
 // isolated document so map controls, CSS and multiplayer stay out of the booth.
@@ -46,7 +62,18 @@ export async function createStage(canvas) {
   frame.style.cssText='position:fixed;left:-10000px;top:0;width:512px;height:576px;border:0;pointer-events:none;';
   const ready=new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(Error('Village renderer timed out')),45000);
-    frame.onload=()=>{clearTimeout(timer);const draw=frame.contentWindow?.photoRenderer;if(typeof draw==='function')resolve(draw);else reject(Error('Village renderer unavailable'));};
+    frame.onload=()=>{
+      // Some mobile browsers finish the iframe's load event before the map's
+      // renderer has registered. Give initialization a short bounded grace period.
+      const deadline=performance.now()+3500;
+      function check(){
+        const draw=frame.contentWindow?.photoRenderer;
+        if(typeof draw==='function'){clearTimeout(timer);resolve(draw);}
+        else if(performance.now()<deadline&&frame.isConnected)setTimeout(check,100);
+        else{clearTimeout(timer);reject(Error('Village renderer unavailable'));}
+      }
+      check();
+    };
     frame.onerror=()=>{clearTimeout(timer);reject(Error('Village renderer failed to load'));};
   });
   frame.src='../../village-ddalba/index.html?intro=0#studio';
@@ -63,30 +90,33 @@ export async function createStage(canvas) {
   const originalCode=code;
   const camera = new PerspectiveCamera(30, .75, .1, 100);
   const placement = { x: 0, y: 0, scale: 1 };
-  const actors = Array.from({length: MAX_ACTORS}, () => ({
+  const makeActor=()=>({
     head: [0,0,0], spine: [0,0,0], model: new Matrix4(), vp: new Matrix4(),
+    legs:[0,1].map(()=>({w:0,thigh:[0,-1,0],shin:[0,-1,0]})),
     arms: [0,1].map(() => ({ w: 0, up: [0,-1,0], fore: [0,-1,0], grip: 0, hand: null, handW: 0 })), eyes: [0,0,0,0], lips: [0,0,0],
     clip: null, clipW: 0, clipT: 0, mix: [], aim: {}
-  }));
+  });
+  let actors=Array.from({length:MAX_ACTORS},makeActor),actorIds=[];
   let count = 1, slots = [], targets = [], expressions = [], zoom = 0, goal = 0, frozen = false;
   const view = new Quaternion();
   function update(dt) {
     if (frozen) return;
     const k = 1 - Math.exp(-18 * dt);
     zoom += (goal - zoom) * k;
-    const half = 1.46 / (1 + zoom);
-    camera.position.set(0, .99 + .2 * zoom, half / Math.tan(camera.fov * Math.PI / 360));
     camera.quaternion.slerp(view, k);
+    project();
+    actors.slice(0,count).forEach((a,i) => move(a, targets[i] || {}, k, dt));
+  }
+  function project() {
+    const half = Math.max(1.46 / (1 + zoom), 1.05 / camera.aspect);
+    camera.position.set(0, .99 + .2 * zoom, half / Math.tan(camera.fov * Math.PI / 360));
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     actors.slice(0,count).forEach((a,i) => {
-      const s = slots[i], scale = placement.scale * s.scale;
-      // Scale around the head rather than the feet, so a close-up stays in view.
-      // Manual drag/pinch is independent of tracking and keeps its offset.
-      const y=Number.isFinite(s.headY) ? camera.position.y+(1-2*s.headY)*half-1.35*scale+placement.y*1.9 : (placement.y+s.y)*1.9;
-      a.model.compose(new Vector3((placement.x+s.x)*half*camera.aspect,y,0),new Quaternion(),new Vector3(scale,scale,scale));
+      const s = slots[i] || {x:0,y:0,scale:1};
+      const fit = safeActorFraming(s,placement,camera.aspect,half,camera.position.y);
+      a.model.compose(new Vector3(fit.x,fit.y,0),new Quaternion(),new Vector3(fit.scale,fit.scale,fit.scale));
       a.vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(a.model);
-      move(a, targets[i] || {}, k, dt);
     });
   }
   // Target pose -> parts of the body's own motions (mix) and turned bones (aim), eased.
@@ -102,7 +132,13 @@ export async function createStage(canvas) {
     if (t.clip !== a.clip && a.clipW < .05) { a.clip = t.clip; a.clipT = 0; }
     a.clipW += ((t.clip && t.clip === a.clip ? 1 : 0) - a.clipW)*k;
     a.clipT += dt;
-    a.free = !!t.free; a.mix = []; a.aim = { up: [null,null], fore: [null,null], hand: [null,null], head: a.head, spine: a.spine };
+    a.free = !!t.free; a.mix = []; a.aim = { up: [null,null], fore: [null,null], hand: [null,null], thigh:[null,null], shin:[null,null], head: a.head, spine: a.spine };
+    a.legs.forEach((m,i)=>{
+      const leg=t.legs?.[i];
+      if(leg){if(m.w<.05){m.thigh=[...leg.thigh];m.shin=[...leg.shin];}ease(m.thigh,leg.thigh);ease(m.shin,leg.shin);}
+      m.w+=((leg?1:0)-m.w)*k;
+      if(m.w>.01){a.aim.thigh[i]={to:m.thigh,w:m.w};a.aim.shin[i]={to:m.shin,w:m.w};}
+    });
     let raised = 0;
     a.arms.forEach((m,j) => {
       const arm = t.arms?.[j];
@@ -148,17 +184,23 @@ export async function createStage(canvas) {
     }); }));
     const c = out === canvas ? ctx : out.getContext('2d');
     c.clearRect(0,0,out.width,out.height);
-    c.drawImage(image,0,0);
+    // The renderer's backing store may be clamped by the device; never leave
+    // a partially painted destination or copy outside the selected viewport.
+    c.drawImage(image,0,0,image.width,image.height,0,0,out.width,out.height);
     return out;
   }
   return {
     placement, update, getLook:()=>code, setLook(value){code=/^[0-9a-z]{20}$/.test(value)?value:originalCode;}, render: () => paint(canvas),
-    resize(w,h) {
-      const ratio = Math.min(devicePixelRatio,2);
-      canvas.width = w*ratio; canvas.height = h*ratio; camera.aspect = w/h;
+    resize(w,h,aspect=w/h) {
+      const ratio = Math.min(devicePixelRatio || 1,2);
+      const W=Math.max(1,Math.round(w*ratio)),H=Math.max(1,Math.round(h*ratio));
+      if(canvas.width!==W)canvas.width=W;
+      if(canvas.height!==H)canvas.height=H;
+      camera.aspect = aspect; project();
     },
     snapshot(width,height) { return paint(Object.assign(document.createElement('canvas'),{width,height})); },
-    setCount(n) { count=n; }, get count() { return count; },
+    setCount(n) { count=Math.max(1,Math.min(MAX_ACTORS,n)); }, get count() { return count; },
+    setActorIds(ids){if(ids.length===actorIds.length&&ids.every((x,i)=>x===actorIds[i]))return;const old=actors;actors=Array.from({length:MAX_ACTORS},(_,i)=>{const j=actorIds.indexOf(ids[i]);return i<ids.length&&j>=0?old[j]:makeActor();});actorIds=[...ids];},
     setSlots(s) { slots=s; }, setTargets(t) { targets=t; }, setExpressions(e) { expressions=e; },
     setFov(f) { camera.fov=f; }, setFraming(f) { goal=f; },
     setView(q) { if(q) view.copy(q); else view.identity(); },

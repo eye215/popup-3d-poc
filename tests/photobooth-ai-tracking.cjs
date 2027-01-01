@@ -56,6 +56,24 @@ const load = file => fs.readFileSync(path + file, 'utf8');
   assert.equal(followCameraSlot(slot,near).headY,near.headY);
   assert.deepEqual(manual,{x:.25,y:.13,scale:.8},'manual placement unchanged by AI');
   console.log('PASS: absolute face occupancy, first-frame closeup, cover crop, XY, occlusion, group bounds and manual offsets');
+  // Renderer safety is independent of the raw tracking target. The actual
+  // automatic head envelope stays within the aperture at extreme distances.
+  const stageSrc=load('village-stage.js');
+  const fitSrc=stageSrc.slice(stageSrc.indexOf('export function safeActorFraming'),stageSrc.indexOf('// The map owns')).replace('export ','');
+  const fit=new Function(fitSrc+';return safeActorFraming;')();
+  for(const aspect of [.72,1,1.34,1.65])for(const headY of [.12,.5,.88])for(const x of [-.92,0,.92])for(const scale of [.48,1,3.6]){
+    const half=Math.max(1.46,1.05/aspect),width=half*aspect,eye=.99;
+    const f=fit({x,y:0,scale,headY},{x:0,y:0,scale:1},aspect,half,eye);
+    const y=f.y+1.35*f.scale-eye;
+    assert.ok(Math.abs(f.x)+.62*f.scale<width,'head horizontal fit');
+    assert.ok(Math.abs(y)+.62*f.scale<half,'head vertical fit');
+    assert.ok(f.scale<=scale,'automatic fit cannot increase tracking scale');
+  }
+  const base=fit({x:0,y:0,scale:1},{x:0,y:0,scale:1},1,1.46,.99);
+  const moved=fit({x:0,y:0,scale:1},{x:.2,y:.1,scale:1.2},1,1.46,.99);
+  assert.ok(moved.x>base.x&&moved.scale>base.scale);
+  assert.ok(moved.y+1.35*moved.scale>base.y+1.35*base.scale,'manual head offset preserved');
+  console.log('PASS: automatic head safe bounds for 108 combinations, manual placement independent');
   // Execute the actual scheduler with fake MediaPipe tasks and deterministic time.
   let now=0, pending, calls=[], output=[], taskOptions=[];
   const video={currentTime:0,readyState:2,videoWidth:640,videoHeight:480};
@@ -76,11 +94,35 @@ const load = file => fs.readFileSync(path + file, 'utf8');
   assert.deepEqual(output,calls); assert.equal(taskOptions[0].numFaces,1); assert.equal(taskOptions[1].numPoses,1);
   tracker.stop(); assert.equal(pending,null); assert.equal(tracker.latest.people.length,0);
   const booth=load('booth.js');
-  assert.match(booth,/hands: true, people: 1/);
+  assert.match(booth,/hands: true, people: state\.friends \? 1 : MAX_ACTORS/);
   assert.match(booth,/state\.pose === 'auto' \? \{ \.\.\.manual, free: true \}/);
   assert.match(booth,/fpsAcc \+= elapsed/);
   assert.match(booth,/video\.currentTime !== cutVideoTime/);
   assert.match(booth,/gestureCandidateSince/);
-  console.log('PASS: stationary dead zone, motion response, invalid samples, dropout/recovery, staggered inference, duplicate frames, one-person models, FPS accounting and cutout guard');
+  const model4=await ctx.createTracker({people:4,face:true,pose:true,hands:true});
+  assert.equal(taskOptions.at(-3).numFaces,4);assert.equal(taskOptions.at(-2).numPoses,4);assert.equal(taskOptions.at(-1).numHands,8);model4.close();
+  console.log('PASS: stationary dead zone, recovery, staggered inference, one/four-person model configuration, FPS and cutout guard');
+  const {groupPeople,createPersonTracks}=await import('../public/jjim/photobooth/tracker.js');
+  const person=(x,y=.35,size=.12)=>({x,y,size,face:{box:{cx:x,cy:y,w:size,h:size*1.3}}});
+  const p=(x,wristX)=>({image:Array.from({length:33},(_,i)=>({x:i===15?wristX:x,y:i===15?.65:.35,v:1}))});
+  const faceA=person(.2).face,faceB=person(.8).face,poseA=p(.2,.72),poseB=p(.8,.28);
+  const hand={points:[{x:.72,y:.65}]};
+  const grouped=groupPeople([faceB,faceA],[poseA,poseB],[hand]);
+  assert.equal(grouped.length,2);assert.equal(grouped[0].face,faceA);assert.equal(grouped[0].hands[0],hand);assert.equal(grouped[1].face,faceB);
+  const ids=createPersonTracks(4);let a=ids.update([person(.2),person(.8)],0);const left=a[0].id;
+  a=ids.update([person(.75),person(.25)],.1);const right=a[1].id;assert.equal(a.length,2);
+  for(let n=2;n<=9;n++){a=ids.update([person(.8-n*.065),person(.2+n*.065)],n*.1);}
+  assert.equal(a[0].id,left);assert.equal(a[1].id,right);assert.ok(a[0].person.x>a[1].person.x,'IDs follow crossing spatial trajectories');
+  a=ids.update([person(.79)],1);assert.equal(a.length,2,'short missed detections held');
+  a=ids.update([person(.79)],2);assert.equal(a.length,1,'expired track removed');
+  const four=createPersonTracks(4);four.update([.1,.35,.65,.9].map(x=>person(x)),0);assert.equal(four.update([.1,.35,.65,.9].map(x=>person(x)),.1).length,4);
+  // Knee and ankle motion survives shoulder occlusion and is released on loss.
+  const lower=Array.from({length:33},()=>point(0,0,0,0));
+  Object.assign(lower,{23:point(.15,0),25:point(.16,.25,-.12),27:point(.2,.49,-.03),24:point(-.15,0),26:point(-.15,.26),28:point(-.15,.52)});
+  const lr=createRetargeter({bones:{limits}});const body={world:lower,image:lower.map(p=>({...p,x:p.x+.5,y:p.y+.4}))};
+  assert.ok(lr.solve({pose:body},{now:1}).legs.every(Boolean));
+  assert.ok(lr.solve({},{now:1.2}).legs.every(Boolean));
+  assert.deepEqual(lr.solve({},{now:3}).legs,[null,null]);
+  console.log('PASS: multi-person face/pose/wrist matching, spatial IDs crossing/occlusion, four people, lower-body confidence/hold');
 })().catch(e=>{console.error(e);process.exitCode=1;});
 

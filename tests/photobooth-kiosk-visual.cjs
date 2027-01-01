@@ -8,7 +8,7 @@ const src = fs.readFileSync('public/jjim/photobooth/booth.js', 'utf8');
 const slice = (a,b) => src.slice(src.indexOf(a),src.indexOf(b));
 const fixture = `
 const $ = s => document.querySelector(s), app = $('#app');
-let setupLayout='strip', setupBg=null, setupFrame=null;
+let setupLayout='strip', setupBg=null, setupFrame=null, setupMode='as', setupParty='solo';
 let byLink=false, hostSessionActive=false;
 const room={code:'',joining:false,host:true,me:'me',members:[]};
 const renderInvite=()=>$('#invite-content').replaceChildren(friendsPanel());
@@ -47,7 +47,7 @@ window.setFixture=async name=>{
 };
 `;
 (async()=>{
-  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
+  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
   const screens=['intro','home','party','invite-create','invite-waiting','invite-connected','layout','frame-setup','bg-setup','booth','pick','printing','result'];
   const failures=[];
   fs.mkdirSync('kiosk-screenshots',{recursive:true});
@@ -89,8 +89,12 @@ window.setFixture=async name=>{
           }
           if(['intro','home','party'].includes(app.dataset.screen)){
             for(const art of screen.querySelectorAll('.mode-art.has-portrait')){if(!visible(art))continue;const b=art.getBoundingClientRect();if(b.height<24||b.width<24)out.push('portrait too small');}
+            if(['home','party'].includes(app.dataset.screen)){
+              const cards=[...screen.querySelectorAll('.mode-options .mode-card')].filter(visible).map(e=>e.getBoundingClientRect());
+              if(cards.length!==2||Math.abs(cards[0].height-cards[1].height)>2||Math.abs(cards[0].top-cards[1].top)>2)out.push('choice card height/baseline mismatch');
+            }
             if(app.dataset.screen==='home'&&!screen.querySelector('[data-mode="with"] .choice-person'))out.push('missing person guide');
-            if(app.dataset.screen==='party'&&!screen.querySelector('[data-party="friends"] .choice-person'))out.push('missing friend guide');
+            if(app.dataset.screen==='party'&&!screen.querySelector('[data-party="friends"] .choice-friend img'))out.push('missing friend example portrait');
           }
           if(app.dataset.screen==='layout'){
             const preview=screen.querySelector('#layout-preview'),paper=preview?.querySelector('.layout-paper');
@@ -157,13 +161,40 @@ window.setFixture=async name=>{
         await live.screenshot({path:'kiosk-screenshots/390x844-intro-live.png'});
         await live.locator('#start-booth').click();await live.screenshot({path:'kiosk-screenshots/390x844-party-live.png'});
         await live.locator('[data-party="solo"]').click();await live.screenshot({path:'kiosk-screenshots/390x844-home-live.png'});
-        await live.locator('[data-mode="as"]').click();await live.locator('[data-layout="strip"]').click();
+        await live.locator('[data-mode="with"]').click();await live.locator('[data-layout="strip"]').click();
         await live.locator('#layout-preview .layout-print').waitFor({state:'visible',timeout:15000});
         await live.screenshot({path:'kiosk-screenshots/390x844-layout-live.png'});
         await live.locator('#setup-start').click();await live.locator('#setup-frames button').first().click({timeout:15000});
         await live.screenshot({path:'kiosk-screenshots/390x844-frame-setup-live.png'});
-        await live.locator('#frame-next').click();await live.locator('#setup-backgrounds button').nth(1).click();
+        await live.locator('#frame-next').click();await live.locator('#setup-backgrounds button').first().click();
         await live.screenshot({path:'kiosk-screenshots/390x844-bg-setup-live.png'});
+        await live.locator('#bg-next').click();
+        await live.waitForFunction(()=>window.__booth?.stage&&document.querySelector('#three').width>100&&window.__booth.state.cuts===4,{},{timeout:30000});
+        await live.waitForFunction(()=>{const b=window.__booth,v=document.querySelector('#video');return b?.state.tracking&&b.tracker?.stats.ticks>=3&&v.videoWidth>0&&!v.hidden;},{},{timeout:90000});
+        const camera=await live.evaluate(()=>({width:document.querySelector('#video').videoWidth,height:document.querySelector('#video').videoHeight,delegate:window.__booth.tracker.stats.delegate,ticks:window.__booth.tracker.stats.ticks}));
+        console.log('LIVE_FAKE_CAMERA',JSON.stringify(camera));
+        // Actual production rendering + real MediaPipe runtime on Chromium's synthetic camera, not a physical device.
+        await live.waitForFunction(()=>{
+          const c=document.querySelector('#three'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+          for(let i=3;i<d.length;i+=4)if(d[i]>40)return true;return false;
+        },{},{timeout:15000});
+        const aperture=await live.evaluate(()=>{
+          const c=document.querySelector('#three'),r=document.querySelector('#stage').getBoundingClientRect(),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+          let minX=c.width,minY=c.height,maxX=-1,maxY=-1;
+          for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>40){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
+          const aspect=Number(document.querySelector('#stage').style.getPropertyValue('--cut'));
+          return {aspect,display:r.width/r.height,buffer:c.width/c.height,minX,minY,maxX,maxY,w:c.width,h:c.height,frame:!!document.querySelector('#capture-frame-preview canvas')};
+        });
+        assert.ok(Math.abs(aperture.aspect-aperture.display)<.015&&Math.abs(aperture.aspect-aperture.buffer)<.02,'camera aperture and canvas aspect');
+        assert.ok(aperture.minX>0&&aperture.maxX<aperture.w-1&&aperture.minY>0&&aperture.maxY<aperture.h-1,'initial avatar fits actual capture');
+        assert.ok(aperture.frame,'selected multi-cut frame shown');
+        await live.screenshot({path:'kiosk-screenshots/390x844-booth-live.png'});
+        console.log('LIVE_APERTURE',JSON.stringify(aperture));
+        await live.evaluate(()=>{const b=window.__booth;b.state.frozen=true;const st=b.stage;st.freeze(false);st.setCount(4);st.setActorIds([1,2,3,4]);st.setSlots([-.72,-.24,.24,.72].map(x=>({x,y:0,scale:.38})));st.setTargets(Array.from({length:4},()=>({legs:[{thigh:[0,-.9,.4],shin:[0,-.9,-.4]},null]})));st.setExpressions(['normal','smile','normal','normal']);st.update(.1);st.render();});
+        assert.equal(await live.evaluate(()=>window.__booth.stage.count),4);
+        await live.screenshot({path:'kiosk-screenshots/390x844-four-actors-live.png'});
+        console.log('LIVE_FOUR_ACTORS_RENDERED');
+
         liveSetupStatus='ready';
       }
     }catch(e){if(liveStatus==='ready')liveSetupStatus='failed';messages.push(e.message.slice(0,240));}
@@ -172,6 +203,7 @@ window.setFixture=async name=>{
       console.log('LIVE_RENDERER',JSON.stringify({status:liveStatus,setup:liveSetupStatus,messages:messages.slice(-12)}));
       await live.close();
     }
+    if(liveStatus==='ready'&&liveSetupStatus!=='ready')failures.push({name:'actual renderer capture',errors:messages.slice(-5)});
   }finally{await browser.close();}
   console.log(JSON.stringify(failures,null,2));
   assert.equal(failures.length,0,'Clipped or overflowing screens');

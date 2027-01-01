@@ -1,13 +1,13 @@
 // Photo booth app: screens, camera / AI lifecycle, render loop, capture.
-import { createStage, MAX_ACTORS } from './village-stage.js?v=10';
-import { createTracker, createCutter, openCamera, closeCamera } from './tracker.js?v=pb-8';
-import { createRetargeter, limitArm, createCameraPlacement, followCameraSlot } from './retarget.js?v=pb-12';
+import { createStage, MAX_ACTORS } from './village-stage.js?v=12';
+import { createTracker, createCutter, openCamera, closeCamera, createPersonTracks } from './tracker.js?v=pb-9';
+import { createRetargeter, limitArm, createCameraPlacement, followCameraSlot } from './retarget.js?v=pb-13';
 import { createEffects, createSounds } from './effects.js?v=pb-3';
 import { createRoom, cleanCode } from './room.js?v=4';
 import { createGyro } from './gyro.js?v=pb-3';
 
 import brand from './brands/ddalba.js?v=5';
-import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=3';
+import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=4';
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const app = $('#app'), stageEl = $('#stage'), video = $('#video'), pip = $('#pip'), bgCanvas = $('#bg'), fxCanvas = $('#fx'), threeCanvas = $('#three');
@@ -22,18 +22,20 @@ const state = {
 };
 let stage = null, lastSolve = null, solvedAt = 0;
 let cameraEpoch=0,connecting=false;
-const cameraPlacement=createCameraPlacement();
-let cameraMotion={x:0,y:0,scale:1};
-// Friends mode: one retargeter per person (left to right in the camera image).
-let retargeters = Array.from({ length: 2 }, () => createRetargeter(brand));
-let solves = [], peopleX = [], peopleCount = 1, pendingCount = 1, countSince = 0;
+const personTracks=createPersonTracks(MAX_ACTORS), personState=new Map();
+let activeIds=[],solves=[],cameraMotion={x:0,y:0,scale:1},cameraMotions=[];
+const trackingState=id=>{if(!personState.has(id))personState.set(id,{retargeter:createRetargeter(brand),placement:createCameraPlacement()});return personState.get(id);};
 const AR_FOV = +(params.get('fov') || 65);
 const fx = createEffects(brand), sounds = createSounds(), gyro = createGyro();
 const perf = { fps: 0, frameMs: 0, frames: 0 };
 window.__booth = { state, perf, gyro, get tracker() { return state.tracker; }, get stage() { return stage; }, fx, get last() { return lastSolve; }, get solves() { return solves; }, get count() { return stage?.count; } };
 
 // ---------- Screens ----------
-function show(screen) { app.dataset.screen = screen; if (screen === 'booth') requestAnimationFrame(resize); }
+function show(screen) { app.dataset.screen = screen; if (screen === 'booth') requestAnimationFrame(resize);
+  else if(['party','home'].includes(screen)&&app.dataset.portraitState==='error'){
+    app.dataset.portraitState='loading';buildChoicePortraits().catch(e=>{app.dataset.portraitState='error';console.warn('Avatar thumbnail unavailable',e);});
+  }
+}
 function toast(text, ms = 2600) { const t = $('#toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), ms); }
 function loading(text) { loadingEl.hidden = !text; if (text) $('#loading-text').textContent = text; updateShutter(); }
 
@@ -151,7 +153,7 @@ async function renderSetupFrames() {
 }
 function drawPreviewAvatar(c,x,y,w,h){if(!choicePortraits?.preview)return;const im=choicePortraits.preview,k=Math.min(w/im.width,h/im.height);c.drawImage(im,x+(w-im.width*k)/2,y+(h-im.height*k)/2,im.width*k,im.height*k);}
 function framePreview(id,layout,bg,scale=.42){
-  const frame=layout==='single'?four.singleFrameCanvas(id,300):four.frameCanvas(id,scale);const out=document.createElement('canvas');out.width=frame.width;out.height=frame.height;const c=out.getContext('2d'),b=brand.backgrounds.find(x=>x.id===bg)||brand.backgrounds[0];
+  const frame=layout==='single'?four.singleFrameCanvas(id,300):four.frameCanvas(id,scale);const out=document.createElement('canvas');out.width=frame.width;out.height=frame.height;const c=out.getContext('2d'),b=bg==='camera'?{draw:(ctx,w,h)=>{ctx.fillStyle='#f8f0eb';ctx.fillRect(0,0,w,h);}}:brand.backgrounds.find(x=>x.id===bg)||brand.backgrounds[0];
   b.draw(c,out.width,out.height,0);if(layout==='single')drawPreviewAvatar(c,0,0,out.width,out.height);else for(const [x,y,w,h] of four.frames[id].holes)drawPreviewAvatar(c,x*scale,y*scale,w*scale,h*scale);c.drawImage(frame,0,0);return out;
 }
 function selectedFramePreview(bg){
@@ -159,9 +161,13 @@ function selectedFramePreview(bg){
 }
 function renderSetupBackgrounds() {
   const list=$('#setup-backgrounds'),preview=$('#bg-preview');list.replaceChildren();$('#bg-next').disabled=!setupBg;
+  const liveChoice=setupMode==='with'&&setupParty!=='friends';
   const showBg=id=>preview.replaceChildren(selectedFramePreview(id));
+  if(!liveChoice&&setupBg==='camera')setupBg=null;
+  if(liveChoice&&!setupBg){setupBg='camera';$('#bg-next').disabled=false;}
   showBg(setupBg||brand.backgrounds[0].id);
-  for(const b of brand.backgrounds){
+  const choices=liveChoice?[{id:'camera',name:'실시간 카메라',draw:(c,w,h)=>{c.fillStyle='#f8f0eb';c.fillRect(0,0,w,h);c.fillStyle='#87234d';c.font='600 '+Math.round(w*.12)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('LIVE',w/2,h/2);}},...brand.backgrounds]:brand.backgrounds;
+  for(const b of choices){
     const card=setupChoice(list,b.id,b.name,setupSquare((c,w,h)=>b.draw(c,w,h,0)),id=>{setupBg=id;showBg(id);$('#bg-next').disabled=false;});
     card.setAttribute('aria-pressed',String(b.id===setupBg));
   }
@@ -202,8 +208,8 @@ async function enterBooth(mode, party='solo', layout='single', frameChoice=null,
   if(!choicePortraits)await buildChoicePortraits().catch(e=>console.warn('Avatar thumbnail unavailable',e));
   if(cancelled())return;
   ownLook ||= stage.getLook();stage.setLook(ownLook);
-  cameraPlacement.reset();cameraMotion=cameraPlacement.advance(0);
-  Object.assign(stage.placement,mode==='with'?{x:.48,y:0,scale:1}:{x:0,y:0,scale:1});
+  resetRecognition();
+  Object.assign(stage.placement,{x:0,y:0,scale:1});
   state.facing='user';state.bg=background;state.sharedBg=background;state.expression='auto';state.pose='auto';
   await setCuts(party==='friends'?'friends':layout==='single'?'1':'4',layout);
   if(cancelled()){state.friends=false;gather();return;}
@@ -223,7 +229,7 @@ async function connectAI() {
     if(!state.stream)await startCamera(epoch);
     if(!active())return;
     applyLayers(); // Show live camera feedback while AI initializes.
-    if(state.mode==='with'&&!await ensureCutter())throw Error('배경 합성 모델을 시작하지 못했어요.');
+    if(state.mode==='with' && (state.bg!=='camera'||state.friends))await ensureCutter(); // Optional: preserve live camera if segmentation fails.
     if(!active())return;
     await setTracking(true,epoch);
     if(!active())return;
@@ -282,7 +288,7 @@ async function setTracking(on,epoch=cameraEpoch) {
   if (!on) { state.tracker?.stop(); resetRecognition(); statusEl.innerHTML = ''; renderPanel(); return; }
   if (!state.tracker) {
     loading('AI 인식 모델 불러오는 중 (처음 한 번, 약 33MB)');
-    try { const tracker=await createTracker({ face: true, pose: true, hands: true, people: 1 }, text => {if(epoch===cameraEpoch)loading(`AI 모델 불러오는 중 · ${text}`);});if(epoch!==cameraEpoch){tracker.close();return;}state.tracker=tracker; }
+    try { const tracker=await createTracker({ face: true, pose: true, hands: true, people: state.friends ? 1 : MAX_ACTORS }, text => {if(epoch===cameraEpoch)loading(`AI 모델 불러오는 중 · ${text}`);});if(epoch!==cameraEpoch){tracker.close();return;}state.tracker=tracker; }
     catch (error) { if(epoch!==cameraEpoch)return;console.error(error); loading(''); state.tracking = false; updateToggle(); toast('AI 인식을 시작하지 못했어요. 카메라 다시 연결을 눌러 주세요.', 4000); return; }
   }
   if(epoch!==cameraEpoch)return;
@@ -306,25 +312,28 @@ if (params.has('debug')) hud.hidden = false;
 let lastEffectAt = 0, seenAt = 0;
 const gestureNow = [], gestureSince = [], lastExpr = [], gestureCandidate = [], gestureCandidateSince = [];
 function resetRecognition() {
-  cameraPlacement.reset();cameraMotion=cameraPlacement.advance(0);
-  retargeters = Array.from({ length: 2 }, () => createRetargeter(brand));
-  lastSolve = null; solves = []; solvedAt = 0; peopleX = []; peopleCount = pendingCount = 1;
-  [gestureNow, gestureSince, gestureCandidate, gestureCandidateSince, lastExpr].forEach(a => a.length = 0);
+  personTracks.reset();personState.clear();activeIds=[];cameraMotions=[];cameraMotion={x:0,y:0,scale:1};
+  lastSolve=null;solves=[];solvedAt=0;
+  [gestureNow,gestureSince,gestureCandidate,gestureCandidateSince,lastExpr].forEach(a=>a.length=0);
 }
 function onRecognition(latest) {
-  if (state.frozen) return;
-  const now = performance.now() / 1000, mirror = effectiveMirror();
-  const people = (latest.people || []).slice(0, MAX_ACTORS);
-  cameraPlacement.observe(people[0],{fresh:latest.fresh,mirror,now,aspect:video.videoWidth/(video.videoHeight||1)||1,stageAspect:stageEl.clientWidth/(stageEl.clientHeight||1)||1});
-  // Keep one retargeter alive through missing detections so its per-joint hold can work.
-  solves = retargeters.slice(0, Math.max(1, people.length)).map((r, i) => r.solve({ ...people[i], fresh: latest.fresh }, { mirror, now }));
-  // Screen x (0..1) of each person in the preview, which is mirrored for the selfie camera.
-  peopleX = people.map(p => mirror ? 1 - p.x : p.x);
-  lastSolve = solves[0] || null; solvedAt = now;
-  // How many characters: the number of people, held for ~0.6 s (no flicker when one is missed).
-  const n = Math.max(1, people.length);
-  if (n !== pendingCount) { pendingCount = n; countSince = now; }
-  if (now - countSince > .6 && peopleCount !== pendingCount) { peopleCount = pendingCount; if (peopleCount > 1) flashLabel('친구도 캐릭터로!'); }
+  if(state.frozen)return;
+  const now=performance.now()/1000,mirror=effectiveMirror();
+  const people=(latest.people||[]).slice(0,MAX_ACTORS);
+  const tracked=personTracks.update(people,now).slice(0,state.friends?1:MAX_ACTORS);
+  const nextIds=tracked.map(t=>t.id),oldIds=activeIds;
+  if(nextIds.length>oldIds.length&&nextIds.length>1)flashLabel('친구도 캐릭터로!');
+  for(const a of [gestureNow,gestureSince,gestureCandidate,gestureCandidateSince,lastExpr]){
+    const old=[...a];a.length=0;nextIds.forEach((id,i)=>a[i]=old[oldIds.indexOf(id)]);
+  }
+  activeIds=nextIds;
+  for(const id of personState.keys())if(!activeIds.includes(id))personState.delete(id);
+  solves=tracked.map(({id,person})=>{
+    const st=trackingState(id);
+    st.placement.observe(person,{fresh:latest.fresh,mirror,now,aspect:video.videoWidth/(video.videoHeight||1)||1,stageAspect:stageEl.clientWidth/(stageEl.clientHeight||1)||1});
+    return st.retargeter.solve({...person,fresh:latest.fresh},{mirror,now});
+  });
+  lastSolve=solves[0]||null;solvedAt=now;
   solves.forEach((solve, i) => {
     const g = solve.gesture;
     if (g !== gestureCandidate[i]) { gestureCandidate[i] = g; gestureCandidateSince[i] = now; }
@@ -338,7 +347,7 @@ function onRecognition(latest) {
   });
   const nFaces = people.filter(p => p.face).length, nBodies = people.filter(p => p.pose).length, nHands = people.reduce((k, p) => k + (p.hands?.length || 0), 0);
   if (nFaces || nBodies) seenAt = now;
-  const hint = now - seenAt > 1.5 ? '<span>얼굴이 보이게 맞춰 주세요</span>' : '';
+  const hint = now - seenAt > 1.5 ? '<span>얼굴이 보이게 맞춰 주세요</span>' : activeIds.length>1 ? '<span>'+activeIds.length+'명 인식 중</span>' : '';
   if (statusEl.innerHTML !== hint) statusEl.innerHTML = hint;
   if (!hud.hidden) hud.dataset.seen = `얼굴 ${nFaces} 몸 ${nBodies} 손 ${nHands}`;
 }
@@ -367,7 +376,7 @@ function currentTarget(i = 0) {
   const manual = presetTarget(state.pose), solve = solves[i];
   if (!solve || !trackingFresh()) return state.tracking && state.pose === 'auto' ? { ...manual, free: true } : manual;
   const info = brand.gestures[gestureNow[i]], preset = info?.pose && presetTarget(info.pose);
-  const t = { head: solve.head || manual.head, spine: solve.spine, arms: [...solve.arms], clip: null, hands: [...solve.hands], eyes: solve.eyes, lips: solve.lips, grip: solve.grip.map((g, k) => g && !solve.hands[k]), free: solve.arms.some(Boolean) };
+  const t = { head: solve.head || manual.head, spine: solve.spine, legs:solve.legs, arms: [...solve.arms], clip: null, hands: [...solve.hands], eyes: solve.eyes, lips: solve.lips, grip: solve.grip.map((g, k) => g && !solve.hands[k]), free: solve.arms.some(Boolean) };
   // A pose chosen by hand stays, only the face and the head follow. On "AI 자동" the arms follow too;
   // out of frame, a recognised gesture fills in.
   const chosen = state.pose !== 'auto';
@@ -382,17 +391,17 @@ function currentExpression(i = 0) {
   return e && e !== 'wink' && e !== 'sleepy' ? e : 'normal'; // the eyelids follow by themselves
 }
 // Characters on stage and where each stands (x in -1..1 of the stage width, plus scale).
-function characterCount() { return 1; }
-function slotsFor(n) {
-  if (together()) return [followCameraSlot({...place().slot,scale:place().slot.scale*(state.mode==='with'?.62:.85)},cameraMotion,crowd().length)];
-  if (n === 1) return [followCameraSlot({ x: 0, y: 0, scale: 1 },cameraMotion,1,state.mode)];
-  // "With the character": the second character stands on the other side of the picture.
-  if (state.mode === 'with') return [{ x: 0, y: 0, scale: 1 }, { x: -1.1, y: 0, scale: 1 }];
-  // "As the characters": each character stands where its person is in the preview.
-  const tracked = trackingFresh(1.5) && peopleX.length >= n;
-  return Array.from({ length: n }, (_, i) => ({ x: tracked ? Math.max(-.6, Math.min(.6, peopleX[i] * 2 - 1)) : (i ? -.5 : .5), y: 0, scale: .64 }));
+function characterCount(){return state.friends?1:Math.max(1,activeIds.length);}
+function slotsFor(n){
+  if(together())return [followCameraSlot({...place().slot,scale:place().slot.scale*(state.mode==='with'?.62:.85)},cameraMotion,crowd().length)];
+  if(n===1)return [followCameraSlot({x:state.mode==='with'?.48:0,y:0,scale:state.mode==='with'?.82:1},cameraMotion,1,state.mode)];
+  // Each actor uses its own absolute camera crop position and apparent distance.
+  return Array.from({length:n},(_,i)=>{
+    const m=cameraMotions[i]||{x:(i+.5)*2/n-1,y:0,scale:1};
+    const offset=state.mode==='with'?(m.x>0?-.17:.17):0;
+    return {...followCameraSlot({x:0,y:0,scale:Math.min(.75,1.5/n)},m,1,'as'),x:m.x+offset};
+  });
 }
-
 // ---------- Render loop (independent of recognition) ----------
 let raf = 0, last = 0, heartsAt = 0, fpsAcc = 0, fpsFrames = 0, bgTimer = 0;
 function startLoop() { if (stage && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
@@ -405,9 +414,9 @@ function renderFrame(t) {
   const elapsed = Math.max(0, (t - last) / 1000), dt = Math.min(.1, elapsed); last = t;
   const start = performance.now();
   if (!state.frozen) {
-    if(state.tracking)cameraMotion=cameraPlacement.advance(dt);
+    if(state.tracking){cameraMotions=activeIds.map(id=>trackingState(id).placement.advance(dt));cameraMotion=cameraMotions[0]||{x:0,y:0,scale:1};}
     const n = characterCount(), ids = [...Array(n).keys()];
-    stage.setCount(n); stage.setSlots(slotsFor(n));
+    stage.setCount(n);stage.setActorIds?.(activeIds.length?activeIds:[0]); stage.setSlots(slotsFor(n));
     stage.setTargets(ids.map(currentTarget)); stage.setExpressions(ids.map(currentExpression));
   }
   // Typical phone main camera in portrait (3:4): about 65° top to bottom.
@@ -481,7 +490,8 @@ function drawMe(c, W, H) {
   const { n, at } = place(), me = cutter.canvas, ratio = me.width / me.height, w = Math.min(W / n * (W > H ? 1.35 : 1.6), H * ratio), h = w / ratio;
   c.save(); c.translate(W * at, H - h); if (effectiveMirror()) c.scale(-1, 1); c.drawImage(me, -w / 2, 0, w, h); c.restore();
 }
-const soloCutout = () => !together() && state.mode === 'with' && state.bg !== 'camera' && !!state.stream && !!cutter && state.facing === 'user';
+const wantsSoloCutout = () => !together() && state.mode === 'with' && state.bg !== 'camera' && !!state.stream && !!cutter && state.facing === 'user';
+const soloCutout = () => wantsSoloCutout() && cutVideoStream===state.stream && cutter.ready;
 function drawSoloMe(c,W,H){
   const me=cutter?.canvas;if(!me?.width||!me.height)return;
   const scale=Math.max(W/me.width,H/me.height),w=me.width*scale,h=me.height*scale;
@@ -498,8 +508,9 @@ async function ensureCutter(){
 }
 let cutAt = 0, liveAt = 0, liveBusy = false, cutVideoTime = -1, cutVideoStream = null;
 function drawMates(t) {
-  if (!together() && !soloCutout()) return;
-  if (cutVideoStream !== state.stream) { cutVideoStream = state.stream; cutVideoTime = -1; cutAt = 0; }
+  if (!together() && !wantsSoloCutout()) return;
+  const cutoutBefore=soloCutout();
+  if (cutVideoStream !== state.stream) { cutVideoStream = state.stream; cutter?.invalidate(); cutVideoTime = -1; cutAt = 0; }
   // Do not run segmentation immediately after a synchronous AI model on the main thread.
   if (state.mode === 'with' && cutter && state.stream && !state.frozen && video.readyState >= 2 &&
       video.currentTime !== cutVideoTime && t > cutAt &&
@@ -508,6 +519,7 @@ function drawMates(t) {
     const start = performance.now(); try { cutter.update(video); } catch (error) { console.warn('cutter', error); }
     cutAt = performance.now() + Math.max(85, (performance.now() - start) * 3);
   }
+  if(cutoutBefore!==soloCutout() || (!together() && video.hidden===useCameraBackground()))applyLayers();
   const c = matesCanvas.getContext('2d'), { width: W, height: H } = matesCanvas;
   c.clearRect(0, 0, W, H); if(together()){drawMe(c,W,H);drawFriends(c,W,H);}else drawSoloMe(c,W,H);
   if (together() && t > liveAt && !liveBusy && !state.frozen && app.dataset.screen === 'booth') sendLive(t);
@@ -635,6 +647,9 @@ const byLink=!!invited;
 if(invited){
   addEventListener('pointerdown',()=>sounds.unlock(),{once:true});
   setupParty='friends';toInvite();room.join(invited);
+  import('./invite-opening.js?v=1').then(({showInviteOpening})=>{
+    if(app.dataset.screen==='invite' && (room.joining || room.code===invited)) showInviteOpening();
+  }).catch(()=>{});
 }
 function inviteLink(){const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('room',room.code);return url.href;}
 async function invite() {
@@ -701,6 +716,15 @@ const hole = () => state.cuts === 4 ? four.frames[state.fourFrame].holes[0] : [0
 function shapeStage() {
   if (state.cuts === 4) { const [, , w, h] = hole(); stageEl.style.setProperty('--cut', w / h); } else stageEl.style.setProperty('--cut', '1');
   stageEl.classList.toggle('wide', state.cuts === 4 && hole()[2] > hole()[3]);
+  const preview=$('#capture-frame-preview'), multi=state.cuts===4;
+  preview.hidden=!multi;
+  if(multi){
+    const name=four.frames[state.fourFrame].name,key=state.fourFrame+':'+bgId();
+    if(preview.dataset.key!==key){
+      preview.dataset.key=key;preview.replaceChildren(framePreview(state.fourFrame,state.layout,bgId(),.18));
+      preview.setAttribute('aria-label',name+' 프레임 · 완성 사진에 적용');
+    }
+  }
   resize();
 }
 // While four cuts are taken, the finished ones stand where the choice was.
@@ -712,15 +736,22 @@ function showShots(shots, count = 4) {
 // ---------- Layers ----------
 const frameLayer = document.createElement('canvas');
 function resize() {
-  const well = stageEl.parentElement;
-  if (well.clientHeight) stageEl.style.setProperty('--camera-well-height',well.clientHeight+'px');
-  if(well.dataset.background!==bgId()){well.dataset.background=bgId();const b=brand.backgrounds.find(x=>x.id===bgId());if(b){const sample=setupSquare((c,w,h)=>b.draw(c,w,h,0));const [r,g,bl]=sample.getContext('2d').getImageData(0,0,1,1).data;well.style.backgroundColor='rgb('+r+','+g+','+bl+')';}else well.style.removeProperty('background-color');}
-  const r = stageEl.getBoundingClientRect(); if (!stage || !r.width || !r.height) return; // not on this screen
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
-  stage.resize(r.width, r.height);
-  for (const c of [bgCanvas, fxCanvas, frameLayer, matesCanvas]) { c.width = w; c.height = h; }
-  drawBackground(0); drawFrame();
+  if(app.dataset.screen!=='booth')return;
+  const well=stageEl.parentElement, [, , cutW, cutH]=hole(), aspect=cutW/cutH;
+  if(!well.clientWidth||!well.clientHeight)return;
+  const width=Math.min(well.clientWidth,well.clientHeight*aspect),height=width/aspect;
+  // Explicit aperture geometry keeps CSS, camera projection and all canvas
+  // backing stores aligned, even as Safari's dynamic viewport changes.
+  stageEl.style.width=width+'px';stageEl.style.height=height+'px';
+  if(!stage)return;
+  const dpr=Math.min(devicePixelRatio||1,2);
+  const w=Math.max(1,Math.round(width*dpr)),h=Math.max(1,Math.round(height*dpr));
+  stage.resize(width,height,aspect);
+  for(const c of [bgCanvas,fxCanvas,frameLayer,matesCanvas]) {
+    if(c.width!==w)c.width=w;
+    if(c.height!==h)c.height=h;
+  }
+  drawBackground(0);drawFrame();
 }
 addEventListener('resize', resize);
 // Safari's bars come and go and the panel changes height without a window resize
@@ -736,7 +767,7 @@ function paintSingle(c,W,H,id=state.frame){
 function drawFrame() { const c = frameLayer.getContext('2d'); c.clearRect(0, 0, frameLayer.width, frameLayer.height); if (state.cuts === 4) return; paintSingle(c,frameLayer.width,frameLayer.height); }
 // The character keeps its place in the room only over the rear camera's view.
 function arAnchored() { return state.facing === 'environment' && useCameraBackground(); }
-function useCameraBackground() { return !together() && !!state.stream && (state.bg === 'camera' || (state.mode === 'with' && !soloCutout())); }
+function useCameraBackground() { return !together() && !!state.stream && state.mode==='with' && (state.bg === 'camera' || !soloCutout()); }
 function applyLayers() {
   const cam = useCameraBackground();
   video.hidden = state.mode!=='with'||!cam; bgCanvas.hidden = cam; matesCanvas.hidden = !together() && !soloCutout();threeCanvas.style.visibility=together()?'hidden':'';
@@ -921,10 +952,14 @@ async function until(done, run, timeout=45000) {
   return run === shootRun;
 }
 const FOUR_SCALE = 3;
+function drawCover(c,image,x,y,w,h){
+  const k=Math.max(w/image.width,h/image.height),sw=w/k,sh=h/k;
+  c.drawImage(image,(image.width-sw)/2,(image.height-sh)/2,sw,sh,x,y,w,h);
+}
 function composeFour(shots, scale = FOUR_SCALE) {
   const out = four.frameCanvas(state.fourFrame, scale), c = out.getContext('2d');
   c.globalCompositeOperation = 'destination-over';
-  four.frames[state.fourFrame].holes.forEach(([x, y, w, h], i) => c.drawImage(shots[i], x * scale, y * scale, w * scale, h * scale));
+  four.frames[state.fourFrame].holes.forEach(([x, y, w, h], i) => drawCover(c,shots[i],x*scale,y*scale,w*scale,h*scale));
   return out;
 }
 function compose(W = brand.output.width, H = brand.output.height, withFrame = true) {
@@ -1027,8 +1062,6 @@ async function deliverResult(share) {
   if (hint) {
     $('#save-hint').textContent = hint;
     $('#instagram-fallback').hidden = !share;
-    if (share) toast(hint, 5000);
-    else window.alert(hint); // Browser system dialog; do not claim unverified save completion.
   }
 }
 $('#save').addEventListener('click', () => deliverResult(false));
@@ -1059,7 +1092,11 @@ function mountChoiceCards(main, solo){
     const art=document.querySelector(selector+' .mode-art'), avatar=image(kind==='solo'?solo:main);
     art.replaceChildren(avatar);
     if(kind==='with')art.prepend(guide('내 모습'));
-    if(kind==='friends')art.append(guide('친구'));
+    if(kind==='friends'){
+      const example=document.createElement('span');example.className='choice-friend';
+      example.append(image(solo));const label=document.createElement('small');label.textContent='친구 예시';example.append(label);
+      art.append(example);
+    }
     art.classList.add('has-portrait');
   }
   for(const hole of document.querySelectorAll('.layout-options .layout-art i'))hole.replaceChildren(image(solo));
