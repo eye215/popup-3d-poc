@@ -4,7 +4,7 @@
 
 | ID | 영역 | 상태 | 다음 작업 / 근거 |
 | --- | --- | --- | --- |
-| PHOTO-18 | 결과 저장·Instagram·친구 모드·거리 확대/축소 | 코드 반영 / 로컬 회귀 6종 PASS / 미배포 | main b3e2a81 기준. 모든 플랫폼 직접 다운로드 요청(갤러리 저장 확인 불가), 지원 시 Instagram 파일 공유(대상 선택 필요), 미지원 시 원본 저장 안내. 친구 촬영 모드는 as 고정 및 초대→형태 직행. 안전 구도 범위 안에서 가까운 구간 소프트 스케일, 4종 종횡비 단조 확대 테스트 PASS. 로컬 Chromium 실행 불가(실행 바이너리 없음), CI 브라우저 QA 추가. 실제 사람/기기 사진첩 및 Instagram 앱 미검증. |
+| PHOTO-18 | 결과 저장·Instagram·친구 모드·거리 확대/축소 | main 병합·Pages 배포 완료 / 로컬 회귀·Chromium CI PASS / 실기기 QA 필요 | [PR #152](https://github.com/eye215/popup-3d-poc/pull/152), main 0b8e8a3. [CI #53150097151](https://github.com/eye215/popup-3d-poc/actions/runs/53150097151) 6종 회귀·390×844 원본 다운로드 즉시/바이트·해상도, Instagram 대체, 거리 단조 확대/4종 종횡비 안전 구도 및 가상 카메라 PASS. [Pages #53165685980](https://github.com/eye215/popup-3d-poc/actions/runs/53165685980) build/deploy PASS. 친구 모드 as 고정 및 초대→형태 직행, 모든 플랫폼 다운로드 요청, 지원 시 파일 공유 및 미지원 시 안내. 실제 사진첩 직접 저장/Instagram 앱 사진 선택 강제 이동은 웹 제한, 실제 사람 거리·다중 인원 및 실기기 검증 필요. |
 | PHOTO-17 | PR #149/#150 통합·운영 배포 | main 병합·Pages 배포 완료 / 통합 CI PASS / 실기기 QA 필요 | main 1a4ea5e. [통합 CI #53141276829](https://github.com/eye215/popup-3d-poc/actions/runs/53141276829) 6종 회귀 및 Chromium 가상 카메라·4캐릭터·aperture·다운로드·개봉 PASS. [Pages #53141608092](https://github.com/eye215/popup-3d-poc/actions/runs/53141608092) 성공. 운영 브라우저 pb-43 및 프레임·배경 선택 확인, 착장 로딩 실패(Village renderer unavailable) 재현: 원인 및 실기기 QA 필요. |
 | DEV-01 | 개발 문서·경로 | 정리 완료(문서 PR) | AGENTS/README/디자인/public 참조 구조 유지 |
 | DEV-02 | 맵 원본-생성본 일치 | 확인 필요 | main의 공개 index에 호텔·소원/동전 비활성화 등 직접 반영된 로직이 있음. build.sh 경로와 대조·원본 이관 검증 후 재생성. 기존 변경 보존이 우선 |
