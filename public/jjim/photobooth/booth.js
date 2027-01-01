@@ -109,38 +109,44 @@ function setupChoice(parent, id, label, art, onPick) {
   const name=document.createElement('span');name.textContent=label;b.append(art,name);
   b.onclick=()=>{Array.from(parent.children).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));onPick(id);};parent.append(b);return b;
 }
-// Show one discrete page (never a scroll strip). Keep the selected option
-// and restore its page when returning from the next setup step.
+// A continuous carousel: the selected frame is always the featured one.
+// Only adjacent previews are shown; navigation commits exactly one selection.
 function pageChoices(list, nav) {
-  const cards = Array.from(list.children);
-  const size = 3;
-  const total = Math.max(1, Math.ceil(cards.length / size));
-  let page = Math.max(0, Math.floor(cards.findIndex(b => b.getAttribute('aria-pressed') === 'true') / size));
-  const prev = nav.querySelector('[data-page="-1"]'), next = nav.querySelector('[data-page="1"]');
-  const render = () => {
-    cards.forEach((b, i) => { b.hidden = Math.floor(i / size) !== page; });
-    nav.hidden = total <= 1;
-    prev.disabled = page === 0; next.disabled = page === total - 1;
-    nav.querySelector('span').textContent = (page + 1) + ' / ' + total;
-    syncFramePage(list);
+  const cards=Array.from(list.children), count=cards.length;
+  const prev=nav.querySelector('[data-page="-1"]'),next=nav.querySelector('[data-page="1"]');
+  const selected=()=>Math.max(0,cards.findIndex(b=>b.getAttribute('aria-pressed')==='true'));
+  const index=(i)=>(i+count)%count;
+  const render=()=>{
+    const center=selected(),left=index(center-1),right=index(center+1);
+    cards.forEach((b,i)=>{
+      b.hidden=count>3&&i!==center&&i!==left&&i!==right;
+      b.dataset.featured=String(i===center);
+      b.dataset.framePosition=count===1?'center':count===2?(i===0?'left':'right'):i===center?'center':i===left?'left':'right';
+    });
+    list.dataset.visibleCount=String(Math.min(3,count));
+    nav.hidden=count<=1;prev.disabled=next.disabled=count<=1;
+    nav.querySelector('span').textContent=count?(center+1)+' / '+count:'0 / 0';
   };
-  prev.onclick = () => { if (page > 0) { --page; render(); } };
-  next.onclick = () => { if (page < total - 1) { ++page; render(); } };
+  const step=delta=>{if(count>1)cards[index(selected()+delta)].click();};
+  list._renderFrameCarousel=render;
+  prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+  let gesture=null,suppressUntil=0;
+  list.onpointerdown=e=>{if(e.isPrimary!==false&&e.button===0){suppressUntil=0;gesture={id:e.pointerId,x:e.clientX,y:e.clientY};}};
+  list.onpointercancel=()=>{gesture=null;};
+  list.onpointerup=e=>{
+    if(!gesture||e.pointerId!==gesture.id)return;
+    const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;gesture=null;
+    if(Math.abs(dx)<36||Math.abs(dx)<Math.abs(dy)*1.25)return;
+    step(dx<0?1:-1);suppressUntil=Date.now()+400;
+  };
+  // Some touch browsers synthesize a click after pointerup, which must not
+  // reselect the card underneath the finger after a successful swipe.
+  list._frameSwipeController?.abort();
+  list._frameSwipeController=new AbortController();
+  list.addEventListener('click',e=>{if(e.isTrusted&&Date.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();suppressUntil=0;}},{capture:true,signal:list._frameSwipeController.signal});
   render();
 }
-// Keep the existing discrete page and selection policy; only center the
-// highlighted photo on the current page. The other cards remain actionable.
-function syncFramePage(list){
-  if(!list.classList?.contains('frame-choices'))return;
-  const visible=Array.from(list.children).filter(b=>!b.hidden);
-  const featured=visible.find(b=>b.getAttribute('aria-pressed')==='true')||visible[0];
-  list.dataset.visibleCount=String(visible.length);
-  const sides=visible.filter(b=>b!==featured);
-  for(const [i,b] of visible.entries()){
-    b.dataset.featured=String(b===featured);
-    b.dataset.framePosition=visible.length===1?'center':visible.length===2?(i===0?'left':'right'):b===featured?'center':b===sides[0]?'left':'right';
-  }
-}
+function syncFramePage(list){list._renderFrameCarousel?.();}
 // Prefer the same referenced design in all print formats, retaining user choices.
 function defaultFrameChoice(f,layout,current){
   const available=layout==='single'?f.singleFrames.map(item=>({id:item.id,name:item.name})):f.frames.flatMap((item,i)=>f.layoutOf(item)===layout?[{id:i,name:item.name}]:[]);

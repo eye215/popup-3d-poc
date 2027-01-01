@@ -136,22 +136,25 @@ window.setFixture=async name=>{
         await page.evaluate(()=>window.setFixture('layout'));
       }
       await page.evaluate(()=>window.setFixture('frame-setup'));
-      const frameCards=page.locator('#setup-frames button:not([hidden])');
-      if(await frameCards.count()>1){
-        await frameCards.nth(1).click();
-        assert.equal(await frameCards.nth(1).getAttribute('data-featured'),'true');
-        assert.equal(await frameCards.nth(1).getAttribute('aria-pressed'),'true');
-      }
-      const selected=await page.locator('#setup-frames button[aria-pressed=true]').getAttribute('data-choice');
-      const prevPage=page.locator('#frame-pages [data-page="-1"]');
-      if(await prevPage.isEnabled()){await prevPage.click();await page.locator('#frame-pages [data-page="1"]').click();assert.equal(await page.locator('#setup-frames button[aria-pressed=true]').getAttribute('data-choice'),selected);}
-      const nextPage=page.locator('#frame-pages [data-page="1"]');
-      if(await nextPage.isVisible()&&await nextPage.isEnabled()){
-        await nextPage.click();
-        assert.equal(await page.locator('#setup-frames button[data-featured="true"]:not([hidden])').count(),1);
-        await page.locator('#frame-pages [data-page="-1"]').click();
-        assert.equal(await page.locator('#setup-frames button[data-featured="true"]:not([hidden])').getAttribute('aria-pressed'),'true');
-      }
+      const current=()=>page.locator('#setup-frames button[aria-pressed=true]').getAttribute('data-choice');
+      const before=await current();
+      await page.locator('#frame-pages [data-page="1"]').click();
+      assert.notEqual(await current(),before);
+      assert.equal(await page.locator('#setup-frames button[aria-pressed=true]').getAttribute('data-frame-position'),'center');
+      await page.locator('#frame-pages [data-page="-1"]').click();
+      assert.equal(await current(),before);
+      const list=page.locator('#setup-frames');
+      await list.dispatchEvent('pointerdown',{pointerId:1,button:0,clientX:150,clientY:100});
+      await list.dispatchEvent('pointerup',{pointerId:1,clientX:60,clientY:100});
+      assert.notEqual(await current(),before);
+      await list.dispatchEvent('pointerdown',{pointerId:1,button:0,clientX:60,clientY:100});
+      await list.dispatchEvent('pointerup',{pointerId:1,clientX:150,clientY:100});
+      assert.equal(await current(),before);
+      const neighbour=page.locator('#setup-frames button[data-frame-position="right"]:not([hidden])');
+      const other=await neighbour.getAttribute('data-choice');
+      await neighbour.click();
+      assert.equal(await current(),other);
+      assert.equal(await page.locator('#setup-frames button[aria-pressed=true]').getAttribute('data-frame-position'),'center');
       await page.close();
     }
     // Supplemental actual renderer smoke test. No mocked booth.js, camera,
