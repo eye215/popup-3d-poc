@@ -31,19 +31,19 @@ export function requestInstagram(destination) {
 export async function deliverPhoto(file, url, {
   share = false, nav = navigator, download = requestDownload, preview = showDelivery, launch = requestInstagram
 } = {}) {
-  if (share) {
-    try { launch(instagramDestination(nav)); return 'instagram-requested'; }
-    catch { return 'instagram-unavailable'; } // Always leave an explicit web fallback.
-  }
   if (!file || !url) return 'unavailable';
   const platform = deliveryPlatform(nav);
-  // Image context-menu save can reach Photos on mobile; a download may only
-  // reach Files. Do not open the general OS share sheet automatically.
+  // Native gallery writes are not observable from a website. On mobile the
+  // user saves the original and then explicitly opens Instagram in one flow.
   if (platform !== 'desktop') {
-    preview(file,url,{share:false,platform,nav,download}); return 'preview';
+    preview(file,url,{share,platform,nav,download,launch});
+    return share?'save-before-instagram':'preview';
   }
-  try { download(file,url); return 'download-requested'; }
-  catch { preview(file,url,{share:false,platform,nav,download}); return 'preview'; }
+  try { download(file,url); }
+  catch { preview(file,url,{share,platform,nav,download,launch}); return share?'save-before-instagram':'preview'; }
+  if (!share) return 'download-requested';
+  try { launch(instagramDestination(nav)); return 'instagram-requested'; }
+  catch { return 'instagram-unavailable'; }
 }
 
 export function photoHint() {
@@ -51,12 +51,13 @@ export function photoHint() {
 }
 export function deliveryHint(result) {
   if (result === 'download-requested') return '사진 다운로드를 요청했어요. 사진첩 또는 다운로드 폴더를 확인해 주세요. 사진첩에 없으면 완성 사진을 길게 눌러 이미지 저장을 선택해 주세요.';
+  if (result === 'save-before-instagram') return '먼저 사진을 사진첩에 저장한 뒤 Instagram을 열어 주세요.';
   if (result === 'instagram-requested') return 'Instagram 사진 선택 화면 열기를 요청했어요. 이동하지 않으면 Instagram을 열고 만들기(+)를 눌러 주세요.';
   if (result === 'instagram-unavailable') return 'Instagram 앱 이동이 제한되어 있어요. 아래 링크로 열어 만들기(+)를 눌러 주세요.';
   if (result === 'preview') return '완성 사진을 길게 눌러 이미지 저장을 선택해 주세요. 사진첩 저장 여부는 기기에서 확인해 주세요.';
   return '';
 }
-export function showDelivery(file, url, {platform, nav, download}) {
+export function showDelivery(file, url, {share=false,platform,nav,download,launch=requestInstagram}) {
   document.querySelector('#photo-delivery-dialog')?.remove();
   const dialog = document.createElement('dialog');
   dialog.id = 'photo-delivery-dialog';
@@ -64,11 +65,11 @@ export function showDelivery(file, url, {platform, nav, download}) {
   const el = (tag, text, parent = dialog) => {
     const node = document.createElement(tag); if (text) node.textContent = text; parent.append(node); return node;
   };
-  const title = el('h2', '사진첩에 저장하기');
+  const title = el('h2', share?'사진 저장 후 Instagram 공유':'사진첩에 저장하기');
   title.id = 'delivery-title';
   const img = el('img'); img.src = url; img.alt = '프레임이 합성된 완성 사진';
   const status = el('p', platform !== 'desktop'
-    ? '사진을 길게 누른 뒤 이미지 저장을 선택해 주세요. 저장 메뉴가 없으면 원본 다운로드 또는 사진 파일 전달을 이용해 주세요.'
+    ? '사진을 길게 누른 뒤 이미지 저장을 선택해 주세요. 저장 메뉴가 없으면 시스템 저장 메뉴 또는 원본 다운로드를 이용해 주세요.'
     : '원본 사진을 다운로드하고 사진첩 또는 다운로드 폴더에서 확인해 주세요.');
   status.setAttribute('role','status');
   const actions = el('div'); actions.className = 'delivery-actions';
@@ -86,6 +87,17 @@ export function showDelivery(file, url, {platform, nav, download}) {
         if (e?.name !== 'AbortError') status.textContent = '파일 전달이 제한되어 있어요. 원본 다운로드 또는 길게 눌러 저장을 이용해 주세요.';
       }
     });
+  }
+  // A separate user gesture is necessary for the native app launch; no
+  // successful download/share promise can prove a photo reached the gallery.
+  if (share||platform!=='desktop') {
+    button('사진 저장했어요 · Instagram 열기',()=>{
+      try { launch(instagramDestination(nav));status.textContent=deliveryHint('instagram-requested'); }
+      catch { status.textContent=deliveryHint('instagram-unavailable'); }
+      fallback.hidden=false;fallback.style.display='';
+    });
+    const fallback=el('a','Instagram 웹에서 열기',actions);
+    fallback.href=INSTAGRAM_WEB;fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.hidden=true;fallback.style.display='none';
   }
   button('닫기', () => dialog.close());
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});

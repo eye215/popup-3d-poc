@@ -18,8 +18,8 @@ for(const [nav,platform,savePath] of [
   assert.deepEqual(calls,[savePath==='preview'?'preview':'download']);
   calls.length=0;
   const launch=destination=>{assert.equal(destination,instagramDestination(nav));calls.push('launch')};
-  assert.equal(await deliverPhoto(file,url,{nav,download,preview,share:true,launch}),'instagram-requested');
-  assert.deepEqual(calls,['launch'],'no share sheet, download, preview or photo transfer');
+  assert.equal(await deliverPhoto(file,url,{nav,download,preview,share:true,launch}),platform==='desktop'?'instagram-requested':'save-before-instagram');
+  assert.deepEqual(calls,platform==='desktop'?['download','launch']:['preview'],'save first, do not launch mobile before user confirmation');
 }
 assert.match(instagramDestination({userAgent:'iPhone'}),/^instagram:\/\/library\?/);
 assert.match(instagramDestination({userAgent:'Android'}),/^intent:\/\/library\?/);
@@ -30,9 +30,11 @@ assert.equal(canSharePhoto(file,{share(){},canShare:()=>{throw Error()}}),false)
 assert.equal(canSharePhoto(file,{}),false);
 calls.length=0;
 const shareNav={userAgent:'iPhone',canShare:()=>true,share(){throw Error('must not call native share')}};
-assert.equal(await deliverPhoto(null,null,{nav:shareNav,share:true,launch:()=>calls.push('launch')}),'instagram-requested');
-assert.deepEqual(calls,['launch']);
-assert.equal(await deliverPhoto(file,url,{nav:shareNav,share:true,launch:()=>{throw Error('blocked')}}),'instagram-unavailable');
+assert.equal(await deliverPhoto(null,null,{nav:shareNav,share:true,launch:()=>calls.push('launch')}),'unavailable');
+assert.deepEqual(calls,[]);
+assert.equal(await deliverPhoto(file,url,{nav:shareNav,share:true,download,preview,launch:()=>{throw Error('must not launch until confirmed')}}),'save-before-instagram');
+assert.deepEqual(calls,['preview']);
+assert.equal(await deliverPhoto(file,url,{nav:{},share:true,download,launch:()=>{throw Error('blocked')}}),'instagram-unavailable');
 let fallback=false;
 assert.equal(await deliverPhoto(file,url,{nav:{},download:()=>{throw Error('blocked')},preview:()=>fallback=true}),'preview');
 assert.equal(fallback,true);
@@ -41,7 +43,7 @@ assert.match(photoHint(),/완성 사진/);
 assert.match(deliveryHint('download-requested'),/다운로드를 요청/);
 assert.doesNotMatch(deliveryHint('download-requested'),/저장되었습니다/);
 assert.match(deliveryHint('preview'),/기기에서 확인/);
-console.log('PASS: mobile gallery save options, direct Instagram launch independent of photo, explicit web fallback, honest save status');
+console.log('PASS: mobile gallery save first, desktop download before launch, explicit web fallback, honest save status');
 
 const {readFileSync}=await import('node:fs');
 const {runInNewContext}=await import('node:vm');
@@ -55,11 +57,11 @@ for(const legacy of [false,true]){
   runInNewContext(src.slice(start,end),{
     $:get,photoFile:file,photoUrl:url,resultFile:file,resultUrl:url,deliveryPending:null,
     app:{dataset:{screen:'result'}},deliveryHint,
-    deliverPhoto:async(f,u,{share})=>{assert.equal(f,file);assert.equal(u,url);actions.push(share);return share?'instagram-requested':'preview'}
+    deliverPhoto:async(f,u,{share})=>{assert.equal(f,file);assert.equal(u,url);actions.push(share);return share?'save-before-instagram':'preview'}
   });
   await get(legacy?'save':'#save').onclick();await new Promise(r=>setImmediate(r));
   await get(legacy?'share':'#insta').onclick();await new Promise(r=>setImmediate(r));
   assert.deepEqual(actions,[false,true]);
-  assert.equal(get(legacy?'instagram-fallback':'#instagram-fallback').hidden,false);
+  assert.equal(get(legacy?'instagram-fallback':'#instagram-fallback').hidden,true);
 }
 console.log('PASS: main and legacy result action bindings');
