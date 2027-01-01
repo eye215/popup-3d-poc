@@ -3,7 +3,7 @@ const fs = require('node:fs'), assert = require('node:assert/strict'), vm = requ
 const path = 'public/jjim/photobooth/';
 const load = file => fs.readFileSync(path + file, 'utf8');
 (async () => {
-  const { OneEuro, createRetargeter, createCameraPlacement, followCameraSlot } = await import('data:text/javascript;base64,' + Buffer.from(load('retarget.js')).toString('base64'));
+  const { OneEuro, createRetargeter, createCameraPlacement, followCameraSlot, softScaleLimit } = await import('data:text/javascript;base64,' + Buffer.from(load('retarget.js')).toString('base64'));
   const f = new OneEuro(1.25, 1.5, 1, .03);
   assert.equal(f.filter(0, 0), 0);
   for (let i = 1; i <= 60; i++) assert.equal(f.filter(i % 2 ? .02 : -.02, i / 30), 0);
@@ -52,7 +52,7 @@ const load = file => fs.readFileSync(path + file, 'utf8');
   follow.reset();m=drive(faceAt(.7,.5,.3),'face',false);assert.ok(m.x>.35,'nonmirror right');
   follow.reset();m=drive(faceAt(.5,.5,.2,.25),'face',true,1,.75,1);assert.ok(m.scale>1.8,'match camera cover crop');
   const manual={x:.25,y:.13,scale:.8},slot={x:.1,y:0,scale:.65},combined=followCameraSlot(slot,near,2);
-  assert.equal(combined.x,slot.x+near.x/2);assert.equal(combined.scale,slot.scale*Math.min(1.65,near.scale));
+  assert.equal(combined.x,slot.x+near.x/2);assert.equal(combined.scale,slot.scale*softScaleLimit(near.scale,1.65));
   assert.equal(followCameraSlot(slot,near).headY,near.headY);
   assert.deepEqual(manual,{x:.25,y:.13,scale:.8},'manual placement unchanged by AI');
   console.log('PASS: absolute face occupancy, first-frame closeup, cover crop, XY, occlusion, group bounds and manual offsets');
@@ -60,7 +60,7 @@ const load = file => fs.readFileSync(path + file, 'utf8');
   // automatic head envelope stays within the aperture at extreme distances.
   const stageSrc=load('village-stage.js');
   const fitSrc=stageSrc.slice(stageSrc.indexOf('export function safeActorFraming'),stageSrc.indexOf('// The map owns')).replace('export ','');
-  const fit=new Function(fitSrc+';return safeActorFraming;')();
+  const fit=new Function('softScaleLimit',fitSrc+';return safeActorFraming;')(softScaleLimit);
   for(const aspect of [.72,1,1.34,1.65])for(const headY of [.12,.5,.88])for(const x of [-.92,0,.92])for(const scale of [.48,1,3.6]){
     const half=Math.max(1.46,1.05/aspect),width=half*aspect,eye=.99;
     const f=fit({x,y:0,scale,headY},{x:0,y:0,scale:1},aspect,half,eye);
@@ -68,6 +68,12 @@ const load = file => fs.readFileSync(path + file, 'utf8');
     assert.ok(Math.abs(f.x)+.62*f.scale<width,'head horizontal fit');
     assert.ok(Math.abs(y)+.62*f.scale<half,'head vertical fit');
     assert.ok(f.scale<=scale,'automatic fit cannot increase tracking scale');
+  }
+  for(const aspect of [.72,1,1.34,1.65]){
+    const half=Math.max(1.46,1.05/aspect);
+    const rendered=[.6,1.2,2.0,2.7,3.6].map(scale=>fit({x:0,y:0,scale,headY:.45},{x:0,y:0,scale:1},aspect,half,.99).scale);
+    assert.ok(rendered.every((scale,i)=>!i||scale>rendered[i-1]),'distance remains visible through close safe framing');
+    assert.ok(rendered[4]>rendered[0]*1.8,'visible near/far scale separation');
   }
   const base=fit({x:0,y:0,scale:1},{x:0,y:0,scale:1},1,1.46,.99);
   const moved=fit({x:0,y:0,scale:1},{x:.2,y:.1,scale:1.2},1,1.46,.99);

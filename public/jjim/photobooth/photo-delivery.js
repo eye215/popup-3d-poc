@@ -20,21 +20,27 @@ export async function deliverPhoto(file, url, {
 } = {}) {
   if (!file || !url) return 'unavailable';
   const platform = deliveryPlatform(nav);
-  // iOS/in-app downloads may land in Files or fail altogether. Give the user
-  // a native long-press image action first. Instagram always gets an explicit
-  // second step, so external navigation cannot interrupt a download.
-  if (share || platform === 'ios' || platform === 'in-app') {
-    preview(file, url, {share, platform, nav, download});
-    return 'preview';
+  // Trigger download immediately on every platform. The browser cannot confirm
+  // that this reaches Photos; the result image remains available for long press.
+  if (!share) {
+    try { download(file, url); return 'download-requested'; }
+    catch { preview(file,url,{share,platform,nav,download}); return 'preview'; }
   }
-  try { download(file, url); return 'download-requested'; }
-  catch { preview(file, url, {share, platform, nav, download}); return 'preview'; }
+  // There is no standard web API to target Instagram's photo picker. Native
+  // file sharing is the shortest available fallback and preserves the original.
+  if (canSharePhoto(file,nav)) {
+    try { await nav.share({files:[file]}); return 'file-shared'; }
+    catch (error) { if(error?.name==='AbortError')return 'cancelled'; }
+  }
+  preview(file,url,{share,platform,nav,download}); return 'preview';
 }
+
 export function photoHint() {
   return '완성 사진을 그대로 저장하거나 Instagram에서 사용할 수 있어요.';
 }
 export function deliveryHint(result) {
-  if (result === 'download-requested') return '사진 다운로드를 요청했어요. 다운로드 폴더를 확인해 주세요. 저장되지 않으면 사진을 길게 눌러 저장해 주세요.';
+  if (result === 'download-requested') return '사진 다운로드를 요청했어요. 사진첩 또는 다운로드 폴더를 확인해 주세요. 사진첩에 없으면 완성 사진을 길게 눌러 이미지 저장을 선택해 주세요.';
+  if (result === 'file-shared') return '사진 파일을 전달했어요. Instagram에서 사진 선택 및 게시를 완료해 주세요.';
   if (result === 'preview') return '원본 사진 저장 안내를 열었어요. 사진첩 저장 여부는 기기에서 확인해 주세요.';
   return '';
 }
