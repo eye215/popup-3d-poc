@@ -941,12 +941,13 @@
 #app #capture-frame-preview canvas {display:block;width:auto;height:auto;max-width:44px;max-height:70px;object-fit:contain;}
 /* Equal-sized, compact prints instead of stretching both cards to screen height. */
 #app .mode-options {align-items:center;}
-#app .home .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card {
-  width:100%;height:100%;aspect-ratio:auto;max-height:clamp(164px,72vw,300px);justify-content:stretch;
+#app .home .mode-options .mode-card,#app .home .mode-options .mode-card[data-mode="with"],
+#app [data-for="party"] .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card[data-party="friends"] {
+  width:100%;height:100%;aspect-ratio:auto;max-height:clamp(164px,65vw,280px);justify-content:stretch;
 }
 #app .mode-options .mode-art {align-items:center;justify-content:center;gap:3px;padding:6px;}
 #app .mode-options .mode-art img {object-position:center;max-height:100%;}
-#app .mode-options .mode-art.as img {width:88%;}
+#app .mode-options .mode-art.as img {width:56%;}
 #app .mode-options .mode-art.with img,#app .mode-options .mode-art.friends>img {flex:1 1 0;width:0;height:100%;object-fit:contain;object-position:center;}
 #app .mode-options .choice-person {align-self:center;margin:0;flex:0 0 46%;height:auto;aspect-ratio:2/3;max-height:85%;justify-content:center;}
 #app .mode-options .choice-friend {flex:1 1 0;min-width:0;height:100%;position:relative;display:flex;align-items:center;justify-content:center;}
@@ -955,7 +956,8 @@
 #app .mode-options .mode-art.with:not(.has-portrait)::before {display:none;}
 #app .mode-options .mode-art:not(.has-portrait)::after {z-index:1;}
 @media (orientation:landscape) {
-  #app .home .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card {height:100%;max-height:320px;aspect-ratio:auto;}
+  #app .home .mode-options .mode-card,#app .home .mode-options .mode-card[data-mode="with"],
+  #app [data-for="party"] .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card[data-party="friends"] {height:100%;max-height:320px;aspect-ratio:auto;}
   #app #capture-frame-preview canvas {max-height:44px;max-width:35px;}
 }
 #app .mode-options .mode-art.friends .choice-friend img {flex:none;width:100%;height:100%;}

@@ -89,6 +89,10 @@ window.setFixture=async name=>{
           }
           if(['intro','home','party'].includes(app.dataset.screen)){
             for(const art of screen.querySelectorAll('.mode-art.has-portrait')){if(!visible(art))continue;const b=art.getBoundingClientRect();if(b.height<24||b.width<24)out.push('portrait too small');}
+            if(['home','party'].includes(app.dataset.screen)){
+              const cards=[...screen.querySelectorAll('.mode-options .mode-card')].filter(visible).map(e=>e.getBoundingClientRect());
+              if(cards.length!==2||Math.abs(cards[0].height-cards[1].height)>2||Math.abs(cards[0].top-cards[1].top)>2)out.push('choice card height/baseline mismatch');
+            }
             if(app.dataset.screen==='home'&&!screen.querySelector('[data-mode="with"] .choice-person'))out.push('missing person guide');
             if(app.dataset.screen==='party'&&!screen.querySelector('[data-party="friends"] .choice-friend img'))out.push('missing friend example portrait');
           }
