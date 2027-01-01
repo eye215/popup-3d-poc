@@ -7,7 +7,7 @@ import { createRoom, cleanCode } from './room.js?v=4';
 import { createGyro } from './gyro.js?v=pb-3';
 
 import brand from './brands/ddalba.js?v=5';
-import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=3';
+import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=4';
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const app = $('#app'), stageEl = $('#stage'), video = $('#video'), pip = $('#pip'), bgCanvas = $('#bg'), fxCanvas = $('#fx'), threeCanvas = $('#three');
@@ -647,6 +647,9 @@ const byLink=!!invited;
 if(invited){
   addEventListener('pointerdown',()=>sounds.unlock(),{once:true});
   setupParty='friends';toInvite();room.join(invited);
+  import('./invite-opening.js?v=1').then(({showInviteOpening})=>{
+    if(app.dataset.screen==='invite' && (room.joining || room.code===invited)) showInviteOpening();
+  }).catch(()=>{});
 }
 function inviteLink(){const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('room',room.code);return url.href;}
 async function invite() {
@@ -1059,8 +1062,6 @@ async function deliverResult(share) {
   if (hint) {
     $('#save-hint').textContent = hint;
     $('#instagram-fallback').hidden = !share;
-    if (share) toast(hint, 5000);
-    else window.alert(hint); // Browser system dialog; do not claim unverified save completion.
   }
 }
 $('#save').addEventListener('click', () => deliverResult(false));
