@@ -94,11 +94,35 @@ const load = file => fs.readFileSync(path + file, 'utf8');
   assert.deepEqual(output,calls); assert.equal(taskOptions[0].numFaces,1); assert.equal(taskOptions[1].numPoses,1);
   tracker.stop(); assert.equal(pending,null); assert.equal(tracker.latest.people.length,0);
   const booth=load('booth.js');
-  assert.match(booth,/hands: true, people: 1/);
+  assert.match(booth,/hands: true, people: state\.friends \? 1 : MAX_ACTORS/);
   assert.match(booth,/state\.pose === 'auto' \? \{ \.\.\.manual, free: true \}/);
   assert.match(booth,/fpsAcc \+= elapsed/);
   assert.match(booth,/video\.currentTime !== cutVideoTime/);
   assert.match(booth,/gestureCandidateSince/);
-  console.log('PASS: stationary dead zone, motion response, invalid samples, dropout/recovery, staggered inference, duplicate frames, one-person models, FPS accounting and cutout guard');
+  const model4=await ctx.createTracker({people:4,face:true,pose:true,hands:true});
+  assert.equal(taskOptions.at(-3).numFaces,4);assert.equal(taskOptions.at(-2).numPoses,4);assert.equal(taskOptions.at(-1).numHands,8);model4.close();
+  console.log('PASS: stationary dead zone, recovery, staggered inference, one/four-person model configuration, FPS and cutout guard');
+  const {groupPeople,createPersonTracks}=await import('../public/jjim/photobooth/tracker.js');
+  const person=(x,y=.35,size=.12)=>({x,y,size,face:{box:{cx:x,cy:y,w:size,h:size*1.3}}});
+  const p=(x,wristX)=>({image:Array.from({length:33},(_,i)=>({x:i===15?wristX:x,y:i===15?.65:.35,v:1}))});
+  const faceA=person(.2).face,faceB=person(.8).face,poseA=p(.2,.72),poseB=p(.8,.28);
+  const hand={points:[{x:.72,y:.65}]};
+  const grouped=groupPeople([faceB,faceA],[poseA,poseB],[hand]);
+  assert.equal(grouped.length,2);assert.equal(grouped[0].face,faceA);assert.equal(grouped[0].hands[0],hand);assert.equal(grouped[1].face,faceB);
+  const ids=createPersonTracks(4);let a=ids.update([person(.2),person(.8)],0);const left=a[0].id;
+  a=ids.update([person(.75),person(.25)],.1);const right=a[1].id;assert.equal(a.length,2);
+  for(let n=2;n<=9;n++){a=ids.update([person(.8-n*.065),person(.2+n*.065)],n*.1);}
+  assert.equal(a[0].id,left);assert.equal(a[1].id,right);assert.ok(a[0].person.x>a[1].person.x,'IDs follow crossing spatial trajectories');
+  a=ids.update([person(.79)],1);assert.equal(a.length,2,'short missed detections held');
+  a=ids.update([person(.79)],2);assert.equal(a.length,1,'expired track removed');
+  const four=createPersonTracks(4);four.update([.1,.35,.65,.9].map(x=>person(x)),0);assert.equal(four.update([.1,.35,.65,.9].map(x=>person(x)),.1).length,4);
+  // Knee and ankle motion survives shoulder occlusion and is released on loss.
+  const lower=Array.from({length:33},()=>point(0,0,0,0));
+  Object.assign(lower,{23:point(.15,0),25:point(.16,.25,-.12),27:point(.2,.49,-.03),24:point(-.15,0),26:point(-.15,.26),28:point(-.15,.52)});
+  const lr=createRetargeter({bones:{limits}});const body={world:lower,image:lower.map(p=>({...p,x:p.x+.5,y:p.y+.4}))};
+  assert.ok(lr.solve({pose:body},{now:1}).legs.every(Boolean));
+  assert.ok(lr.solve({},{now:1.2}).legs.every(Boolean));
+  assert.deepEqual(lr.solve({},{now:3}).legs,[null,null]);
+  console.log('PASS: multi-person face/pose/wrist matching, spatial IDs crossing/occlusion, four people, lower-body confidence/hold');
 })().catch(e=>{console.error(e);process.exitCode=1;});
 

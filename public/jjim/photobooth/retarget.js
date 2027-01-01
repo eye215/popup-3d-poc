@@ -185,6 +185,7 @@ export function createRetargeter(brand) {
   const head = { yaw: new OneEuro(1.3, 1.7, 1, .017), pitch: new OneEuro(1.3, 1.7, 1, .017), roll: new OneEuro(1.3, 1.7, 1, .017) };
   const spine = { yaw: new OneEuro(1.0, .8, 1, .025), roll: new OneEuro(1.0, .8, 1, .025) };
   const arms = [0, 1].map(() => ({ upper: new Euro3(1.25, 1.5, 1, .03), fore: new Euro3(1.25, 1.5, 1, .03) }));
+  const legs=[0,1].map(()=>({thigh:new Euro3(1.2,1.1,1,.035),shin:new Euro3(1.2,1.1,1,.035),last:null,at:-Infinity}));
   const face = { smile: new OneEuro(2, .1), jaw: new OneEuro(2.5, .1), pucker: new OneEuro(2, .1), brow: [new OneEuro(2, .1), new OneEuro(2, .1)], blinkL: new OneEuro(4, .2), blinkR: new OneEuro(4, .2) };
   const makeHand = () => ({ to: new Euro3(1.8, .8), face: new Euro3(1.8, .8), thumb: [0, 1, 2].map(() => new Euro3(1.8, .8)), bends: Object.fromEntries(Object.keys(FINGERS).map(n => [n, [0, 1, 2, 3].map(() => new OneEuro(2.2, .8))])) });
   const fingers = [makeHand(), makeHand()], look = [new OneEuro(3, 1), new OneEuro(3, 1)];
@@ -206,7 +207,7 @@ export function createRetargeter(brand) {
 
   // Returns { head, spine, arms[2], expression, gesture } or nulls for what is not visible.
   function solve(latest, { mirror = true, now = performance.now() / 1000 } = {}) {
-    const out = { head: null, spine: null, arms: [null, null], expression: null, gesture: null, wink: false, grip: [false, false], hands: [null, null], eyes: null, lips: null };
+    const out = { head: null, spine: null, arms: [null, null], legs:[null,null], expression: null, gesture: null, wink: false, grip: [false, false], hands: [null, null], eyes: null, lips: null };
     const s = mirror ? -1 : 1;
     const f = latest.face;
     // A covered face is often not found at all: where it just was still counts for a moment.
@@ -285,6 +286,21 @@ export function createRetargeter(brand) {
       out.gesture = poseGesture(p, latest.face, wristHistory, now);
     }
     if (!out.spine && lastSpine && now - lastSpineAt < HOLD) out.spine = lastSpine;
+    // Retarget visible hips/knees/ankles independently from arms. No invented
+    // lower-body motion for a cropped selfie; hold briefly then release.
+    const legSides=mirror?[[24,26,28],[23,25,27]]:[[23,25,27],[24,26,28]];
+    legSides.forEach(([hip,knee,ankle],i)=>{
+      const leg=legs[i],idx=[hip,knee,ankle];
+      if(p&&idx.every(j=>validPoint(p.world?.[j])&&(p.world[j].v??0)>.55&&(p.image?.[j]?.v??0)>.5)){
+        const pt=j=>[s*p.world[j].x,-p.world[j].y,-p.world[j].z];
+        if(validSegment(pt(knee),pt(hip))&&validSegment(pt(ankle),pt(knee))){
+          const thigh=norm(sub(pt(knee),pt(hip))),shin=norm(sub(pt(ankle),pt(knee)));
+          leg.last={thigh:norm(leg.thigh.filter(thigh,now)),shin:norm(leg.shin.filter(shin,now))};
+          if(latest.fresh===undefined||latest.fresh==='pose')leg.at=now;
+        }
+      }
+      if(leg.last&&now-leg.at<HOLD)out.legs[i]=leg.last;
+    });
 
     // A hand on the face goes to the same place on the doll's face, even when the body or the elbow is not found.
     for (const { hand, at } of touches) {

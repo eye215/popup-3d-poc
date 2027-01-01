@@ -8,7 +8,7 @@ const src = fs.readFileSync('public/jjim/photobooth/booth.js', 'utf8');
 const slice = (a,b) => src.slice(src.indexOf(a),src.indexOf(b));
 const fixture = `
 const $ = s => document.querySelector(s), app = $('#app');
-let setupLayout='strip', setupBg=null, setupFrame=null;
+let setupLayout='strip', setupBg=null, setupFrame=null, setupMode='as', setupParty='solo';
 let byLink=false, hostSessionActive=false;
 const room={code:'',joining:false,host:true,me:'me',members:[]};
 const renderInvite=()=>$('#invite-content').replaceChildren(friendsPanel());
@@ -47,7 +47,7 @@ window.setFixture=async name=>{
 };
 `;
 (async()=>{
-  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
   const screens=['intro','home','party','invite-create','invite-waiting','invite-connected','layout','frame-setup','bg-setup','booth','pick','printing','result'];
   const failures=[];
   fs.mkdirSync('kiosk-screenshots',{recursive:true});
@@ -161,16 +161,19 @@ window.setFixture=async name=>{
         await live.screenshot({path:'kiosk-screenshots/390x844-intro-live.png'});
         await live.locator('#start-booth').click();await live.screenshot({path:'kiosk-screenshots/390x844-party-live.png'});
         await live.locator('[data-party="solo"]').click();await live.screenshot({path:'kiosk-screenshots/390x844-home-live.png'});
-        await live.locator('[data-mode="as"]').click();await live.locator('[data-layout="strip"]').click();
+        await live.locator('[data-mode="with"]').click();await live.locator('[data-layout="strip"]').click();
         await live.locator('#layout-preview .layout-print').waitFor({state:'visible',timeout:15000});
         await live.screenshot({path:'kiosk-screenshots/390x844-layout-live.png'});
         await live.locator('#setup-start').click();await live.locator('#setup-frames button').first().click({timeout:15000});
         await live.screenshot({path:'kiosk-screenshots/390x844-frame-setup-live.png'});
-        await live.locator('#frame-next').click();await live.locator('#setup-backgrounds button').nth(1).click();
+        await live.locator('#frame-next').click();await live.locator('#setup-backgrounds button').first().click();
         await live.screenshot({path:'kiosk-screenshots/390x844-bg-setup-live.png'});
         await live.locator('#bg-next').click();
         await live.waitForFunction(()=>window.__booth?.stage&&document.querySelector('#three').width>100&&window.__booth.state.cuts===4,{},{timeout:30000});
-        // Actual production render, not a fixture; camera permission may fail on CI.
+        await live.waitForFunction(()=>{const b=window.__booth,v=document.querySelector('#video');return b?.state.tracking&&b.tracker?.stats.ticks>=3&&v.videoWidth>0&&!v.hidden;},{},{timeout:90000});
+        const camera=await live.evaluate(()=>({width:document.querySelector('#video').videoWidth,height:document.querySelector('#video').videoHeight,delegate:window.__booth.tracker.stats.delegate,ticks:window.__booth.tracker.stats.ticks}));
+        console.log('LIVE_FAKE_CAMERA',JSON.stringify(camera));
+        // Actual production rendering + real MediaPipe runtime on Chromium's synthetic camera, not a physical device.
         await live.waitForFunction(()=>{
           const c=document.querySelector('#three'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
           for(let i=3;i<d.length;i+=4)if(d[i]>40)return true;return false;
@@ -187,6 +190,11 @@ window.setFixture=async name=>{
         assert.ok(aperture.frame,'selected multi-cut frame shown');
         await live.screenshot({path:'kiosk-screenshots/390x844-booth-live.png'});
         console.log('LIVE_APERTURE',JSON.stringify(aperture));
+        await live.evaluate(()=>{const b=window.__booth;b.state.frozen=true;const st=b.stage;st.freeze(false);st.setCount(4);st.setActorIds([1,2,3,4]);st.setSlots([-.72,-.24,.24,.72].map(x=>({x,y:0,scale:.38})));st.setTargets(Array.from({length:4},()=>({legs:[{thigh:[0,-.9,.4],shin:[0,-.9,-.4]},null]})));st.setExpressions(['normal','smile','normal','normal']);st.update(.1);st.render();});
+        assert.equal(await live.evaluate(()=>window.__booth.stage.count),4);
+        await live.screenshot({path:'kiosk-screenshots/390x844-four-actors-live.png'});
+        console.log('LIVE_FOUR_ACTORS_RENDERED');
+
         liveSetupStatus='ready';
       }
     }catch(e){if(liveStatus==='ready')liveSetupStatus='failed';messages.push(e.message.slice(0,240));}

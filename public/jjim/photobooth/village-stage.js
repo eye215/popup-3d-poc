@@ -22,7 +22,7 @@ async function loadFaces() {
 const OPEN = new Set(['neutral','happy','surprised','sad','angry']);
 const tracked = {normal:'neutral', smile:'happy', laugh:'happy', surprise:'surprised', sleepy:'blink', kiss:'neutral'};
 
-export const MAX_ACTORS = 2;
+export const MAX_ACTORS = 4;
 
 // Fit the automatic head anchor to the visible photo aperture, not the
 // surrounding kiosk. Manual offsets remain independent (intentional cropping).
@@ -90,11 +90,13 @@ export async function createStage(canvas) {
   const originalCode=code;
   const camera = new PerspectiveCamera(30, .75, .1, 100);
   const placement = { x: 0, y: 0, scale: 1 };
-  const actors = Array.from({length: MAX_ACTORS}, () => ({
+  const makeActor=()=>({
     head: [0,0,0], spine: [0,0,0], model: new Matrix4(), vp: new Matrix4(),
+    legs:[0,1].map(()=>({w:0,thigh:[0,-1,0],shin:[0,-1,0]})),
     arms: [0,1].map(() => ({ w: 0, up: [0,-1,0], fore: [0,-1,0], grip: 0, hand: null, handW: 0 })), eyes: [0,0,0,0], lips: [0,0,0],
     clip: null, clipW: 0, clipT: 0, mix: [], aim: {}
-  }));
+  });
+  let actors=Array.from({length:MAX_ACTORS},makeActor),actorIds=[];
   let count = 1, slots = [], targets = [], expressions = [], zoom = 0, goal = 0, frozen = false;
   const view = new Quaternion();
   function update(dt) {
@@ -130,7 +132,13 @@ export async function createStage(canvas) {
     if (t.clip !== a.clip && a.clipW < .05) { a.clip = t.clip; a.clipT = 0; }
     a.clipW += ((t.clip && t.clip === a.clip ? 1 : 0) - a.clipW)*k;
     a.clipT += dt;
-    a.free = !!t.free; a.mix = []; a.aim = { up: [null,null], fore: [null,null], hand: [null,null], head: a.head, spine: a.spine };
+    a.free = !!t.free; a.mix = []; a.aim = { up: [null,null], fore: [null,null], hand: [null,null], thigh:[null,null], shin:[null,null], head: a.head, spine: a.spine };
+    a.legs.forEach((m,i)=>{
+      const leg=t.legs?.[i];
+      if(leg){if(m.w<.05){m.thigh=[...leg.thigh];m.shin=[...leg.shin];}ease(m.thigh,leg.thigh);ease(m.shin,leg.shin);}
+      m.w+=((leg?1:0)-m.w)*k;
+      if(m.w>.01){a.aim.thigh[i]={to:m.thigh,w:m.w};a.aim.shin[i]={to:m.shin,w:m.w};}
+    });
     let raised = 0;
     a.arms.forEach((m,j) => {
       const arm = t.arms?.[j];
@@ -191,7 +199,8 @@ export async function createStage(canvas) {
       camera.aspect = aspect; project();
     },
     snapshot(width,height) { return paint(Object.assign(document.createElement('canvas'),{width,height})); },
-    setCount(n) { count=n; }, get count() { return count; },
+    setCount(n) { count=Math.max(1,Math.min(MAX_ACTORS,n)); }, get count() { return count; },
+    setActorIds(ids){if(ids.length===actorIds.length&&ids.every((x,i)=>x===actorIds[i]))return;const old=actors;actors=Array.from({length:MAX_ACTORS},(_,i)=>{const j=actorIds.indexOf(ids[i]);return i<ids.length&&j>=0?old[j]:makeActor();});actorIds=[...ids];},
     setSlots(s) { slots=s; }, setTargets(t) { targets=t; }, setExpressions(e) { expressions=e; },
     setFov(f) { camera.fov=f; }, setFraming(f) { goal=f; },
     setView(q) { if(q) view.copy(q); else view.identity(); },
