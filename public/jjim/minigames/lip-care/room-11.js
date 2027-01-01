@@ -32,7 +32,7 @@ const cuts = {
 const phases = { apply: 'apply',
   hydrated: 'coated', free: 'morning', roll: 'morning', done: 'result' };
 const interactive = new Set(['lid', 'scoop', 'apply', 'roll']);
-const withMeter = new Set([...interactive, 'free']);
+const withMeter = new Set([...interactive, 'dream', 'free']);
 const sounds = effects(() => {
   if (!audio && window.AudioContext) audio = new AudioContext();
   return audio;
@@ -43,7 +43,7 @@ const ingredients = [
   ['🍊', '비타민 C', '매끈 +1'], ['🫐', 'Berry Fruit Complex', '매끈 +1'],
 ];
 // Offsets from the mouth in units of the shorter viewport dimension.
-const bubbleSlots = [[-43, 13], [38, 20], [-10, 31], [18, -29]];
+const bubbleSlots = [[-43, 16], [39, 24], [-9, 33], [12, -32]];
 const flakes = Array.from({ length: 23 }, (_, i) => {
   const x = ((i * 7) % 23 - 11) * .066;
   const { top, bottom, seam } = contour(x);
@@ -234,7 +234,7 @@ function makeFree() {
     target.className = 'target ds-panel';
     target.tabIndex = 0;
     target.setAttribute('role', 'button');
-    target.setAttribute('aria-label', name + ' 미함유 확인');
+    target.setAttribute('aria-label', name + ' 미함유 확인, X 그리기 또는 키보드 X 입력');
     const label = document.createElement('span'), canvas = document.createElement('canvas');
     label.textContent = name;
     target.append(label, canvas);
@@ -297,7 +297,7 @@ function makeFree() {
     target.addEventListener('pointerup', end);
     target.addEventListener('pointercancel', end);
     target.addEventListener('keydown', event => {
-      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); complete(); }
+      if (!event.repeat && event.key.toLowerCase() === 'x') complete();
     });
     return target;
   }));

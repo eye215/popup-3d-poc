@@ -62,7 +62,7 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  border: 2px solid var(--ds-selection-gold);
+  box-shadow: 0 0 18px 7px var(--ds-banana-yellow), inset 0 0 12px var(--ds-glass-line);
   animation: op-ring 1.25s ease-out infinite;
 }
 
@@ -76,7 +76,10 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
 #feedback { pointer-events: none; background: color-mix(in srgb, var(--ds-milk-cream) 84%, transparent); width: max-content; max-width: 94%; margin: 0; }
 #result {
   width: min(92%, 410px);
-  background: linear-gradient(var(--ds-glass-line), var(--ds-milk-cream));
+  bottom: max(env(safe-area-inset-bottom), clamp(var(--ds-margin), 13svh, 128px));
+  background:
+    radial-gradient(ellipse at top right, var(--ds-banana-yellow), transparent 48%),
+    linear-gradient(155deg, color-mix(in srgb, var(--ds-baby-pink) 42%, var(--ds-snow-white)), var(--ds-milk-cream) 64%);
   max-height: calc(100svh - 2 * var(--ds-margin) - env(safe-area-inset-bottom));
   overflow: auto;
   animation: settle .32s .2s ease-out backwards;
@@ -150,8 +153,8 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
 }
 #free .target span { opacity: .84; }
 #free .target:nth-child(1) { left: 11%; top: 19%; }
-#free .target:nth-child(2) { right: 11%; top: 19%; }
-#free .target:nth-child(3) { left: 50%; bottom: 13%; translate: -50%; }
+#free .target:nth-child(2) { right: 8%; top: 23%; }
+#free .target:nth-child(3) { left: 43%; bottom: 11%; translate: -50%; }
 .target canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .popped { animation: pop .3s ease-in both !important; pointer-events: none !important; }
 @keyframes pop { to { scale: 1.23; opacity: 0; } }
@@ -184,7 +187,8 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
 .scent, #feedback.benefit, #bubbles button small, #free .popped { font:var(--ds-title); }
 #bubbles button small { line-height: 1.25; }
 @media (max-height: 580px) and (orientation: landscape) {
-  #free .target:nth-child(-n+2) { top: 28%; }
+  #free .target:nth-child(1) { top: 23%; }
+  #free .target:nth-child(2) { top: 28%; }
   #free .target:nth-child(3) { bottom: 4%; }
   #result { padding: var(--ds-gap); bottom: max(4px, env(safe-area-inset-bottom)); }
   #result p, #result p:has(strong) { margin-bottom: 4px; }

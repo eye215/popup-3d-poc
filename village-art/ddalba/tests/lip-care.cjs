@@ -68,7 +68,7 @@ async function check(browser) {
       const bubbles = room.locator('#bubbles button');
       await bubbles.last().waitFor();
       assert.equal(await bubbles.count(), 4);
-      assert.ok(await room.locator('#meter').isHidden());
+      assert.ok(await room.locator('#meter').isVisible());
       await bubbles.evaluateAll(items => Promise.all(items.flatMap(item =>
         item.getAnimations().filter(a => a.effect.getTiming().iterations === 1).map(a => a.finished))));
       assert.ok(await bubbles.evaluateAll(items => {
@@ -80,13 +80,18 @@ async function check(browser) {
       }), 'all bubbles stay onscreen and clear of each other and the mouth');
       for (const index of [3, 1, 0, 2]) await bubbles.nth(index).tap();
       await step('effects');
+      assert.ok(await room.locator('#meter').isHidden());
       assert.equal(await room.locator('#feedback').textContent(), '보습 +2 · 매끈 +2');
       await step('wake');
       const duration = await room.locator('body').evaluate(() =>
         performance.measure('lip-result', 'lip-effects', 'lip-wake').duration);
       assert.ok(duration >= 1990, 'ingredient result stays for two seconds');
       await step('free');
-      for (const item of await room.locator('#free .target').all()) await item.press('Enter');
+      for (const item of await room.locator('#free .target').all()) {
+        await item.tap();
+        assert.ok(await item.isVisible());
+        await item.press('x');
+      }
       await rub('roll', 18);
       await step('done');
       assert.ok(await room.getByText(/첫 완료 시 별빛 발자국/).isVisible());
