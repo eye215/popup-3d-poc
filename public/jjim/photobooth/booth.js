@@ -1,5 +1,5 @@
 // Photo booth app: screens, camera / AI lifecycle, render loop, capture.
-import { createStage, MAX_ACTORS } from './village-stage.js?v=10';
+import { createStage, MAX_ACTORS } from './village-stage.js?v=11';
 import { createTracker, createCutter, openCamera, closeCamera } from './tracker.js?v=pb-8';
 import { createRetargeter, limitArm, createCameraPlacement, followCameraSlot } from './retarget.js?v=pb-12';
 import { createEffects, createSounds } from './effects.js?v=pb-3';
@@ -33,7 +33,11 @@ const perf = { fps: 0, frameMs: 0, frames: 0 };
 window.__booth = { state, perf, gyro, get tracker() { return state.tracker; }, get stage() { return stage; }, fx, get last() { return lastSolve; }, get solves() { return solves; }, get count() { return stage?.count; } };
 
 // ---------- Screens ----------
-function show(screen) { app.dataset.screen = screen; if (screen === 'booth') requestAnimationFrame(resize); }
+function show(screen) { app.dataset.screen = screen; if (screen === 'booth') requestAnimationFrame(resize);
+  else if(['party','home'].includes(screen)&&app.dataset.portraitState==='error'){
+    app.dataset.portraitState='loading';buildChoicePortraits().catch(e=>{app.dataset.portraitState='error';console.warn('Avatar thumbnail unavailable',e);});
+  }
+}
 function toast(text, ms = 2600) { const t = $('#toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), ms); }
 function loading(text) { loadingEl.hidden = !text; if (text) $('#loading-text').textContent = text; updateShutter(); }
 
@@ -203,7 +207,7 @@ async function enterBooth(mode, party='solo', layout='single', frameChoice=null,
   if(cancelled())return;
   ownLook ||= stage.getLook();stage.setLook(ownLook);
   cameraPlacement.reset();cameraMotion=cameraPlacement.advance(0);
-  Object.assign(stage.placement,mode==='with'?{x:.48,y:0,scale:1}:{x:0,y:0,scale:1});
+  Object.assign(stage.placement,{x:0,y:0,scale:1});
   state.facing='user';state.bg=background;state.sharedBg=background;state.expression='auto';state.pose='auto';
   await setCuts(party==='friends'?'friends':layout==='single'?'1':'4',layout);
   if(cancelled()){state.friends=false;gather();return;}
@@ -385,7 +389,7 @@ function currentExpression(i = 0) {
 function characterCount() { return 1; }
 function slotsFor(n) {
   if (together()) return [followCameraSlot({...place().slot,scale:place().slot.scale*(state.mode==='with'?.62:.85)},cameraMotion,crowd().length)];
-  if (n === 1) return [followCameraSlot({ x: 0, y: 0, scale: 1 },cameraMotion,1,state.mode)];
+  if (n === 1) return [followCameraSlot({ x: state.mode==='with'?.48:0, y: 0, scale: state.mode==='with'?.82:1 },cameraMotion,1,state.mode)];
   // "With the character": the second character stands on the other side of the picture.
   if (state.mode === 'with') return [{ x: 0, y: 0, scale: 1 }, { x: -1.1, y: 0, scale: 1 }];
   // "As the characters": each character stands where its person is in the preview.
@@ -701,6 +705,15 @@ const hole = () => state.cuts === 4 ? four.frames[state.fourFrame].holes[0] : [0
 function shapeStage() {
   if (state.cuts === 4) { const [, , w, h] = hole(); stageEl.style.setProperty('--cut', w / h); } else stageEl.style.setProperty('--cut', '1');
   stageEl.classList.toggle('wide', state.cuts === 4 && hole()[2] > hole()[3]);
+  const preview=$('#capture-frame-preview'), multi=state.cuts===4;
+  preview.hidden=!multi;
+  if(multi){
+    const name=four.frames[state.fourFrame].name,key=state.fourFrame+':'+bgId();
+    if(preview.dataset.key!==key){
+      preview.dataset.key=key;preview.replaceChildren(framePreview(state.fourFrame,state.layout,bgId(),.18));
+      preview.setAttribute('aria-label',name+' 프레임 · 완성 사진에 적용');
+    }
+  }
   resize();
 }
 // While four cuts are taken, the finished ones stand where the choice was.
@@ -712,15 +725,22 @@ function showShots(shots, count = 4) {
 // ---------- Layers ----------
 const frameLayer = document.createElement('canvas');
 function resize() {
-  const well = stageEl.parentElement;
-  if (well.clientHeight) stageEl.style.setProperty('--camera-well-height',well.clientHeight+'px');
-  if(well.dataset.background!==bgId()){well.dataset.background=bgId();const b=brand.backgrounds.find(x=>x.id===bgId());if(b){const sample=setupSquare((c,w,h)=>b.draw(c,w,h,0));const [r,g,bl]=sample.getContext('2d').getImageData(0,0,1,1).data;well.style.backgroundColor='rgb('+r+','+g+','+bl+')';}else well.style.removeProperty('background-color');}
-  const r = stageEl.getBoundingClientRect(); if (!stage || !r.width || !r.height) return; // not on this screen
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
-  stage.resize(r.width, r.height);
-  for (const c of [bgCanvas, fxCanvas, frameLayer, matesCanvas]) { c.width = w; c.height = h; }
-  drawBackground(0); drawFrame();
+  if(app.dataset.screen!=='booth')return;
+  const well=stageEl.parentElement, [, , cutW, cutH]=hole(), aspect=cutW/cutH;
+  if(!well.clientWidth||!well.clientHeight)return;
+  const width=Math.min(well.clientWidth,well.clientHeight*aspect),height=width/aspect;
+  // Explicit aperture geometry keeps CSS, camera projection and all canvas
+  // backing stores aligned, even as Safari's dynamic viewport changes.
+  stageEl.style.width=width+'px';stageEl.style.height=height+'px';
+  if(!stage)return;
+  const dpr=Math.min(devicePixelRatio||1,2);
+  const w=Math.max(1,Math.round(width*dpr)),h=Math.max(1,Math.round(height*dpr));
+  stage.resize(width,height,aspect);
+  for(const c of [bgCanvas,fxCanvas,frameLayer,matesCanvas]) {
+    if(c.width!==w)c.width=w;
+    if(c.height!==h)c.height=h;
+  }
+  drawBackground(0);drawFrame();
 }
 addEventListener('resize', resize);
 // Safari's bars come and go and the panel changes height without a window resize
@@ -921,10 +941,14 @@ async function until(done, run, timeout=45000) {
   return run === shootRun;
 }
 const FOUR_SCALE = 3;
+function drawCover(c,image,x,y,w,h){
+  const k=Math.max(w/image.width,h/image.height),sw=w/k,sh=h/k;
+  c.drawImage(image,(image.width-sw)/2,(image.height-sh)/2,sw,sh,x,y,w,h);
+}
 function composeFour(shots, scale = FOUR_SCALE) {
   const out = four.frameCanvas(state.fourFrame, scale), c = out.getContext('2d');
   c.globalCompositeOperation = 'destination-over';
-  four.frames[state.fourFrame].holes.forEach(([x, y, w, h], i) => c.drawImage(shots[i], x * scale, y * scale, w * scale, h * scale));
+  four.frames[state.fourFrame].holes.forEach(([x, y, w, h], i) => drawCover(c,shots[i],x*scale,y*scale,w*scale,h*scale));
   return out;
 }
 function compose(W = brand.output.width, H = brand.output.height, withFrame = true) {
@@ -1059,7 +1083,11 @@ function mountChoiceCards(main, solo){
     const art=document.querySelector(selector+' .mode-art'), avatar=image(kind==='solo'?solo:main);
     art.replaceChildren(avatar);
     if(kind==='with')art.prepend(guide('내 모습'));
-    if(kind==='friends')art.append(guide('친구'));
+    if(kind==='friends'){
+      const example=document.createElement('span');example.className='choice-friend';
+      example.append(image(solo));const label=document.createElement('small');label.textContent='친구 예시';example.append(label);
+      art.append(example);
+    }
     art.classList.add('has-portrait');
   }
   for(const hole of document.querySelectorAll('.layout-options .layout-art i'))hole.replaceChildren(image(solo));

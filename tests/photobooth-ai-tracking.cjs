@@ -56,6 +56,24 @@ const load = file => fs.readFileSync(path + file, 'utf8');
   assert.equal(followCameraSlot(slot,near).headY,near.headY);
   assert.deepEqual(manual,{x:.25,y:.13,scale:.8},'manual placement unchanged by AI');
   console.log('PASS: absolute face occupancy, first-frame closeup, cover crop, XY, occlusion, group bounds and manual offsets');
+  // Renderer safety is independent of the raw tracking target. The actual
+  // automatic head envelope stays within the aperture at extreme distances.
+  const stageSrc=load('village-stage.js');
+  const fitSrc=stageSrc.slice(stageSrc.indexOf('export function safeActorFraming'),stageSrc.indexOf('// The map owns')).replace('export ','');
+  const fit=new Function(fitSrc+';return safeActorFraming;')();
+  for(const aspect of [.72,1,1.34,1.65])for(const headY of [.12,.5,.88])for(const x of [-.92,0,.92])for(const scale of [.48,1,3.6]){
+    const half=Math.max(1.46,1.05/aspect),width=half*aspect,eye=.99;
+    const f=fit({x,y:0,scale,headY},{x:0,y:0,scale:1},aspect,half,eye);
+    const y=f.y+1.35*f.scale-eye;
+    assert.ok(Math.abs(f.x)+.62*f.scale<width,'head horizontal fit');
+    assert.ok(Math.abs(y)+.62*f.scale<half,'head vertical fit');
+    assert.ok(f.scale<=scale,'automatic fit cannot increase tracking scale');
+  }
+  const base=fit({x:0,y:0,scale:1},{x:0,y:0,scale:1},1,1.46,.99);
+  const moved=fit({x:0,y:0,scale:1},{x:.2,y:.1,scale:1.2},1,1.46,.99);
+  assert.ok(moved.x>base.x&&moved.scale>base.scale);
+  assert.ok(moved.y+1.35*moved.scale>base.y+1.35*base.scale,'manual head offset preserved');
+  console.log('PASS: automatic head safe bounds for 108 combinations, manual placement independent');
   // Execute the actual scheduler with fake MediaPipe tasks and deterministic time.
   let now=0, pending, calls=[], output=[], taskOptions=[];
   const video={currentTime:0,readyState:2,videoWidth:640,videoHeight:480};

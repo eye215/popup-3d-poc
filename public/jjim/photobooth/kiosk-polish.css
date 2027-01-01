@@ -933,3 +933,40 @@
   #app .invite-content .invite-connected .invite-members span {min-height:28px;padding-block:3px;}
   #app .invite-content .invite-connected .invite-note {font-size:11px;line-height:1.25;margin:0;}
 }
+
+/* Keep the image aperture distinct from the cabinet's available space. */
+#app .booth .camera-well {position:relative;background:var(--ds-atelier-paper);}
+#app .booth .stage {flex:none;min-height:0;min-width:0;max-width:100%;max-height:100%;outline:1px solid var(--ds-studio-rule);}
+#app #capture-frame-preview {position:absolute;top:4px;right:4px;z-index:5;pointer-events:none;background:var(--ds-atelier-paper);padding:3px;box-shadow:var(--ds-studio-shadow);border-radius:3px;}
+#app #capture-frame-preview canvas {display:block;width:auto;height:auto;max-width:44px;max-height:70px;object-fit:contain;}
+/* Equal-sized, compact prints instead of stretching both cards to screen height. */
+#app .mode-options {align-items:center;}
+#app .home .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card {
+  width:100%;height:auto;aspect-ratio:3/4;max-height:100%;justify-content:stretch;
+}
+#app .mode-options .mode-art {align-items:center;justify-content:center;gap:3px;padding:6px;}
+#app .mode-options .mode-art img {object-position:center;max-height:100%;}
+#app .mode-options .mode-art.as img {width:88%;}
+#app .mode-options .mode-art.with img,#app .mode-options .mode-art.friends>img {flex:1 1 0;width:0;height:100%;object-fit:contain;object-position:center;}
+#app .mode-options .choice-person {align-self:center;margin:0;flex:0 0 46%;height:auto;aspect-ratio:2/3;max-height:85%;justify-content:center;}
+#app .mode-options .choice-friend {flex:1 1 0;min-width:0;height:100%;position:relative;display:flex;align-items:center;justify-content:center;}
+#app .mode-options .choice-friend img {width:100%;height:100%;object-fit:contain;}
+#app .mode-options .choice-friend small {position:absolute;bottom:1px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--ds-atelier-paper);color:var(--ds-berry-ink);font-size:10px;padding:1px 3px;border-radius:3px;}
+#app .mode-options .mode-art.with:not(.has-portrait)::before {display:none;}
+#app .mode-options .mode-art:not(.has-portrait)::after {z-index:1;}
+@media (orientation:landscape) and (max-height:650px) {
+  #app .home .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card {height:100%;aspect-ratio:auto;}
+  #app #capture-frame-preview canvas {max-height:44px;max-width:35px;}
+}
+#app .mode-options .mode-art.friends .choice-friend img {flex:none;width:100%;height:100%;}
+/* Clear, labeled fallback only when the visitor's live wardrobe fails to load. */
+#app[data-portrait-state="error"] .mode-options .mode-art:not(.has-portrait) {
+  background-image:url('base-outfit.png');background-repeat:no-repeat;background-position:center;background-size:auto 80%;
+}
+#app[data-portrait-state="error"] .mode-options .mode-art.friends:not(.has-portrait) {
+  background-image:url('base-outfit.png'),url('base-outfit.png');background-position:left center,right center;background-size:48% auto;
+}
+#app[data-portrait-state="error"] .mode-options .mode-art.with:not(.has-portrait) {background-position:right center;background-size:50% auto;}
+#app[data-portrait-state="error"] .mode-options .mode-art:not(.has-portrait)::after {
+  content:'기본 예시 · 착장 로딩 실패';inset:auto 0 0;padding:3px;background:var(--ds-atelier-paper);font-size:10px;
+}

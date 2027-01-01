@@ -24,6 +24,22 @@ const tracked = {normal:'neutral', smile:'happy', laugh:'happy', surprise:'surpr
 
 export const MAX_ACTORS = 2;
 
+// Fit the automatic head anchor to the visible photo aperture, not the
+// surrounding kiosk. Manual offsets remain independent (intentional cropping).
+export function safeActorFraming(slot, placement, aspect, half, eyeY) {
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const tracked=Number.isFinite(slot.headY);
+  const width=half*aspect;
+  // Conservative chibi hair/head envelope, with room for hats and perspective.
+  const scale=Math.min(slot.scale, half*.76/.62, width*.76/.62);
+  const mx=Math.min(.82,.62*scale/width+.08);
+  const my=Math.min(.42,.62*scale/(2*half)+.07);
+  const x=clamp(slot.x,-1+mx,1-mx);
+  const headY=clamp(tracked?slot.headY:(1-(1.35*scale+slot.y*1.9-eyeY)/half)/2,my,1-my);
+  const finalScale=scale*placement.scale;
+  return {x:(x+placement.x)*width,y:eyeY+(1-2*headY)*half-1.35*finalScale+placement.y*1.9,scale:finalScale};
+}
+
 // The map owns its shaders, clothes and textures. Run only its renderer in an
 // isolated document so map controls, CSS and multiplayer stay out of the booth.
   // An explicit outfit from the map takes precedence. Read the live map or its
@@ -46,7 +62,18 @@ export async function createStage(canvas) {
   frame.style.cssText='position:fixed;left:-10000px;top:0;width:512px;height:576px;border:0;pointer-events:none;';
   const ready=new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(Error('Village renderer timed out')),45000);
-    frame.onload=()=>{clearTimeout(timer);const draw=frame.contentWindow?.photoRenderer;if(typeof draw==='function')resolve(draw);else reject(Error('Village renderer unavailable'));};
+    frame.onload=()=>{
+      // Some mobile browsers finish the iframe's load event before the map's
+      // renderer has registered. Give initialization a short bounded grace period.
+      const deadline=performance.now()+3500;
+      function check(){
+        const draw=frame.contentWindow?.photoRenderer;
+        if(typeof draw==='function'){clearTimeout(timer);resolve(draw);}
+        else if(performance.now()<deadline&&frame.isConnected)setTimeout(check,100);
+        else{clearTimeout(timer);reject(Error('Village renderer unavailable'));}
+      }
+      check();
+    };
     frame.onerror=()=>{clearTimeout(timer);reject(Error('Village renderer failed to load'));};
   });
   frame.src='../../village-ddalba/index.html?intro=0#studio';
@@ -74,19 +101,20 @@ export async function createStage(canvas) {
     if (frozen) return;
     const k = 1 - Math.exp(-18 * dt);
     zoom += (goal - zoom) * k;
-    const half = 1.46 / (1 + zoom);
-    camera.position.set(0, .99 + .2 * zoom, half / Math.tan(camera.fov * Math.PI / 360));
     camera.quaternion.slerp(view, k);
+    project();
+    actors.slice(0,count).forEach((a,i) => move(a, targets[i] || {}, k, dt));
+  }
+  function project() {
+    const half = Math.max(1.46 / (1 + zoom), 1.05 / camera.aspect);
+    camera.position.set(0, .99 + .2 * zoom, half / Math.tan(camera.fov * Math.PI / 360));
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     actors.slice(0,count).forEach((a,i) => {
-      const s = slots[i], scale = placement.scale * s.scale;
-      // Scale around the head rather than the feet, so a close-up stays in view.
-      // Manual drag/pinch is independent of tracking and keeps its offset.
-      const y=Number.isFinite(s.headY) ? camera.position.y+(1-2*s.headY)*half-1.35*scale+placement.y*1.9 : (placement.y+s.y)*1.9;
-      a.model.compose(new Vector3((placement.x+s.x)*half*camera.aspect,y,0),new Quaternion(),new Vector3(scale,scale,scale));
+      const s = slots[i] || {x:0,y:0,scale:1};
+      const fit = safeActorFraming(s,placement,camera.aspect,half,camera.position.y);
+      a.model.compose(new Vector3(fit.x,fit.y,0),new Quaternion(),new Vector3(fit.scale,fit.scale,fit.scale));
       a.vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(a.model);
-      move(a, targets[i] || {}, k, dt);
     });
   }
   // Target pose -> parts of the body's own motions (mix) and turned bones (aim), eased.
@@ -148,14 +176,19 @@ export async function createStage(canvas) {
     }); }));
     const c = out === canvas ? ctx : out.getContext('2d');
     c.clearRect(0,0,out.width,out.height);
-    c.drawImage(image,0,0);
+    // The renderer's backing store may be clamped by the device; never leave
+    // a partially painted destination or copy outside the selected viewport.
+    c.drawImage(image,0,0,image.width,image.height,0,0,out.width,out.height);
     return out;
   }
   return {
     placement, update, getLook:()=>code, setLook(value){code=/^[0-9a-z]{20}$/.test(value)?value:originalCode;}, render: () => paint(canvas),
-    resize(w,h) {
-      const ratio = Math.min(devicePixelRatio,2);
-      canvas.width = w*ratio; canvas.height = h*ratio; camera.aspect = w/h;
+    resize(w,h,aspect=w/h) {
+      const ratio = Math.min(devicePixelRatio || 1,2);
+      const W=Math.max(1,Math.round(w*ratio)),H=Math.max(1,Math.round(h*ratio));
+      if(canvas.width!==W)canvas.width=W;
+      if(canvas.height!==H)canvas.height=H;
+      camera.aspect = aspect; project();
     },
     snapshot(width,height) { return paint(Object.assign(document.createElement('canvas'),{width,height})); },
     setCount(n) { count=n; }, get count() { return count; },

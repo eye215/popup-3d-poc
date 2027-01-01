@@ -8,7 +8,7 @@
   <title>AI 포토부스</title>
   <link rel="stylesheet" href="../../village-ddalba/ds-tokens-3.css">
   <link rel="stylesheet" href="booth.css?v=kiosk-11">
-  <link rel="stylesheet" href="kiosk-polish.css?v=15">
+  <link rel="stylesheet" href="kiosk-polish.css?v=16">
 </head>
 <body>
   <main id="app" data-screen="intro">
@@ -99,6 +99,7 @@
           <button class="toggle" id="track-toggle" hidden type="button" aria-pressed="false"><span class="dot"></span>AI 따라하기</button>
         </div>
       <div class="camera-well">
+      <div id="capture-frame-preview" role="img" hidden></div>
       <div class="stage" id="stage">
         <canvas class="layer" id="bg"></canvas>
         <video class="layer" id="video" playsinline muted></video>
@@ -179,7 +180,7 @@
     <div class="toast" id="toast" role="status"></div>
   </main>
   <script>document.getElementById("fourcut-entry").href="./fourcut.html"+location.hash;</script>
-  <script type="module" src="booth.js?v=pb-40"></script>
+  <script type="module" src="booth.js?v=pb-41"></script>
 </body>
 </html>
 

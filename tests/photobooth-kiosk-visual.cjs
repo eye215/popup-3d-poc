@@ -47,7 +47,7 @@ window.setFixture=async name=>{
 };
 `;
 (async()=>{
-  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
+  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   const screens=['intro','home','party','invite-create','invite-waiting','invite-connected','layout','frame-setup','bg-setup','booth','pick','printing','result'];
   const failures=[];
   fs.mkdirSync('kiosk-screenshots',{recursive:true});
@@ -90,7 +90,7 @@ window.setFixture=async name=>{
           if(['intro','home','party'].includes(app.dataset.screen)){
             for(const art of screen.querySelectorAll('.mode-art.has-portrait')){if(!visible(art))continue;const b=art.getBoundingClientRect();if(b.height<24||b.width<24)out.push('portrait too small');}
             if(app.dataset.screen==='home'&&!screen.querySelector('[data-mode="with"] .choice-person'))out.push('missing person guide');
-            if(app.dataset.screen==='party'&&!screen.querySelector('[data-party="friends"] .choice-person'))out.push('missing friend guide');
+            if(app.dataset.screen==='party'&&!screen.querySelector('[data-party="friends"] .choice-friend img'))out.push('missing friend example portrait');
           }
           if(app.dataset.screen==='layout'){
             const preview=screen.querySelector('#layout-preview'),paper=preview?.querySelector('.layout-paper');
@@ -164,6 +164,25 @@ window.setFixture=async name=>{
         await live.screenshot({path:'kiosk-screenshots/390x844-frame-setup-live.png'});
         await live.locator('#frame-next').click();await live.locator('#setup-backgrounds button').nth(1).click();
         await live.screenshot({path:'kiosk-screenshots/390x844-bg-setup-live.png'});
+        await live.locator('#bg-next').click();
+        await live.waitForFunction(()=>window.__booth?.stage&&document.querySelector('#three').width>100&&window.__booth.state.cuts===4,{},{timeout:30000});
+        // Actual production render, not a fixture; camera permission may fail on CI.
+        await live.waitForFunction(()=>{
+          const c=document.querySelector('#three'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+          for(let i=3;i<d.length;i+=4)if(d[i]>40)return true;return false;
+        },{},{timeout:15000});
+        const aperture=await live.evaluate(()=>{
+          const c=document.querySelector('#three'),r=document.querySelector('#stage').getBoundingClientRect(),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+          let minX=c.width,minY=c.height,maxX=-1,maxY=-1;
+          for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>40){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
+          const aspect=Number(document.querySelector('#stage').style.getPropertyValue('--cut'));
+          return {aspect,display:r.width/r.height,buffer:c.width/c.height,minX,minY,maxX,maxY,w:c.width,h:c.height,frame:!!document.querySelector('#capture-frame-preview canvas')};
+        });
+        assert.ok(Math.abs(aperture.aspect-aperture.display)<.015&&Math.abs(aperture.aspect-aperture.buffer)<.02,'camera aperture and canvas aspect');
+        assert.ok(aperture.minX>0&&aperture.maxX<aperture.w-1&&aperture.minY>0&&aperture.maxY<aperture.h-1,'initial avatar fits actual capture');
+        assert.ok(aperture.frame,'selected multi-cut frame shown');
+        await live.screenshot({path:'kiosk-screenshots/390x844-booth-live.png'});
+        console.log('LIVE_APERTURE',JSON.stringify(aperture));
         liveSetupStatus='ready';
       }
     }catch(e){if(liveStatus==='ready')liveSetupStatus='failed';messages.push(e.message.slice(0,240));}
@@ -172,6 +191,7 @@ window.setFixture=async name=>{
       console.log('LIVE_RENDERER',JSON.stringify({status:liveStatus,setup:liveSetupStatus,messages:messages.slice(-12)}));
       await live.close();
     }
+    if(liveStatus==='ready'&&liveSetupStatus!=='ready')failures.push({name:'actual renderer capture',errors:messages.slice(-5)});
   }finally{await browser.close();}
   console.log(JSON.stringify(failures,null,2));
   assert.equal(failures.length,0,'Clipped or overflowing screens');
