@@ -63,7 +63,7 @@ export async function loadAvatar() {
     const vp = new Matrix4();
     const body = new Matrix4(), undoPivot = new Matrix4();
     const project = new Vector3();
-    const joints = {};
+    const joints = {}, anchors = {};
     const jointNames = ['Hand.L', 'Hand.R', 'Head'];
     const smooth = MathUtils.smootherstep;
     const faces = ['happy', 'joy'].map(name => {
@@ -87,9 +87,10 @@ export async function loadAvatar() {
           .multiply(undoPivot.makeTranslation(0, -.48, 0));
         vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(body);
         const aim = { head: [0, 0, 0] };
+        let gaze = null;
         const mix = [];
-        const walking = { checkin: .9, bag: .72, toVanity: .82, exit: 1.18 }[motion] ?? 0;
-        const walkingTime = motion === 'exit' ? time - .7 : time;
+        const walking = { checkin: .72, bag: .52, toVanity: .68, exit: 1.18 }[motion] ?? 0;
+        const walkingTime = motion === 'exit' ? time - .7 : motion === 'bag' ? time - .2 : time;
         if (walkingTime >= 0 && walkingTime < walking) {
           mix.push(['Walk', (walkingTime * 1.3) % .85, 1 - smooth(walkingTime, walking * .75, walking), false]);
         }
@@ -118,32 +119,35 @@ export async function loadAvatar() {
         }
         if (['mirror', 'apply', 'hydrated', 'lower', 'morningMirror', 'free', 'roll', 'done', 'admire'].includes(motion)) {
           const hold = ['lower','admire'].includes(motion) ? 1 - smooth(time, 1.74, 2.48) : motion === 'mirror' ? 1 : smooth(time, .05, .72);
-          aim.head = [.09 * hold, -.1 * hold, motion === 'admire' ? .11 * hold : 0];
-          aim.up = [grip([.58, -.26, .77], hold), grip([-.28, -.53, .81], hold)];
-          aim.fore = [grip([.38, .59, .71], hold), grip([.15, .69, .71], hold)];
+          aim.head = [.46 * hold, .16 * hold, 0];
+          gaze = [0, 0, .2 * hold, -.1 * hold];
+          aim.up = [grip([.51, -.44, .75], hold), grip([-.28, -.53, .81], hold)];
+          aim.fore = [grip([.15, .49, .86], hold), grip([.07, .56, .82], hold)];
         }
         if (['gift', 'unbag', 'lid', 'open', 'scoop', 'lift'].includes(motion)) {
           const hold = motion === 'gift' ? smooth(time, 0, .42) : 1;
           const reach = motion === 'unbag' ? 1 - smooth(time, .28, .87) : Number(motion === 'gift');
           aim.head = [.17 * hold, -.14 * reach, 0];
-          aim.up = [grip([.42, -.61, .69], hold), grip(standing, 0)];
+          aim.up = [grip([.46, -.47, .75], hold), grip(standing, 0)];
           aim.fore = [grip([-.29 + .62 * reach, -.19 + .06 * reach, .83], hold), grip(standing, 0)];
         }
         if (motion === 'sleep') aim.head = [-.12, -.04, reaction * .08 + breath];
         const image = studio.photoRenderer(pajamas ? sleepCode : normalCode, [{
           expression: closeEyes || motion === 'admire' ? faces[0] : null,
           closed: closeEyes ? faces[1] : null,
-          eyes: closeEyes ? [blink, blink, 0, 0] : null,
+          eyes: closeEyes ? [blink, blink, 0, 0] : gaze,
           lips: motion === 'sleep' ? [.12 + .55 * reaction, 0, 0] : motion === 'admire' ? [.64, 0, 0] : null,
           vp: vp.elements, eye: camera.position.toArray(), aim, mix, free: true,
           joints(joint) {
             for (const name of jointNames) {
-              project.fromArray(joint(name)).applyMatrix4(vp);
+              const anchor = joint(name);
+              anchors[name] = anchor;
+              project.fromArray(anchor).applyMatrix4(vp);
               joints[name] = [project.x, project.y];
             }
           },
         }]);
-        return { image, joints };
+        return { image, joints, anchors };
       },
     };
   } catch (error) {

@@ -9,7 +9,21 @@ body { margin: 0; color: var(--ds-berry-ink); background: var(--ds-milk-cream); 
 main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; }
 #gesture { touch-action: none; cursor: grab; }
 #gesture:active { cursor: grabbing; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#step:empty { display: none; }
+#step {
+  position: absolute;
+  top: max(var(--ds-margin), env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  padding: var(--ds-gap-min) var(--ds-gap);
+  width: max-content;
+  max-width: calc(100% - 2 * (var(--ds-touch) + var(--ds-gap) + var(--ds-margin)));
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  background: linear-gradient(135deg, var(--ds-glass-white-strong), var(--ds-milk-cream));
+}
 #restart, #meter { position: absolute; top: max(var(--ds-margin), env(safe-area-inset-top)); }
 #restart { left: max(var(--ds-margin), env(safe-area-inset-left)); }
 #meter {
@@ -88,14 +102,16 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
   width: clamp(92px, 22vw, 134px);
   min-height: 96px;
   padding: var(--ds-gap-min);
-  border-radius: var(--ds-radius-panel);
+  border-radius: 50%;
   color: var(--ds-berry-ink);
   background: linear-gradient(145deg, var(--ds-glass-line), var(--ds-glass-white-strong));
   text-align: center;
 }
 #bubbles button {
   border-radius: 50%;
-  top: calc(50% + var(--bubble-y));
+  --edge: calc(max(94px, var(--diameter)) / 2 + 6px);
+  left: clamp(var(--edge), 50% + var(--bubble-x), 100% - var(--edge));
+  top: clamp(var(--edge), 50% + var(--bubble-y), 100% - var(--edge));
   --diameter: min(calc(var(--ds-touch) * var(--bubble-width)), 37vw, 31svh);
   width: max(94px, var(--diameter));
   min-height: 0;
@@ -106,7 +122,7 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
     radial-gradient(ellipse 18% 8% at 31% 13%, var(--ds-snow-white), transparent),
     radial-gradient(circle at 45% 38%, var(--ds-glass-line), var(--ds-glass-white-strong) 58%, var(--ds-glass-line) 75%, var(--ds-baby-pink));
   box-shadow: inset 0 -5px 12px var(--ds-glass-white-strong), var(--ds-glass-shadow);
-  animation: appear .32s ease-out both;
+
   font: var(--ds-body);
   line-height: 1.2;
   font-weight: 700;
@@ -116,12 +132,18 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
 @keyframes float { from { transform: translateY(-2px); } to { transform: translateY(1px); } }
 #bubbles button { translate: -50% -50%; }
 @media (max-aspect-ratio: 3/4) {
-  #bubbles button:nth-child(3) { top: calc(50% + 45vmin); }
-  #bubbles button:nth-child(4) { top: calc(50% - 39vmin); }
+  #bubbles button:nth-child(3) { top: calc(50% + 54vmin); }
+  #bubbles button:nth-child(4) { top: calc(50% - 49vmin); }
 }
 .ingredient-icon { font-size: var(--ds-icon); }
 #free .target {
-  min-height: clamp(80px, 13svh, 116px);
+  width: clamp(84px, min(25vw, 21svh), 126px);
+  aspect-ratio: 1;
+  min-height: 0;
+  background:
+    radial-gradient(ellipse 19% 7% at 33% 14%, var(--ds-snow-white), transparent),
+    radial-gradient(circle at 44% 39%, var(--ds-glass-white-strong), var(--ds-glass-line) 62%, var(--ds-lavender-sky));
+  box-shadow: inset 0 -6px 12px var(--ds-glass-white-strong), var(--ds-glass-shadow);
   touch-action: none;
   font: var(--ds-title);
   cursor: crosshair;
@@ -132,7 +154,6 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
 #free .target:nth-child(3) { left: 50%; bottom: 13%; translate: -50%; }
 .target canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .popped { animation: pop .3s ease-in both !important; pointer-events: none !important; }
-@keyframes appear { from { scale: .45; opacity: 0; } }
 @keyframes pop { to { scale: 1.23; opacity: 0; } }
 @keyframes op-ring { from { transform: scale(1); opacity: .95; } 70%, to { transform: scale(1.75); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
@@ -149,7 +170,7 @@ main, #product, #gesture { position: fixed; inset: 0; width: 100%; height: 100%;
   background: var(--ds-banana-yellow);
   box-shadow: 0 0 14px var(--ds-snow-white), 0 0 26px var(--ds-banana-yellow);
 }
-#result strong { font: var(--ds-title); font-size: clamp(16px, 5vw, 21px); }
+#result strong { font: var(--ds-title); font-size: clamp(18px, 5.6vw, 24px); color: var(--ds-action-pink); }
 .scent {
   position:absolute;
   bottom:max(12%, env(safe-area-inset-bottom));
@@ -184,11 +205,12 @@ body[data-step="effects"] #feedback {
   body[data-step="mirror"] #product { animation: sample-out .2s reverse both; }
   @keyframes sample-out { from { opacity: 1; } to { opacity: 0; } }
 }
+body[data-step="dream"] #bubbles::before,
 body[data-step="effects"] #bubbles::before {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 2vmin .7vmin at 49% 53%, var(--ds-glass-white-strong), transparent),
+    radial-gradient(ellipse 2vmin .7vmin at 49% 51%, var(--ds-glass-white-strong), transparent),
     radial-gradient(ellipse 13vmin 8vmin at center, color-mix(in srgb, var(--ds-baby-pink) 36%, transparent), transparent);
 }

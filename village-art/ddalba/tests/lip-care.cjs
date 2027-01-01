@@ -28,7 +28,10 @@ async function check(browser) {
     await page.getByText('립마스크 체험 미션 하기').waitFor();
     const look = await page.evaluate(() => village.DR.codeOf(village.DR.L));
     await page.getByText('립마스크 체험 미션 하기').click();
+    await step('checkin');
+    assert.equal(await room.locator('#restart').isVisible(), replay);
     await step('gift');
+    assert.ok(await room.locator('#restart').isHidden());
     if (replay) {
       // A second visit can reach the product without touching the bag.
       await step('lid');
@@ -44,6 +47,8 @@ async function check(browser) {
         await step(name);
         const area = room.locator('#gesture');
         await area.waitFor();
+        assert.ok(await room.locator('#step').isVisible());
+        assert.ok(await room.locator('#meter').isVisible());
         for (let i = 0; i < count; i++) {
           if (await room.locator('#meter').getAttribute('aria-valuenow') === '100') break;
           await area.press('Enter');
@@ -57,10 +62,15 @@ async function check(browser) {
         performance.getEntriesByType('mark').map(entry => entry.name).filter(name => name.startsWith('lip-')));
       assert.deepEqual(sequence.slice(-2), ['lip-lift', 'lip-mirror']);
       await rub('apply', 18);
+      await step('hydrated');
+      await room.getByText('사용 직후 수분 135% 증가').waitFor();
       await step('dream');
       const bubbles = room.locator('#bubbles button');
       await bubbles.last().waitFor();
       assert.equal(await bubbles.count(), 4);
+      assert.ok(await room.locator('#meter').isHidden());
+      await bubbles.evaluateAll(items => Promise.all(items.flatMap(item =>
+        item.getAnimations().filter(a => a.effect.getTiming().iterations === 1).map(a => a.finished))));
       assert.ok(await bubbles.evaluateAll(items => {
         const boxes = items.map(item => item.getBoundingClientRect());
         return boxes.every(({left, right, top, bottom}, i) =>
@@ -79,6 +89,7 @@ async function check(browser) {
       for (const item of await room.locator('#free .target').all()) await item.press('Enter');
       await rub('roll', 18);
       await step('done');
+      assert.ok(await room.getByText(/첫 완료 시 별빛 발자국/).isVisible());
       assert.equal(await page.locator('#dreamReward').count(), 0);
       await room.locator('#action').tap();
       await step('admire');

@@ -73,7 +73,7 @@ export function balmShader(field, lips = false) {
           col=mix(base,tint,(.26*coat+.36*fresh*(1.-complete))*(1.-roll));
           col*=.85+.22*max(0.,dot(N,normalize(vec3(-.4,.65,1.))));
           col*=1.-.18*exp(-abs(v)*52.);
-          wet=mix(.08,.78,coat)*(1.-.35*roll);
+          wet=mix(mix(.08,.78,coat)*(1.-.48*complete),.97,roll);
         #else
           float edge=smoothstep(.84,1.,length(q));
           float grain=sin(46.*q.x+14.*q.y)*sin(61.*q.y);

@@ -364,10 +364,11 @@ export function studio() {
     camera.top = rect.height;
     camera.updateProjectionMatrix();
     const { detail, heading } = options;
-    const reveal = T.MathUtils.smootherstep(detail, .45, 1);
+    const reveal = T.MathUtils.smootherstep(detail, .25, 1);
+    backdrop.material.color.set(phase === "morning" || phase === "result" ? 0xe5e0ff : 0xffffff);
     backdrop.position.set(rect.width / 2, rect.height / 2, -1);
     backdrop.scale.set(rect.width, rect.height, 1);
-    backdrop.material.opacity = T.MathUtils.smootherstep(detail, 0, .45);
+    backdrop.material.opacity = T.MathUtils.smootherstep(detail, 0, .65);
     root.visible = reveal > 0;
     // Reserve only the measured result panel, including the bottom safe area.
     const remaining = Math.max(0, rect.height - options.inset);
