@@ -942,7 +942,7 @@
 /* Equal-sized, compact prints instead of stretching both cards to screen height. */
 #app .mode-options {align-items:center;}
 #app .home .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card {
-  width:100%;height:auto;aspect-ratio:3/4;max-height:100%;justify-content:stretch;
+  width:100%;height:100%;aspect-ratio:auto;max-height:clamp(164px,72vw,300px);justify-content:stretch;
 }
 #app .mode-options .mode-art {align-items:center;justify-content:center;gap:3px;padding:6px;}
 #app .mode-options .mode-art img {object-position:center;max-height:100%;}
@@ -954,8 +954,8 @@
 #app .mode-options .choice-friend small {position:absolute;bottom:1px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--ds-atelier-paper);color:var(--ds-berry-ink);font-size:10px;padding:1px 3px;border-radius:3px;}
 #app .mode-options .mode-art.with:not(.has-portrait)::before {display:none;}
 #app .mode-options .mode-art:not(.has-portrait)::after {z-index:1;}
-@media (orientation:landscape) and (max-height:650px) {
-  #app .home .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card {height:100%;aspect-ratio:auto;}
+@media (orientation:landscape) {
+  #app .home .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card {height:100%;max-height:320px;aspect-ratio:auto;}
   #app #capture-frame-preview canvas {max-height:44px;max-width:35px;}
 }
 #app .mode-options .mode-art.friends .choice-friend img {flex:none;width:100%;height:100%;}
