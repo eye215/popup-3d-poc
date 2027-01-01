@@ -60,9 +60,15 @@ export function createCameraPlacement() {
   function reset(){source=null;tracked=false;target=[0,0,0];value=[0,0,0];filters.forEach(f=>f.reset());}
   return {observe,advance,reset};
 }
+// Soft knee preserves visibly different apparent sizes at close distances
+// without allowing an actor to cross the safe framing limit.
+export function softScaleLimit(scale, limit) {
+  const knee=limit*.65, range=limit-knee;
+  return scale<=knee?scale:knee+range*(-Math.expm1(-(scale-knee)/range));
+}
 export function followCameraSlot(slot,motion,count=1,mode='as') {
   // Preserve the existing friend slots; the face anchor only applies to a solo photo.
-  if(count>1)return {...slot,x:slot.x+motion.x/count,y:slot.y+motion.y,scale:slot.scale*Math.min(1.65,motion.scale)};
+  if(count>1)return {...slot,x:slot.x+motion.x/count,y:slot.y+motion.y,scale:slot.scale*softScaleLimit(motion.scale,1.65)};
   const x=mode==='with'?motion.x*.50:motion.x;
   return {...slot,x:slot.x+x,y:slot.y,scale:slot.scale*motion.scale,headY:motion.headY};
 }

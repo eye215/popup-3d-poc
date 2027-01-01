@@ -1,13 +1,13 @@
 // Photo booth app: screens, camera / AI lifecycle, render loop, capture.
-import { createStage, MAX_ACTORS } from './village-stage.js?v=12';
+import { createStage, MAX_ACTORS } from './village-stage.js?v=13';
 import { createTracker, createCutter, openCamera, closeCamera, createPersonTracks } from './tracker.js?v=pb-9';
-import { createRetargeter, limitArm, createCameraPlacement, followCameraSlot } from './retarget.js?v=pb-13';
+import { createRetargeter, limitArm, createCameraPlacement, followCameraSlot } from './retarget.js?v=pb-14';
 import { createEffects, createSounds } from './effects.js?v=pb-3';
 import { createRoom, cleanCode } from './room.js?v=4';
 import { createGyro } from './gyro.js?v=pb-3';
 
 import brand from './brands/ddalba.js?v=5';
-import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=4';
+import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=5';
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const app = $('#app'), stageEl = $('#stage'), video = $('#video'), pip = $('#pip'), bgCanvas = $('#bg'), fxCanvas = $('#fx'), threeCanvas = $('#three');
@@ -175,15 +175,15 @@ function renderSetupBackgrounds() {
 }
 function toInvite(){show('invite');renderInvite();}
 $('#start-booth').addEventListener('click',()=>{sounds.unlock();show('party');});
-for(const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click',()=>{sounds.unlock();if(setupMode!==card.dataset.mode)chooseLayout(null);setupMode=card.dataset.mode;show('layout');});
+for(const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click',()=>{if(setupParty==='friends')return;sounds.unlock();if(setupMode!==card.dataset.mode)chooseLayout(null);setupMode=card.dataset.mode;show('layout');});
 for(const card of document.querySelectorAll('[data-party]'))card.addEventListener('click',()=>{configured=false;pendingLook=null;state.friends=false;setupParty=card.dataset.party;setupMode=null;chooseLayout(null);if(setupParty==='friends'){toInvite();if(!room.code&&!room.joining)room.open();}else{room.leave();show('home');}});
 for(const card of document.querySelectorAll('[data-layout]'))card.addEventListener('click',()=>chooseLayout(card.dataset.layout));
-for(const btn of document.querySelectorAll('[data-back]'))btn.addEventListener('click',()=>{let target=btn.dataset.back;if(app.dataset.screen==='home')target=setupParty==='friends'?'invite':'party';show(target);if(target==='invite')renderInvite();if(target==='frame-setup')renderSetupFrames();if(target==='bg-setup')renderSetupBackgrounds();});
+for(const btn of document.querySelectorAll('[data-back]'))btn.addEventListener('click',()=>{let target=btn.dataset.back;if(app.dataset.screen==='home')target=setupParty==='friends'?'invite':'party';if(app.dataset.screen==='layout'&&setupParty==='friends')target='invite';show(target);if(target==='invite')renderInvite();if(target==='frame-setup')renderSetupFrames();if(target==='bg-setup')renderSetupBackgrounds();});
 document.querySelectorAll('[data-action-back]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.actionBack).click());
 $('#join-code').onclick=()=>{const form=$('#join-code-form');form.hidden=!form.hidden;$('#join-code').setAttribute('aria-expanded',String(!form.hidden));if(!form.hidden)$('#join-code-input').focus();};
 $('#join-code-form').onsubmit=e=>{e.preventDefault();const code=typedCode($('#join-code-input').value);if(code.length!==6){toast('초대 코드 6자리를 넣어 주세요.');return;}setupParty='friends';toInvite();room.join(code);};
 $('#invite-back').onclick=()=>{room.leave();pendingLook=null;hostConfig=null;hostSessionActive=false;configured=false;show('party');};
-$('#invite-next').onclick=()=>{if(canConfigureFriends())show('home');};
+$('#invite-next').onclick=()=>{if(canConfigureFriends()){setupMode='as';show('layout');}};
 $('#setup-start').onclick=async()=>{if(!setupMode||!setupParty||!setupLayout||entering)return;show('frame-setup');await renderSetupFrames();};
 $('#frame-next').onclick=()=>{if(setupFrame==null)return;show('bg-setup');renderSetupBackgrounds();};
 $('#bg-next').onclick=async()=>{if(entering||setupFrame==null||!setupBg)return;if(setupParty==='friends'&&(!room.code||!room.host)){toast('친구 초대방을 다시 열어 주세요.');toInvite();return;}entering=true;sounds.unlock();try{await enterBooth(setupMode,setupParty,setupLayout,setupFrame,setupBg);}finally{entering=false;}};
@@ -201,6 +201,7 @@ $('#retake').addEventListener('click', async () => { if(state.busy)return;endSes
 async function enterBooth(mode, party='solo', layout='single', frameChoice=null, background=brand.backgrounds[0].id) {
   const entryRoom=room.code,entryMe=room.me;
   const cancelled=()=>party==='friends'&&(room.code!==entryRoom||room.me!==entryMe);
+  if(party==='friends')mode='as';
   state.mode=mode; state.frozen=false; stage?.freeze(false); showShots(null);
   $('#mode-chip').textContent=mode==='with'?'캐릭터와 찍기':'캐릭터로 찍기';
   show('booth');loading('캐릭터 불러오는 중');
@@ -604,7 +605,7 @@ const room = createRoom({
 window.__booth.room = room; window.__booth.mates = mates; window.__booth.cutter = () => cutter;
 const sendLook = () => {if(configured&&room.host)room.send({t:'look',i:state.fourFrame,frame:state.frame,bg:state.sharedBg,cuts:state.cuts,mode:state.mode,configured:true,active:!!sessionOrder});};
 async function syncFriendLook(m) {
-  if(!['as','with'].includes(m.mode)||!m.configured||![1,4].includes(m.cuts)||!brand.backgrounds.some(b=>b.id===m.bg))return;
+  if(m.mode!=='as'||!m.configured||![1,4].includes(m.cuts)||!brand.backgrounds.some(b=>b.id===m.bg))return;
   if(m.cuts===4&&(!Number.isInteger(m.i)||m.i<0))return;
   hostSessionActive=!!m.active;const key=JSON.stringify([m.mode,m.cuts,m.i,m.frame,m.bg]);if(hostConfig===key)return;room.setReady(false);pendingLook=m;consumeGuestLook();
 }

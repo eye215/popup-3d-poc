@@ -6,10 +6,10 @@ const download=(f,u)=>{assert.equal(f,file);assert.equal(u,url);calls.push('down
 const preview=(f,u,opts)=>{assert.equal(f,file);assert.equal(u,url);calls.push('preview');assert.equal(opts.download,download)};
 for(const [nav,platform,savePath] of [
   [{userAgent:'Android'},'android','download-requested'],
-  [{userAgent:'iPhone'},'ios','preview'],
-  [{platform:'MacIntel',maxTouchPoints:5},'ios','preview'],
-  [{userAgent:'Android KAKAOTALK'},'in-app','preview'],
-  [{userAgent:'iPhone Instagram'},'in-app','preview'],
+  [{userAgent:'iPhone'},'ios','download-requested'],
+  [{platform:'MacIntel',maxTouchPoints:5},'ios','download-requested'],
+  [{userAgent:'Android KAKAOTALK'},'in-app','download-requested'],
+  [{userAgent:'iPhone Instagram'},'in-app','download-requested'],
   [{},'desktop','download-requested']
 ]){
   assert.equal(deliveryPlatform(nav),platform);
@@ -23,6 +23,12 @@ for(const [nav,platform,savePath] of [
 assert.equal(canSharePhoto(file,{share(){},canShare:()=>true}),true);
 assert.equal(canSharePhoto(file,{share(){},canShare:()=>{throw Error()}}),false);
 assert.equal(canSharePhoto(file,{}),false);
+calls.length=0;
+const shareNav={canShare:({files})=>files[0]===file,share:async({files})=>{assert.equal(files[0],file);calls.push('native-share')}};
+assert.equal(await deliverPhoto(file,url,{nav:shareNav,download,preview,share:true}),'file-shared');
+assert.deepEqual(calls,['native-share']);
+assert.equal(await deliverPhoto(file,url,{nav:{...shareNav,share:async()=>{throw Object.assign(Error(),{name:'AbortError'})}},download,preview,share:true}),'cancelled');
+assert.equal(await deliverPhoto(file,url,{nav:{...shareNav,share:async()=>{throw Error('blocked')}},download,preview,share:true}),'preview');
 let fallback=false;
 assert.equal(await deliverPhoto(file,url,{nav:{},download:()=>{throw Error('blocked')},preview:()=>fallback=true}),'preview');
 assert.equal(fallback,true);
@@ -31,7 +37,7 @@ assert.match(photoHint(),/완성 사진/);
 assert.match(deliveryHint('download-requested'),/다운로드를 요청/);
 assert.doesNotMatch(deliveryHint('download-requested'),/저장되었습니다/);
 assert.match(deliveryHint('preview'),/기기에서 확인/);
-console.log('PASS: mobile platform routing, explicit Instagram step, exact original file and honest save status');
+console.log('PASS: mobile platform routing, native file share and Instagram fallback, exact original file and honest save status');
 
 const {readFileSync}=await import('node:fs');
 const {runInNewContext}=await import('node:vm');

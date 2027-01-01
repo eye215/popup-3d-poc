@@ -1,3 +1,4 @@
+import { softScaleLimit } from './retarget.js?v=pb-14';
 import { Matrix4, PerspectiveCamera, Vector3, Quaternion } from '../vendor/three.module.min.js';
 
 // Read the embedded JPEGs directly, without loading a second character rig.
@@ -31,7 +32,8 @@ export function safeActorFraming(slot, placement, aspect, half, eyeY) {
   const tracked=Number.isFinite(slot.headY);
   const width=half*aspect;
   // Conservative chibi hair/head envelope, with room for hats and perspective.
-  const scale=Math.min(slot.scale, half*.76/.62, width*.76/.62);
+  const limit=Math.min(half*.76/.62,width*.76/.62);
+  const scale=tracked?softScaleLimit(slot.scale,limit):Math.min(slot.scale,limit);
   const mx=Math.min(.82,.62*scale/width+.08);
   const my=Math.min(.42,.62*scale/(2*half)+.07);
   const x=clamp(slot.x,-1+mx,1-mx);
