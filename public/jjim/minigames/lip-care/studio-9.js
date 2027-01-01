@@ -364,17 +364,21 @@ export function studio() {
     camera.top = rect.height;
     camera.updateProjectionMatrix();
     const { detail, heading } = options;
-    const reveal = T.MathUtils.smootherstep(detail, .45, 1);
+    const reveal = T.MathUtils.smootherstep(detail, .25, 1);
+    backdrop.material.color.set(phase === "morning" || phase === "result" ? 0xe5e0ff : 0xffffff);
     backdrop.position.set(rect.width / 2, rect.height / 2, -1);
     backdrop.scale.set(rect.width, rect.height, 1);
-    backdrop.material.opacity = T.MathUtils.smootherstep(detail, 0, .45);
+    backdrop.material.opacity = T.MathUtils.smootherstep(detail, 0, .65);
     root.visible = reveal > 0;
     // Reserve only the measured result panel, including the bottom safe area.
     const remaining = Math.max(0, rect.height - options.inset);
-    const available = T.MathUtils.lerp(rect.height, remaining,
-      T.MathUtils.smootherstep(options.settle, 0, 1));
-    root.position.set(rect.width / 2, rect.height - available / 2, 0);
+    const settle = options.inset ? T.MathUtils.smootherstep(options.settle, 0, 1) * reveal : 0;
+    const available = T.MathUtils.lerp(rect.height, remaining, settle);
+
     scale = Math.min(rect.width * .41, available * .52) * (.78 + .22 * reveal);
+    const gap = Math.min(available / 2, scale * .43 + 28);
+    const center = T.MathUtils.lerp(rect.height / 2, remaining - gap, settle);
+    root.position.set(rect.width / 2, rect.height - center, 0);
     root.scale.setScalar(scale);
     cream.uniforms.time.value = skin.uniforms.time.value = time;
     skin.uniforms.complete.value = Number(phase === "coated" || phase === "morning" || phase === "result");
@@ -390,6 +394,8 @@ export function studio() {
     tool.position.y += (contact.y - tool.position.y) * glide;
     tool.position.z = 1.85;
     tool.scale.setScalar(.6);
+    tool.rotation.x = pen ? .28 + .16 * pen.y : .18;
+    tool.rotation.y = pen ? -.24 * pen.x : 0;
     const targetAngle = pen && Number.isFinite(heading) ? heading + Math.PI : .76;
     tool.rotation.z += Math.atan2(Math.sin(targetAngle - tool.rotation.z), Math.cos(targetAngle - tool.rotation.z)) * .2;
     scoop.scale.setScalar(Math.max(0, 1 - progress));

@@ -22,7 +22,7 @@ view.select({ ink: token('berry-ink'), body: token('action-pink'), lid: token('b
 const scene = createScene(view.roomJar(), token);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const cuts = {
-  checkin: ['bag', 940], bag: ['toVanity', 720], toVanity: ['pajamas', 820],
+  checkin: ['bag', 730], bag: ['toVanity', 720], toVanity: ['pajamas', 690],
   pajamas: ['gift', 580], gift: ['unbag', 3000], unbag: ['lid', 2150],
   open: ['scoop', 900], lift: ['mirror', 970], mirror: ['apply', 2540],
   lower: ['sleep', 2540], admire: ['exit', 2540], sleep: ['dream', 3480],
@@ -43,7 +43,7 @@ const ingredients = [
   ['🍊', '비타민 C', '매끈 +1'], ['🫐', 'Berry Fruit Complex', '매끈 +1'],
 ];
 // Offsets from the mouth in units of the shorter viewport dimension.
-const bubbleSlots = [[-31, 6], [29, 15], [-8, 29], [10, -32]];
+const bubbleSlots = [[-43, 16], [39, 24], [-9, 33], [12, -32]];
 const flakes = Array.from({ length: 23 }, (_, i) => {
   const x = ((i * 7) % 23 - 11) * .066;
   const { top, bottom, seam } = contour(x);
@@ -131,13 +131,14 @@ function enter(next) {
   }
   if (step === 'open') sounds.play('lid');
   if (step === 'dream') makeBubbles();
+  if (step === 'pajamas') burst({ x: 48, y: 51 });
   if (step === 'free') makeFree();
   if (step === 'effects') message('보습 +2 · 매끈 +2');
   if (step === 'done') $('action').focus({ preventScroll: true });
 
-  $('step').textContent = { lid: '뚜껑을 돌려 열어 주세요.', scoop: '스패출러로 제형을 떠 보세요.',
-    apply: '입술을 따라 제형을 펴 발라 주세요.', free: '세 항목 위에 X를 그려 주세요.',
-    roll: '입술을 문질러 각질을 정돈해 주세요.', dream: '성분 버블 네 개를 터뜨려 주세요.' }[step] ?? '';
+  $('step').textContent = { lid: '뚜껑을 반 바퀴 돌려 주세요', scoop: '스패출러로 제형을 떠 보세요',
+    apply: '입술을 따라 펴 발라 주세요', free: '버블마다 X를 그려 주세요',
+    roll: '입술을 부드럽게 문질러 주세요', dream: '성분 버블을 터뜨려 주세요' }[step] ?? '';
   if (step === 'return') {
     if (parent !== window && new URLSearchParams(location.search).has('hotel')) {
       parent.postMessage('lip-care:complete', location.origin);
@@ -155,13 +156,13 @@ function burst({ x, y }) {
     ray.className = 'bubble-light';
     ray.style.left = x + '%';
     ray.style.top = y + '%';
-    bubbles.append(ray);
+    (step === 'pajamas' ? document.querySelector('main') : bubbles).append(ray);
     const angle = i * Math.PI / 5 + .21;
     const radius = i % 2 ? 10 : 16;
     ray.animate([
       { opacity: 0, scale: '.25' }, { opacity: 1, scale: '1', offset: .25 },
       { opacity: 0, scale: '.2', translate: Math.cos(angle)*radius + 'vmin ' + Math.sin(angle)*radius*.62 + 'vmin' }
-    ], { duration: 610, delay: 290, fill: 'both', easing: 'ease-out' }).finished.then(() => ray.remove());
+    ], { duration: 610, delay: step === 'pajamas' ? 0 : 290, fill: 'both', easing: 'ease-out' }).finished.then(() => ray.remove());
   }
 }
 function makeBubbles() {
@@ -171,7 +172,7 @@ function makeBubbles() {
     button.type = 'button';
     button.className = 'ds-cta is-secondary';
     const [x, y] = bubbleSlots[i];
-    button.style.left = 'calc(50% + ' + x + 'vmin)';
+    button.style.setProperty('--bubble-x', x + 'vmin');
     button.style.setProperty('--bubble-y', y + 'vmin');
     button.style.setProperty('--bubble-width', [2.72, 2.35, 2.5, 3.1][i]);
     const illustration = document.createElement('span');
@@ -180,8 +181,20 @@ function makeBubbles() {
     illustration.textContent = icon;
     button.append(illustration, document.createTextNode(name), document.createElement('small'));
     button.lastChild.textContent = effect;
-    button.hidden = i !== 0;
-    setTimeout(() => { if (step === 'dream') button.hidden = false; }, 500 * i);
+    button.hidden = true;
+    setTimeout(() => {
+      if (step !== 'dream' || !button.isConnected) return;
+      button.hidden = false;
+      if (reduced.matches) return;
+      const face = scene.faceScreen();
+      const dx = innerWidth * face.x / 100 - button.offsetLeft;
+      const dy = innerHeight * face.y / 100 - button.offsetTop;
+      button.animate([
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.06)', opacity: 0, filter: 'brightness(2)' },
+        { transform: 'translate(' + dx*.44 + 'px,' + (dy*.4 - 14*i) + 'px) scale(.52)', opacity: .84 },
+        { transform: 'none', opacity: 1, filter: 'brightness(1)' }
+      ], { duration: 410, easing: 'ease-out' });
+    }, 500 * i);
     button.addEventListener('click', () => {
       if (step !== 'dream' || button.disabled) return;
       button.disabled = true;
@@ -221,7 +234,7 @@ function makeFree() {
     target.className = 'target ds-panel';
     target.tabIndex = 0;
     target.setAttribute('role', 'button');
-    target.setAttribute('aria-label', name + ' 미함유 확인');
+    target.setAttribute('aria-label', name + ' 미함유 확인, X 그리기 또는 키보드 X 입력');
     const label = document.createElement('span'), canvas = document.createElement('canvas');
     label.textContent = name;
     target.append(label, canvas);
@@ -260,7 +273,9 @@ function makeFree() {
       ctx.moveTo(previous.x * canvas.width, previous.y * canvas.height);
       ctx.lineTo(p.x * canvas.width, p.y * canvas.height);
       ctx.strokeStyle = token('action-pink');
-      ctx.lineWidth = 3;
+      ctx.shadowColor = token('snow-white');
+      ctx.shadowBlur = 6;
+      ctx.lineWidth = 4;
       ctx.lineCap = 'round';
       ctx.stroke();
     });
@@ -282,7 +297,7 @@ function makeFree() {
     target.addEventListener('pointerup', end);
     target.addEventListener('pointercancel', end);
     target.addEventListener('keydown', event => {
-      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); complete(); }
+      if (!event.repeat && event.key.toLowerCase() === 'x') complete();
     });
     return target;
   }));
