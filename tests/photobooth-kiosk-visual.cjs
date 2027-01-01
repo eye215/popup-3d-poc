@@ -17,14 +17,15 @@ const brand=(await import(new URL('brands/ddalba.js',base))).default;
 const four=await import(new URL('fourcut-frames.js',base));
 const loadFour=async()=>{await four.loadFrames();return four;};
 const toast=()=>{}, invite=()=>{};
-const art=$('[data-mode="as"] .mode-art'), portrait=getComputedStyle(art).backgroundImage.match(/url\\("?(.*?)"?\\)/)?.[1];
+const portrait=new URL('base-outfit.png',base).href; // fixture only; never a live visitor look
 const choicePortraits={own:portrait};const peerPortraits=new Map([['friend',portrait]]);
-` + slice('function setupSquare','function toInvite') + slice('function friendsPanel()', 'const hole =') + `
+` + slice('function chooseLayout(', '// A successfully opened room') + slice('function setupSquare','function toInvite') + slice('function friendsPanel()', 'const hole =') + slice('function mountChoiceCards(', '// Actual wardrobe thumbnails.') + `
 await loadFour();
 const sample = new Image();
-if(portrait){sample.src=portrait;await sample.decode();}
+if(portrait){sample.src=portrait;await sample.decode();choicePortraits.preview=sample;mountChoiceCards(portrait,portrait);}
+for(const b of document.querySelectorAll('[data-layout]'))b.onclick=()=>chooseLayout(b.dataset.layout);
 function shot(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');ctx.fillStyle='#f6ccd9';ctx.fillRect(0,0,w,h);if(sample.naturalWidth){const k=Math.min(w/sample.naturalWidth,h/sample.naturalHeight);ctx.drawImage(sample,(w-sample.naturalWidth*k)/2,(h-sample.naturalHeight*k)/2,sample.naturalWidth*k,sample.naturalHeight*k);}return c;}
-for(let i=0;i<8;i++){let b=document.createElement('button');b.className='pick-tile';b.setAttribute('aria-pressed',String(i<4));b.append(shot(320,240));$('#pick-grid').append(b);}
+for(let i=0;i<8;i++){let b=document.createElement('button');b.className='pick-tile';b.setAttribute('aria-pressed',String(i<4));b.dataset.order=i<4?String(i+1):'0';b.append(shot(320,240));$('#pick-grid').append(b);}
 $('#pick-next').disabled=false;
 const sampleFrame=four.frames.findIndex(f=>four.layoutOf(f)==='strip'), scale=.45;
 const picture=four.frameCanvas(sampleFrame,scale);
@@ -39,6 +40,7 @@ window.setFixture=async name=>{
   const screen=name.startsWith('invite-')?'invite':name;
   app.dataset.screen=screen;
   if(screen==='invite'){room.code=name==='invite-create'?'':'ABC123';room.members=name==='invite-connected'?[{id:'me',ready:true},{id:'friend',ready:true},{id:'friend2'},{id:'friend3'}]:[{id:'me',ready:true}];renderInvite();$('#invite-next').disabled=!room.code;}
+  if(screen==='layout')chooseLayout('strip');
   if(screen==='frame-setup'){await renderSetupFrames();const b=$('#setup-frames button');b.click();}
   if(screen==='bg-setup'){setupFrame??=four.frames.findIndex(f=>four.layoutOf(f)===setupLayout);renderSetupBackgrounds();$('#setup-backgrounds button').click();}
   if(screen==='printing')app.dataset.printLayout='strip';
@@ -60,11 +62,17 @@ window.setFixture=async name=>{
         await page.evaluate(name=>window.setFixture(name),name);
         await page.evaluate(()=>document.fonts.ready);
         if(name==='printing')await page.waitForTimeout(2100);
+        if(name==='layout')await page.locator('#layout-preview .layout-print').waitFor({state:'visible',timeout:10000});
         const errors=await page.evaluate(()=>{
           const app=document.querySelector('#app'),screen=app.querySelector('[data-for="'+app.dataset.screen+'"]');
           const monitor=app.querySelector('.booth-display'),r=screen.getBoundingClientRect(),m=monitor.getBoundingClientRect(),out=[];
           const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility==='visible'&&!e.closest('[hidden]');
-          if(Math.abs(m.width-innerWidth)>2||Math.abs(m.left)>2)out.push('monitor width/margin');
+          const outer=app.getBoundingClientRect(),left=m.left-outer.left,right=outer.right-m.right;
+          if(left<5||right<5||left>12||right>12||Math.abs(m.width+left+right-outer.width)>2)out.push('thin cabinet bezel: '+left+'/'+right);
+          if(!getComputedStyle(app).backgroundImage.includes('gradient'))out.push('missing casing marbling');
+          if(getComputedStyle(app.querySelector('.booth-shell-top')).backgroundColor!=='rgba(0, 0, 0, 0)'||getComputedStyle(app.querySelector('.booth-shell-bottom')).backgroundColor!=='rgba(0, 0, 0, 0)')out.push('casing marbling obstructed');
+          const heading=screen.querySelector('h1');
+          if(heading&&parseFloat(getComputedStyle(heading).fontSize)>(app.dataset.screen==='intro'?30:24))out.push('oversize title');
           if(document.documentElement.scrollHeight>innerHeight+1||document.documentElement.scrollWidth>innerWidth+1)out.push('page scroll');
           if(screen.scrollHeight>screen.clientHeight+2||screen.scrollWidth>screen.clientWidth+2)out.push('screen overflow');
           for(const e of screen.querySelectorAll('button,input,h1,.pick-tile,.invite-code,.invite-note,.result-preview')){
@@ -79,15 +87,93 @@ window.setFixture=async name=>{
             if(a.contains(b)||b.contains(a))continue;
             if(Math.min(ar.right,br.right)-Math.max(ar.left,br.left)>2&&Math.min(ar.bottom,br.bottom)-Math.max(ar.top,br.top)>2)out.push('control overlap: '+(a.id||a.textContent).trim().slice(0,25)+' / '+(b.id||b.textContent).trim().slice(0,25));
           }
+          if(['intro','home','party'].includes(app.dataset.screen)){
+            for(const art of screen.querySelectorAll('.mode-art.has-portrait')){if(!visible(art))continue;const b=art.getBoundingClientRect();if(b.height<24||b.width<24)out.push('portrait too small');}
+            if(app.dataset.screen==='home'&&!screen.querySelector('[data-mode="with"] .choice-person'))out.push('missing person guide');
+            if(app.dataset.screen==='party'&&!screen.querySelector('[data-party="friends"] .choice-person'))out.push('missing friend guide');
+          }
+          if(app.dataset.screen==='layout'){
+            const preview=screen.querySelector('#layout-preview'),paper=preview?.querySelector('.layout-paper');
+            const art=paper?.getBoundingClientRect();
+            if(!art||art.width<12||art.height<25)out.push('format preview too small');
+            if(preview.dataset.previewLayout!=='strip'||paper?.querySelectorAll('i').length!==4)out.push('format preview invalid');
+            const print=paper?.querySelector('.layout-print');if(!print||print.width===0||!paper.classList.contains('has-frame-preview'))out.push('missing existing frame print');
+            const icon=screen.querySelector('.layout-card .layout-art img');if(icon&&getComputedStyle(icon).visibility!=='hidden')out.push('format icon is not a pictogram');
+          }
+          if(app.dataset.screen==='frame-setup'){
+            const featured=screen.querySelector('.frame-choices button[data-featured="true"]:not([hidden])');
+            if(!featured||featured.getAttribute('aria-pressed')!=='true')out.push('featured frame not selected');
+            const vis=[...screen.querySelectorAll('.frame-choices button')].filter(visible);
+            if(vis.length===3&&featured?.dataset.framePosition!=='center')out.push('featured frame not centered');
+          }
+          if(app.dataset.screen==='bg-setup'){const bgs=[...screen.querySelectorAll('.bg-choices button')].filter(visible);if(bgs.length!==6)out.push('missing background chip');for(const b of bgs){if(b.scrollWidth>b.clientWidth+2)out.push('color chip overflow '+b.textContent);}}
           const middle=screen.querySelector('.invite-content');if(middle){const mr=middle.getBoundingClientRect();for(const e of middle.querySelectorAll('button,input')){if(!visible(e))continue;const b=e.getBoundingClientRect();if(b.bottom>mr.bottom+2||b.top<mr.top-2)out.push('invite middle clipped: '+e.textContent.trim().slice(0,25));}}
           return out;
         });
         if(errors.length)failures.push({width,height,name,errors});
-        if(width===390||errors.length)await page.screenshot({path:`kiosk-screenshots/${width}x${height}-${name}-fixture.png`});
+        if(width===390||width===320||width===844||errors.length)await page.screenshot({path:`kiosk-screenshots/${width}x${height}-${name}-fixture.png`});
+      }
+      // Actual DOM interactions: live layout preview reflects each choice,
+      // selection and page controls remain working on every viewport.
+      await page.evaluate(()=>window.setFixture('layout'));
+      for(const kind of ['single','grid','strip']){
+        await page.locator('[data-layout="'+kind+'"]').click();
+        const preview=page.locator('#layout-preview');
+        await preview.locator('.layout-print').waitFor({state:'visible',timeout:10000});
+        assert.equal(await preview.getAttribute('data-preview-layout'),kind);
+        assert.equal(await preview.locator('.layout-paper i').count(),kind==='single'?1:4);
+        assert.equal(await page.locator('#setup-start').isEnabled(),true);
+      }
+      await page.evaluate(()=>window.setFixture('frame-setup'));
+      const frameCards=page.locator('#setup-frames button:not([hidden])');
+      if(await frameCards.count()>1){
+        await frameCards.nth(1).click();
+        assert.equal(await frameCards.nth(1).getAttribute('data-featured'),'true');
+        assert.equal(await frameCards.nth(1).getAttribute('aria-pressed'),'true');
+      }
+      const nextPage=page.locator('#frame-pages [data-page="1"]');
+      if(await nextPage.isVisible()&&await nextPage.isEnabled()){
+        await nextPage.click();
+        assert.equal(await page.locator('#setup-frames button[data-featured="true"]:not([hidden])').count(),1);
+        await page.locator('#frame-pages [data-page="-1"]').click();
+        assert.equal(await page.locator('#setup-frames button[data-featured="true"]:not([hidden])').getAttribute('aria-pressed'),'true');
       }
       await page.close();
+    }
+    // Supplemental actual renderer smoke test. No mocked booth.js, camera,
+    // room or generated assets. On unavailable WebGL/model load, record
+    // the real failure rather than mistaking the fixture for live rendering.
+    const live=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+    const messages=[];live.on('console',m=>{if(m.type()==='error'||m.type()==='warning')messages.push(m.text().slice(0,240));});
+    live.on('pageerror',e=>messages.push(e.message.slice(0,240)));
+    let liveStatus='unavailable',liveSetupStatus='unavailable';
+    try {
+      await live.goto('http://127.0.0.1:8765/jjim/photobooth/',{waitUntil:'domcontentloaded',timeout:60000});
+      await live.waitForFunction(()=>['ready','error'].includes(document.querySelector('#app')?.dataset.portraitState),{},{timeout:55000});
+      liveStatus=await live.locator('#app').getAttribute('data-portrait-state');
+      if(liveStatus==='ready'){
+        await live.locator('.welcome .mode-art img').evaluate(im=>im.decode());
+        await live.locator('.welcome-print').waitFor({state:'visible',timeout:15000});
+        await live.screenshot({path:'kiosk-screenshots/390x844-intro-live.png'});
+        await live.locator('#start-booth').click();await live.screenshot({path:'kiosk-screenshots/390x844-party-live.png'});
+        await live.locator('[data-party="solo"]').click();await live.screenshot({path:'kiosk-screenshots/390x844-home-live.png'});
+        await live.locator('[data-mode="as"]').click();await live.locator('[data-layout="strip"]').click();
+        await live.locator('#layout-preview .layout-print').waitFor({state:'visible',timeout:15000});
+        await live.screenshot({path:'kiosk-screenshots/390x844-layout-live.png'});
+        await live.locator('#setup-start').click();await live.locator('#setup-frames button').first().click({timeout:15000});
+        await live.screenshot({path:'kiosk-screenshots/390x844-frame-setup-live.png'});
+        await live.locator('#frame-next').click();await live.locator('#setup-backgrounds button').nth(1).click();
+        await live.screenshot({path:'kiosk-screenshots/390x844-bg-setup-live.png'});
+        liveSetupStatus='ready';
+      }
+    }catch(e){if(liveStatus==='ready')liveSetupStatus='failed';messages.push(e.message.slice(0,240));}
+    finally {
+      if(liveStatus!=='ready')await live.screenshot({path:'kiosk-screenshots/390x844-intro-live-unavailable.png'}).catch(()=>{});
+      console.log('LIVE_RENDERER',JSON.stringify({status:liveStatus,setup:liveSetupStatus,messages:messages.slice(-12)}));
+      await live.close();
     }
   }finally{await browser.close();}
   console.log(JSON.stringify(failures,null,2));
   assert.equal(failures.length,0,'Clipped or overflowing screens');
 })().catch(err=>{console.error(err);process.exitCode=1});
+

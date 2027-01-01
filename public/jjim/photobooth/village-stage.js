@@ -26,31 +26,40 @@ export const MAX_ACTORS = 2;
 
 // The map owns its shaders, clothes and textures. Run only its renderer in an
 // isolated document so map controls, CSS and multiplayer stay out of the booth.
-export async function createStage(canvas) {
-  const frame = document.createElement('iframe');
-  frame.hidden = true;
-  frame.src = '../../village-ddalba/index.html?intro=0#studio';
-  const ready = new Promise(resolve => frame.onload = resolve);
-  document.body.append(frame);
-  const [faces] = await Promise.all([loadFaces(), ready]);
-  const draw = frame.contentWindow.photoRenderer;
-  if (!draw) { frame.remove(); throw Error('Village renderer unavailable'); }
-  const source = frame.contentDocument.getElementById('gl');
-  const ctx = canvas.getContext('2d');
-  // The look comes with the address from the map. Without one (a friend's link) the look saved on this phone is used.
-  let code = location.hash.slice(1);
-  // Same-origin world may be open beside an older/direct booth link. Prefer its
-  // live outfit before any persisted fallback, without reading another origin.
-  if (!/^[0-9a-z]{20}$/.test(code)) try { code=window.opener?.photoOwnLook?.()||''; } catch { /* no same-origin opener */ }
-  // Dress v38 stores the 20 ordered part/color fields plus nickname.
-  if (!/^[0-9a-z]{20}$/.test(code)) try {
+  // An explicit outfit from the map takes precedence. Read the live map or its
+  // persisted look before the studio can create a new arrival outfit.
+const validLook=value=>typeof value==='string'&&/^[0-9a-z]{20}$/.test(value);
+function initialVisitorLook(){
+  let code=location.hash.slice(1);
+  if(!validLook(code))try{code=window.opener?.photoOwnLook?.()||'';}catch{}
+  if(!validLook(code))try{
     const saved=JSON.parse(localStorage.getItem('ddalba:visitor-look:v1'));
-    code=Array.isArray(saved)&&saved.length===21&&saved.slice(0,20).every(n=>Number.isInteger(n)&&n>=-1&&n<35)
-      ? saved.slice(0,20).map(n=>(n+1).toString(36)).join('') : '';
-  } catch { code=''; }
-  // A guest without a saved outfit gets the map's own randomized visitor outfit.
-  if (!/^[0-9a-z]{20}$/.test(code)) code=frame.contentWindow.photoOwnLook?.()||'';
-  if (!/^[0-9a-z]{20}$/.test(code)) { frame.remove(); throw Error('Visitor outfit unavailable'); }
+    code=Array.isArray(saved)&&saved.length===21&&saved.slice(0,20).every(n=>Number.isInteger(n)&&n>=-1&&n<35)?saved.slice(0,20).map(n=>(n+1).toString(36)).join(''):'';
+  }catch{code='';}
+  return validLook(code)?code:"";
+}
+
+export async function createStage(canvas) {
+  let code=initialVisitorLook();
+  const frame=document.createElement('iframe');
+  frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;
+  frame.style.cssText='position:fixed;left:-10000px;top:0;width:512px;height:576px;border:0;pointer-events:none;';
+  const ready=new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Error('Village renderer timed out')),45000);
+    frame.onload=()=>{clearTimeout(timer);const draw=frame.contentWindow?.photoRenderer;if(typeof draw==='function')resolve(draw);else reject(Error('Village renderer unavailable'));};
+    frame.onerror=()=>{clearTimeout(timer);reject(Error('Village renderer failed to load'));};
+  });
+  frame.src='../../village-ddalba/index.html?intro=0#studio';
+  document.body.append(frame);
+  let faces,draw,source;
+  try{
+    [faces,draw]=await Promise.all([loadFaces(),ready]);
+    source=frame.contentDocument.getElementById('gl');
+    if(!source)throw Error('Village renderer canvas unavailable');
+    if(!validLook(code))code=frame.contentWindow.photoOwnLook?.()||'';
+    if(!validLook(code))throw Error('Visitor outfit unavailable');
+  }catch(error){frame.remove();throw error;}
+  const ctx=canvas.getContext('2d');
   const originalCode=code;
   const camera = new PerspectiveCamera(30, .75, .1, 100);
   const placement = { x: 0, y: 0, scale: 1 };
@@ -72,7 +81,10 @@ export async function createStage(canvas) {
     camera.updateMatrixWorld();
     actors.slice(0,count).forEach((a,i) => {
       const s = slots[i], scale = placement.scale * s.scale;
-      a.model.compose(new Vector3((placement.x+s.x)*half*camera.aspect, (placement.y+s.y)*1.9, 0), new Quaternion(), new Vector3(scale,scale,scale));
+      // Scale around the head rather than the feet, so a close-up stays in view.
+      // Manual drag/pinch is independent of tracking and keeps its offset.
+      const y=Number.isFinite(s.headY) ? camera.position.y+(1-2*s.headY)*half-1.35*scale+placement.y*1.9 : (placement.y+s.y)*1.9;
+      a.model.compose(new Vector3((placement.x+s.x)*half*camera.aspect,y,0),new Quaternion(),new Vector3(scale,scale,scale));
       a.vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(a.model);
       move(a, targets[i] || {}, k, dt);
     });
@@ -158,4 +170,5 @@ export async function createStage(canvas) {
     dispose() { frame.remove(); }
   };
 }
+
 
