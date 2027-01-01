@@ -41,8 +41,8 @@ window.setFixture=async name=>{
   app.dataset.screen=screen;
   if(screen==='invite'){room.code=name==='invite-create'?'':'ABC123';room.members=name==='invite-connected'?[{id:'me',ready:true},{id:'friend',ready:true},{id:'friend2'},{id:'friend3'}]:[{id:'me',ready:true}];renderInvite();$('#invite-next').disabled=!room.code;}
   if(screen==='layout')chooseLayout('strip');
-  if(screen==='frame-setup'){await renderSetupFrames();const b=$('#setup-frames button');b.click();}
-  if(screen==='bg-setup'){setupFrame??=four.frames.findIndex(f=>four.layoutOf(f)===setupLayout);renderSetupBackgrounds();$('#setup-backgrounds button').click();}
+  if(screen==='frame-setup'){await renderSetupFrames();}
+  if(screen==='bg-setup'){setupFrame=defaultFrameChoice(four,setupLayout,setupFrame);renderSetupBackgrounds();}
   if(screen==='printing')app.dataset.printLayout='strip';
 };
 `;
@@ -127,6 +127,13 @@ window.setFixture=async name=>{
         assert.equal(await preview.getAttribute('data-preview-layout'),kind);
         assert.equal(await preview.locator('.layout-paper i').count(),kind==='single'?1:4);
         assert.equal(await page.locator('#setup-start').isEnabled(),true);
+        await page.evaluate(()=>window.setFixture('frame-setup'));
+        assert.equal(await page.locator('#setup-frames button[aria-pressed="true"]').innerText(),'Hanok Paper');
+        assert.equal(await page.locator('#frame-next').isEnabled(),true);
+        await page.evaluate(()=>window.setFixture('bg-setup'));
+        assert.match(await page.locator('#setup-backgrounds button[aria-pressed="true"]').innerText(),/밀크 핑크/);
+        assert.equal(await page.locator('#bg-next').isEnabled(),true);
+        await page.evaluate(()=>window.setFixture('layout'));
       }
       await page.evaluate(()=>window.setFixture('frame-setup'));
       const frameCards=page.locator('#setup-frames button:not([hidden])');
@@ -135,6 +142,9 @@ window.setFixture=async name=>{
         assert.equal(await frameCards.nth(1).getAttribute('data-featured'),'true');
         assert.equal(await frameCards.nth(1).getAttribute('aria-pressed'),'true');
       }
+      const selected=await page.locator('#setup-frames button[aria-pressed=true]').getAttribute('data-choice');
+      const prevPage=page.locator('#frame-pages [data-page="-1"]');
+      if(await prevPage.isEnabled()){await prevPage.click();await page.locator('#frame-pages [data-page="1"]').click();assert.equal(await page.locator('#setup-frames button[aria-pressed=true]').getAttribute('data-choice'),selected);}
       const nextPage=page.locator('#frame-pages [data-page="1"]');
       if(await nextPage.isVisible()&&await nextPage.isEnabled()){
         await nextPage.click();
@@ -164,9 +174,9 @@ window.setFixture=async name=>{
         await live.locator('[data-mode="with"]').click();await live.locator('[data-layout="strip"]').click();
         await live.locator('#layout-preview .layout-print').waitFor({state:'visible',timeout:15000});
         await live.screenshot({path:'kiosk-screenshots/390x844-layout-live.png'});
-        await live.locator('#setup-start').click();await live.locator('#setup-frames button').first().click({timeout:15000});
+        await live.locator('#setup-start').click();await live.locator('#setup-frames button[aria-pressed=true]').waitFor({state:'visible',timeout:15000});assert.equal(await live.locator('#setup-frames button[aria-pressed=true]').innerText(),'Hanok Paper');
         await live.screenshot({path:'kiosk-screenshots/390x844-frame-setup-live.png'});
-        await live.locator('#frame-next').click();await live.locator('#setup-backgrounds button').first().click();
+        await live.locator('#frame-next').click();assert.equal(await live.locator('#setup-backgrounds button[aria-pressed=true]').getAttribute('data-choice'),'camera');
         await live.screenshot({path:'kiosk-screenshots/390x844-bg-setup-live.png'});
         await live.locator('#bg-next').click();
         await live.waitForFunction(()=>window.__booth?.stage&&document.querySelector('#three').width>100&&window.__booth.state.cuts===4,{},{timeout:30000});

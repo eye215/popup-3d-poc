@@ -97,7 +97,7 @@ function renderLayoutPreview(){
   // preview alone never commits a frame choice or changes the shooting state.
   if(choicePortraits?.preview)loadFour().then(f=>{
     if(!paper.isConnected||preview.dataset.previewLayout!==layout)return;
-    const id=layout==='single'?f.singleFrames[0]?.id:f.frames.findIndex(item=>f.layoutOf(item)===layout);
+    const id=defaultFrameChoice(f,layout,null);
     if(id==null||id===-1)return;
     const print=framePreview(id,layout,brand.backgrounds[0].id,.42);
     print.className='layout-print';print.setAttribute('aria-hidden','true');
@@ -141,10 +141,20 @@ function syncFramePage(list){
     b.dataset.framePosition=visible.length===1?'center':visible.length===2?(i===0?'left':'right'):b===featured?'center':b===sides[0]?'left':'right';
   }
 }
+// Prefer the same referenced design in all print formats, retaining user choices.
+function defaultFrameChoice(f,layout,current){
+  const available=layout==='single'?f.singleFrames.map(item=>({id:item.id,name:item.name})):f.frames.flatMap((item,i)=>f.layoutOf(item)===layout?[{id:i,name:item.name}]:[]);
+  return available.find(item=>item.id===current)?.id??available.find(item=>item.name==='Hanok Paper')?.id??available[0]?.id??null;
+}
+function defaultBackgroundChoice(backgrounds,liveChoice,current){
+  if((liveChoice&&current==='camera')||backgrounds.some(b=>b.id===current))return current;
+  return liveChoice?'camera':backgrounds.find(b=>b.id==='milk-pink')?.id??backgrounds[0]?.id??null;
+}
 async function renderSetupFrames() {
   const list=$('#setup-frames'),next=$('#frame-next'),layout=setupLayout;next.disabled=true;list.replaceChildren();$('#frame-pages').hidden=true;
   try{await loadFour();}catch(e){console.warn(e);toast('프레임을 불러오지 못했어요. 이전 화면에서 다시 시도해 주세요.');return false;}
   if(app.dataset.screen!=='frame-setup'||setupLayout!==layout)return false;
+  setupFrame=defaultFrameChoice(four,layout,setupFrame);
   const add=(id,name,art)=>{const b=setupChoice(list,id,name,art,value=>{setupFrame=value;next.disabled=false;syncFramePage(list);});if(id===setupFrame){b.setAttribute('aria-pressed','true');next.disabled=false;}};
   if(layout==='single') four.singleFrames.forEach(f=>add(f.id,f.name,framePreview(f.id,layout,brand.backgrounds[0].id,.42)));
   else four.frames.forEach((f,i)=>{if(four.layoutOf(f)===layout)add(i,f.name,framePreview(i,layout,brand.backgrounds[0].id,.42));});
@@ -160,11 +170,11 @@ function selectedFramePreview(bg){
   return framePreview(setupFrame,setupLayout,bg);
 }
 function renderSetupBackgrounds() {
-  const list=$('#setup-backgrounds'),preview=$('#bg-preview');list.replaceChildren();$('#bg-next').disabled=!setupBg;
+  const list=$('#setup-backgrounds'),preview=$('#bg-preview');list.replaceChildren();
   const liveChoice=setupMode==='with'&&setupParty!=='friends';
   const showBg=id=>preview.replaceChildren(selectedFramePreview(id));
-  if(!liveChoice&&setupBg==='camera')setupBg=null;
-  if(liveChoice&&!setupBg){setupBg='camera';$('#bg-next').disabled=false;}
+  setupBg=defaultBackgroundChoice(brand.backgrounds,liveChoice,setupBg);
+  $('#bg-next').disabled=!setupBg;
   showBg(setupBg||brand.backgrounds[0].id);
   const choices=liveChoice?[{id:'camera',name:'실시간 카메라',draw:(c,w,h)=>{c.fillStyle='#f8f0eb';c.fillRect(0,0,w,h);c.fillStyle='#87234d';c.font='600 '+Math.round(w*.12)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('LIVE',w/2,h/2);}},...brand.backgrounds]:brand.backgrounds;
   for(const b of choices){

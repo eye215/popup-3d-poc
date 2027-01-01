@@ -7,8 +7,20 @@ const html = fs.readFileSync(dir+'index.html','utf8');
 const css = fs.readFileSync(dir+'booth.css','utf8');
 const scope = {};
 vm.createContext(scope);
-vm.runInContext(js.slice(js.indexOf('function pageChoices('),js.indexOf('async function renderSetupFrames()'))+'\nthis.pageChoices=pageChoices;',scope);
+vm.runInContext(js.slice(js.indexOf('function pageChoices('),js.indexOf('async function renderSetupFrames()'))+'\nthis.pageChoices=pageChoices;this.defaultFrameChoice=defaultFrameChoice;this.defaultBackgroundChoice=defaultBackgroundChoice;',scope);
 const pageChoices=scope.pageChoices;
+const frames={singleFrames:[{id:'single-0',name:'Sweet Pink'},{id:'single-hanok-paper',name:'Hanok Paper'}],frames:[{kind:'strip',name:'Sweet Pink'},{kind:'grid',name:'Sweet Pink'},{kind:'strip',name:'Hanok Paper'},{kind:'grid',name:'Hanok Paper'}],layoutOf:f=>f.kind};
+for(const [layout,expected,other] of [['single','single-hanok-paper','single-0'],['strip',2,0],['grid',3,1]]){
+  assert.equal(scope.defaultFrameChoice(frames,layout,null),expected);
+  assert.equal(scope.defaultFrameChoice(frames,layout,other),other);
+  assert.equal(scope.defaultFrameChoice(frames,layout,'invalid'),expected);
+}
+const backgrounds=[{id:'milk-pink'},{id:'lavender'}];
+assert.equal(scope.defaultBackgroundChoice(backgrounds,false,null),'milk-pink');
+assert.equal(scope.defaultBackgroundChoice(backgrounds,true,null),'camera');
+assert.equal(scope.defaultBackgroundChoice(backgrounds,true,'lavender'),'lavender');
+assert.equal(scope.defaultBackgroundChoice(backgrounds,false,'camera'),'milk-pink');
+assert.equal(scope.defaultBackgroundChoice(backgrounds,false,'lavender'),'lavender');
 function gallery(count,selected=-1){
   const cards=Array.from({length:count},(_,i)=>({hidden:false,getAttribute:key=>key==='aria-pressed'?String(i===selected):null}));
   const prev={},next={},label={};
