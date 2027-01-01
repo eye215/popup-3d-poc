@@ -1,4 +1,4 @@
-import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=5';
+import { deliverPhoto, photoHint, deliveryHint } from './photo-delivery.js?v=6';
 import { frames, frameCanvas, loadFrames as loadFrameArt } from './fourcut-frames.js?v=7';
 const $=id=>document.getElementById(id), video=$('video'), status=t=>$('status').textContent=t, rs=t=>$('room-status').textContent=t;
 const N=4, maxMembers=4, MAX_PHOTO=350000, MAX_RESULT=1800000, CHUNK=14000;
