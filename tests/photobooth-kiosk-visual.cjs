@@ -144,11 +144,11 @@ window.setFixture=async name=>{
       await page.locator('#frame-pages [data-page="-1"]').click();
       assert.equal(await current(),before);
       const list=page.locator('#setup-frames');
-      await list.dispatchEvent('pointerdown',{pointerId:1,button:0,clientX:150,clientY:100});
-      await list.dispatchEvent('pointerup',{pointerId:1,clientX:60,clientY:100});
+      await list.dispatchEvent('pointerdown',{pointerId:1,pointerType:'touch',isPrimary:true,button:0,clientX:150,clientY:100});
+      await list.dispatchEvent('pointerup',{pointerId:1,pointerType:'touch',isPrimary:true,clientX:60,clientY:100});
       assert.notEqual(await current(),before);
-      await list.dispatchEvent('pointerdown',{pointerId:1,button:0,clientX:60,clientY:100});
-      await list.dispatchEvent('pointerup',{pointerId:1,clientX:150,clientY:100});
+      await list.dispatchEvent('pointerdown',{pointerId:1,pointerType:'touch',isPrimary:true,button:0,clientX:60,clientY:100});
+      await list.dispatchEvent('pointerup',{pointerId:1,pointerType:'touch',isPrimary:true,clientX:150,clientY:100});
       assert.equal(await current(),before);
       const neighbour=page.locator('#setup-frames button[data-frame-position="right"]:not([hidden])');
       const other=await neighbour.getAttribute('data-choice');
