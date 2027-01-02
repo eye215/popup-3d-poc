@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../../village-ddalba/ds-tokens-3.css">
   <link rel="stylesheet" href="booth.css?v=kiosk-11">
   <link rel="stylesheet" href="kiosk-polish.css?v=19">
+  <link rel="stylesheet" href="sweet-seoul-campaign.css?v=1">
   <link rel="stylesheet" href="./photo-delivery.css?v=1">
 </head>
 <body>
@@ -21,7 +22,7 @@
     <div class="booth-monitor"><div class="booth-display">
     <section class="screen welcome" data-for="intro">
       <button class="setup-back" data-action-back="to-map" type="button" aria-label="딸바 맵으로 돌아가기">‹</button>
-      <header class="home-head"><h1>오늘의 달콤한 순간</h1><p class="atelier-subtitle">나만의 기념사진을 남겨요</p></header>
+      <header class="home-head"><h1 class="campaign-hero" lang="en"><span>SWEET</span><span>SEOUL</span></h1><p class="atelier-subtitle">나만의 기념사진을 남겨요</p></header>
       <div class="welcome-visual"><span class="mode-art as" aria-hidden="true"></span></div>
       <div class="screen-footer"><button class="primary setup-start" id="start-booth" type="button">촬영 시작하기</button></div>
     </section>
@@ -30,7 +31,7 @@
       <button class="setup-back" data-back="intro" type="button" aria-label="이전">‹</button>
       <header class="home-head">
         <p class="eyebrow" id="brand-name">LANEIGE · SWEET SEOUL</p>
-        <h1>어떻게 찍을까요?</h1><span class="atelier-progress" role="progressbar" aria-label="촬영 설정 진행 단계" aria-valuemin="1" aria-valuemax="5" aria-valuenow="2"><i class="done"></i><i class="done"></i><i></i><i></i><i></i></span>
+        <h1 class="campaign-heading"><span lang="en" class="campaign-title">HOW TO SHOOT?</span><span class="campaign-caption">어떻게 찍을까요?</span></h1><span class="atelier-progress" role="progressbar" aria-label="촬영 설정 진행 단계" aria-valuemin="1" aria-valuemax="5" aria-valuenow="2"><i class="done"></i><i class="done"></i><i></i><i></i><i></i></span>
       </header>
       <div class="mode-options">
       <button class="mode-card" data-mode="as" type="button">
@@ -54,7 +55,7 @@
 
     <section class="screen setup" data-for="party">
       <button class="setup-back" data-back="intro" type="button" aria-label="이전">‹</button>
-      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>누구와 찍을까요?</h1><span class="atelier-progress" role="progressbar" aria-label="촬영 설정 진행 단계" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><i class="done"></i><i></i><i></i><i></i><i></i></span></header>
+      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1 class="campaign-heading"><span lang="en" class="campaign-title">WHO’S WITH YOU?</span><span class="campaign-caption">누구와 찍을까요?</span></h1><span class="atelier-progress" role="progressbar" aria-label="촬영 설정 진행 단계" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><i class="done"></i><i></i><i></i><i></i><i></i></span></header>
       <div class="mode-options">
       <button class="mode-card" data-party="solo" type="button"><span class="mode-art as" aria-hidden="true"></span><span class="mode-text"><strong>혼자 찍기</strong><small>나만의 기념사진을 남겨요</small></span></button>
       <button class="mode-card" data-party="friends" type="button"><span class="mode-art friends" aria-hidden="true"></span><span class="mode-text"><strong>친구와 찍기</strong><small>초대 링크로 함께 촬영해요</small></span></button>
@@ -64,13 +65,13 @@
     </section>
     <section class="screen setup" data-for="invite">
       <button class="setup-back" id="invite-back" type="button" aria-label="이전">‹</button>
-      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1 id="invite-title">친구를 초대해요</h1><span class="atelier-progress" role="progressbar" aria-label="촬영 설정 진행 단계" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><i class="done"></i><i></i><i></i><i></i><i></i></span></header>
+      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1 id="invite-title" class="campaign-invite-heading">친구를 초대해요</h1><span class="atelier-progress" role="progressbar" aria-label="촬영 설정 진행 단계" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><i class="done"></i><i></i><i></i><i></i><i></i></span></header>
       <div class="invite-content" id="invite-content"></div>
       <button class="primary setup-start" id="invite-next" type="button" disabled>다음</button>
     </section>
     <section class="screen setup" data-for="layout">
       <button class="setup-back" data-back="home" type="button" aria-label="이전">‹</button>
-      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>사진 형태를 골라 주세요</h1><span class="atelier-progress" role="progressbar" aria-label="촬영 설정 진행 단계" aria-valuemin="1" aria-valuemax="5" aria-valuenow="3"><i class="done"></i><i class="done"></i><i class="done"></i><i></i><i></i></span></header>
+      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1 class="campaign-heading"><span lang="en" class="campaign-title">PICK YOUR FORMAT</span><span class="campaign-caption">사진 형태를 골라 주세요</span></h1><span class="atelier-progress" role="progressbar" aria-label="촬영 설정 진행 단계" aria-valuemin="1" aria-valuemax="5" aria-valuenow="3"><i class="done"></i><i class="done"></i><i class="done"></i><i></i><i></i></span></header>
       <div id="layout-preview" class="layout-preview" role="img" aria-label="사진 형태 미리보기"></div>
       <div class="layout-options" role="group" aria-label="사진 형태"><button class="mode-card layout-card" data-layout="single" type="button" aria-pressed="false"><span class="layout-art single"><i></i></span><span class="mode-text"><strong>1×1</strong><small>한 장</small></span></button>
       <button class="mode-card layout-card" data-layout="strip" type="button" aria-pressed="false"><span class="layout-art strip"><i></i><i></i><i></i><i></i></span><span class="mode-text"><strong>1×4</strong><small>세로 네컷</small></span></button>
@@ -79,14 +80,14 @@
     </section>
     <section class="screen setup" data-for="frame-setup">
       <button class="setup-back" data-back="layout" type="button" aria-label="이전">‹</button>
-      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>프레임을 골라 주세요</h1><span class="atelier-progress" role="progressbar" aria-label="촬영 설정 진행 단계" aria-valuemin="1" aria-valuemax="5" aria-valuenow="4"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i></i></span></header>
+      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1 class="campaign-heading"><span lang="en" class="campaign-title">CHOOSE FRAME</span><span class="campaign-caption">프레임을 골라 주세요</span></h1><span class="atelier-progress" role="progressbar" aria-label="촬영 설정 진행 단계" aria-valuemin="1" aria-valuemax="5" aria-valuenow="4"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i></i></span></header>
       <div class="setup-choices frame-choices" id="setup-frames" role="group" aria-label="프레임 디자인"></div>
       <div class="choice-pages" id="frame-pages" role="group" aria-label="프레임 전환" hidden><button type="button" data-page="-1" aria-label="이전 프레임">‹</button><span aria-live="polite"></span><button type="button" data-page="1" aria-label="다음 프레임">›</button></div>
       <button class="primary setup-start" id="frame-next" type="button" disabled>다음</button>
     </section>
     <section class="screen setup" data-for="bg-setup">
       <button class="setup-back" data-back="frame-setup" type="button" aria-label="이전">‹</button>
-      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>배경을 골라 주세요</h1><span class="atelier-progress" role="progressbar" aria-label="촬영 설정 진행 단계" aria-valuemin="1" aria-valuemax="5" aria-valuenow="5"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i></span></header>
+      <header class="home-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1 class="campaign-heading"><span lang="en" class="campaign-title">CHOOSE BACKGROUND</span><span class="campaign-caption">배경을 골라 주세요</span></h1><span class="atelier-progress" role="progressbar" aria-label="촬영 설정 진행 단계" aria-valuemin="1" aria-valuemax="5" aria-valuenow="5"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i></span></header>
       <div id="bg-preview" class="bg-preview" aria-label="선택한 배경과 프레임 미리보기"></div><div class="setup-choices bg-choices" id="setup-backgrounds" role="group" aria-label="사진 배경"></div>
       <div class="choice-pages" id="bg-pages" role="group" aria-label="페이지 전환" hidden><button type="button" data-page="-1" aria-label="이전 페이지">‹</button><span aria-live="polite"></span><button type="button" data-page="1" aria-label="다음 페이지">›</button></div>
       <button class="primary setup-start" id="bg-next" type="button" disabled>촬영 준비</button>
@@ -144,7 +145,7 @@
 
     <section class="screen review" data-for="pick">
       <button class="setup-back" data-action-back="pick-retake" type="button" aria-label="이전: 다시 찍기">‹</button>
-      <header class="review-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>사진을 골라 주세요</h1><p id="pick-count" class="lead" aria-live="polite">4장을 선택해 주세요</p></header>
+      <header class="review-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1 class="campaign-heading"><span lang="en" class="campaign-title">PICK YOUR PHOTOS</span><span class="campaign-caption">사진을 골라 주세요</span></h1><p id="pick-count" class="lead" aria-live="polite">4장을 선택해 주세요</p></header>
       <div class="pick-grid" id="pick-grid"></div>
       <div class="screen-footer pick-actions">
       <button class="primary review-next" id="pick-next" disabled type="button">사진 출력</button>
@@ -160,7 +161,7 @@
     <!-- 3. Result -->
     <section class="screen result" data-for="result">
       <button class="setup-back" data-action-back="retake" type="button" aria-label="이전: 다시 찍기">‹</button>
-      <header class="review-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1>사진이 완성되었어요!</h1></header>
+      <header class="review-head"><p class="eyebrow">LANEIGE · SWEET SEOUL</p><h1 class="campaign-heading"><span lang="en" class="campaign-title">YOUR PHOTO!</span><span class="campaign-caption">사진이 완성되었어요!</span></h1></header>
       <div class="result-preview"><img id="photo" alt="찍은 사진"></div>
       <div class="screen-footer result-footer">
       <div class="result-actions">
@@ -184,5 +185,6 @@
   <script type="module" src="booth.js?v=pb-48"></script>
 </body>
 </html>
+
 
 
