@@ -4,6 +4,7 @@
 
 | ID | 영역 | 상태 | 다음 작업 / 근거 |
 | --- | --- | --- | --- |
+| PHOTO-24 | 딸바 시딩키트 키오스크 UI·현재 착장 QA | 진행 | `feature/sweet-seoul-ddalba-kiosk-270102`: 승인 시안의 딸바 마블링 외장, 레드 CTA·크림 볼륨 타이포, 실제 맵 착장·프레임·촬영·저장/Instagram 정책 보존. 기존 로직 검증 및 모바일 레이아웃 QA 예정. |
 | PHOTO-23 | 사진 저장 후 Instagram 게시물 선택 | main 병합·Pages 배포 완료 / Chromium CI PASS / 실기기 QA 필요 | 모바일 원본 사진 저장 화면→저장 사용자 확인→Instagram 앱 호출. 사진 저장 버튼에서도 후속 Instagram 이동 가능, 사진 파일 자동 전달 없음. PC 다운로드 폴더 저장 요청 우선, 모바일 기기 갤러리 저장 메뉴 우선. 자동 갤러리 저장/성공 감지 및 실제 Instagram 게시물 화면은 실기기 검증 필요. [PR #156](https://github.com/eye215/popup-3d-poc/pull/156) · [CI #53169596241](https://github.com/eye215/popup-3d-poc/actions/runs/53169596241) PASS · [Pages #53169995120](https://github.com/eye215/popup-3d-poc/actions/runs/53169995120) PASS · main 3651975. |
 | PHOTO-22 | 초대 재접근 | 후속 작업 | 기존 촬영 화면 capture-invite 재공유 유지. 친구 촬영 설정 화면에서도 초대 링크 및 참여 현황 컨트롤 접근/복귀를 추가 검토. 이번 배포 범위 제외. |
 | PHOTO-21 | 프레임 캐러셀 한 장씩 이동·스와이프 | main 병합·배포 완료 / Chromium CI PASS / 실기기 QA 필요 | 기존 카드·프레임·한옥 페이퍼 기본값 유지, 중앙 자동 선택, 좌우 화살표/스와이프/옆 카드 터치 한 장씩 순환(6/7개). 수직 제스처 무시·스와이프 후 오클릭 방지. 하단 다음은 배경 선택. [CI #53167590940](https://github.com/eye215/popup-3d-poc/actions/runs/53167590940) 합성 pointer 이벤트 isPrimary 기본 false로 스와이프 assertion 실패 → 실제 primary touch 입력 특성 명시 후 재검증. [PR #154](https://github.com/eye215/popup-3d-poc/pull/154) · [CI #53167891121](https://github.com/eye215/popup-3d-poc/actions/runs/53167891121) PASS · [Pages #53168330110](https://github.com/eye215/popup-3d-poc/actions/runs/53168330110) PASS · main 4599c82. |
