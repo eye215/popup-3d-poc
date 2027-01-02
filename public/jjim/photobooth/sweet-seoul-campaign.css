@@ -1,0 +1,162 @@
+/* SWEET SEOUL — approved strawberry/banana campaign treatment.
+ * Presentation only: keep current wardrobe portraits, frame canvases, room,
+ * camera geometry and output/delivery logic in the existing implementation. */
+#app {
+  --ds-snap-paper:#ffd0da;
+  --ds-snap-milk:#fff1de;
+  --ds-snap-banana:#ffe6a4;
+  --ds-snap-action:#dc0034;
+  --ds-snap-ink:#b20a32;
+  --ds-snap-line:#f8b2c4;
+  --ds-snap-radius:12px;
+  --ds-studio-paper:var(--ds-snap-paper);
+  --ds-studio-rose:#f8b9cc;
+  --ds-studio-butter:var(--ds-snap-banana);
+  --ds-studio-rule:var(--ds-snap-line);
+  --ds-campaign-bezel:#321d29;
+  --ds-campaign-highlight:#fff8ee;
+  --ds-campaign-shadow:#a90c31;
+  --ds-campaign-screen:linear-gradient(165deg,#f8aaba 0%,var(--ds-snap-paper) 65%,#ffe2e8 100%);
+  --ds-campaign-marble:
+     radial-gradient(ellipse at 91% -8%,#fff1de 0%,#ffde9e 10%,transparent 36%),
+     radial-gradient(ellipse at -18% 66%,#fff1de 0%,#ffe0a7 15%,transparent 42%),
+     radial-gradient(ellipse at 100% 97%,#fff1de 0%,#ffdfa4 13%,transparent 37%),
+     radial-gradient(ellipse at 11% 7%,#ed5a7b 0%,#fa91ab 12%,transparent 39%),
+     radial-gradient(ellipse at 10% 91%,#ed6487 0%,#f8b6ca 18%,transparent 41%),
+     linear-gradient(138deg,#f6a6bc 0%,#ffd4df 31%,#fff1de 47%,#f4a5bc 60%,#ffd0db 82%,#ffe4b1 100%);
+}
+#app,#app[data-screen="home"],#app[data-screen="printing"] {
+  background:var(--ds-campaign-marble);
+  border-radius:clamp(14px,3.7vw,24px);
+  box-shadow:inset 0 0 0 1px var(--ds-campaign-highlight), inset 0 0 10px #a90c3124;
+}
+#app .booth-shell-top,#app .booth-shell-bottom {border:0;}
+#app .booth-shell-top strong {letter-spacing:.055em;color:var(--ds-snap-ink);}
+#app .shell-brand {margin-block:5px 3px;}
+#app .shell-brand>span {font-weight:650;letter-spacing:.14em;}
+#app .shell-brand>small {font-size:11px;}
+#app .shell-flower {display:none;}
+#app .booth-monitor {padding-inline:max(var(--ds-snap-edge),env(safe-area-inset-left)) max(var(--ds-snap-edge),env(safe-area-inset-right));}
+#app .booth-display,#app[data-screen="intro"] .booth-display {
+  background:var(--ds-campaign-screen);
+  border-radius:10px;
+  box-shadow:inset 0 0 0 1px var(--ds-campaign-highlight),0 0 0 2px var(--ds-campaign-bezel);
+  overflow:hidden;
+}
+/* The casing is the permanent brand mark. Keep step labels clear, with
+   existing Korean wording under the English campaign title. */
+#app .screen .home-head,#app .review-head {padding-inline:var(--ds-touch);text-align:center;align-items:center;gap:3px;}
+#app .screen .campaign-heading {display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;}
+#app .campaign-heading .campaign-title {
+  font:italic 900 clamp(20px,6.2vw,30px)/1.02 Georgia,"Times New Roman",serif;
+  letter-spacing:-.045em;color:var(--ds-snap-ink);text-wrap:balance;
+}
+#app .campaign-heading .campaign-caption {font:650 clamp(11px,3.3vw,14px)/1.2 var(--ds-font);letter-spacing:0;}
+#app #invite-title {text-align:center;font:800 clamp(18px,5.4vw,25px)/1.15 var(--ds-font);color:var(--ds-snap-ink);}
+#app .welcome .home-head {flex-shrink:0;padding:4px var(--ds-touch) 2px;}
+#app .welcome h1.campaign-hero {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font:1000 clamp(39px,11.8vw,62px)/.86 ui-rounded,"Arial Rounded MT Bold","Arial Black",var(--ds-font);
+  letter-spacing:-.085em;color:var(--ds-campaign-highlight);text-align:center;
+  -webkit-text-stroke:1px var(--ds-snap-action);paint-order:stroke fill;
+  text-shadow:0 1px 0 var(--ds-snap-action),0 2px 0 var(--ds-snap-action),0 3px 0 var(--ds-campaign-shadow),0 4px 0 var(--ds-campaign-shadow),0 6px 6px #a90c3150;
+  transform:rotate(-3deg);margin:3px 0 8px;
+}
+#app .welcome h1.campaign-hero span {display:block;}
+#app .welcome-visual {box-shadow:none;background:transparent;overflow:hidden;align-items:end;}
+#app .welcome-visual:before {background:var(--ds-snap-banana);opacity:.8;}
+#app .welcome-visual .mode-art {filter:none;}
+#app .welcome-print {filter:drop-shadow(0 3px 4px #a90c3140);}
+#app .setup-back {color:var(--ds-snap-ink);}
+#app .atelier-progress i {background:var(--ds-campaign-highlight);}
+#app .atelier-progress .done {background:var(--ds-snap-action);}
+#app .screen .primary,#app .screen .setup-start,#app .review-next,#app .shoot-text.primary,
+#app .result-actions #save,#app .invite-content .invite-share {
+  background:var(--ds-snap-action);color:white;border:0;border-radius:var(--ds-radius-pill);
+  text-shadow:none;box-shadow:none;text-align:center;font-weight:800;
+}
+#app .screen .setup-start,#app .booth #shutter {padding-inline:12px 32px;text-align:center;}
+#app .screen .primary:disabled,#app .screen .setup-start:disabled,#app .review-next:disabled,#app .shoot-text:disabled {
+  color:var(--ds-snap-ink);background:var(--ds-snap-milk);opacity:.7;
+}
+#app .screen .secondary,#app .result-actions #insta,#app .review-link,#app .invite-content .invite-secondary {
+  color:var(--ds-snap-ink);background:var(--ds-snap-milk);border:1px solid var(--ds-snap-action);border-radius:var(--ds-radius-pill);
+}
+#app .home .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card,
+#app .home .mode-options .mode-card[data-mode="with"],#app [data-for="party"] .mode-options .mode-card[data-party="friends"] {
+  background:var(--ds-snap-milk);border:1px solid var(--ds-campaign-highlight);
+  border-radius:var(--ds-snap-radius);box-shadow:none;padding:4px;
+}
+#app .home .mode-options .mode-card[data-mode="with"],#app [data-for="party"] .mode-options .mode-card[data-party="friends"] {
+  background:var(--ds-snap-banana);
+}
+#app .mode-options .mode-art,#app .mode-options .mode-art.as,#app .mode-options .mode-art.with,#app .mode-options .mode-art.friends {
+  background:transparent;border-radius:8px;
+}
+#app .mode-options .mode-card .mode-text {color:var(--ds-snap-ink);text-align:center;align-items:center;padding-inline:4px;}
+#app .mode-options .mode-card .mode-text:after {content:none;}
+#app .mode-options .mode-card .mode-text strong {color:var(--ds-snap-ink);font-weight:800;}
+#app .mode-options .mode-card .mode-text small {color:var(--ds-snap-ink);}
+#app .invite-content .invite-connected .invite-code {background:var(--ds-snap-banana);border-color:var(--ds-campaign-highlight);box-shadow:none;}
+#app .invite-content .invite-code-value strong {color:var(--ds-snap-action);}
+#app .layout-preview,#app .frame-choices,#app .bg-preview,#app .result-preview {background:transparent;}
+#app .layout-preview:before,#app .layout-preview:after {display:none;}
+#app .layout-card {background:var(--ds-snap-milk);border:1px solid var(--ds-campaign-highlight);box-shadow:none;}
+#app .layout-card[aria-pressed="true"],#app .bg-choices button[aria-pressed="true"] {background:var(--ds-snap-banana);border-color:var(--ds-snap-action);}
+#app .layout-card .layout-art i {border-color:var(--ds-snap-ink);}
+#app .frame-choices button[data-featured="true"][aria-pressed="true"] {background:var(--ds-snap-milk);border-color:var(--ds-snap-action);}
+#app .choice-pages button:not(:disabled) {background:var(--ds-snap-milk);border-color:var(--ds-snap-line);color:var(--ds-snap-ink);}
+#app .booth .topbar,#app .booth .controls,#app .booth .camera-well {background:var(--ds-snap-paper);}
+#app .booth .countdown:not(:empty) {
+  background:transparent;color:white;border:0;text-shadow:0 2px 8px #321d2980;
+}
+/* Preserve the existing camera aperture, output image rotation, print
+   animation, and tray geometry. Only the cabinet surface is repainted. */
+#app .pick-tile {background:var(--ds-snap-milk);border-color:var(--ds-campaign-highlight);}
+#app .pick-tile[aria-pressed="true"] {border-color:var(--ds-snap-action);}
+#app .result-actions #retake,#app .result-actions #result-map {background:transparent;color:var(--ds-snap-ink);}
+#app .print-caption {color:var(--ds-snap-ink);}
+@media (orientation:portrait) and (min-height:740px) {
+  #app .home .mode-options .mode-card,#app .home .mode-options .mode-card[data-mode="with"],
+  #app [data-for="party"] .mode-options .mode-card,#app [data-for="party"] .mode-options .mode-card[data-party="friends"] {max-height:clamp(250px,82vw,350px);}
+}
+@media (orientation:portrait) and (max-height:650px) {
+  #app .campaign-heading .campaign-title {font-size:19px;}
+  #app .campaign-heading .campaign-caption {font-size:11px;}
+  #app .welcome h1.campaign-hero {font-size:34px;margin:0 0 5px;}
+  #app .screen .home-head,#app .review-head {padding-block:2px;gap:2px;}
+}
+@media (orientation:landscape) and (max-height:600px) {
+  #app .screen .home-head,#app .review-head {padding-block:2px;gap:2px;}
+  #app .campaign-heading {flex-direction:row!important;justify-content:center;gap:8px!important;}
+  #app .campaign-heading .campaign-title {font-size:19px;}
+  #app .campaign-heading .campaign-caption {font-size:11px;}
+  #app .welcome h1.campaign-hero {flex-direction:row;gap:7px;font-size:30px;margin:0;}
+}
+
+/* Multi-cut paper exits sideways. The original photo URL (and download/share
+   file) stays in its selected upright layout; only this tray preview rotates. */
+#app:is([data-print-layout="strip"],[data-print-layout="grid"]) .paper-track {
+  container-type:size;
+}
+#app:is([data-print-layout="strip"],[data-print-layout="grid"]) .paper-track #print-paper {
+  position:absolute;top:50%;left:50%;margin:0;
+  width:auto;height:auto;max-width:94cqh;max-height:96cqw;
+  transform:translate(-50%,-50%) rotate(90deg);
+}
+#app[data-screen="printing"]:is([data-print-layout="strip"],[data-print-layout="grid"]) #print-paper {
+  animation:campaign-sideways-feed 1.9s .12s ease-out both;
+}
+#app[data-screen="result"]:is([data-print-layout="strip"],[data-print-layout="grid"]) #print-paper {
+  transform:translate(-50%,-50%) rotate(90deg);
+}
+@keyframes campaign-sideways-feed {
+  from {transform:translate(-50%,-210%) rotate(90deg);}
+  62% {transform:translate(-50%,-85%) rotate(90deg);}
+  to {transform:translate(-50%,-50%) rotate(90deg);}
+}
+@media (prefers-reduced-motion:reduce) {
+  #app[data-screen="printing"]:is([data-print-layout="strip"],[data-print-layout="grid"]) #print-paper {
+    animation:none;transform:translate(-50%,-50%) rotate(90deg);
+  }
+}
