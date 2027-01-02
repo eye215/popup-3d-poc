@@ -113,6 +113,14 @@ npm run build && node scripts/check-infra.mjs
 
 방 및 브라우저 검사는 별도 임시 포트에서 시작한 프로세스만 재시작하고 정리한다. 브라우저 검사는 설치된 Chrome 두 개를 사용하며 실제 개발 DB에 익명 계정을 만들고 소원과 랭킹을 읽는다. `TEST_SCORE=1`을 추가하면 일반 모드에서 한 개를 쌓고 개발 DB에 점수를 저장한다. `TEST_LAN`을 생략하면 두 브라우저 모두 루프백에 접속한다.
 
+### Cloudflare 팀 프리뷰 정식 터널
+
+팀 프리뷰 주소는 `multiplayer-dev.laneige-popup.pages.dev`다. Pages가 팀 코드를 확인하고 기존 라우터로 입장·WebSocket 요청을 보낸다. 라우터의 `TEAM_GATEWAY` Workers VPC 서비스 바인딩은 관리형 Cloudflare Tunnel을 통해 EC2 사설 IPv4의 2569 포트에 연결한다. 외부 도메인과 EC2 인바운드 방화벽 변경은 필요 없다.
+
+- EC2에서 `laneige-team-tunnel.service`를 활성화한다. `/etc/laneige/team-tunnel.token`은 root만 읽을 수 있도록 관리하고 systemd `LoadCredential`로 전달한다. 게이트웨이의 systemd 설정에 `GATEWAY_PRIVATE_HOST`로 해당 EC2의 사설 IPv4를 지정한다. 사설 리스너는 기존 팀 프리뷰 Origin과 라우터 서명을 확인한다. 기존 루프백 리스너는 LAN 개발용으로 사용할 수 있다.
+- 원격 계정의 VPC 서비스 ID를 사용해 `server/.run/named-router.toml`을 준비한다. `server/dev/preview/wrangler.toml`을 복사하고 `main`을 `../dev/preview/router.mjs`로 변경한 뒤 `[[vpc_services]]` 항목에 `binding = "TEAM_GATEWAY"`와 `service_id`를 지정한다. `wrangler deploy --config server/.run/named-router.toml --keep-vars`로 기존 팀 코드 검증 설정을 이어받는다.
+- 바인딩이 있는 라우터는 항상 사설 경로를 사용한다. 기존 Quick Tunnel 등록 정보는 바인딩을 제거하고 이전 구성을 배포할 때만 팀 프리뷰 라우팅에 사용된다. 배포 직후 팀 프리뷰 `/health`, 실제 WSS 방 입장, 사설 리스너의 미서명 요청 거절을 확인한다.
+
 ### GitHub Pages 공개 빌드
 
 `main` 배포 워크플로는 저장소 Actions 변수 `VITE_SUPABASE_URL`과

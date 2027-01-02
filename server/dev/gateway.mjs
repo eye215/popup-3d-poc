@@ -1,5 +1,6 @@
 // The LAN proxy and the preview router sign independently. No browser cookies upstream.
 import {createServer} from 'node:http';
+import {isIPv4} from 'node:net';
 import {createPublicKey,verify} from 'node:crypto';
 import {createProxyServer} from 'http-proxy-3';
 
@@ -28,15 +29,31 @@ proxy.on('error',(_err,_req,res)=>{
   if('writeHead' in res)res.writeHead(503).end();
   else res.destroy();
 });
-const app=createServer((req,res)=>{
+function handleRequest(req,res){
   const valid=(req.method==='GET'&&req.url==='/health')||
     (req.method==='POST'&&(req.url==='/channels/join'||req.url==='/matchmake/join/village'||req.url==='/matchmake/joinOrCreate/village'));
   if(!valid||!allow(req))return res.writeHead(403).end();
   res.setHeader('Cache-Control','no-store');
   proxy.web(req,res);
-});
-app.on('upgrade',(req,socket,head)=>{
+}
+function handleUpgrade(req,socket,head){
   if(!/^\/[\w-]+\/[\w-]+\?/.test(req.url||'')||!allow(req))return socket.destroy();
   proxy.ws(req,socket,head);
-});
-app.listen(2569,'127.0.0.1');
+}
+function listen(host,edgeOnly=false){
+  const app=createServer((req,res)=>{
+    if(edgeOnly&&req.headers['x-village-edge']!=='1')return res.writeHead(403).end();
+    handleRequest(req,res);
+  });
+  app.on('upgrade',(req,socket,head)=>{
+    if(edgeOnly&&req.headers['x-village-edge']!=='1')return socket.destroy();
+    handleUpgrade(req,socket,head);
+  });
+  app.listen(2569,host);
+}
+listen('127.0.0.1');
+const privateHost=process.env.GATEWAY_PRIVATE_HOST;
+if(privateHost){
+  if(!isIPv4(privateHost)||!/^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)/.test(privateHost))throw Error('Expected a private gateway IPv4 address');
+  listen(privateHost,true);
+}

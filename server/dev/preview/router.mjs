@@ -28,10 +28,11 @@ export class Registry extends DurableObject {
       await this.ctx.storage.put('lease',{url,time});
       return new Response('ok');
     }
-    if(!lease||Date.now()-lease.time>360000)return new Response(null,{status:503});
+    const privateGateway=path==='/sign-vpc';
+    if(!privateGateway&&(!lease||Date.now()-lease.time>360000))return new Response(null,{status:503});
     const nonce=Date.now()+'.'+crypto.randomUUID();
     const proof=encode(await crypto.subtle.sign('Ed25519',this.signer,bytes(await req.text()+'\n'+nonce)));
-    return Response.json({url:lease.url,nonce,proof},{headers:{'Cache-Control':'no-store'}});
+    return Response.json({url:privateGateway?undefined:lease.url,nonce,proof},{headers:{'Cache-Control':'no-store'}});
   }
 }
 const origin='https://multiplayer-dev.laneige-popup.pages.dev';
@@ -62,11 +63,15 @@ export default {async fetch(req,env){
   if(!rate||rate.until<now)hits.set(id,rate={n:0,until:now+10000});
   if(++rate.n>90)return new Response(null,{status:429});
   const target=path+u.search;
-  const res=await stub().fetch('https://internal/sign',{method:'POST',body:req.method+'\n'+target});
+  const privateGateway=env.TEAM_GATEWAY;
+  const signingPath=privateGateway?'/sign-vpc':'/sign';
+  const res=await stub().fetch('https://internal'+signingPath,{method:'POST',body:req.method+'\n'+target});
   if(!res.ok)return res;
   const {url,nonce,proof}=await res.json();
   const headers=new Headers({'Origin':origin,'X-Village-Nonce':nonce,'X-Village-Proof':proof,'X-Village-Edge':'1'});
   if(ws)headers.set('Upgrade','websocket');
   if(req.method==='POST')headers.set('Content-Type','application/json');
-  return fetch(url+target,{method:req.method,body:req.body,headers,redirect:'manual'});
+  const request={method:req.method,body:req.body,headers,redirect:'manual'};
+  if(privateGateway)return privateGateway.fetch('http://laneige-team-gateway'+target,request);
+  return fetch(url+target,request);
 }};

@@ -1,0 +1,19 @@
+[Unit]
+Description=Laneige team preview managed Cloudflare Tunnel
+After=network-online.target laneige-gateway.service
+Wants=network-online.target laneige-gateway.service
+
+[Service]
+DynamicUser=true
+Environment=HOME=/tmp
+LoadCredential=tunnel-token:/etc/laneige/team-tunnel.token
+ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate --protocol quic run --token-file %d/tunnel-token
+Restart=always
+RestartSec=12
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target
