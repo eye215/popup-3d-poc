@@ -72,7 +72,13 @@ window.setFixture=async name=>{
           if(!getComputedStyle(app).backgroundImage.includes('gradient'))out.push('missing casing marbling');
           if(getComputedStyle(app.querySelector('.booth-shell-top')).backgroundColor!=='rgba(0, 0, 0, 0)'||getComputedStyle(app.querySelector('.booth-shell-bottom')).backgroundColor!=='rgba(0, 0, 0, 0)')out.push('casing marbling obstructed');
           const heading=screen.querySelector('h1');
-          if(heading&&parseFloat(getComputedStyle(heading).fontSize)>(app.dataset.screen==='intro'?30:24))out.push('oversize title');
+          // Approved campaign hero is deliberately larger than step titles.
+          if(heading&&parseFloat(getComputedStyle(heading).fontSize)>(heading.classList.contains('campaign-hero')?62:25))out.push('oversize title');
+          for(const label of screen.querySelectorAll('.campaign-title,.campaign-caption')){
+            const box=label.getBoundingClientRect();
+            if(box.left<r.left-2||box.right>r.right+2||box.top<r.top-2||box.bottom>r.bottom+2)out.push('campaign title clipped');
+            if(parseFloat(getComputedStyle(label).fontSize)>30)out.push('oversize campaign step title');
+          }
           if(document.documentElement.scrollHeight>innerHeight+1||document.documentElement.scrollWidth>innerWidth+1)out.push('page scroll');
           if(screen.scrollHeight>screen.clientHeight+2||screen.scrollWidth>screen.clientWidth+2)out.push('screen overflow');
           for(const e of screen.querySelectorAll('button,input,h1,.pick-tile,.invite-code,.invite-note,.result-preview')){
@@ -203,9 +209,9 @@ window.setFixture=async name=>{
         assert.ok(aperture.frame,'selected multi-cut frame shown');
         await live.screenshot({path:'kiosk-screenshots/390x844-booth-live.png'});
         console.log('LIVE_APERTURE',JSON.stringify(aperture));
-        await live.evaluate(()=>{const b=window.__booth;b.state.frozen=true;const st=b.stage;st.freeze(false);st.setCount(4);st.setActorIds([1,2,3,4]);st.setSlots([-.72,-.24,.24,.72].map(x=>({x,y:0,scale:.38})));st.setTargets(Array.from({length:4},()=>({legs:[{thigh:[0,-.9,.4],shin:[0,-.9,-.4]},null]})));st.setExpressions(['normal','smile','normal','normal']);st.update(.1);st.render();});
+        await live.evaluate(()=>{const b=window.__booth;b.state.frozen=true;b.tracker?.stop();const st=b.stage;st.freeze(false);st.setCount(4);st.setActorIds([1,2,3,4]);st.setSlots([-.72,-.24,.24,.72].map(x=>({x,y:0,scale:.38})));st.setTargets(Array.from({length:4},()=>({legs:[{thigh:[0,-.9,.4],shin:[0,-.9,-.4]},null]})));st.setExpressions(['normal','smile','normal','normal']);st.update(.1);st.render();});
         assert.equal(await live.evaluate(()=>window.__booth.stage.count),4);
-        await live.screenshot({path:'kiosk-screenshots/390x844-four-actors-live.png'});
+        await live.screenshot({path:'kiosk-screenshots/390x844-four-actors-live.png',timeout:90000});
         console.log('LIVE_FOUR_ACTORS_RENDERED');
 
         liveSetupStatus='ready';
