@@ -5,17 +5,74 @@
 
 // One Euro filter: smooth when still, responsive when moving fast (Casiez et al. 2012).
 export class OneEuro {
-  constructor(minCutoff = 1.2, beta = .02, dCutoff = 1) { Object.assign(this, { minCutoff, beta, dCutoff }); this.x = null; this.dx = 0; this.t = 0; }
+  constructor(minCutoff = 1.2, beta = .02, dCutoff = 1, deadZone = 0) { Object.assign(this, { minCutoff, beta, dCutoff, deadZone }); this.x = null; this.raw = null; this.dx = 0; this.t = 0; }
   static alpha(cutoff, dt) { const r = 2 * Math.PI * cutoff * dt; return r / (r + 1); }
   filter(value, t) {
-    if (this.x === null || !(t > this.t)) { this.x = value; this.t = t; return value; }
-    const dt = Math.min(.5, t - this.t); this.t = t;
-    const dx = (value - this.x) / dt; this.dx += OneEuro.alpha(this.dCutoff, dt) * (dx - this.dx);
+    if (!Number.isFinite(value) || !Number.isFinite(t)) return this.x ?? 0;
+    if (this.x === null) { this.x = this.raw = value; this.t = t; return value; }
+    if (!(t > this.t)) return this.x;
+    const dt = Math.min(.25, t - this.t); this.t = t;
+    const dx = (value - this.raw) / dt; this.raw = value;
+    this.dx += OneEuro.alpha(this.dCutoff, dt) * (dx - this.dx);
     const cutoff = this.minCutoff + this.beta * Math.abs(this.dx);
-    this.x += OneEuro.alpha(cutoff, dt) * (value - this.x); return this.x;
+    const delta = value - this.x;
+    // A continuous dead band prevents stationary noise without a threshold jump.
+    const adjusted = Math.sign(delta) * Math.max(0, Math.abs(delta) - this.deadZone);
+    this.x += OneEuro.alpha(cutoff, dt) * adjusted; return this.x;
   }
-  reset() { this.x = null; this.dx = 0; }
+  reset() { this.x = this.raw = null; this.dx = 0; }
 }
+// Relative camera-space motion, separate from manual placement and skeletal angles.
+// Face apparent size is the primary distance proxy; use a confident pose when the
+// face is lost. Re-anchor when changing sources to avoid a face/shoulder scale jump.
+export function createCameraPlacement() {
+  const filters=[new OneEuro(1.5,1.3,1,.012),new OneEuro(1.5,1.3,1,.012),new OneEuro(1.25,1.8,1,.022)];
+  let source=null, target=[0,0,0], value=[0,0,0], tracked=false;
+  const bound=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.v??1)>=.55;
+  function observe(person, {fresh,mirror=true,now,aspect=1,stageAspect=aspect}={}) {
+    const b=person?.face?.box,p=person?.pose?.image;
+    const faceOK=b&&[b.cx,b.cy,b.w,b.h].every(Number.isFinite)&&b.w>.025&&b.h>.035&&b.w<1.1&&b.h<1.1;
+    let next, x, y, height;
+    if(faceOK&&fresh==='face') {
+      next='face';x=b.cx;y=b.cy;height=b.h;
+    }else if(!faceOK&&fresh==='pose'&&valid(p?.[0])&&valid(p?.[11])&&valid(p?.[12])){
+      const size=Math.hypot((p[11].x-p[12].x)*aspect,p[11].y-p[12].y);
+      if(size<.035||size>1.5)return;
+      next='pose';x=p[0].x;y=p[0].y;height=size*.70;
+    }else return; // Keep the last good composition through brief occlusion.
+    if(!Number.isFinite(now))return;
+    // The displayed camera is center-cropped (cover); transform the measured face
+    // into the exact canvas coordinate system before mapping size and position.
+    const cropX=Math.max(1,aspect/stageAspect),cropY=Math.max(1,stageAspect/aspect);
+    x=.5+((mirror?1-x:x)-.5)*cropX;y=.5+(y-.5)*cropY;
+    const scale=bound(height*cropY/.17,.48,3.6);
+    const proposed=[bound((x-.5)*2,-.92,.92),bound(y,.12,.88),Math.log(scale)];
+    if(!tracked){tracked=true;value=[...proposed];target=[...proposed];}
+    if(source!==next){source=next;filters.forEach((f,i)=>{f.reset();f.filter(value[i],now-1/30);});}
+    target=proposed.map((v,i)=>filters[i].filter(v,now));
+  }
+  function advance(dt) {
+    const k=1-Math.exp(-16*bound(dt,0,.1));
+    value=value.map((v,i)=>v+(target[i]-v)*k);
+    return {x:value[0],y:tracked?(.5-value[1])*.85:0,scale:Math.exp(value[2]),headY:tracked?value[1]:null};
+  }
+  function reset(){source=null;tracked=false;target=[0,0,0];value=[0,0,0];filters.forEach(f=>f.reset());}
+  return {observe,advance,reset};
+}
+// Soft knee preserves visibly different apparent sizes at close distances
+// without allowing an actor to cross the safe framing limit.
+export function softScaleLimit(scale, limit) {
+  const knee=limit*.65, range=limit-knee;
+  return scale<=knee?scale:knee+range*(-Math.expm1(-(scale-knee)/range));
+}
+export function followCameraSlot(slot,motion,count=1,mode='as') {
+  // Preserve the existing friend slots; the face anchor only applies to a solo photo.
+  if(count>1)return {...slot,x:slot.x+motion.x/count,y:slot.y+motion.y,scale:slot.scale*softScaleLimit(motion.scale,1.65)};
+  const x=mode==='with'?motion.x*.50:motion.x;
+  return {...slot,x:slot.x+x,y:slot.y,scale:slot.scale*motion.scale,headY:motion.headY};
+}
+
 class Euro3 {
   constructor(...a) { this.f = [new OneEuro(...a), new OneEuro(...a), new OneEuro(...a)]; }
   filter(v, t) { return [this.f[0].filter(v[0], t), this.f[1].filter(v[1], t), this.f[2].filter(v[2], t)]; }
@@ -125,13 +182,16 @@ export function touchArm(at, side) {
   return { upper: m(arm.upper), fore: m(arm.fore) };
 }
 // An arm that is lost for a moment (a hand in front of the face, an elbow out of the picture) stays where it was.
-const HOLD = .5;
+const HOLD = 1.0;
+const validPoint = p => p && [p.x, p.y, p.z].every(Number.isFinite);
+const validSegment = (a,b) => len(sub(a,b)) > .025 && len(sub(a,b)) < .9;
 
 export function createRetargeter(brand) {
   const limits = brand.bones.limits;
-  const head = { yaw: new OneEuro(2.2, 1.5), pitch: new OneEuro(2.2, 1.5), roll: new OneEuro(2.2, 1.5) };
-  const spine = { yaw: new OneEuro(1.4, .6), roll: new OneEuro(1.4, .6) };
-  const arms = [0, 1].map(() => ({ upper: new Euro3(2, 1), fore: new Euro3(2, 1) }));
+  const head = { yaw: new OneEuro(1.3, 1.7, 1, .017), pitch: new OneEuro(1.3, 1.7, 1, .017), roll: new OneEuro(1.3, 1.7, 1, .017) };
+  const spine = { yaw: new OneEuro(1.0, .8, 1, .025), roll: new OneEuro(1.0, .8, 1, .025) };
+  const arms = [0, 1].map(() => ({ upper: new Euro3(1.25, 1.5, 1, .03), fore: new Euro3(1.25, 1.5, 1, .03) }));
+  const legs=[0,1].map(()=>({thigh:new Euro3(1.2,1.1,1,.035),shin:new Euro3(1.2,1.1,1,.035),last:null,at:-Infinity}));
   const face = { smile: new OneEuro(2, .1), jaw: new OneEuro(2.5, .1), pucker: new OneEuro(2, .1), brow: [new OneEuro(2, .1), new OneEuro(2, .1)], blinkL: new OneEuro(4, .2), blinkR: new OneEuro(4, .2) };
   const makeHand = () => ({ to: new Euro3(1.8, .8), face: new Euro3(1.8, .8), thumb: [0, 1, 2].map(() => new Euro3(1.8, .8)), bends: Object.fromEntries(Object.keys(FINGERS).map(n => [n, [0, 1, 2, 3].map(() => new OneEuro(2.2, .8))])) });
   const fingers = [makeHand(), makeHand()], look = [new OneEuro(3, 1), new OneEuro(3, 1)];
@@ -139,7 +199,7 @@ export function createRetargeter(brand) {
   const wristHistory = [[], []];
   const state = { expression: 'normal', exprSince: 0 };
   const held = [null, null];
-  let lastBox = null, lastFace = null;
+  let lastBox = null, lastFace = null, lastFaceAt = -Infinity, lastSpine = null, lastSpineAt = -Infinity;
   // Everybody's face at rest scores differently: full lips read as a pout, eyes looking down at the
   // phone as half closed. The resting score is learned (down fast, up slowly) and taken off.
   const resting = {};
@@ -153,7 +213,7 @@ export function createRetargeter(brand) {
 
   // Returns { head, spine, arms[2], expression, gesture } or nulls for what is not visible.
   function solve(latest, { mirror = true, now = performance.now() / 1000 } = {}) {
-    const out = { head: null, spine: null, arms: [null, null], expression: null, gesture: null, wink: false, grip: [false, false], hands: [null, null], eyes: null, lips: null };
+    const out = { head: null, spine: null, arms: [null, null], legs:[null,null], expression: null, gesture: null, wink: false, grip: [false, false], hands: [null, null], eyes: null, lips: null };
     const s = mirror ? -1 : 1;
     const f = latest.face;
     // A covered face is often not found at all: where it just was still counts for a moment.
@@ -162,7 +222,7 @@ export function createRetargeter(brand) {
     const touches = (latest.hands || []).map(h => ({ hand: h, at: onFace(h.points, box) })).filter(t => t.at);
     // A hand in front of the face upsets the reading of it (one eye shuts, the mouth jumps): keep the face as it was.
     if (touches.length && lastFace) Object.assign(out, structuredClone(lastFace));
-    else if (f) {
+    else if (f && [f.yaw, f.pitch, f.roll].every(Number.isFinite)) {
       const shut = [beyond('blinkL', f.blinkL, .45), beyond('blinkR', f.blinkR, .45)], pout = Math.max(beyond('pucker', f.pucker, .8), beyond('pout', f.pout || 0, .3));
       // Each brow by itself: 1 lifted, -1 pulled down in a frown.
       const brow = [0, 1].map(k => soft(beyond('up' + k, f.browUp?.[k] || 0, .25, .001)) - soft(beyond('down' + k, f.browDown?.[k] || 0, .25, .001)));
@@ -190,12 +250,14 @@ export function createRetargeter(brand) {
       if (next.id !== 'sleepy' && now - state.exprSince > .12) state.expression = next.id;
       out.expression = state.expression; out.wink = state.expression === 'wink';
       out.faceValues = v;
+      if (latest.fresh === undefined || latest.fresh === 'face') lastFaceAt = now;
       lastFace = structuredClone({ head: out.head, eyes: out.eyes, lips: out.lips, expression: out.expression, wink: out.wink, blink: out.blink, faceValues: v });
-    } else { Object.values(head).forEach(x => x.reset()); state.pending = null; }
+    } else if (lastFace && now - lastFaceAt < HOLD) Object.assign(out, lastFace, { blink: false, eyes: lastFace.eyes ? { ...lastFace.eyes, lids: [0, 0] } : null });
+    else { state.pending = null; }
 
     const p = latest.pose;
     let found = [null, null];
-    if (p) {
+    if (p && [11,12,13,14,15,16].every(i => validPoint(p.world?.[i]) && p.image?.[i])) {
       // MediaPipe world landmarks: metres, origin between the hips, x → image right, y down,
       // z smaller = closer to the camera. Map into the character frame.
       const pt = i => { const w = p.world[i]; return [s * w.x, -w.y, -w.z]; };
@@ -203,31 +265,48 @@ export function createRetargeter(brand) {
       // Which landmark side drives the character's left (0) / right (1) arm.
       const sides = mirror ? [['r', 12, 14, 16], ['l', 11, 13, 15]] : [['l', 11, 13, 15], ['r', 12, 14, 16]];
       const sh = [pt(sides[0][1]), pt(sides[1][1])];
-      if (vis(11) > .5 && vis(12) > .5) {
+      if (vis(11) > .5 && vis(12) > .5 && validSegment(sh[0], sh[1]) && sh[0][0] - sh[1][0] > .04) {
         const across = sub(sh[0], sh[1]); // character's right shoulder → left shoulder
         out.spine = {
           roll: clamp(spine.roll.filter(Math.atan2(across[1], across[0]), now), -limits.spineRoll, limits.spineRoll),
           yaw: clamp(spine.yaw.filter(Math.atan2(-across[2], across[0]), now), -limits.spineYaw, limits.spineYaw)
         };
       }
+      if (out.spine) { lastSpine = out.spine; if (latest.fresh === undefined || latest.fresh === 'pose') lastSpineAt = now; }
       found = matchHands(p, latest.hands || [], sides);
       sides.forEach(([, si, ei, wi], k) => {
         // In a selfie the elbow is often below the picture. When the hand itself is seen, the estimate is good enough.
-        if (found[k] ? vis(si) < .3 : vis(si) < .5 || vis(ei) < .5 || vis(wi) < .35) { wristHistory[k].length = 0; return; }
+        if (vis(si) < .5 || vis(ei) < .45 || vis(wi) < .35 || !validSegment(pt(ei),pt(si)) || !validSegment(pt(wi),pt(ei))) { wristHistory[k].length = 0; return; }
         const upper = norm(sub(pt(ei), pt(si))), fore = norm(sub(pt(wi), pt(ei)));
         const lim = limitArm(k, upper, fore, limits);
         out.arms[k] = { upper: norm(arms[k].upper.filter(lim.upper, now)), fore: norm(arms[k].fore.filter(lim.fore, now)) };
         const h = found[k];
-        if (h?.world?.length === 21) {
+        if (h?.world?.length === 21 && h.world.every(validPoint)) {
           const r = readHand(h.world.map(q => [s * q.x, -q.y, -q.z]), k), F = fingers[k], bends = {};
           for (const n in r.bends) bends[n] = r.bends[n].map((v, j) => F.bends[n][j].filter(v, now));
           out.hands[k] = { live: true, to: near(norm(F.to.filter(r.to, now)), out.arms[k].fore, 1.2), face: norm(F.face.filter(r.face, now)), bends,
             fingers: { ...Object.fromEntries(Object.entries(bends).map(([n, b]) => [n, fingerDirections(b)])), Thumb: r.thumb.map((v, j) => norm(F.thumb[j].filter(v, now))) } };
         }
-        const hist = wristHistory[k]; hist.push([now, p.image[wi].x, p.image[wi].y]); while (hist.length && now - hist[0][0] > 1.2) hist.shift();
+        const hist = wristHistory[k]; if (latest.fresh === undefined || latest.fresh === 'pose') hist.push([now, p.image[wi].x, p.image[wi].y]); while (hist.length && now - hist[0][0] > 1.2) hist.shift();
       });
       out.gesture = poseGesture(p, latest.face, wristHistory, now);
-    } else { spine.yaw.reset(); spine.roll.reset(); }
+    }
+    if (!out.spine && lastSpine && now - lastSpineAt < HOLD) out.spine = lastSpine;
+    // Retarget visible hips/knees/ankles independently from arms. No invented
+    // lower-body motion for a cropped selfie; hold briefly then release.
+    const legSides=mirror?[[24,26,28],[23,25,27]]:[[23,25,27],[24,26,28]];
+    legSides.forEach(([hip,knee,ankle],i)=>{
+      const leg=legs[i],idx=[hip,knee,ankle];
+      if(p&&idx.every(j=>validPoint(p.world?.[j])&&(p.world[j].v??0)>.55&&(p.image?.[j]?.v??0)>.5)){
+        const pt=j=>[s*p.world[j].x,-p.world[j].y,-p.world[j].z];
+        if(validSegment(pt(knee),pt(hip))&&validSegment(pt(ankle),pt(knee))){
+          const thigh=norm(sub(pt(knee),pt(hip))),shin=norm(sub(pt(ankle),pt(knee)));
+          leg.last={thigh:norm(leg.thigh.filter(thigh,now)),shin:norm(leg.shin.filter(shin,now))};
+          if(latest.fresh===undefined||latest.fresh==='pose')leg.at=now;
+        }
+      }
+      if(leg.last&&now-leg.at<HOLD)out.legs[i]=leg.last;
+    });
 
     // A hand on the face goes to the same place on the doll's face, even when the body or the elbow is not found.
     for (const { hand, at } of touches) {
@@ -239,14 +318,14 @@ export function createRetargeter(brand) {
       if (out.hands[k]) out.hands[k].to = near(out.hands[k].to, out.arms[k].fore, 1.2);
     }
     [0, 1].forEach(k => {
-      if (out.arms[k]) held[k] = { arm: out.arms[k], at: now };
+      if (out.arms[k]) { if (latest.fresh === undefined || latest.fresh === 'pose' || out.arms[k].touch || !held[k]) held[k] = { arm: out.arms[k], at: now }; }
       else if (held[k] && now - held[k].at < HOLD) out.arms[k] = held[k].arm;
-      else { held[k] = null; arms[k].upper.reset(); arms[k].fore.reset(); }
+      else { held[k] = null; }
     });
 
     const hands = latest.hands;
     // Which of the character's hands makes a V: the wrist nearest to that hand.
-    if (p) for (const h of hands || []) if (h.gesture === 'Victory') {
+    if (p?.image?.[15] && p.image[16]) for (const h of hands || []) if (h.gesture === 'Victory') {
       const d = i => Math.hypot(p.image[i].x - h.points[0].x, p.image[i].y - h.points[0].y);
       const right = d(16) < d(15); out.grip[right === mirror ? 0 : 1] = true;
     }
@@ -325,3 +404,4 @@ export function shotOf(latest) {
   }
   return latest.face ? 1.05 : null;                    // face only
 }
+

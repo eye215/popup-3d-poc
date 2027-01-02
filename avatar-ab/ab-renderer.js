@@ -1,6 +1,7 @@
 import * as T from '../jjim/vendor/three.module.min.js';
 import { GLTFLoader } from '../jjim/vendor/three-addons/GLTFLoader.js';
-import { addAccessories, addHairLiner, chooseLook } from './ab-outfit.js?v=hairfix6';
+import { addAccessories, addHairLiner, seatOriginalPin, chooseLook, OUTFITS } from './ab-outfit.js?v=fit9';
+import { skinHoodie, addSleeveLiner } from './ab-sleeves.js?v=fit9';
 import { clone } from '../jjim/vendor/three-addons/SkeletonUtils.js';
 
 const asset=name=>new URL('./ab-assets/'+name,import.meta.url).href;
@@ -8,7 +9,7 @@ const loader=new GLTFLoader();
 const variants=['strawberry','bob','twintails'];
 const fitSpec={
  strawberry:{width:1.62,height:1.43,top:2.04,z:-.07,depth:1.02,bone:'Head'},
- bob:{width:1.31,top:1.99,z:-.075,depth:1.09,bone:'Head'},
+ bob:{width:1.31,top:1.99,z:-.12,depth:1.18,bone:'Head'},
  twintails:{width:1.55,top:2.01,z:-.025,depth:1.19,bone:'Head'},
  hoodie:{width:1.075,height:.67,top:1.045,z:.015,depth:.62,bone:'Chest'},
  dress:{width:.98,height:.84,top:1.04,z:.035,depth:.77,bone:'Hips'}
@@ -26,10 +27,10 @@ function trimOriginalHair(part,name){
 function fit(scene,part,name,profile){
  const spec=fitSpec[name],bounds=new T.Box3().setFromObject(part),size=bounds.getSize(new T.Vector3()),mid=bounds.getCenter(new T.Vector3());
  const wrap=new T.Group(),scale=spec.width/size.x;
- if(name==='strawberry')wrap.name='ABStrawberryHair';
+ if(variants.includes(name))wrap.name='ABHair';else wrap.name='ABGarment';
  const sy=spec.height?spec.height/size.y:scale,sz=spec.depth?spec.depth/size.z:scale;
  if(profile==='raw')trimOriginalHair(part,name);wrap.add(part);part.scale.set(scale,sy,sz);part.position.set(-mid.x*scale,spec.top-bounds.max.y*sy,spec.z-mid.z*sz);
- if(name==='dress')part.traverse(o=>{if(!o.isMesh)return;const g=o.geometry=o.geometry.clone(),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)*sy+part.position.y,z=p.getZ(i)*sz-mid.z*sz;if(y>.57)p.setZ(i,p.getZ(i)+Math.sign(z)*Math.min(1,Math.abs(z)/.10)*(.065+.04*Math.min(1,(y-.57)/.35))/sz);}p.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();});
+ if(name==='dress')part.traverse(o=>{if(!o.isMesh)return;const g=o.geometry=o.geometry.clone(),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)*sy+part.position.y,z=p.getZ(i)*sz-mid.z*sz;if(y>.57)p.setZ(i,p.getZ(i)+Math.sign(z)*Math.min(1,Math.abs(z)/.10)*(.015+.015*Math.min(1,(y-.57)/.35))/sz);}p.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();});
  scene.add(wrap);scene.updateMatrixWorld(true);
  const bone=scene.getObjectByName(spec.bone);if(bone)bone.attach(wrap);
  // Standalone raw parts do not have weights; rigid bone attachment is intentionally temporary.
@@ -69,30 +70,35 @@ export async function createAdapter(gl,cfg){
  if(cfg.variant!=='A')return {pad,draw(){}};
  // All original variants are shared; textures and geometry aren't cloned for each actor.
  const forced=variants.includes(cfg.look)?cfg.look:'mixed';
- const lookFor=index=>chooseLook(cfg.seed,index,forced);
+ const lookFor=index=>chooseLook(cfg.seed,index,forced,index===0?cfg.outfit:'random');
  // Only prepare the combinations actually assigned to the player and configured NPCs.
  const combos=new Map();
  for(let i=0;i<=cfg.count;i++){const l=lookFor(i);combos.set(l.hair+':'+l.outfit,l);}
- const manifest=await (await fetch(asset('manifest.json')+'?v=hairfix6')).json();
+ const manifest=await (await fetch(asset('manifest.json')+'?v=fit9')).json();
  const loadOriginal=async (key,profile)=>{const item=manifest[(profile==='raw'?'':profile+'-')+key];if(!item)throw Error('Missing A asset: '+key);const bytes=new Uint8Array(item.bytes);let at=0;
   // Fetch sequentially to bound transient memory in Safari.
-  for(const path of item.parts){const r=await fetch(asset(path)+'?v=hairfix6');if(!r.ok)throw Error(path+' HTTP '+r.status);const chunk=new Uint8Array(await r.arrayBuffer());bytes.set(chunk,at);at+=chunk.length;}
+  for(const path of item.parts){const r=await fetch(asset(path)+'?v=fit9');if(!r.ok)throw Error(path+' HTTP '+r.status);const chunk=new Uint8Array(await r.arrayBuffer());bytes.set(chunk,at);at+=chunk.length;}
   if(at!==item.bytes)throw Error('Incomplete GLB: '+key);return loader.parseAsync(bytes.buffer,asset(''));};
- const files=[...new Set(['body','hoodie',...[...combos.values()].map(l=>l.hair),...([...combos.values()].some(l=>l.outfit===0)?['dress']:[])])];
+ const files=[...new Set(['body',...[...combos.values()].flatMap(l=>[l.hair,OUTFITS[l.outfit].dress?'dress':'hoodie'])])];
  const primary=['raw','mobile'].includes(cfg.quality)?cfg.quality:'balanced';
  const profiles=cfg.quality==='adaptive'&&cfg.count>0?[primary,'mobile']:[primary];
- const source={},clipsByProfile={};
+ const source={},clipsByProfile={},hoodieGeometry=new Map(),linerGeometry=new Map();
  const usesStrawberryPin=profiles.some(p=>p!=='raw')&&[...Array(cfg.count+1).keys()].some(i=>{const l=lookFor(i);return l.hair==='strawberry'&&l.head===1;});
  const strawberryPin=usesStrawberryPin?(await loadOriginal('strawberry-pin','raw')).scene:null;
+ // The extracted flower consisted of small isolated cream scraps, not an intact decorative flower.
+ if(strawberryPin){const remove=[];strawberryPin.traverse(o=>{if(o.isMesh&&o.material?.name==='Flower')remove.push(o);});for(const o of remove)o.removeFromParent();}
  for(const profile of profiles){
  const models={};
  for(const k of files){cfg.onProgress?.(profile+' · '+k);models[k]=await loadOriginal(k,profile);}
  models.body.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;}});
  clipsByProfile[profile]=Object.fromEntries(models.body.animations.map(c=>[c.name,c]));
  for(const [combo,{hair:k,outfit}] of combos){
-  const root=clone(models.body.scene),head=models[k].scene.clone(true),clothing=models.hoodie.scene.clone(true);
+  const root=clone(models.body.scene),head=models[k].scene.clone(true),set=OUTFITS[outfit],clothing=models[set.dress?'dress':'hoodie'].scene.clone(true);
   if(k==='strawberry')head.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set('#e5a3bd');}});
-  addHairLiner(root,k);fit(root,head,k,profile);fit(root,clothing,'hoodie');if(outfit===0)fit(root,models.dress.scene.clone(true),'dress');
+  if(!set.dress&&set.hoodie!=='#ffffff')clothing.traverse(o=>{if(!o.isMesh)return;const tint=m=>{m=m.clone();m.color.multiply(new T.Color(set.hoodie));return m;};o.material=Array.isArray(o.material)?o.material.map(tint):tint(o.material);});
+  fit(root,head,k,profile);addHairLiner(root,k);const garment=fit(root,clothing,set.dress?'dress':'hoodie');
+  if(!set.dress)skinHoodie(root,garment,hoodieGeometry,profile);
+  addSleeveLiner(root,set,linerGeometry,profile);
   root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material?.isMeshStandardMaterial){o.material.metalness=0;o.material.roughness=.9;}}});
   source[profile+':'+combo]=root;
  }
@@ -102,19 +108,20 @@ export async function createAdapter(gl,cfg){
  try{renderer=new T.WebGLRenderer({canvas:gl.canvas,context:gl,alpha:false,antialias:true});renderer.autoClear=false;renderer.info.autoReset=false;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NoToneMapping;renderer.resetState();}finally{restore(gl,initial);}
  const scene=new T.Scene(),camera=new T.Camera();
  camera.matrixAutoUpdate=false;camera.matrixWorldAutoUpdate=false;
- scene.add(new T.HemisphereLight(0xfff4f1,0xeac5db,2.0));
- const sun=new T.DirectionalLight(0xffeeee,2.0);sun.position.set(-.6,.7,.5);scene.add(sun);
+ // A-only test lighting: a cool, slightly greenish fill that flattens the figure and clashes a little with the warm narrow map.
+ scene.add(new T.HemisphereLight(0xf2f6f0,0xd7cdca,2.15));
+ const sun=new T.DirectionalLight(0xf3eff7,1.85);sun.position.set(-.6,.7,.5);scene.add(sun);
  const actors=new Map(),currentProfile=new Map();
  function make(index,profile){
   const look=lookFor(index),root=clone(source[profile+':'+look.hair+':'+look.outfit]);
   const separatedPin=strawberryPin&&profile!=='raw'&&look.hair==='strawberry'&&look.head===1;
-  addAccessories(root,look,{separatedPin});
+  addAccessories(root,look,{separatedPin,profile});
   if(separatedPin){
-   const hair=root.getObjectByName('ABStrawberryHair'),part=hair.children[0],holder=hair.clone(false);
+   const hair=root.getObjectByName('ABHair'),part=hair.children[0],holder=hair.clone(false);
    holder.name='ABStrawberryPin';const pin=strawberryPin.clone(true);
    pin.scale.copy(part.scale);pin.position.copy(part.position);
    // The pin has its own transform and can be removed or swapped independently.
-   holder.add(pin);hair.parent.add(holder);
+   holder.add(pin);hair.parent.add(holder);seatOriginalPin(root,holder,profile);
   }
   const mixer=new T.AnimationMixer(root),actions={};
   for(const [name,clip] of Object.entries(clipsByProfile[profile]))actions[name]=mixer.clipAction(clip);
@@ -135,7 +142,7 @@ export async function createAdapter(gl,cfg){
   }
   camera.projectionMatrix.fromArray(P);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   camera.matrixWorldInverse.fromArray(V);camera.matrixWorld.copy(camera.matrixWorldInverse).invert();
-  if(light){sun.position.set(light[0],light[1],light[2]);sun.intensity=light[6]||1.4;}
+  if(light){sun.position.set(light[0],light[1],light[2]);sun.intensity=(light[6]||1.4)*.95;}
   const state=gpuState(gl);
   try{renderer.resetState();renderer.setViewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);renderer.setScissorTest(false);renderer.info.reset();renderer.render(scene,camera);renderer.resetState();}
   finally{restore(gl,state);}

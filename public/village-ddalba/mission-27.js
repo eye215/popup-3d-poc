@@ -336,45 +336,17 @@ function leave(done){G.mi=null;G.down=false;G.out=still?0:1;mk.hidden=true;docum
   if(done){G.basket.strawberry=G.basket.banana=0; // the basket is emptied, extra fruit too
     makeHeld();const[X,,Z]=world(0,0,1.2);S.x=X;S.z=Z;S.yaw=sy+PI/2*c.side;S.pitch=.12;S.dist=4.2;G.back=[4.2,.12];say(G.judge==='perfect'?'완벽한 딸바 스무디 완성!':'딸바 스무디 완성!',7);c.act(S,2,2.2);G.prized=true;G.wait=2.6}setStep('walk')}
 /* the first smoothie earns the fruit footprints; steps-3.js switches them on for a drink made here */
-// The same miniature is used in the reward and the export.
-const maskIcon=document.createElement('canvas');maskIcon.width=360;maskIcon.height=300;
-{
- const g=maskIcon.getContext('2d'),oval=(x,y,a,b,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,a,b,0,0,TAU);g.fill()};
- const glaze=(...colors)=>{const f=g.createLinearGradient(40,0,320,0);colors.forEach((v,i)=>f.addColorStop(i/(colors.length-1),v));return f};
- oval(180,263,142,19,'#86234a30');
- g.fillStyle=glaze('#f69458','#ffcc73','#ff8688','#f65573','#ffb875','#f78253');
- g.beginPath();g.roundRect(46,78,268,185,45);g.fill();
- const pink=glaze('#b92b56','#ff98b2','#fa6689','#eb375e','#b9254d');
- g.fillStyle=pink;g.beginPath();g.roundRect(41,53,278,72,22);g.fill();
- oval(180,58,138,32,'#ffafbc');oval(180,56,132,27,'#ff789a');
- oval(126,46,44,5,'#ffffff66');
- g.fillStyle='white';g.textAlign='center';g.font='bold 32px sans-serif';g.fillText('L A N E I G E',180,172);
- g.font='bold 16px sans-serif';g.fillText('LIP SLEEPING MASK',180,204);
- g.font='12px sans-serif';g.fillText('STRAWBERRY BANANA',180,226);
-}
-const prize=el('div',{id:'prize',hidden:true,innerHTML:'<small>미션 완료 · 디지털 기념품</small><b>딸바 립 슬리핑 마스크</b><span>과일 발자국도 받았어요!</span><button class="photo">기념사진 저장</button><button class="yes">마을로 돌아가기</button>'});
+// Smoothie reward artwork and existing world camera entry.
+const maskIcon=document.createElement('canvas');maskIcon.width=360;maskIcon.height=360;
+const prize=el('div',{id:'prize',hidden:true,innerHTML:'<small>✦ &nbsp; MISSION COMPLETE &nbsp; ✦</small><b>Sweet Smoothie!</b><span>딸바 스무디를 획득했어요!</span><button class="photo">기념사진 찍기</button><button class="yes">마을로 돌아가기</button>'});
 prize.setAttribute('role','dialog');
-prize.style.cssText='max-height:76dvh;overflow:auto';
-maskIcon.style.cssText='width:min(132px,22vh);height:auto;margin:auto';
+prize.style.cssText='position:fixed;inset:0;margin:auto;width:min(340px,calc(100vw - 40px));height:max-content;max-height:86dvh;overflow:auto;padding:24px 20px 16px;gap:8px;border:1px solid #fff;border-radius:30px;background:linear-gradient(145deg,#fff6f8,#ffdce8 55%,#fff3d8);box-shadow:0 0 0 100vmax #43243b55,0 16px 60px #a54a6555;z-index:5;color:#9d315c';
+maskIcon.style.cssText='width:min(220px,35vh);height:auto;margin:auto;display:block';
 prize.querySelector('b').after(maskIcon);
-prize.querySelector('.yes').style.cssText='background:#ffe3ee;color:#842442';
+prize.querySelector('.photo').style.cssText='background:linear-gradient(110deg,#d94f82,#bb376b);font-size:16px;border:0;box-shadow:0 5px 15px #c33e7133';
+prize.querySelector('.yes').style.cssText='background:transparent;color:#934761;font-size:14px;border:0;min-height:36px';
 prize.querySelector('.yes').onclick=()=>prize.hidden=true;
-prize.querySelector('.photo').onclick=()=>{
- const card=document.createElement('canvas');card.width=900;card.height=1200;
- const g=card.getContext('2d');
- const original={x:S.x,z:S.z,face:S.face};
- Object.assign(S,{x:0,z:12,face:0});G.portrait=true;
- try{
-   const frame=c.portrait(),size=min(frame.width,frame.height);
-   g.fillStyle='#fff6f6';g.fillRect(0,0,900,1200);
-   g.drawImage(frame,(frame.width-size)/2,(frame.height-size)/2,size,size,32,32,836,836);
- }finally{Object.assign(S,original);G.portrait=false}
- g.drawImage(maskIcon,539,756,333,278);
- g.fillStyle='#ac315d';g.font='bold 44px sans-serif';g.fillText('L A N E I G E',60,970);
- g.font='bold 32px sans-serif';g.fillText('딸바 윈터 빌리지',60,1030);
- g.font='26px sans-serif';g.fillText('Strawberry Banana  ·  Lip Sleeping Mask',60,1120);
- const a=el('a',{download:'ddalba-winter.png',href:card.toDataURL()});a.click();a.remove();
-};
+prize.querySelector('.photo').onclick=()=>{prize.hidden=true;window.village?.photo?.open()};
 /* Winter activities. The sled run goes round the village, far out, comes down the sled hill of the map (play.js) and ends on the square. */
 const snow=[255,247,255],rose=[240,57,117],gold=[255,196,80],coal=[72,40,66];
 const winterMeshes=[];
@@ -414,10 +386,13 @@ const courseY=distance=>{const e=COURSE_LENGTH-distance,q=max(0,e-HILL+4);return
 const laneLimit=distance=>{const e=COURSE_LENGTH-distance;return 3.5-1.3*ease(clamp((HILL+22-e)/18,0,1))-1.5*ease(clamp((16-e)/10,0,1))};
 // Rows of strawberries, and peels with a clear way round each of them.
 const strawberries=[],peels=[];
-for(let d=42,i=0;d<COURSE_LENGTH-HILL-8;d+=31,i++){
- const side=i%2?1:-1;
- for(let j=0;j<(i%3?2:3);j++)strawberries.push([d+j*4.5,side*(1.9-j*.55)]);
- peels.push([d+17,i%3===2?0:side*(i%4<2?1.5:-1.2)]);
+for(let d=42,i=0;d<COURSE_LENGTH-HILL-30;i++){
+ const progress=(d-START)/(COURSE_LENGTH-START),side=i%2?1:-1;
+ const spacing=progress<.2?34:progress<.6?27:22;
+ strawberries.push([d,side*2.15],[d+4.5,side*1.45]);
+ peels.push([d+11,i%3===2?0:side*1.4]);
+ if(progress>.36)peels.push([d+17,i%3===0?-side*1.85:side*.25]);
+ d+=spacing+(i*7%5)-2;
 }
 strawberries.push([COURSE_LENGTH-54,1.2],[COURSE_LENGTH-49,.4],[COURSE_LENGTH-36,-1.2]);
 const courseItems=[...strawberries.map(([d,u])=>({d,u,kind:'berry'})),...peels.map(([d,u])=>({d,u,kind:'peel'}))].sort((a,b)=>a.d-b.d);
@@ -476,14 +451,30 @@ const boostPowder=seasonal(kit().ball(0,0,0,1,1,1,PINK,5,8),30);
 const winterUI=el('section',{id:'winterUI',hidden:true});
 el('style',{textContent:`
 #winterUI[hidden],#winterUI [hidden]{display:none!important}
-body.winter> :not(#gl):not(#winterUI):not(#joy),body.winter:not(.sledding)>#joy{display:none!important}
-body.winter #joy{z-index:81}
+body.winter> :not(#gl):not(#winterUI){display:none!important}
 #winterUI{position:fixed;inset:0;z-index:80;touch-action:none;text-align:center;user-select:none;font:var(--ds-body);color:var(--ds-berry-ink)}
 #winterUI article{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--ds-margin) + env(safe-area-inset-bottom));width:min(91%,364px);display:grid;gap:var(--ds-gap)}
 #winterUI .exit{position:absolute;left:calc(var(--ds-margin) + env(safe-area-inset-left));top:calc(var(--ds-margin) + env(safe-area-inset-top))}
 #winterUI output{position:absolute;top:calc(var(--ds-margin) + env(safe-area-inset-top));left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100% - 2 * (var(--ds-touch) + 2 * var(--ds-margin)));padding:var(--ds-gap-min) var(--ds-gap);font:var(--ds-body)}
 #winterUI .feedback{position:absolute;top:calc(var(--ds-touch) + 2 * var(--ds-margin) + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:var(--ds-gap-min) var(--ds-gap);pointer-events:none;white-space:nowrap;font:var(--ds-body)}
 #winterUI .primary{width:100%}
+#winterUI .hud{position:absolute;top:calc(var(--ds-margin) + env(safe-area-inset-top));left:calc(var(--ds-touch) + 2 * var(--ds-margin) + env(safe-area-inset-left));right:calc(var(--ds-margin) + env(safe-area-inset-right));height:var(--ds-touch);display:grid;align-content:center;gap:2px;padding:0 var(--ds-gap);box-sizing:border-box;border:1px solid var(--ds-glass-line);border-radius:var(--ds-radius-pill);background:var(--ds-glass-white-strong);box-shadow:var(--ds-glass-shadow);font:var(--ds-body);pointer-events:none}
+#winterUI .hud label{display:flex;justify-content:space-between;font-weight:700}
+#winterUI progress{appearance:none;width:100%;height:8px;border:none;border-radius:var(--ds-radius-pill);overflow:hidden;background:var(--ds-glass-white-strong)}
+#winterUI progress::-webkit-progress-bar{background:var(--ds-glass-white-strong)}
+#winterUI progress::-webkit-progress-value{background:var(--ds-strawberry-pink);border-radius:var(--ds-radius-pill)}
+#winterUI progress::-moz-progress-bar{background:var(--ds-strawberry-pink);border-radius:var(--ds-radius-pill)}
+#winterUI .guide{position:absolute;bottom:calc(var(--ds-margin) + env(safe-area-inset-bottom) + 72px + var(--ds-gap));left:50%;transform:translateX(-50%);width:max-content;max-width:90%;pointer-events:none}
+#winterUI .sled-steer{position:absolute;left:calc(var(--ds-margin) + env(safe-area-inset-left));right:calc(var(--ds-margin) + env(safe-area-inset-right));bottom:calc(var(--ds-margin) + env(safe-area-inset-bottom));display:flex;justify-content:space-between;pointer-events:none}
+#winterUI .sled-steer button{width:72px;height:72px;pointer-events:auto;touch-action:none;background:var(--ds-glass-white-strong)}
+#winterUI .sled-steer button svg{width:32px;height:32px}
+#winterUI .sled-steer [data-sled-dir="1"] svg{transform:rotate(180deg)}
+#winterUI .sled-steer button[aria-pressed="true"]{background:var(--ds-baby-pink)}
+#winterUI .count{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font:var(--ds-title);font-size:clamp(40px,12vw,76px);font-weight:700;text-shadow:0 2px 12px var(--ds-snow-white);pointer-events:none}
+#winterUI .speedfx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(113deg,transparent 0 5%,var(--ds-glass-line) 5.2%,transparent 5.6% 100%),linear-gradient(67deg,transparent 0 94%,var(--ds-glass-line) 94.2%,transparent 94.6% 100%)}
+#winterUI .speedfx.active{opacity:.85}
+@media(prefers-reduced-motion:reduce){#winterUI .speedfx{display:none}}
+#winterUI .finish-title{font:var(--ds-title);margin:0}
 #sledDone{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(var(--ds-touch) + 6 * var(--ds-margin) + env(safe-area-inset-top));white-space:nowrap;pointer-events:none}
 #sledDone[hidden]{display:none}
 `});
@@ -491,10 +482,11 @@ const sledDone=el('div',{id:'sledDone',className:'ds-toast is-busy-background',h
 const winter=G.winter={mode:'',height:0,landed:0};
 let original,bestTime=0;
 let travel=0,courseDistance=0,lane=0,drift=0,speed=0,boost=0,boosts=0,rollSled=0,trail=[],slip=0,slips=0,doneT=0;
+let countdown=0,paused=false,drag=null,dragTarget=null,sledGuide=true,steerPress=null;
 const SPIN=.8,spinOf=()=>slip?TAU*ease(1-slip/SPIN):0; // a banana peel: once round
-const REPLAY_VERSION=3,REPLAY_INTERVAL=.15;
+const REPLAY_VERSION=4,REPLAY_INTERVAL=.15;
 // Records of the older, shorter courses stay in their own places: the times are not comparable.
-const SLED_SAVE='ddalba-snow-v3';
+const SLED_SAVE='ddalba-snow-v4';
 let bestReplay=null,currentReplay=[],nextReplaySample=0,ghostPose=null;
 function validSledReplay(replay){
  if(replay?.version!==REPLAY_VERSION||!Array.isArray(replay.frames))return false;
@@ -530,21 +522,55 @@ function recordSledFrame(){
    .map(value=>Math.round(value*1000)/1000));
  nextReplaySample=travel+REPLAY_INTERVAL;
 }
+function stopDrag(){drag=null;dragTarget=null;steerPress?.button.setAttribute('aria-pressed','false');steerPress=null;drift=0}
+function togglePause(){
+ if(winter.mode!=='ride')return;
+ paused=!paused;stopDrag();
+ winterUI.querySelector('.sled-steer').hidden=paused||countdown>0;
+ const panel=winterUI.querySelector('article'),button=winterUI.querySelector('.exit');
+ button.setAttribute('aria-label',paused?'계속하기':'일시정지');
+ button.innerHTML=dsIcon(paused?'resume':'pause');
+ panel.innerHTML=paused?'<button type="button" class="ds-cta primary">계속 타기</button><button type="button" class="ds-cta is-secondary quit">광장으로 돌아가기</button>':'';
+ if(paused){panel.firstChild.onclick=togglePause;panel.querySelector('.quit').onclick=()=>activity('')}
+}
+winterUI.addEventListener('pointerdown',e=>{
+ if(winter.mode!=='ride'||paused||countdown>0||e.button!==0)return;
+ const button=e.target.closest('[data-sled-dir]');
+ if(button){
+   e.preventDefault?.();stopDrag();steerPress={id:e.pointerId,dir:Number(button.dataset.sledDir),button};
+   button.setAttribute('aria-pressed','true');sledGuide=false;winterUI.setPointerCapture?.(e.pointerId);return;
+ }
+ if(drag||steerPress||e.target.closest('button,article'))return;
+ drag={id:e.pointerId,x:e.clientX,lane};dragTarget=lane;winterUI.setPointerCapture?.(e.pointerId);
+});
+winterUI.addEventListener('pointermove',e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const limit=laneLimit(courseDistance);
+ dragTarget=clamp(drag.lane+(e.clientX-drag.x)*2*limit/max(160,innerWidth*.72),-limit,limit);
+ sledGuide=false;
+});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])winterUI.addEventListener(name,e=>{if(drag?.id===e.pointerId||steerPress?.id===e.pointerId)stopDrag()});
+addEventListener('blur',stopDrag);
 function activity(mode){
  if(!original)original={x:S.x,z:S.z,yaw:S.yaw,face:S.face,m:S.m,g:S.g,gk:S.gk,aim:S.aim};
  Object.assign(S,original,mode?{m:0,g:0,gk:0,aim:null}:{});
  winter.height=0;winter.mode=mode;ghostPose=null;sledDone.hidden=true;winter.landed=0;
+ stopDrag();paused=false;countdown=0;sledGuide=true;
  document.body.classList.remove('sledding');
  document.body.classList.toggle('winter',!!mode);winterUI.hidden=!mode;
  if(!mode){original=null;winterUI.replaceChildren();return}
- winterUI.innerHTML='<button type="button" class="ds-icon-btn is-busy-background exit" aria-label="마을로">'+dsIcon('close')+'</button><output class="ds-toast is-busy-background" aria-live="off"></output><div class="feedback ds-toast is-busy-background" role="status" hidden></div><article></article>';
+ winterUI.innerHTML='<div class="speedfx"></div><button type="button" class="ds-icon-btn is-busy-background exit" aria-label="마을로">'+dsIcon('close')+'</button><output class="ds-toast is-busy-background" aria-live="off"></output><div class="hud" hidden><label for="sledProgress"><span>START</span><span>FINISH</span></label><progress id="sledProgress" max="100" value="0" aria-label="완주 진행률"></progress></div><div class="count" hidden></div><div class="feedback ds-toast is-busy-background" role="status" hidden></div><div class="guide ds-toast is-busy-background" hidden>방향 버튼을 누르거나 화면을 드래그하세요</div><div class="sled-steer" role="group" aria-label="썰매 방향 조작" hidden><button type="button" class="ds-icon-btn is-busy-background" data-sled-dir="-1" aria-label="왼쪽으로 이동" aria-pressed="false">'+dsIcon('back')+'</button><button type="button" class="ds-icon-btn is-busy-background" data-sled-dir="1" aria-label="오른쪽으로 이동" aria-pressed="false">'+dsIcon('back')+'</button></div><article></article>';
  const panel=winterUI.querySelector('article'),out=winterUI.querySelector('output');
  winterUI.querySelector('.exit').onclick=()=>activity('');
  courseDistance=START;travel=lane=drift=boost=boosts=rollSled=slip=slips=0;
- speed=4;trail=[];seenItems.clear();currentReplay=[];nextReplaySample=0;recordSledFrame();positionSled();
+ speed=6;trail=[];seenItems.clear();currentReplay=[];nextReplaySample=0;recordSledFrame();positionSled();
  out.textContent=bestReplay?'내 기록 · '+formatSledTime(bestReplay.at(-1)[0]):'딸기 먹고 가속! 바나나 껍질은 빙글';
  panel.innerHTML='<button type="button" class="ds-cta primary">출발</button>';
- panel.firstChild.onclick=()=>{winter.mode='ride';out.textContent='0.0초';panel.replaceChildren();document.body.classList.add('sledding')};
+ panel.firstChild.onclick=()=>{
+  winter.mode='ride';countdown=3.6;out.hidden=true;panel.replaceChildren();document.body.classList.add('sledding');
+  const exit=winterUI.querySelector('.exit');exit.innerHTML=dsIcon('pause');exit.setAttribute('aria-label','일시정지');exit.onclick=togglePause;
+  winterUI.querySelector('.hud').hidden=false;const count=winterUI.querySelector('.count');count.textContent='3';count.hidden=false;
+ };
 }
 winter.openSled=()=>activity('sled');
 addEventListener('keydown',e=>{if(winter.mode&&e.key==='Escape')activity('')});
@@ -569,13 +595,28 @@ function arrive(){
  Object.assign(S,{x,z,yaw,face:yaw,m:0,aim:null});
  winter.landed=still?0:1;doneT=4;
  sledDone.hidden=false;sledDone.textContent=(isRecord?'신기록! ':'도착! ')+formatSledTime(travel)+' · 딸기 '+boosts+'개';
+ // Keep the result on the actual village square, with a replay or return choice.
+ winter.mode='finish';winterUI.hidden=false;document.body.classList.add('winter');
+ winterUI.innerHTML='<article class="ds-panel is-busy-background"><h2 class="finish-title">완주!</h2><p class="finish-result"></p><button type="button" class="ds-cta primary">다시 타기</button><button type="button" class="ds-cta is-secondary quit">광장으로 돌아가기</button></article>';
+ winterUI.querySelector('.finish-result').textContent=sledDone.textContent;
+ winterUI.querySelector('.primary').onclick=()=>{activity('');winter.openSled()};
+ winterUI.querySelector('.quit').onclick=()=>activity('');
 }
 winter.tick=(dt,dir)=>{
- if(winter.mode!=='ride')return;
+ if(winter.mode==='finish'){winter.glide(dt);return}
+ if(winter.mode!=='ride'||paused)return;
+ const count=winterUI.querySelector('.count');
+ if(countdown>0){
+   countdown=max(0,countdown-dt);setText(count,countdown>.6?String(Math.ceil(countdown-.6)):'GO!');
+   count.hidden=countdown===0;if(countdown===0)winterUI.querySelector('.sled-steer').hidden=false;return;
+ }
+ winterUI.querySelector('.guide').hidden=!sledGuide||travel>5;
  const prevLane=lane;
  slip=max(0,slip-dt);
- // The sled goes sideways only as long as the stick is held, and straight on again at once.
- drift+=((slip?0:clamp(dir,-1,1)*6.5)-drift)*(1-Math.exp(-dt*(dir?14:24)));
+ // Held buttons steer continuously; drag and desktop arrows remain available.
+ const steer=steerPress?steerPress.dir:dragTarget!==null?clamp((dragTarget-lane)*3,-1,1):clamp(dir,-1,1);
+ if(dir)sledGuide=false;
+ drift+=((slip?0:steer*9.2)-drift)*(1-Math.exp(-dt*(steer?18:28)));
  const limit=laneLimit(courseDistance);
  lane=clamp(lane+drift*dt,-limit,limit);
  rollSled+=(clamp((lane-prevLane)/max(.008,dt)*.045,-.32,.32)-rollSled)*min(1,dt*14);
@@ -583,7 +624,8 @@ winter.tick=(dt,dir)=>{
  const before=courseDistance,left=COURSE_LENGTH-courseDistance;
  boost=max(0,boost-dt);
  const downhill=ease(clamp((60-left)/10,0,1));
- const desired=(8.2+3.6*min(1,boost*2)+2.2*downhill)*(slip?.72:1)*(1-.72*ease(clamp((12-left)/11,0,1)));
+ const progress=clamp((courseDistance-START)/(COURSE_LENGTH-START),0,1);
+ const desired=min(23.6,12.3+5.4*ease(progress)+5.9*min(1,boost*2)+2.2*downhill)*(slip?.64:1)*(1-.72*ease(clamp((12-left)/11,0,1)));
  speed+=(desired-speed)*min(1,dt*3.4);
  courseDistance=min(COURSE_LENGTH,courseDistance+speed*dt);
  for(const item of courseItems){
@@ -592,7 +634,7 @@ winter.tick=(dt,dir)=>{
    const hitLane=prevLane+(lane-prevLane)*clamp((item.d-before)/max(.0001,courseDistance-before),0,1);
    if(abs(hitLane-item.u)>.75)continue;
    if(item.kind==='berry'){
-     if(!slip){boost=1.3;boosts++;harvestBurst(innerWidth*.5,innerHeight*.6,boosts,winterUI)}
+     if(!slip){boost=2;boosts++;harvestBurst(innerWidth*.5,innerHeight*.6,boosts,winterUI)}
    }else{
      boost=0;slip=SPIN;slips++;
    }
@@ -609,23 +651,21 @@ winter.tick=(dt,dir)=>{
  positionSled();
  recordSledFrame();
  if(courseDistance>=COURSE_LENGTH){arrive();return}
- const out=winterUI.querySelector('output');
- let gap='';
+ const progressBar=winterUI.querySelector('progress');
+ progressBar.value=100*(courseDistance-START)/(COURSE_LENGTH-START);
+
  if(bestReplay){
    const [lo,hi,fraction]=replayBracket(bestReplay,travel,0);
    ghostPose=travel<bestReplay.at(-1)[0]?mixv(lo,hi,fraction):null;
-   const [a,b,t]=replayBracket(bestReplay,courseDistance,1);
-   const delta=travel-(a[0]+(b[0]-a[0])*t);
-   gap=abs(delta)<.08?' · 나란히':delta<0?' · '+formatSledTime(-delta)+' 빠름':' · '+formatSledTime(delta)+' 늦음';
+
  }
- const section=courseDistance<245?'랜턴 숲':courseDistance<COURSE_LENGTH-HILL-20?'눈 언덕':'마을로';
- setText(out,section+' · '+formatSledTime(travel)+gap);
+ winterUI.querySelector('.speedfx').classList.toggle('active',!still&&speed>17);
  const feedback=winterUI.querySelector('.feedback'),message=slip?'바나나! 빙글':boost>0?'딸기! 가속 중':'';
  feedback.hidden=!message;setText(feedback,message);
 };
 const sledding=winter.ride;
 const rideCamera=as=>{
- const zoom=max(1,.52/as),d=courseDistance,yaw=courseYaw(d);
+ const zoom=max(1,.52/as)*(still?1:1+.12*ease(clamp((speed-12)/11.6,0,1))),d=courseDistance,yaw=courseYaw(d);
  const [tx,ty,tz]=roadPoint(min(COURSE_LENGTH,d+6),lane*.6),over=max(0,d+6-COURSE_LENGTH),back=4.9*zoom,y=courseY(d);
  const e=[S.x-sin(yaw)*back,max(y,courseY(max(0,d-back))) +2.75*zoom,S.z-cos(yaw)*back];
  return winter.last=[e,[tx+sin(yaw)*over,ty+.6,tz+cos(yaw)*over]];
@@ -676,6 +716,7 @@ function villageLife(dt){
  const walk=S.view==='walk'&&!G.mi&&!G.on&&!G.fp&&!G.out&&!S.land&&!G.portrait;
  if(G.wait>0&&(G.wait-=dt)<=0&&!G.mi){
    prize.hidden=false;noteT=0;
+   try{c.rewardPicture?.(maskIcon)}catch(e){console.error('Smoothie reward preview',e)}
    if(!still)maskIcon.animate?.([{transform:'translateY(16px) scale(.55)',opacity:0},{transform:'scale(1.08)',offset:.74},{transform:'none'}],660);
  }
  if(!walk||S.m>.35)prize.hidden=true;
@@ -727,7 +768,7 @@ function drink(beads,n,stars=0){const cr=kit(-124);
   return {cream:toHand(cr,n),liq:toHand(cupLiq(kit(-124)),n),glass:toHand(cupGlass(kit(-124)),n) }}
 function makeHeld(beads=G.beads){
   if(held)Object.values(held).forEach(free);
-  G.held=held=drink(beads,1,G.harvestStars);G.harvestStars=0;
+  G.rewardRecipe={beads:beads.map(q=>({...q})),stars:G.harvestStars};G.held=held=drink(beads,1,G.harvestStars);G.harvestStars=0;
 }
 // A complete brooch, independent of the triangles on the hair beneath it.
 G.berryPin=(x,y,z,s)=>{
@@ -740,8 +781,9 @@ const LOOK=2.87,OTHERS=24;let theirs=null;
 G.give=b=>{theirs=theirs||drink(SWIRL,OTHERS);if(theirs.liq.k>=OTHERS)return false;const row=b.d.subarray((b.k-1)*20,b.k*20);for(const k in theirs){const m=theirs[k],o=m.k++*20;m.d.set(row,o);m.d[o+15]=k==='liq'?4+1/HS:1;m.d[o+16]=m.d[o+17]=m.d[o+18]=1}return true};
 G.room=()=>!theirs||theirs.liq.k<OTHERS;
 let sample;
-G.pictureDrink=one=>{
-  const {liq,cream,glass}=sample||(sample=drink(SWIRL));
+G.pictureDrink=(one,reward=false)=>{
+  const actual=reward&&G.rewardRecipe?drink(G.rewardRecipe.beads,1,G.rewardRecipe.stars):null;
+  const {liq,cream,glass}=actual||(sample||(sample=drink(SWIRL)));
   gl.disable(gl.CULL_FACE);
   gl.uniform1f(mesh.u.mixk,1);gl.uniform1f(mesh.u.spin,LOOK);
   set(6,.22);one(liq,[1,1,1],4+1/HS);
@@ -750,6 +792,7 @@ G.pictureDrink=one=>{
   set(8,0);one(glass,[1,1,1],1);
   gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   set(0,0);
+  if(actual)Object.values(actual).forEach(free);
 };
 /* ---- every frame ---- */
 function step(dt){G.t+=dt;G.dt=dt;villageLife(dt);noteT-=dt;G.time=S.time;

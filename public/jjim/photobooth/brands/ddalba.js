@@ -4,20 +4,13 @@ const FONT = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
 
 // Backgrounds are drawn (no image downloads); `draw(ctx, w, h, t)` may animate with t (seconds).
 const backgrounds = [
-  { id: 'pastel', name: '파스텔', draw(c, w, h) {
-    const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#ffe3ec'); g.addColorStop(.5, '#fff4dc'); g.addColorStop(1, '#dff1ff'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 26; i++) { const x = (i * 197) % w, y = (i * 331) % h; c.beginPath(); c.arc(x, y, w * (.012 + (i % 4) * .006), 0, 7); c.fill(); }
-  } },
-  { id: 'night', name: '별밤', draw(c, w, h, t = 0) {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1c2350'); g.addColorStop(1, '#5a3c7a'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 70; i++) { const x = (i * 263) % w, y = (i * 151) % (h * .8); const a = .4 + .6 * Math.abs(Math.sin(t * 1.5 + i)); c.fillStyle = `rgba(255,250,220,${a})`; c.beginPath(); c.arc(x, y, w * (.002 + (i % 3) * .0015), 0, 7); c.fill(); }
-    c.fillStyle = '#fff6cf'; c.beginPath(); c.arc(w * .8, h * .14, w * .07, 0, 7); c.fill(); c.fillStyle = '#2a2d5e'; c.beginPath(); c.arc(w * .77, h * .125, w * .065, 0, 7); c.fill();
-  }, animated: true },
-  { id: 'hearts', name: '하트', draw(c, w, h) {
-    c.fillStyle = '#ffd1dc'; c.fillRect(0, 0, w, h);
-    for (let y = 0, row = 0; y < h + w * .1; y += w * .1, row++) for (let x = row % 2 ? w * .05 : 0; x < w + w * .1; x += w * .1) heart(c, x, y, w * .028, 'rgba(255,255,255,.6)');
-  } }
-];
+  ['milk-pink','밀크 핑크','#f6ccd9'],
+  ['lavender','라벤더','#e8d8f2'],
+  ['cream','크림','#fff2dc'],
+  ['ice-blue','아이스 블루','#dbeaf7'],
+  ['peach','피치','#f9decf'],
+  ['mint','민트','#dceee7']
+].map(([id,name,color])=>({id,name,draw(c,w,h){c.fillStyle=color;c.fillRect(0,0,w,h);}}));
 
 function heart(c, x, y, s, color) {
   c.fillStyle = color; c.beginPath(); c.moveTo(x, y + s * .9);
@@ -26,14 +19,14 @@ function heart(c, x, y, s, color) {
 }
 function logo(c, x, y, size, color = '#af315b') {
   c.save(); c.font = `900 ${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.lineWidth = size * .22; c.strokeStyle = '#fff8ee'; c.lineJoin = 'round'; c.strokeText('딸바 빌리지', x, y); c.fillStyle = color; c.fillText('딸바 빌리지', x, y); c.restore();
+  c.lineWidth = size * .22; c.strokeStyle = '#fff8ee'; c.lineJoin = 'round'; c.strokeText('SWEET SEOUL', x, y); c.fillStyle = color; c.fillText('SWEET SEOUL', x, y); c.restore();
 }
 const stamp = () => { const d = new Date(); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
 
 // Frames draw over the finished photo. `inset` is how much of each edge they cover (0..1),
 // so the live preview can show the same border.
 const frames = [
-  { id: 'none', name: '없음', draw(c, w, h) { logo(c, w * .86, h * .955, w * .045); } },
+  { id: 'none', name: '없음', draw(c, w, h) { logo(c, w * .5, h * .955, w * .04); } },
   { id: 'polaroid', name: '폴라로이드', draw(c, w, h) {
     const side = w * .045, bottom = h * .14; c.fillStyle = '#fffdf8';
     c.fillRect(0, 0, w, side); c.fillRect(0, 0, side, h); c.fillRect(w - side, 0, side, h); c.fillRect(0, h - bottom, w, bottom);
@@ -80,7 +73,7 @@ const poses = [
 
 export default {
   id: 'ddalba',
-  name: '딸바 빌리지',
+  name: 'LANEIGE · SWEET SEOUL',
   accent: '#d84472',
   bones: {
     limits: { yaw: .75, pitch: .45, roll: .45, spineYaw: .4, spineRoll: .3, minArmZ: -.35, maxBend: 2.4, maxArmUp: .5 },

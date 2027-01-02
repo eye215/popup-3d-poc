@@ -10,17 +10,22 @@ await p.evaluate(()=>near('sled'));ok(await p.isVisible('#playgo')&&await p.text
 const gate=await p.evaluate(()=>[village.S.x,village.S.z]);
 await p.tap('#playgo');
 ok(!await p.isVisible('#joy')&&await fits(p,'#winterUI .exit,#winterUI .primary'),N+'race controls fit');
-/* fast: to the strawberries and round the peels; else straight over the peels. With the real joystick */
+/* Race with the desktop fallback; exercise a real pointer drag separately. */
 const race=fast=>p.evaluate(fast=>{
- const {S,SM,step}=village,ui=document.querySelector('#winterUI'),joy=document.querySelector('#joy');
- joy.setPointerCapture=()=>{};ui.querySelector('.primary').click();const r=joy.getBoundingClientRect();
- let boost=false,slip=false,gap=false,n=0,far=0;const go=(t,v)=>{joy.dispatchEvent(new PointerEvent(t,{pointerId:1,bubbles:true,cancelable:true,clientX:r.left+r.width/2+v*r.width/2,clientY:r.top+r.height/2}))};
- go('pointerdown',0);
- while(SM.winter.mode==='ride'&&n++<4000){go('pointermove',SM.winter.pilot(fast));step(1/30);far=Math.max(far,Math.hypot(S.x,S.z));const m=ui.querySelector('.feedback')?.textContent||'';boost||=/딸기/.test(m);slip||=/바나나/.test(m);gap||=/빠름|늦음/.test(ui.querySelector('output')?.textContent||'')}
- go('pointerup',0);T(2);
- return{n,far,boost,slip,gap,home:!SM.winter.mode&&Math.hypot(S.x,S.z)<19.5,said:document.querySelector('#sledDone').textContent,shown:!document.querySelector('#sledDone').hidden,save:JSON.parse(localStorage.getItem('ddalba-snow-v3'))};
+ const {S,SM,step}=village,ui=document.querySelector('#winterUI');
+ ui.querySelector('.primary').click();
+ let boost=false,slip=false,n=0,far=0;
+ const key=(type,code)=>window.dispatchEvent(new KeyboardEvent(type,{code,key:code,bubbles:true,cancelable:true}));
+ while(SM.winter.mode==='ride'&&n++<4000){const dir=SM.winter.pilot(fast);key('keyup','ArrowLeft');key('keyup','ArrowRight');if(Math.abs(dir)>.1)key('keydown',dir<0?'ArrowLeft':'ArrowRight');step(1/30);far=Math.max(far,Math.hypot(S.x,S.z));const m=ui.querySelector('.feedback')?.textContent||'';boost||=/딸기/.test(m);slip||=/바나나/.test(m)}
+ key('keyup','ArrowLeft');key('keyup','ArrowRight');T(2);
+ const home=SM.winter.mode==='finish'&&Math.hypot(S.x,S.z)<19.5,said=ui.querySelector('.finish-result')?.textContent||'',shown=!!ui.querySelector('.quit');
+ ui.querySelector('.quit')?.click();T(2);
+ return{n,far,boost,slip,home,said,shown,save:JSON.parse(localStorage.getItem('ddalba-snow-v4'))};
 },fast);
-await p.tap('#winterUI .primary');await T(p,20);ok(await fits(p,'#winterUI .exit,#joy')&&!await p.isVisible('.steer'),N+'joystick, no arrow buttons');await shot(p,w+'-ride');
+await p.tap('#winterUI .primary');await T(p,115);ok(await fits(p,'#winterUI .exit,#winterUI .hud')&&!await p.isVisible('#joy'),N+'progress and pause, no joystick');ok(await fits(p,'#winterUI .sled-steer button'),N+'two touch direction controls fit');await shot(p,w+'-ride');
+const leftButton=await p.locator('[data-sled-dir="-1"]').boundingBox();await p.mouse.move(leftButton.x+leftButton.width/2,leftButton.y+leftButton.height/2);await p.mouse.down();await T(p,8);ok(await p.getAttribute('[data-sled-dir="-1"]','aria-pressed')==='true',N+'direction button held');await p.mouse.up();ok(await p.getAttribute('[data-sled-dir="-1"]','aria-pressed')==='false',N+'direction button released');
+await p.mouse.move(w*.25,h*.6);await p.mouse.down();await p.mouse.move(w*.75,h*.6,{steps:5});await T(p,12);await p.mouse.up();
+await p.tap('#winterUI .exit');ok(await p.isVisible('#winterUI .quit'),N+'pause menu');await p.tap('#winterUI .primary');
 await p.keyboard.press('Escape');await T(p,3);
 ok(await p.evaluate(([x,z])=>!village.SM.winter.mode&&Math.hypot(village.S.x-x,village.S.z-z)<.1,gate),N+'Escape restores the gate');
 await p.evaluate(()=>village.SM.winter.openSled());
@@ -28,7 +33,7 @@ const first=await race(false);ok(first.home&&first.far>100&&first.slip&&first.sh
 ok(await p.isVisible('#joy')&&await p.isVisible('#playgo'),N+'one can walk on, or ride again');await T(p,45);await shot(p,w+'-home');
 ok(await p.evaluate(()=>{const{S}=village,x=S.x,z=S.z,j=document.querySelector('#joy'),r=j.getBoundingClientRect(),go=(t,y)=>j.dispatchEvent(new PointerEvent(t,{pointerId:1,bubbles:true,clientX:r.left+r.width/2+20,clientY:r.top+r.height/2+y}));go('pointerdown',-20);T(20);go('pointerup',0);const d=Math.hypot(S.x-x,S.z-z);T(130);Object.assign(S,{x,z});T(3);return d>1&&document.querySelector('#sledDone').hidden}),N+'the joystick walks there, the result goes away');
 await p.evaluate(()=>village.SM.winter.openSled());
-const retry=await race(true);ok(retry.home&&retry.boost&&retry.gap&&retry.save.bestTime<first.save.bestTime,N+'strawberries make it faster: '+retry.said);
+const retry=await race(true);ok(retry.home&&retry.boost&&retry.save.bestTime<first.save.bestTime,N+'strawberries make it faster: '+retry.said);
 /* snowman */
 await p.evaluate(()=>near('snow'));await T(p,3);ok(await p.textContent('#playgo')==='눈사람 만들기'&&await p.isVisible('#playgo')&&!await p.isVisible('#snap'),N+'button at the snowman, not the photo booth\'s');await p.tap('#playgo');await T(p,20);await p.waitForTimeout(900);await T(p,1);ok(await fits(p,'#play .push,#play .x'),N+'rolling button fits');await shot(p,w+'-roll');
 await p.mouse.move(w*.7,h*.45);await p.mouse.down();for(let k=0;k<14&&await p.evaluate(()=>village.PG.state().man.n)===0;k++){await p.mouse.move(k%2?w*.7:w*.25,h*.45,{steps:4});await T(p,2)}await p.mouse.up();await T(p,25);ok(await p.evaluate(()=>village.PG.state().man.n===1),N+'rubbing rolls the first ball');

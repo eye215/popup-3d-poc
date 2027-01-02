@@ -36,7 +36,7 @@ export function createRoom({ onChange, onMessage, onClosed }) {
     p.on('disconnected', () => { if (p === peer && !p.destroyed) setTimeout(() => { if (p === peer && p.disconnected && !p.destroyed) p.reconnect(); }, 800); });
     return p;
   }
-  function close() { visit++; try { peer?.destroy(); } catch { /* already gone */ } peer = up = null; guests = new Map(); Object.assign(room, { code: '', host: false, me: '', members: [], joining: false }); }
+  function close() { visit++; ready=false;offset=0;bestTrip=Infinity;room.busy=false; try { peer?.destroy(); } catch { /* already gone */ } peer = up = null; guests = new Map(); Object.assign(room, { code: '', host: false, me: '', members: [], joining: false }); }
   function leave(text = '', why = '') { const had = room.code || room.joining; close(); onChange(); if (had && text) onClosed(text, why); }
 
   Object.assign(room, {
@@ -47,7 +47,7 @@ export function createRoom({ onChange, onMessage, onClosed }) {
       try {
         const p = await connect(PREFIX + code);
         p.on('connection', c => c.on('open', () => {
-          if (guests.size >= MAX - 1 || room.busy) { post(c, { t: 'full', busy: !!room.busy }); setTimeout(() => c.close(), 500); return; }
+          if (guests.size >= MAX - 1) { post(c, { t: 'full' }); setTimeout(() => c.close(), 500); return; }
           guests.set(c.peer, { c, ready: false });
           c.on('data', m => {
             const g = guests.get(c.peer); if (!g || !m || typeof m !== 'object') return;
