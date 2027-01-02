@@ -38,7 +38,7 @@
 | WORLD-02 | 입장/스무디/눈썰매/리워드 | 회귀 QA 필요 | 현재 공개 index와 mission/dress/playing 경로 기준으로 최신 확정 정책 및 모바일 흐름 확인. 과거 README/디자인 문서와 충돌 시 최신 사용자 승인 기준 적용 |
 | AV-01 | A/B 캐릭터 | 실험/QA | [A/B README](avatar-ab/README.md)에서 조건·미완성 파츠 확인. 실기기 FPS·Draw Calls 및 피팅 회귀 검증 |
 | AV-02 | 의상/선물 자산 PR | 리뷰 필요 | [#93](https://github.com/eye215/popup-3d-poc/pull/93), [#83](https://github.com/eye215/popup-3d-poc/pull/83). 병합 전에 main과 충돌/중복 확인 |
-| NET-01 | 멀티플레이 및 DB | 채널 브랜치 main 통합 완료 / 공개 QA 필요 | `feature/channel-management`에 main `9f6b13f` 병합. 최신 캠페인 맵 설정과 채널 초대 스크립트 적용. 서버 타입·빌드, 단위 14/14, 방 통합 5/5, Chrome 채널 초대/초과 안내, WSS 설정 Vite 빌드 및 썰매 회귀 통과. 배포 미실행. 다음 검증은 공개 입장 및 실기기 채널 분리. |
+| NET-01 | 멀티플레이 및 DB | 팀 테스트 채널 분리 PASS / 공개 QA 필요 | main `9f6b13f` 병합 `42c95ed` 로컬 검증 통과(단위 14, 방 5, Chrome 채널 초대, Vite 빌드, 썰매). [Cloudflare 팀 테스트](https://multiplayer-dev.laneige-popup.pages.dev/?net=1&debug=1&intro=0) 배포 `e5a44631`, 라우터·EC2 적용. 정원 2에서 1채널 2명 이후 세 번째 연결 2채널 자동 배정, 관찰용 네 번째 연결 후 `/health` 2/2. 실제 브라우저에서 채널 간 플레이어 미노출 및 스무디 미션 과일 수확 표시가 같은 채널에만 수신됨 확인. 팀 테스트 정원 2 유지. 공개 입장 및 실기기 QA 남음. |
 | ASSET-01 | 자산 정리 | 보류 | [public 경로 안내](public/README.md)의 후보 확인. 참조/캐시/롤백/생성 원본 검증 전 파일 이동·삭제 금지 |
 
 ## 갱신 규칙
