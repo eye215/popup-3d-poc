@@ -10,6 +10,38 @@ const fs=require('node:fs');
     // Use real page styles and modules without booting unrelated camera/room.
     await page.route('**/booth.js?*',r=>r.fulfill({contentType:'text/javascript',body:''}));
     await page.goto('http://127.0.0.1:8765/jjim/photobooth/');
+    // PHOTO OUT rotates the displayed paper only; the result preview/download remains original.
+    for (const viewport of [{width:390,height:844},{width:844,height:390}]) {
+      await page.setViewportSize(viewport);
+      for (const [layout,w,h] of [['single',720,720],['strip',720,2160],['grid',1440,1440]]) {
+        await page.evaluate(async ({layout,w,h})=>{
+          const c=document.createElement('canvas');c.width=w;c.height=h;
+          c.getContext('2d').fillRect(0,0,w,h);
+          const src=c.toDataURL(),app=document.querySelector('#app');
+          app.dataset.screen='result';app.dataset.printLayout=layout;
+          for(const id of ['photo','print-paper']){const im=document.querySelector('#'+id);im.src=src;await im.decode()}
+        },{layout,w,h});
+        const output=await page.locator('#print-paper').evaluate(el=>{
+          const r=el.getBoundingClientRect(),t=el.parentElement.getBoundingClientRect();
+          const m=new DOMMatrix(getComputedStyle(el).transform);
+          const original=document.querySelector('#photo');
+          return {a:m.a,b:m.b,width:r.width,height:r.height,inside:r.left>=t.left-1&&r.right<=t.right+1&&r.top>=t.top-1&&r.bottom<=t.bottom+1,original:[original.naturalWidth,original.naturalHeight],sameSource:el.src===original.src,originalTransform:getComputedStyle(original).transform};
+        });
+        assert.ok(output.width>0&&output.height>0&&output.inside,layout+' paper fits the output tray '+JSON.stringify(output));
+        assert.deepEqual(output.original,[w,h]);assert.equal(output.sameSource,true);
+        assert.equal(output.originalTransform,'none','result photo must not rotate');
+        if(layout==='single')assert.ok(Math.abs(output.a-1)<.01&&Math.abs(output.b)<.01);
+        else {
+          assert.ok(Math.abs(output.a)<.01&&Math.abs(Math.abs(output.b)-1)<.01,layout+' rotates only the output paper');
+          if(layout==='strip')assert.ok(output.width>output.height*2,'strip exits with long side horizontal');
+          await page.evaluate(()=>document.querySelector('#app').dataset.screen='printing');
+          await page.waitForTimeout(2100);
+          const m=await page.locator('#print-paper').evaluate(el=>{const m=new DOMMatrix(getComputedStyle(el).transform);return [m.a,m.b]});
+          assert.ok(Math.abs(m[0])<.01&&Math.abs(Math.abs(m[1])-1)<.01,'feed retains sideways orientation');
+        }
+      }
+    }
+    await page.setViewportSize({width:390,height:844});
     await page.evaluate(async()=>{
       const m=await import('./photo-delivery.js');
       const c=document.createElement('canvas');c.width=720;c.height=2160;
