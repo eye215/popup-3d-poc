@@ -72,7 +72,13 @@ window.setFixture=async name=>{
           if(!getComputedStyle(app).backgroundImage.includes('gradient'))out.push('missing casing marbling');
           if(getComputedStyle(app.querySelector('.booth-shell-top')).backgroundColor!=='rgba(0, 0, 0, 0)'||getComputedStyle(app.querySelector('.booth-shell-bottom')).backgroundColor!=='rgba(0, 0, 0, 0)')out.push('casing marbling obstructed');
           const heading=screen.querySelector('h1');
-          if(heading&&parseFloat(getComputedStyle(heading).fontSize)>(app.dataset.screen==='intro'?30:24))out.push('oversize title');
+          // Approved campaign hero is deliberately larger than step titles.
+          if(heading&&parseFloat(getComputedStyle(heading).fontSize)>(heading.classList.contains('campaign-hero')?62:25))out.push('oversize title');
+          for(const label of screen.querySelectorAll('.campaign-title,.campaign-caption')){
+            const box=label.getBoundingClientRect();
+            if(box.left<r.left-2||box.right>r.right+2||box.top<r.top-2||box.bottom>r.bottom+2)out.push('campaign title clipped');
+            if(parseFloat(getComputedStyle(label).fontSize)>30)out.push('oversize campaign step title');
+          }
           if(document.documentElement.scrollHeight>innerHeight+1||document.documentElement.scrollWidth>innerWidth+1)out.push('page scroll');
           if(screen.scrollHeight>screen.clientHeight+2||screen.scrollWidth>screen.clientWidth+2)out.push('screen overflow');
           for(const e of screen.querySelectorAll('button,input,h1,.pick-tile,.invite-code,.invite-note,.result-preview')){
@@ -116,6 +122,18 @@ window.setFixture=async name=>{
         });
         if(errors.length)failures.push({width,height,name,errors});
         if(width===390||width===320||width===844||errors.length)await page.screenshot({path:`kiosk-screenshots/${width}x${height}-${name}-fixture.png`});
+      }
+      // The printer turns only the physical multi-cut preview, never its source.
+      await page.evaluate(()=>window.setFixture('result'));
+      for(const layout of ['strip','grid','single']){
+        const printed=await page.evaluate((layout)=>{
+          const app=document.querySelector('#app'),paper=document.querySelector('#print-paper'),photo=document.querySelector('#photo');
+          app.dataset.printLayout=layout;
+          const matrix=new DOMMatrixReadOnly(getComputedStyle(paper).transform);
+          return {a:matrix.a,b:matrix.b,src:paper.getAttribute('src'),photo:photo.getAttribute('src')};
+        },layout);
+        assert.equal(printed.src,printed.photo,'printer leaves original photo URL intact');
+        assert.ok(layout==='single'?Math.abs(printed.a-1)<.01:Math.abs(printed.b-1)<.01,'only multi-cut paper exits sideways');
       }
       // Actual DOM interactions: live layout preview reflects each choice,
       // selection and page controls remain working on every viewport.
