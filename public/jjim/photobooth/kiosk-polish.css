@@ -972,3 +972,21 @@
 #app[data-portrait-state="error"] .mode-options .mode-art:not(.has-portrait)::after {
   content:'기본 예시 · 착장 로딩 실패';inset:auto 0 0;padding:3px;background:var(--ds-atelier-paper);font-size:10px;
 }
+
+/* PHOTO OUT: rotate only the displayed paper, never the saved photo. */
+#app:is([data-print-layout="strip"],[data-print-layout="grid"]) .booth-shell-bottom .paper-track {container-type:size;}
+#app:is([data-print-layout="strip"],[data-print-layout="grid"]) .paper-track #print-paper {
+  position:absolute;left:50%;top:50%;margin:0;width:auto;height:auto;
+  max-width:100cqh;max-height:82cqw;
+  transform:translate(-50%,-50%) rotate(-90deg);
+}
+#app:is([data-print-layout="strip"],[data-print-layout="grid"])[data-screen="printing"] #print-paper {animation:kiosk-feed-sideways 1.9s .12s ease-out both;}
+#app:is([data-print-layout="strip"],[data-print-layout="grid"])[data-screen="result"] #print-paper {transform:translate(-50%,-50%) rotate(-90deg);}
+@keyframes kiosk-feed-sideways {
+  0% {transform:translate(-50%,calc(-50% - 100cqh)) rotate(-90deg)}
+  62% {transform:translate(-50%,calc(-50% - 28cqh)) rotate(-90deg)}
+  100% {transform:translate(-50%,-50%) rotate(-90deg)}
+}
+@media(prefers-reduced-motion:reduce){
+  #app:is([data-print-layout="strip"],[data-print-layout="grid"])[data-screen="printing"] #print-paper {animation:none;transform:translate(-50%,-50%) rotate(-90deg);}
+}
